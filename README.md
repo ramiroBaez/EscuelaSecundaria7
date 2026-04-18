@@ -1,4 +1,4 @@
-# Sistema de Informacion para la administracion de la Escuela de Educacion Secundaria N7
+# Sistema de Información para la administración de la Escuela de Educación Secundaria N7
 
 ## Descripcion
 
@@ -6,8 +6,8 @@ El proyecto consta de realizar un Sistema de Información con el objetivo de cen
 
 ## Miembros del equipo
 
-Ramiro Baez | 33976 | baezz3893 | github.com/ramiroBaez
-Máximo López | 34465 | aguante_larenga | github.com/MaxiL-Dev
-Maya Santino | 34633 | abajoeningles | github.com/santinl9
-Zoe Ramljak | 34092 | zeo4847 | github.com/zroaem
-Santiago Marini | 34535 | santimarini22 | github.com/SantiagoMarini
+Ramiro Baez | 33976 | baezz3893 | github.com/ramiroBaez <br>
+Máximo López | 34465 | aguante_larenga | github.com/MaxiL-Dev <br>
+Maya Santino | 34633 | abajoeningles | github.com/santinl9 <br>
+Zoe Ramljak | 34092 | zeo4847 | github.com/zroaem <br>
+Santiago Marini | 34535 | santimarini22 | github.com/SantiagoMarini <br>
