@@ -8,3 +8,4 @@ El proyecto consta de realizar un Sistema de Información con el objetivo de cen
 
 Ramiro Baez | 33976 | baezz3893 | github.com/ramiroBaez
 Máximo López | 34465 | aguante_larenga | github.com/MaxiL-Dev
+Maya Santino | 34633 | abajoeningles | github.com/santinl9
