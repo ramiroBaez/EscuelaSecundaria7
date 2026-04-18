@@ -7,3 +7,4 @@ El proyecto consta de realizar un Sistema de Información con el objetivo de cen
 ## Miembros del equipo
 
 Ramiro Baez | 33976 | baezz3893 | github.com/ramiroBaez
+Máximo López | 34465 | aguante_larenga | github.com/MaxiL-Dev
