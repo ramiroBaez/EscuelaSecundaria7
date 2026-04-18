@@ -10,3 +10,4 @@ Ramiro Baez | 33976 | baezz3893 | github.com/ramiroBaez
 Máximo López | 34465 | aguante_larenga | github.com/MaxiL-Dev
 Maya Santino | 34633 | abajoeningles | github.com/santinl9
 Zoe Ramljak | 34092 | zeo4847 | github.com/zroaem
+Santiago Marini | 34535 | santimarini22 | github.com/SantiagoMarini
