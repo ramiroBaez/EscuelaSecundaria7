@@ -8,6 +8,7 @@ El proyecto consta de realizar un Sistema de Información con el objetivo de cen
 
 Ramiro Baez | 33976 | baezz3893 | github.com/ramiroBaez <br>
 Máximo López | 34465 | aguante_larenga | github.com/MaxiL-Dev <br>
-Maya Santino | 34633 | abajoeningles | github.com/santinl9 <br>
+Santino Maya | 34633 | abajoeningles | github.com/santinl9 <br>
 Zoe Ramljak | 34092 | zeo4847 | github.com/zroaem <br>
 Santiago Marini | 34535 | santimarini22 | github.com/SantiagoMarini <br>
+Milagros Olivera | 34231 | milagrosbelenolivera | github.com/oliveramilagrosb 
