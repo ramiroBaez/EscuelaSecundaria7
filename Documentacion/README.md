@@ -14,7 +14,7 @@
 ---
 
 ## 02 - Modelado de Dominio
-- [1.1 Diagrama Contextual](./02%20-%20Modelado%20de%20Dominio/1.1%20Diagrama%20Contextual.pdf)
-- [2.1 Modelado de Dominio](./02%20-%20Modelado%20de%20Dominio/2.1%20Modelado%20de%20Dominio.pdf)
+- [1.1 Diagrama Contextual](./02%20-%20Modelado%20de%20Dominio/1.1%20Diagrama%20Contextual.jpg)
+- [2.1 Modelado de Dominio](./02%20-%20Modelado%20de%20Dominio/2.1%20Modelado%20de%20Dominio.jpg)
 - [2.4 Diagrama de Estados Estudiante](./02%20-%20Modelado%20de%20Dominio/2.4%20Diagrama%20de%20Estados%20Estudiante.pdf)
 - [2.4 Diagrama de Estados Inscripción](./02%20-%20Modelado%20de%20Dominio/2.4%20Diagrama%20de%20Estados%20Inscripcion.pdf)
