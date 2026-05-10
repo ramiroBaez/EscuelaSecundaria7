@@ -24,3 +24,11 @@
 ## 03 - Backlog
 - [3.1 Épicas y Features](./03%20-%20Backlog/3.1%20Epicas%20y%20Features.docx)
 - [3.2 Historias de Usuario](./03%20-%20Backlog/3.2%20Historias%20de%20Usuario.docx)
+- [3.4 Calendario de Planificación](./03%20-%20Backlog/3.4%20Calendario%20de%20Planificacion.docx)
+
+---
+
+## 04 - UX/UI
+- [Inicio de Sesión](./04%20-%20UX-UI/Inicio%20de%20Sesion.png)
+- [Listado de Cursadas](./04%20-%20UX-UI/Listado%20de%20Cursadas.png)
+- [Cursada Particular](./04%20-%20UX-UI/Cursada%20Particular.png)
