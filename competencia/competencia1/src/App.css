@@ -1,0 +1,26 @@
+@font-face {
+  font-family: 'PouFont';
+  src: url('./assets/Pou.ttf') format('truetype');
+}
+
+* {
+  background-color: #5CE565;
+  color: white;
+  -webkit-text-stroke: 3px black;
+  font-weight: bold;
+  font-size: 60px; 
+  font-family: 'PouFont';
+}
+
+button {
+    background-color: #3A9E41;
+    padding: 20px 50px;
+    border-radius: 16px;
+    font-size: 40px;
+}
+
+.corazones {
+    font-size: 50px;
+    color: red;
+}
+
