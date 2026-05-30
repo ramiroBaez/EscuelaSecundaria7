@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+@theme {
+
+  /* --- ESPACIADOS PERSONALIZADOS ---*/
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 48px;
+  --spacing-margin-mobile: 16px;
+  --spacing-margin-desktop: 64px;
+
+  /* --- FUENTES PERSONALIZADAS ---*/
+  --font-headline: 'Inter', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --font-label: 'Inter', sans-serif;
+
+  /* --- TAMAÑOS DE FUENTE PERSONALIZADAS ---*/
+  --text-body-sm: 14px;
+  --text-body-sm--line-height: 20px;
+  --text-label-md: 14px;
+  --text-label-md--font-weight: 600;
+  --text-headline-md: 24px;
+  --text-headline-md--font-weight: 600;
+
+  /* --- COLORES DINÁMICOS ---*/
+  --color-surface-container: var(--surface-container);
+  --color-surface-container-high: var(--surface-container-high);
+  --color-surface-variant: var(--surface-variant);
+  --color-outline-variant: var(--outline-variant);
+  --color-background: var(--background);
+  --color-on-surface: var(--on-surface);
+  --color-on-surface-variant: var(--on-surface-variant);
+  --color-primary: var(--primary);
+  --color-secondary-container: var(--secondary-container);
+  --color-on-secondary-container: var(--on-secondary-container);
+  --color-error: var(--error);
+  --color-error-container: var(--error-container);
+}
+
+/*--- DEFINICION DE COLORES PARA MODO CLARO Y OSCURO*/
+@layer base {
+  :root {
+    --surface-container: #ffe9e6;
+    --surface-container-high: #ffe2dd;
+    --surface-variant: #fcdbd6;
+    --outline-variant: #e6bdb7;
+    --background: #fff8f6;
+    --on-surface: #281714;
+    --on-surface-variant: #5d3f3b;
+    --primary: #980003;
+    --secondary-container: #ff7766;
+    --on-secondary-container: #710e09;
+    --error: #ba1a1a;
+    --error-container: #ffdad6;
+    --on-background: #281714; 
+  }
+
+  .dark {
+    --surface-container: #211514;
+    --surface-container-high: #2b1c1b;
+    --surface-variant: #534341;
+    --outline-variant: #534341;
+    --background: #1a1110;
+    --on-surface: #ffedea;
+    --on-surface-variant: #d8c2be;
+    --primary: #ffb4a9;
+    --secondary-container: #a8372b;
+    --on-secondary-container: #ffdad5;
+    --error: #ffb4ab;
+    --error-container: #93000a;
+    --on-background: #ffedea;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--on-background);
+    font-family: 'Inter', sans-serif;
+  }
+}
+
+/* --- SCROLLBAR PERSONALIZADA --- */
+@layer utilities {
+  .scrollbar-custom {
+    scrollbar-width: thin;
+    scrollbar-color: var(--outline-variant) transparent; 
+  }
+  .scrollbar-custom::-webkit-scrollbar {
+    width: 6px;
+  }
+  .scrollbar-custom::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .scrollbar-custom::-webkit-scrollbar-thumb {
+    background-color: var(--outline-variant); 
+    border-radius: 10px;
+  }
+  .scrollbar-custom::-webkit-scrollbar-thumb:hover {
+    background-color: var(--primary);
+  }
+}
