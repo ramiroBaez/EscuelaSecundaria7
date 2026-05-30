@@ -2,7 +2,7 @@ import './App.css';
 import Sidebar, { type MenuItem } from './components/sidebar.tsx';
 import PeriodosCarga, { type Periodo } from './components/periodosCarga';
 
-// --- PROPS ---
+// --- PROPS ---  
 const menuData: MenuItem[] = [
   { id: 'home', label: 'Inicio', icon: 'dashboard', href: '#' },
   {
