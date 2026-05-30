@@ -109,3 +109,36 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
+
+/* ── Variables del dashboard ── */
+:root {
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-dim: #f3d3ce;
+  --color-on-tertiary: #ffffff;
+  --color-on-surface-variant: #5d3f3b;
+  --color-secondary: #a8372b;
+  --color-primary-container: #c30c0b;
+  --color-outline: #916f6a;
+  --color-on-secondary: #ffffff;
+  --color-on-background: #281714;
+  --color-background: #fff8f6;
+  --color-error-container: #ffdad6;
+  --color-primary: #980003;
+  --color-outline-variant: #e6bdb7;
+  --color-secondary-fixed: #ffdad5;
+  --color-surface-container: #ffe9e6;
+  --color-surface-variant: #fcdbd6;
+  --color-on-primary: #ffffff;
+  --color-error: #ba1a1a;
+  --color-on-error: #ffffff;
+  --color-surface-container-low: #fff0ee;
+  --color-surface-container-highest: #fcdbd6;
+  --color-on-tertiary-container: #d2dbff;
+  --color-surface-container-high: #ffe2dd;
+  --color-surface-bright: #fff8f6;
+  --color-on-surface: #281714;
+  --color-secondary-container: #ff7766;
+  --color-on-secondary-container: #410001;
+  --color-on-error-container: #93000a;
+  --color-surface: #fff8f6;
+}

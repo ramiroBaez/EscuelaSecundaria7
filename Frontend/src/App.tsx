@@ -1,5 +1,6 @@
-import './App.css'; 
-import Sidebar, {type MenuItem} from './sidebar.tsx'; 
+import './App.css';
+import Sidebar, { type MenuItem } from './components/sidebar.tsx';
+import PeriodosCarga, { type Periodo } from './components/periodosCarga';
 
 // --- PROPS ---
 const menuData: MenuItem[] = [
@@ -67,9 +68,33 @@ const menuData: MenuItem[] = [
   },
 ];
 
+const periodosData: Periodo[] = [
+  {
+    id: 1,
+    nombre: "Carga de Calificaciones - 1er Trimestre",
+    descripcion: "Habilitado para todos los docentes.",
+    tipo: "cierre",
+    fechaCierre: "30 de Mayo"
+  },
+  {
+    id: 2,
+    nombre: "Asistencia Diaria",
+    descripcion: "Carga de inasistencias en curso.",
+    tipo: "abierto"
+  }
+]
+
 function App() {
   return (
+    <div className="flex min-h-screen bg-[var(--color-background)]">
       <Sidebar menu={menuData} rol="Administrador" />
+      <main className="ml-[360px] flex-1 p-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/*Por ahora pongo solo mi componente, vayan poniendo los suyos a medida que los tienen */}
+          <PeriodosCarga periodos={periodosData} />
+        </div>
+      </main>
+    </div>
   );
 }
 
