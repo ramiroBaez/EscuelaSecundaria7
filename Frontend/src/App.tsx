@@ -1,6 +1,7 @@
 import './App.css';
 import Sidebar, { type MenuItem } from './components/sidebar.tsx';
 import PeriodosCarga, { type Periodo } from './components/periodosCarga';
+import MetricaCard, { type Metrica } from './components/metricaCard';
 
 // --- PROPS ---  
 const menuData: MenuItem[] = [
@@ -84,11 +85,60 @@ const periodosData: Periodo[] = [
   }
 ]
 
+const metricasData: Metrica[] = [
+  {
+    id: 1,
+    titulo: "Total Alumnos",
+    valor: "1.245",
+    icono: "school",
+    claseFondo: "bg-primary",
+    claseTexto: "text-background",
+  },
+  {
+    id: 2,
+    titulo: "Personal Activo",
+    valor: 112,
+    icono: "badge",
+    claseFondo: "bg-secondary-container",
+    claseTexto: "text-on-secondary-container",
+  },
+  {
+    id: 3,
+    titulo: "Asistencia Promedio",
+    valor: "94%",
+    icono: "task_alt",
+    claseFondo: "bg-surface-variant",
+    claseTexto: "text-on-surface-variant",
+  },
+  {
+    id: 4,
+    titulo: "Cursos Activos",
+    valor: 42,
+    icono: "table_rows",
+    claseFondo: "bg-surface-container-high",
+    claseTexto: "text-on-surface-variant",
+  },
+];
+
 function App() {
   return (
     <div className="flex min-h-screen bg-[var(--color-background)]">
       <Sidebar menu={menuData} rol="Administrador" />
-      <main className="ml-[360px] flex-1 p-6">
+      <main className="ml-[360px] flex-1 p-8 flex flex-col gap-8">
+
+        {/* Encabezado main */}
+        <div>
+          <h1 className="font-headline text-headline-md text-on-surface">
+            Bienvenido al Sistema de Gestión Institucional - EES 7
+          </h1>
+          <p className="font-body text-body-sm text-on-surface-variant mt-1">
+            Ciclo Lectivo 2026. Resumen general del estado de la institución.
+          </p>
+        </div>
+
+        {/* Metricas */}
+        <MetricaCard metricas={metricasData} />
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/*Por ahora pongo solo mi componente, vayan poniendo los suyos a medida que los tienen */}
           <PeriodosCarga periodos={periodosData} />
