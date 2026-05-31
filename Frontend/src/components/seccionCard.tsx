@@ -13,7 +13,7 @@ function SeccionCard({ secciones }: SeccionCardProps) {
     return(
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-md">
             {secciones.map( (seccion) => (
-                <div key={seccion.id} className="group bg-white p-6 rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-shadow duration-300 flex flex-col gap-4 cursor-pointer">
+                <div key={seccion.id} className="group bg-[var(--color-surface-container-high)] p-6 rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-300 flex flex-col gap-4 cursor-pointer">
                     
                     {/* Ícono y Título */}
                     <div className="flex items-center gap-sm">

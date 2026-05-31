@@ -4,6 +4,7 @@ import PeriodosCarga, { type Periodo } from './components/periodosCarga';
 import MetricaCard, { type Metrica } from './components/metricaCard';
 import SeccionCard, { type Seccion } from './components/seccionCard';
 import AlertasRegularidad from './components/alertasRegularidad.tsx';
+import Topbar, {type TopbarProps} from './components/topbar.tsx';
 
 // --- PROPS ---  
 const menuData: MenuItem[] = [
@@ -154,38 +155,45 @@ const seccionesData: Seccion[] = [
   }
 ];
 
+const topbarProps: TopbarProps = {
+  nombreEscuela: "EES 7 CHE GUEVARA",
+  usuario: "AD",
+};
+
 function App() {
   return (
     <div className="flex min-h-screen bg-[var(--color-background)]">
-      <Sidebar menu={menuData} rol="Administrador" />
-      <main className="ml-[360px] flex-1 p-8 flex flex-col gap-8">
+      <Topbar {...topbarProps} />
+      <div className="flex flex-1 pt-16">
+        <Sidebar menu={menuData} rol="Administrador" />
+        <main className="ml-[360px] flex-1 p-8 flex flex-col gap-8">
 
-        {/* Encabezado main */}
-        <div>
-          <h1 className="font-headline text-headline-md text-on-surface">
-            Bienvenido al Sistema de Gestión Institucional - EES 7
-          </h1>
-          <p className="font-body text-body-sm text-on-surface-variant mt-1">
-            Ciclo Lectivo 2026. Resumen general del estado de la institución.
-          </p>
-        </div>
+          {/* Encabezado main */}
+          <div>
+            <h1 className="font-headline text-headline-md text-on-surface">
+              Bienvenido al Sistema de Gestión Institucional - EES 7
+            </h1>
+            <p className="font-body text-body-sm text-on-surface-variant mt-1">
+              Ciclo Lectivo 2026. Resumen general del estado de la institución.
+            </p>
+          </div>
 
-        {/* Metricas */}
-        <MetricaCard metricas={metricasData} />
+          {/* Metricas */}
+          <MetricaCard metricas={metricasData} />
 
-        {/* Secciones */}
-        <div className="flex flex-col gap-4">
-        <p className="font-headline text-headline-md text-on-surface">Secciones Principales</p>
-        <SeccionCard secciones={seccionesData} />
-        </div>
+          {/* Secciones */}
+          <div className="flex flex-col gap-4">
+          <p className="font-headline text-headline-md text-on-surface">Secciones Principales</p>
+          <SeccionCard secciones={seccionesData} />
+          </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-          {/*Por ahora pongo solo mi componente, vayan poniendo los suyos a medida que los tienen */}
-          <AlertasRegularidad mas_12_faltas={4}></AlertasRegularidad>
-          <PeriodosCarga periodos={periodosData} />
-        </div>
-      </main>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+            {/*Por ahora pongo solo mi componente, vayan poniendo los suyos a medida que los tienen */}
+            <AlertasRegularidad mas_12_faltas={4}></AlertasRegularidad>
+            <PeriodosCarga periodos={periodosData} />
+          </div>
+        </main>
+      </div>
     </div>
   );
 }
