@@ -2,6 +2,7 @@ import './App.css';
 import Sidebar, { type MenuItem } from './components/sidebar.tsx';
 import PeriodosCarga, { type Periodo } from './components/periodosCarga';
 import MetricaCard, { type Metrica } from './components/metricaCard';
+import SeccionCard, { type Seccion } from './components/seccionCard';
 import AlertasRegularidad from './components/alertasRegularidad.tsx';
 
 // --- PROPS ---  
@@ -120,6 +121,38 @@ const metricasData: Metrica[] = [
     claseTexto: "text-on-surface-variant",
   },
 ];
+const seccionesData: Seccion[] = [
+  {
+    id: 1,
+    titulo: "Estructura Institucional",
+    descripcion: "Gestiona materias, cursos, divisiones y la configuración de ciclos lectivos.",
+    icono: "account_tree"
+  },
+  {
+    id: 2,
+    titulo: "Trayectorias Estudiantiles",
+    descripcion: "Inscripciones, legajos, estados de alumnos (Regular, Libre) y egresos.",
+    icono: "group"
+  },
+  {
+    id: 3,
+    titulo: "Seguimiento y Evaluación",
+    descripcion: "Carga de calificaciones, control de asistencia y planillas de notas.",
+    icono: "checklist"
+  },
+  {
+    id: 4,
+    titulo: "Recursos Humanos",
+    descripcion: "Gestión de docentes, preceptores, directivos, licencias y asignaciones.",
+    icono: "badge"
+  },
+  {
+    id: 5,
+    titulo: "Reportes y Estadísticas",
+    descripcion: "Emisión de boletines, certificados de alumno regular y métricas de rendimiento.",
+    icono: "bar_chart"
+  }
+];
 
 function App() {
   return (
@@ -140,6 +173,13 @@ function App() {
         {/* Metricas */}
         <MetricaCard metricas={metricasData} />
 
+        {/* Secciones */}
+        <div className="flex flex-col gap-4">
+        <p className="font-headline text-headline-md text-on-surface">Secciones Principales</p>
+        <SeccionCard secciones={seccionesData} />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
           {/*Por ahora pongo solo mi componente, vayan poniendo los suyos a medida que los tienen */}
           <AlertasRegularidad mas_12_faltas={4}></AlertasRegularidad>
