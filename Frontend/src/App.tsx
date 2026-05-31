@@ -2,6 +2,7 @@ import './App.css';
 import Sidebar, { type MenuItem } from './components/sidebar.tsx';
 import PeriodosCarga, { type Periodo } from './components/periodosCarga';
 import MetricaCard, { type Metrica } from './components/metricaCard';
+import AlertasRegularidad from './components/alertasRegularidad.tsx';
 
 // --- PROPS ---  
 const menuData: MenuItem[] = [
@@ -139,8 +140,9 @@ function App() {
         {/* Metricas */}
         <MetricaCard metricas={metricasData} />
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
           {/*Por ahora pongo solo mi componente, vayan poniendo los suyos a medida que los tienen */}
+          <AlertasRegularidad mas_12_faltas={4}></AlertasRegularidad>
           <PeriodosCarga periodos={periodosData} />
         </div>
       </main>
