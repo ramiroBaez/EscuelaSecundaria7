@@ -3,13 +3,13 @@
 @theme {
 
   /* --- ESPACIADOS PERSONALIZADOS ---*/
-  --spacing-xs: 4px;
-  --spacing-sm: 8px;
-  --spacing-md: 16px;
-  --spacing-lg: 24px;
-  --spacing-xl: 48px;
-  --spacing-margin-mobile: 16px;
-  --spacing-margin-desktop: 64px;
+  --spacing-xs: 0.25rem;        /* 4px */
+  --spacing-sm: 0.5rem;         /* 8px */
+  --spacing-md: 1rem;           /* 16px */
+  --spacing-lg: 1.5rem;         /* 24px */
+  --spacing-xl: 3rem;           /* 48px */
+  --spacing-margin-mobile: 1rem;/* 16px */
+  --spacing-margin-desktop: 4rem;/* 64px */
 
   /* --- FUENTES PERSONALIZADAS ---*/
   --font-headline: 'Inter', sans-serif;
@@ -17,11 +17,11 @@
   --font-label: 'Inter', sans-serif;
 
   /* --- TAMAÑOS DE FUENTE PERSONALIZADAS ---*/
-  --text-body-sm: 14px;
-  --text-body-sm--line-height: 20px;
-  --text-label-md: 14px;
+  --text-body-sm: 0.875rem;              /* 14px */
+  --text-body-sm--line-height: 1.25rem;  /* 20px */
+  --text-label-md: 0.875rem;             /* 14px */
   --text-label-md--font-weight: 600;
-  --text-headline-md: 24px;
+  --text-headline-md: 1.5rem;            /* 24px */
   --text-headline-md--font-weight: 600;
 
   /* --- COLORES DINÁMICOS ---*/
@@ -87,14 +87,14 @@
     scrollbar-color: var(--outline-variant) transparent; 
   }
   .scrollbar-custom::-webkit-scrollbar {
-    width: 6px;
+    width: 0.375rem; /* 6px */
   }
   .scrollbar-custom::-webkit-scrollbar-track {
     background: transparent;
   }
   .scrollbar-custom::-webkit-scrollbar-thumb {
     background-color: var(--outline-variant); 
-    border-radius: 10px;
+    border-radius: 0.625rem; /* 10px */
   }
   .scrollbar-custom::-webkit-scrollbar-thumb:hover {
     background-color: var(--primary);
@@ -104,8 +104,8 @@
 .theme-toggle-switch {
     position: relative;
     display: inline-block;
-    width: 56px;
-    height: 28px;
+    width: 3.5rem;  /* 56px */
+    height: 1.75rem; /* 28px */
 }
 
 .theme-toggle-switch input {
@@ -123,21 +123,21 @@
     bottom: 0;
     background-color: var(--color-surface-container-high);
     transition: .4s;
-    border-radius: 34px;
-    border: 1px solid var(--color-outline-variant);
+    border-radius: 2.125rem; /* 34px */
+    border: 1px solid var(--color-outline-variant); 
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 4px;
+    padding: 0 0.25rem; /* 4px */
 }
 
 .theme-toggle-slider:before {
     position: absolute;
     content: "";
-    height: 20px;
-    width: 20px;
-    left: 3px;
-    bottom: 3px;
+    height: 1.25rem; /* 20px */
+    width: 1.25rem;  /* 20px */
+    left: 0.1875rem; /* 3px */
+    bottom: 0.1875rem; /* 3px */
     background-color: var(--color-primary);
     transition: .4s;
     border-radius: 50%;
@@ -145,14 +145,14 @@
 }
 
 input:checked + .theme-toggle-slider:before {
-    transform: translateX(28px);
+    transform: translateX(1.75rem); /* 28px */
 }
 
 .theme-toggle-icon {
-    font-size: 14px;
+    font-size: 0.875rem; /* 14px */
     line-height: 1;
-    width: 14px;
-    height: 14px;
+    width: 0.875rem;  /* 14px */
+    height: 0.875rem; /* 14px */
     z-index: 1;
     color: var(--on-surface-variant);
     display: flex;

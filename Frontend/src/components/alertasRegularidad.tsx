@@ -1,35 +1,57 @@
+import { useState } from 'react';
 
-interface RegularidadProps{
-
+interface RegularidadProps {
     mas_12_faltas: number;
-
 }
 
-function AlertasRegularidad ( {mas_12_faltas}: RegularidadProps){
+function AlertasRegularidad({ mas_12_faltas }: RegularidadProps) {
+    const [expandido, setExpandido] = useState(true);
 
-    return(
-        <>
-            <div className="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-sm overflow-hidden flex flex-col">
-                <div className="p-md border-b border-outline-variant bg-error-container flex items-center gap-sm">
-                    <span className="material-symbols-outlined text-error">warning</span>
+    return (
+        <div className="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-sm overflow-hidden flex flex-col">
+            
+            <div className="p-md border-b border-outline-variant bg-error-container flex items-center justify-between gap-sm">
+                <div className="flex items-center gap-sm">
+                    <span className="material-symbols-outlined text-error text-[1.5rem]">warning</span>
                     <h3 className="font-headline-md text-headline-md text-on-error-container">Alertas de Regularidad</h3>
                 </div>
-                <ul className="divide-y divide-outline-variant flex-1 bg-surface-container-lowest">
-                    <li className="p-md flex justify-between items-center hover:bg-surface-bright transition-colors">
+
+                <button
+                    onClick={() => setExpandido(prev => !prev)}
+                    className="text-on-error-container hover:opacity-70 transition-opacity cursor-pointer flex items-center"
+                    aria-expanded={expandido}
+                >
+                    <span className={`material-symbols-outlined text-[1.5rem] transition-transform duration-300 ease-in-out ${expandido ? 'rotate-180' : ''}`}>
+                        expand_more
+                    </span>
+                </button>
+            </div>
+
+            <div
+                className={`grid transition-all duration-300 ease-in-out ${
+                    expandido ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                }`}
+            >
+                <ul className="divide-y divide-outline-variant bg-surface-container-lowest overflow-hidden">
+                    <li className="p-md flex flex-col sm:flex-row justify-between items-start sm:items-center hover:bg-surface-bright transition-colors gap-3 sm:gap-0">
                         <div>
-                        <p className="font-label-md text-label-md text-on-surface">Alumnos cerca del límite de inasistencias</p>
-                        <p className="font-body-sm text-body-sm text-on-surface-variant">Revisar legajos con más de 12 faltas.</p>
+                            <p className="font-label-md text-label-md text-on-surface">Alumnos cerca del límite de inasistencias</p>
+                            <p className="font-body-sm text-body-sm text-on-surface-variant">Revisar legajos con más de 12 faltas.</p>
                         </div>
-                        <span className="px-sm py-xs bg-error text-neutral-950 rounded-full text font-bold">{`${mas_12_faltas>0? mas_12_faltas : "Sin"} ${mas_12_faltas==1?"Caso":"Casos"}`}</span>
+                        <span className="px-sm py-xs bg-secondary-container text-neutral-950 rounded-full font-bold text-sm whitespace-nowrap shrink-0">
+                            {`${mas_12_faltas > 0 ? mas_12_faltas : "Sin"} ${mas_12_faltas === 1 ? "Caso" : "Casos"}`}
+                        </span>
                     </li>
                 </ul>
-                <div className="p-sm bg-surface-container border-t border-outline-variant text-center">
-                    <button className="text-primary font-label text-label-md hover:underline cursor-pointer">Revisar</button>
-                </div>
             </div>
-        </>
-    )  
 
+            <div className="p-sm bg-surface-container border-t border-outline-variant text-center">
+                <button className="text-primary font-label text-label-md hover:underline cursor-pointer">
+                    Revisar
+                </button>
+            </div>
+        </div>
+    );
 }
 
 export default AlertasRegularidad;

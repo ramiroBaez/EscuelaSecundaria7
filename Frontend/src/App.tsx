@@ -1,12 +1,13 @@
+import { useState } from 'react';
 import './App.css';
 import Sidebar, { type MenuItem } from './components/sidebar.tsx';
 import PeriodosCarga, { type Periodo } from './components/periodosCarga';
 import MetricaCard, { type Metrica } from './components/metricaCard';
 import SeccionCard, { type Seccion } from './components/seccionCard';
 import AlertasRegularidad from './components/alertasRegularidad.tsx';
-import Topbar, {type TopbarProps} from './components/topbar.tsx';
+import Topbar, { type TopbarProps } from './components/topbar.tsx';
 
-// --- PROPS ---  
+// --- DATOS DE PRUEBA (PROPS) ---  
 const menuData: MenuItem[] = [
   { id: 'home', label: 'Inicio', icon: 'dashboard', href: '#' },
   {
@@ -86,7 +87,7 @@ const periodosData: Periodo[] = [
     descripcion: "Carga de inasistencias en curso.",
     tipo: "abierto"
   }
-]
+];
 
 const metricasData: Metrica[] = [
   {
@@ -110,8 +111,8 @@ const metricasData: Metrica[] = [
     titulo: "Asistencia Promedio",
     valor: "94%",
     icono: "task_alt",
-    claseFondo: "bg-surface-variant",
-    claseTexto: "text-on-surface-variant",
+    claseFondo: "bg-secondary-container",
+    claseTexto: "text-on-secondary-container",
   },
   {
     id: 4,
@@ -122,6 +123,7 @@ const metricasData: Metrica[] = [
     claseTexto: "text-on-surface-variant",
   },
 ];
+
 const seccionesData: Seccion[] = [
   {
     id: 1,
@@ -155,22 +157,37 @@ const seccionesData: Seccion[] = [
   }
 ];
 
-const topbarProps: TopbarProps = {
-  nombreEscuela: "EES 7 CHE GUEVARA",
+const topbarProps: Omit<TopbarProps, 'onToggleMenu'> = {
+  nombreEscuela: "EES N°7 Che Guevara",
   usuario: "AD",
 };
 
 function App() {
+  // Estado para controlar la visibilidad de la Sidebar en móviles y tablets
+  const [sidebarAbierta, setSidebarAbierta] = useState<boolean>(false);
+
   return (
     <div className="flex min-h-screen bg-[var(--color-background)]">
-      <Topbar {...topbarProps} />
-      <div className="flex flex-1 pt-16">
-        <Sidebar menu={menuData} rol="Administrador" />
-        <main className="ml-[360px] flex-1 p-8 flex flex-col gap-8">
+      
+      <Topbar 
+        {...topbarProps} 
+        onToggleMenu={() => setSidebarAbierta(prev => !prev)} 
+      />
+      
+      <div className="flex flex-1 pt-16 w-full">
+        
+        <Sidebar 
+          menu={menuData} 
+          rol="Administrador" 
+          isOpen={sidebarAbierta} 
+          onClose={() => setSidebarAbierta(false)} 
+        />
+        
+        <main className="md:ml-[22.5rem] ml-0 w-full flex-1 p-4 md:p-8 flex flex-col gap-8 transition-all duration-300 overflow-x-hidden">
 
-          {/* Encabezado main */}
+          {/* Encabezado Principal */}
           <div>
-            <h1 className="font-headline text-headline-md text-on-surface">
+            <h1 className="font-headline text-headline-md font-bold text-on-surface">
               Bienvenido al Sistema de Gestión Institucional - EES 7
             </h1>
             <p className="font-body text-body-sm text-on-surface-variant mt-1">
@@ -178,20 +195,21 @@ function App() {
             </p>
           </div>
 
-          {/* Metricas */}
           <MetricaCard metricas={metricasData} />
 
-          {/* Secciones */}
           <div className="flex flex-col gap-4">
-          <p className="font-headline text-headline-md text-on-surface">Secciones Principales</p>
-          <SeccionCard secciones={seccionesData} />
+            <p className="font-headline text-headline-md font-bold text-on-surface">
+              Secciones Principales
+            </p>
+            <SeccionCard secciones={seccionesData} />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-            {/*Por ahora pongo solo mi componente, vayan poniendo los suyos a medida que los tienen */}
-            <AlertasRegularidad mas_12_faltas={4}></AlertasRegularidad>
+          {/* Grid inferior responsivo */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            <AlertasRegularidad mas_12_faltas={4} />
             <PeriodosCarga periodos={periodosData} />
           </div>
+          
         </main>
       </div>
     </div>
