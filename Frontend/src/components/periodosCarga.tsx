@@ -8,7 +8,6 @@ export interface Periodo {
   fechaCierre?: string;
 }
 
-// Props que recibe el componente desde afuera
 export interface PeriodosCargaProps {
   periodos: Periodo[];
   titulo?: string;
@@ -20,10 +19,9 @@ function PeriodosCarga({ periodos, titulo = "Períodos de Carga Activos" }: Peri
   return (
     <div className="bg-background rounded-xl border border-outline-variant shadow-sm overflow-hidden flex flex-col">
 
-      {/* ── Header ── */}
       <div className="p-md border-b border-outline-variant bg-secondary-container flex items-center justify-between gap-sm">
         <div className="flex items-center gap-sm">
-          <span className="material-symbols-outlined text-on-secondary-container">
+          <span className="material-symbols-outlined text-on-secondary-container text-[1.5rem]">
             calendar_clock
           </span>
           <h3 className="font-headline text-headline-md text-on-secondary-container">
@@ -31,20 +29,23 @@ function PeriodosCarga({ periodos, titulo = "Períodos de Carga Activos" }: Peri
           </h3>
         </div>
 
-        {/* Botón para colapsar/expandir */}
         <button
           onClick={() => setExpandido(prev => !prev)}
           className="text-on-secondary-container hover:opacity-70 transition-opacity cursor-pointer flex items-center"
+          aria-expanded={expandido}
         >
-          <span className="material-symbols-outlined">
-            {expandido ? 'expand_less' : 'expand_more'}
+          <span className={`material-symbols-outlined text-[1.5rem] transition-transform duration-300 ease-in-out ${expandido ? 'rotate-180' : ''}`}>
+            expand_more
           </span>
         </button>
       </div>
 
-      {/* ── Lista ── */}
-      {expandido && (
-        <ul className="divide-y divide-outline-variant flex-1 bg-background">
+      <div
+        className={`grid transition-all duration-300 ease-in-out ${
+          expandido ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+        }`}
+      >
+        <ul className="divide-y divide-outline-variant bg-background overflow-hidden">
           {periodos.map(periodo => (
             <li
               key={periodo.id}
@@ -59,7 +60,7 @@ function PeriodosCarga({ periodos, titulo = "Períodos de Carga Activos" }: Peri
                 </p>
               </div>
 
-              <div className="text-right">
+              <div className="text-right shrink-0 ml-4">
                 {periodo.tipo === 'cierre' ? (
                   <>
                     <p className="font-body text-body-sm text-on-surface">
@@ -78,9 +79,8 @@ function PeriodosCarga({ periodos, titulo = "Períodos de Carga Activos" }: Peri
             </li>
           ))}
         </ul>
-      )}
+      </div>
 
-      {/* ── Footer ── */}
       <div className="p-sm bg-surface-container border-t border-outline-variant text-center">
         <button className="text-primary font-label text-label-md hover:underline cursor-pointer">
           Gestionar períodos
@@ -91,4 +91,4 @@ function PeriodosCarga({ periodos, titulo = "Períodos de Carga Activos" }: Peri
   )
 }
 
-export default PeriodosCarga
+export default PeriodosCarga;
