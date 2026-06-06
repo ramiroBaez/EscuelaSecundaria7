@@ -8,22 +8,22 @@ export const menuData: MenuItem[] = [
     label: 'Estructura Institucional',
     icon: 'account_tree',
     subItems: [
-      { name: 'Materias', href: '/materias' },
-      { name: 'Cursos', href: '/cursos' },
-      { name: 'Especialidades', href: '/especialidades' },
-      { name: 'Aulas', href: '/aulas' },
-      { name: 'Ciclos Lectivos', href: '/ciclos-lectivos' },
+      { name: 'Materias', href: '/estructura-institucional/materias' },
+      { name: 'Cursos', href: '/estructura-institucional/cursos' },
+      { name: 'Especialidades', href: '/estructura-institucional/especialidades' },
+      { name: 'Aulas', href: '/estructura-institucional/aulas' },
+      { name: 'Ciclos Lectivos', href: '/estructura-institucional/ciclos-lectivos' },
     ],
     href: '/estructura-institucional'
   },
   {
     id: 'trayectorias',
-    label: 'Trayectorias Educativas',
+    label: 'Trayectorias Estudiantiles',
     icon: 'groups',
     subItems: [
-      { name: 'Inscripciones', href: '/inscripciones' },
-      { name: 'Gestión de Alumnos', href: '/gestion-alumnos' },
-      { name: 'Egresados', href: '/egresados' },
+      { name: 'Inscripciones', href: '/trayectorias-estudiantiles/inscripciones' },
+      { name: 'Gestión de Alumnos', href: '/trayectorias-estudiantiles/gestion-alumnos' },
+      { name: 'Egresados', href: '/trayectorias-estudiantiles/egresados' },
     ],
     href: '/trayectorias-estudiantiles'
   },
@@ -32,9 +32,9 @@ export const menuData: MenuItem[] = [
     label: 'Seguimiento y Evaluación',
     icon: 'checklist',
     subItems: [
-      { name: 'Calificaciones', href: '/calificaciones' },
-      { name: 'Asistencias', href: '/asistencias' },
-      { name: 'Períodos de Carga', href: '/periodos-carga' },
+      { name: 'Calificaciones', href: '/seguimiento-evaluacion/calificaciones' },
+      { name: 'Asistencias', href: '/seguimiento-evaluacion/asistencias' },
+      { name: 'Períodos de Carga', href: '/seguimiento-evaluacion/periodos-carga' },
     ],
     href: '/seguimiento-evaluacion'
   },
@@ -43,20 +43,20 @@ export const menuData: MenuItem[] = [
     label: 'Recursos Humanos',
     icon: 'badge',
     subItems: [
-      { name: 'Docentes', href: '/docentes' },
-      { name: 'Cargos', href: '/cargos' },
-      { name: 'Licencias', href: '/licencias' },
+      { name: 'Docentes', href: '/recursos-humanos/docentes' },
+      { name: 'Cargos', href: '/recursos-humanos/cargos' },
+      { name: 'Licencias', href: '/recursos-humanos/licencias' },
     ],
     href: '/recursos-humanos'
   },
   {
     id: 'reportes',
-    label: 'Reportes',
+    label: 'Reportes y Estadísticas',
     icon: 'bar_chart',
     subItems: [
-      { name: 'Boletines', href: '/boletines' },
-      { name: 'Certificados', href: '/certificados' },
-      { name: 'Métricas', href: '/metricas' },
+      { name: 'Boletines', href: '/reportes-estadisticas/boletines' },
+      { name: 'Certificados', href: '/reportes-estadisticas/certificados' },
+      { name: 'Métricas', href: '/reportes-estadisticas/metricas' },
     ],
     href: '/reportes-estadisticas'
   },
@@ -65,8 +65,8 @@ export const menuData: MenuItem[] = [
     label: 'Roles y Usuarios',
     icon: 'settings',
     subItems: [
-      { name: 'Usuarios', href: '/usuarios' },
-      { name: 'Permisos', href: '/permisos' },
+      { name: 'Usuarios', href: '/roles-usuarios/usuarios' },
+      { name: 'Permisos', href: '/roles-usuarios/permisos' },
     ],
     href: '/roles-usuarios'
   },
