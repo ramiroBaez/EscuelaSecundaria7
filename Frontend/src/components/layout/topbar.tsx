@@ -72,18 +72,7 @@ function Topbar({ nombreEscuela, usuario, onToggleMenu }: TopbarProps) {
 
                     {menuAbierto && (
                         <div className="absolute right-0 mt-2 w-48 border rounded-lg shadow-lg py-1 z-50 bg-surface-container-high border-outline-variant text-left flex flex-col">
-                            {/* --- OPCIÓN: MI PERFIL --- */}
-                            <button
-                                type="button"
-                                className="w-full px-4 py-2.5 text-sm text-on-surface hover:bg-surface-variant flex items-center gap-3 cursor-pointer border-none bg-transparent transition-colors"
-                            >
-                                <span className="material-symbols-outlined text-[1.25rem]">account_circle</span>
-                                Mi Perfil
-                            </button>
-
-                            {/* --- SEPARADOR --- */}
-                            <hr className="border-outline-variant my-1" />
-
+                        
                             {/* --- OPCIÓN: CERRAR SESIÓN --- */}
                             <button
                                 type="button"

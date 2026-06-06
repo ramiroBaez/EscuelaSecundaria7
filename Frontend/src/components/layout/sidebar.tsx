@@ -13,7 +13,6 @@ function Sidebar({ menu, rol, isOpen, onClose }: SidebarProps) {
 
   return (
     <>
-      {/* Overlay fondo oscuro z-30 para quedar bajo la topbar */}
       {isOpen && (
         <div 
           className="fixed inset-0 bg-black/50 z-30 md:hidden transition-opacity" 
@@ -22,7 +21,6 @@ function Sidebar({ menu, rol, isOpen, onClose }: SidebarProps) {
         />
       )}
 
-      {/* Sidebar z-40 y padding superior pt-20 para respetar la Topbar */}
       <nav 
         className={`fixed left-0 top-0 h-full w-[22.5rem] bg-surface-container border-r border-outline-variant py-6 pl-5 pr-1 pt-20 pb-8 z-40 transition-transform duration-300 ease-in-out flex flex-col
         ${isOpen ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0`}
