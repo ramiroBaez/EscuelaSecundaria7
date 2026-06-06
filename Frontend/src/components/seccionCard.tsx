@@ -1,8 +1,10 @@
+import {Link} from 'react-router-dom';
 export interface Seccion {
     id: number;
     icono: string;
     titulo: string;
     descripcion: string;
+    url: string;
 }
 
 export interface SeccionCardProps {
@@ -32,10 +34,10 @@ function SeccionCard({ secciones }: SeccionCardProps) {
                         {seccion.descripcion}
                     </p>
                 
-                    <a href="#" className="text-primary font-bold text-label-md mt-sm flex items-center gap-xs">
+                    <Link to={seccion.url} className="text-primary font-bold text-label-md mt-sm flex items-center gap-xs">
                         Acceder 
                         <span className="material-symbols-outlined !text-sm">arrow_forward</span> 
-                    </a>
+                    </Link>
                 </div>
             ))}
         </div>
