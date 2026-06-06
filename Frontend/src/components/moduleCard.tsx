@@ -1,8 +1,11 @@
+import {Link} from 'react-router-dom';
+
 export interface Module {
     id: number;
     icono: string;
     titulo: string;
     descripcion: string;
+    url: string;
 }
 
 export interface ModuleCardProps {
@@ -32,10 +35,10 @@ function ModuleCard({ modules }: ModuleCardProps) {
                         {module.descripcion}
                     </p>
                 
-                    <a href="#" className="text-primary font-bold text-label-md mt-sm flex items-center gap-xs">
+                    <Link to={module.url} className="text-primary font-bold text-label-md mt-sm flex items-center gap-xs">
                         Gestionar
                         <span className="material-symbols-outlined !text-sm">arrow_forward</span> 
-                    </a>
+                    </Link>
                 </div>
             ))}
         </div>
