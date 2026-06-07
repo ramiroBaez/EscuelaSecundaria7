@@ -5,6 +5,7 @@ import Home from './pages/Home.tsx';
 import Reportes from './pages/Reportes.tsx';
 import Seguimiento from './pages/Seguimiento.tsx';
 import Trayectorias from './pages/Trayectorias.tsx';
+import RolesYUsuarios from './pages/RolesYUsuarios';
 
 function App() {
   return (
@@ -14,6 +15,7 @@ function App() {
         <Route path="/reportes-estadisticas" element={<Reportes />} />
         <Route path="/seguimiento-evaluacion" element={<Seguimiento />} />
         <Route path="/trayectorias-estudiantiles" element={<Trayectorias />} />
+        <Route path="/roles-usuarios" element={<RolesYUsuarios />} />
       </Routes>
     </Layout>
   );

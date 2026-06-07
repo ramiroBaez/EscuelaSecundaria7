@@ -64,10 +64,6 @@ export const menuData: MenuItem[] = [
     id: 'configuracion',
     label: 'Roles y Usuarios',
     icon: 'settings',
-    subItems: [
-      { name: 'Usuarios', href: '/roles-usuarios/usuarios' },
-      { name: 'Permisos', href: '/roles-usuarios/permisos' },
-    ],
     href: '/roles-usuarios'
   },
 ];
