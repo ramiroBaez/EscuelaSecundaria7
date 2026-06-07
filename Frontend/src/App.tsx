@@ -6,6 +6,7 @@ import Reportes from './pages/Reportes.tsx';
 import Seguimiento from './pages/Seguimiento.tsx';
 import Trayectorias from './pages/Trayectorias.tsx';
 import RolesYUsuarios from './pages/RolesYUsuarios';
+import RecursosHumanos from './pages/RecursosHumanos';
 
 function App() {
   return (
@@ -16,6 +17,7 @@ function App() {
         <Route path="/seguimiento-evaluacion" element={<Seguimiento />} />
         <Route path="/trayectorias-estudiantiles" element={<Trayectorias />} />
         <Route path="/roles-usuarios" element={<RolesYUsuarios />} />
+        <Route path="/recursos-humanos" element={<RecursosHumanos />} />
       </Routes>
     </Layout>
   );
