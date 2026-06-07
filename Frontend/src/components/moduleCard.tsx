@@ -17,9 +17,9 @@ function ModuleCard({ modules }: ModuleCardProps) {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-md">
             {modules.map( (module) => (
-                <Link to={module.url}>
-                <div key={module.id} className="group bg-background p-6 rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-300 flex flex-col gap-4 cursor-pointer">
-                    
+                <Link to={module.url} key={module.id} className="block h-full">
+                <div className="h-full group bg-background p-6 rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-300 flex flex-col gap-4 cursor-pointer">
+
                     <div className="flex items-start sm:items-center gap-3">
                         <span className="material-symbols-outlined text-primary !text-[2rem] shrink-0 mt-1 sm:mt-0 bg-surface-container-high p-2 rounded-xl">
                             {module.icono}
@@ -36,7 +36,7 @@ function ModuleCard({ modules }: ModuleCardProps) {
                         {module.descripcion}
                     </p>
                 
-                    <p className="text-primary font-bold text-label-md mt-sm flex items-center gap-xs">
+                    <p className="text-primary font-bold text-label-md mt-auto flex items-center gap-xs">
                         Gestionar
                         <span className="material-symbols-outlined !text-sm">arrow_forward</span> 
                     </p>
