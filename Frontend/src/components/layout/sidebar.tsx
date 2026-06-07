@@ -14,7 +14,7 @@ function Sidebar({ menu, rol, isOpen, onClose }: SidebarProps) {
       item.subItems?.some(subItem => subItem.href === location.pathname) ||
       (item.href !== '/' && location.pathname.startsWith(item.href))
     );
-    if (activeParent) {
+    if (activeParent) { 
       setOpenMenu(activeParent.id);
     }
   }, [location.pathname, menu]);
