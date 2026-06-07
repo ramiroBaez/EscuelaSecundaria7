@@ -3,6 +3,7 @@ import './assets/App.css';
 import Layout from './components/layout/layout.tsx';
 import Home from './pages/Home.tsx';
 import Reportes from './pages/Reportes.tsx';
+import Trayectorias from './pages/Trayectorias.tsx'
 
 function App() {
   return (
@@ -10,6 +11,7 @@ function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/reportes-estadisticas" element={<Reportes />} />
+        <Route path="/trayectorias-estudiantiles" element={<Trayectorias/>} />
       </Routes>
     </Layout>
   );
