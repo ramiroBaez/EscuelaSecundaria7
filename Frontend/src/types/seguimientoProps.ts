@@ -1,0 +1,27 @@
+import type { Module } from "../components/moduleCard";
+
+export const seguimientoData: Module[] = [
+    {
+        id: 1,
+        icono: "assignment", 
+        titulo: "Calificaciones",
+        descripcion: "Seguimiento del rendimiento académico de alumnos",
+        url: "/seguimiento-evaluacion/calificaciones"
+    },
+
+    {
+        id: 2,
+        icono: "rule",
+        titulo: "Asistencias",
+        descripcion: "Control de estados de regularidad y asistencia",
+        url: "/seguimiento-evaluacion/asistencias"
+    },
+
+    {
+        id: 3,
+        icono: "calendar_today",
+        titulo: "Periodos de Carga",
+        descripcion: "Gestión de periodos de carga",
+        url: "/seguimiento-evaluacion/periodos-carga"
+    }
+];

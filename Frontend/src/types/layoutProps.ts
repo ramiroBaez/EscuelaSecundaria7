@@ -22,7 +22,7 @@ export const menuData: MenuItem[] = [
     icon: 'groups',
     subItems: [
       { name: 'Inscripciones', href: '/trayectorias-estudiantiles/inscripciones' },
-      { name: 'Gestión de Alumnos', href: '/trayectorias-estudiantiles/gestion-alumnos' },
+      { name: 'Estudiantes', href: '/trayectorias-estudiantiles/estudiantes' },
       { name: 'Egresados', href: '/trayectorias-estudiantiles/egresados' },
     ],
     href: '/trayectorias-estudiantiles'

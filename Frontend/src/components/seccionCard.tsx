@@ -13,34 +13,39 @@ export interface SeccionCardProps {
 
 function SeccionCard({ secciones }: SeccionCardProps) {
     return(
-
+        
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-md">
             {secciones.map( (seccion) => (
-                <div key={seccion.id} className="group bg-surface-container-high p-6 rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-300 flex flex-col gap-4 cursor-pointer">
-                    
-                    <div className="flex items-start sm:items-center gap-3">
-                        <span className="material-symbols-outlined text-primary !text-[2rem] group-hover:scale-110 transition-transform duration-200 shrink-0 mt-1 sm:mt-0">
-                            {seccion.icono}
-                        </span>
-                        <h3 
-                            className="font-headline text-lg xl:text-xl text-on-surface leading-tight break-words" 
-                            style={{ wordBreak: 'break-word' }}
-                        >
-                            {seccion.titulo}
-                        </h3>
-                    </div>
+                <Link to={seccion.url}>
+                    <div key={seccion.id} className="group bg-surface-container-high p-6 rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-300 flex flex-col gap-4 cursor-pointer">
+                        
+                        <div className="flex items-start sm:items-center gap-3">
+                            <span className="material-symbols-outlined text-primary !text-[2rem] group-hover:scale-110 transition-transform duration-200 shrink-0 mt-1 sm:mt-0">
+                                {seccion.icono}
+                            </span>
+                            <h3 
+                                className="font-headline text-lg xl:text-xl text-on-surface leading-tight break-words" 
+                                style={{ wordBreak: 'break-word' }}
+                            >
+                                {seccion.titulo}
+                            </h3>
+                        </div>
 
-                    <p className="font-body text-body-md text-on-surface-variant flex-grow">
-                        {seccion.descripcion}
-                    </p>
+                        <p className="font-body text-body-md text-on-surface-variant flex-grow">
+                            {seccion.descripcion}
+                        </p>
+                    
+                            <p className="text-primary font-bold text-label-md mt-sm flex items-center gap-xs">
+                            Acceder 
+                            <span className="material-symbols-outlined !text-sm">arrow_forward</span> 
+                            </p>
+                    
+                    </div>
+                </Link>
                 
-                    <Link to={seccion.url} className="text-primary font-bold text-label-md mt-sm flex items-center gap-xs">
-                        Acceder 
-                        <span className="material-symbols-outlined !text-sm">arrow_forward</span> 
-                    </Link>
-                </div>
             ))}
         </div>
+        
     );
 }
 
