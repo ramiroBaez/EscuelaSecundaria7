@@ -6,7 +6,7 @@ export const modulesData: Module[] = [
         icono: "school",
         titulo: "Inscripciones",
         descripcion: "Pestaña de gestión de las Inscripciones",
-        url: "/inscripciones"
+        url: "/trayectorias-estudiantiles/inscripciones"
 
     },
     {
@@ -14,13 +14,13 @@ export const modulesData: Module[] = [
         icono: "badge",
         titulo: "Estudiantes",
         descripcion: "Pestaña de gestión de los estudiantes",
-        url: "/estudiantes"
+        url: "/trayectorias-estudiantiles/estudiantes"
     },
     {
         id: 3,
         icono: "task_alt",
         titulo: "Egresados",
         descripcion: "Pestaña de gestión de los egresados",
-        url: "/egresados"
+        url: "/trayectorias-estudiantiles/egresados"
     }
 ];
