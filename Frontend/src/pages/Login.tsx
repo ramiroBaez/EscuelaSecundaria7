@@ -1,0 +1,206 @@
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { loginSchema, type LoginFormData } from '../types/schemas/loginSchema';
+
+function Login() {
+    const [mostrarPassword, setMostrarPassword] = useState(false);
+    const [errorServidor, setErrorServidor] = useState<string | null>(null);
+
+    const {
+        register,
+        handleSubmit,
+        formState: { errors, isSubmitting },
+    } = useForm({
+        resolver: zodResolver(loginSchema),
+        defaultValues: { email: '', password: '', recordarme: false } satisfies LoginFormData,
+    });
+
+    const onSubmit = async (data: LoginFormData) => {
+        setErrorServidor(null);
+        try {
+            // TODO: Reemplazar por la llamada real al servicio de autenticación
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+            console.log('Login data:', data);
+        } catch {
+            setErrorServidor('No pudimos iniciar sesión. Verificá tus credenciales e intentá nuevamente.');
+        }
+    };
+
+    return (
+        <div className="min-h-screen bg-background flex items-center justify-center p-4 sm:p-6">
+            <div className="w-full max-w-4xl bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-md overflow-hidden grid grid-cols-1 lg:grid-cols-2">
+
+                {/* Panel institucional */}
+                <div className="hidden lg:flex flex-col justify-between bg-primary text-background p-10">
+                    <div className="flex items-center gap-3">
+                        <span className="material-symbols-outlined !text-[2rem] bg-background/15 p-2 rounded-xl">
+                            school
+                        </span>
+                        <h2 className="font-headline text-xl font-bold whitespace-nowrap">
+                            Gestión Institucional
+                        </h2>
+                    </div>
+
+                    <div className="space-y-3">
+                        <h1 className="font-headline text-headline-md font-bold leading-tight">
+                            Sistema de Gestión Institucional
+                        </h1>
+                        <p className="font-body text-body-sm text-background/80">
+                            EES 7 · Ciclo Lectivo 2026. Accedé con tu cuenta institucional para gestionar trayectorias, recursos humanos, estructura institucional y reportes.
+                        </p>
+                    </div>
+
+                    <p className="font-body text-body-sm text-background/60">
+                        © 2026 EES 7. Todos los derechos reservados.
+                    </p>
+                </div>
+
+                {/* Formulario */}
+                <div className="p-6 sm:p-10 flex flex-col gap-8 justify-center">
+
+                    {/* Encabezado mobile */}
+                    <div className="flex flex-col items-center gap-1 lg:hidden text-center">
+                        <span className="material-symbols-outlined text-primary !text-[2.25rem] bg-surface-container-high p-2 rounded-xl mb-2">
+                            school
+                        </span>
+                        <h1 className="font-headline text-headline-md font-bold text-on-surface">
+                            Gestión Institucional
+                        </h1>
+                        <p className="font-body text-body-sm text-on-surface-variant">
+                            EES 7 · Ciclo Lectivo 2026
+                        </p>
+                    </div>
+
+                    {/* Encabezado desktop */}
+                    <div className="hidden lg:block">
+                        <h1 className="font-headline text-headline-md font-bold text-on-surface">
+                            Iniciar Sesión
+                        </h1>
+                        <p className="font-body text-body-sm text-on-surface-variant mt-1">
+                            Ingresá tus credenciales para acceder al sistema.
+                        </p>
+                    </div>
+
+                    {errorServidor && (
+                        <div className="bg-error-container border border-outline-variant rounded-xl p-3 flex items-center gap-2">
+                            <span className="material-symbols-outlined text-error text-[1.25rem]">error</span>
+                            <p className="font-body text-body-sm text-on-error-container">{errorServidor}</p>
+                        </div>
+                    )}
+
+                    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5" noValidate>
+
+                        {/* Email */}
+                        <div className="flex flex-col gap-1.5">
+                            <label htmlFor="email" className="font-label text-label-md text-on-surface">
+                                Correo institucional
+                            </label>
+                            <div className="relative">
+                                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[1.25rem] pointer-events-none">
+                                    mail
+                                </span>
+                                <input
+                                    id="email"
+                                    type="email"
+                                    placeholder="usuario@ees7.edu.ar"
+                                    autoComplete="email"
+                                    {...register('email')}
+                                    aria-invalid={!!errors.email}
+                                    className={`w-full pl-10 pr-3 py-2.5 bg-surface-container-high border rounded-lg text-on-surface text-sm placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary transition-colors ${
+                                        errors.email ? 'border-error' : 'border-outline-variant'
+                                    }`}
+                                />
+                            </div>
+                            {errors.email && (
+                                <p className="font-body text-xs text-error mt-0.5">{errors.email.message}</p>
+                            )}
+                        </div>
+
+                        {/* Password */}
+                        <div className="flex flex-col gap-1.5">
+                            <div className="flex items-center justify-between">
+                                <label htmlFor="password" className="font-label text-label-md text-on-surface">
+                                    Contraseña
+                                </label>
+                                <button
+                                    type="button"
+                                    className="text-primary font-label text-xs hover:underline cursor-pointer"
+                                >
+                                    ¿Olvidaste tu contraseña?
+                                </button>
+                            </div>
+                            <div className="relative">
+                                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[1.25rem] pointer-events-none">
+                                    lock
+                                </span>
+                                <input
+                                    id="password"
+                                    type={mostrarPassword ? 'text' : 'password'}
+                                    placeholder="••••••••"
+                                    autoComplete="current-password"
+                                    {...register('password')}
+                                    aria-invalid={!!errors.password}
+                                    className={`w-full pl-10 pr-10 py-2.5 bg-surface-container-high border rounded-lg text-on-surface text-sm placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary transition-colors ${
+                                        errors.password ? 'border-error' : 'border-outline-variant'
+                                    }`}
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setMostrarPassword((prev) => !prev)}
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
+                                    aria-label={mostrarPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                                >
+                                    <span className="material-symbols-outlined text-[1.25rem]">
+                                        {mostrarPassword ? 'visibility_off' : 'visibility'}
+                                    </span>
+                                </button>
+                            </div>
+                            {errors.password && (
+                                <p className="font-body text-xs text-error mt-0.5">{errors.password.message}</p>
+                            )}
+                        </div>
+
+                        {/* Recordarme */}
+                        <label className="flex items-center gap-2.5 cursor-pointer select-none">
+                            <input
+                                type="checkbox"
+                                {...register('recordarme')}
+                                className="w-4 h-4 accent-primary cursor-pointer rounded border-outline-variant"
+                            />
+                            <span className="font-body text-body-sm text-on-surface-variant">
+                                Recordarme en este dispositivo
+                            </span>
+                        </label>
+
+                        <button
+                            type="submit"
+                            disabled={isSubmitting}
+                            className="w-full bg-primary text-background font-label text-sm py-3 rounded-lg cursor-pointer text-center font-semibold shadow-xs hover:opacity-90 transition-opacity disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                        >
+                            {isSubmitting ? (
+                                <>
+                                    <span className="material-symbols-outlined animate-spin text-[1.25rem]">
+                                        progress_activity
+                                    </span>
+                                    Ingresando...
+                                </>
+                            ) : (
+                                'Iniciar Sesión'
+                            )}
+                        </button>
+                    </form>
+
+                    <p className="font-body text-body-sm text-on-surface-variant text-center">
+                        ¿Problemas para acceder?{' '}
+                        <a href="#" className="text-primary font-medium hover:underline">
+                            Contactá a soporte
+                        </a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+export default Login;
