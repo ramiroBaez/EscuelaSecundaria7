@@ -5,9 +5,10 @@ import { topbarProps, menuData } from '../../types/layoutProps';
 
 export interface LayoutProps {
     children: ReactNode;
+    onLogout: () => void;
 }
 
-function Layout({ children }: LayoutProps) {
+function Layout({ children, onLogout }: LayoutProps) {
     const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(false);
     
     return (
@@ -16,6 +17,7 @@ function Layout({ children }: LayoutProps) {
             <Topbar 
                 {...topbarProps} 
                 onToggleMenu={() => setIsSidebarOpen(!isSidebarOpen)}
+                onLogout={onLogout}
             />
 
             <Sidebar 

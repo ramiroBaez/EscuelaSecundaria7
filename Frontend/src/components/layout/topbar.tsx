@@ -4,9 +4,10 @@ export interface TopbarProps {
     nombreEscuela: string;
     usuario: string;
     onToggleMenu?: () => void;
+    onLogout: () => void; 
 }
 
-function Topbar({ nombreEscuela, usuario, onToggleMenu }: TopbarProps) {
+function Topbar({ nombreEscuela, usuario, onToggleMenu, onLogout }: TopbarProps) {
     const [menuAbierto, setMenuAbierto] = useState<boolean>(false);
     const [esOscuro, setEsOscuro] = useState<boolean>(false);
 
@@ -74,7 +75,7 @@ function Topbar({ nombreEscuela, usuario, onToggleMenu }: TopbarProps) {
                         <div className="absolute right-0 mt-2 w-48 border rounded-lg shadow-lg py-1 z-50 bg-surface-container-high border-outline-variant text-left flex flex-col">
                         
                             {/* --- OPCIÓN: CERRAR SESIÓN --- */}
-                            <button
+                            <button onClick={onLogout}
                                 type="button"
                                 className="w-full px-4 py-2.5 text-sm text-error hover:bg-error-container hover:text-error flex items-center gap-3 cursor-pointer border-none bg-transparent transition-colors"
                             >

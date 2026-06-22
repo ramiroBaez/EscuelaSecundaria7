@@ -2,33 +2,33 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { loginSchema, type LoginFormData } from '../types/schemas/loginSchema';
+import { useNavigate } from 'react-router-dom'; 
 
-function Login() {
+
+function Login({onLogin}: {onLogin:()=>void}) {
+
+    const navigate = useNavigate();
     const [mostrarPassword, setMostrarPassword] = useState(false);
     const [errorServidor, setErrorServidor] = useState<string | null>(null);
 
-    const {
-        register,
-        handleSubmit,
-        formState: { errors, isSubmitting },
-    } = useForm({
-        resolver: zodResolver(loginSchema),
+    const { register, handleSubmit, formState: { errors, isSubmitting },} = useForm({ resolver: zodResolver(loginSchema),
         defaultValues: { email: '', password: '', recordarme: false } satisfies LoginFormData,
     });
 
     const onSubmit = async (data: LoginFormData) => {
         setErrorServidor(null);
         try {
-            // TODO: Reemplazar por la llamada real al servicio de autenticación
             await new Promise((resolve) => setTimeout(resolve, 1000));
             console.log('Login data:', data);
+            onLogin();
+            navigate('/', {replace: true})
         } catch {
             setErrorServidor('No pudimos iniciar sesión. Verificá tus credenciales e intentá nuevamente.');
         }
     };
 
     return (
-        <div className="min-h-screen bg-background flex items-center justify-center p-4 sm:p-6">
+        <div className="min-h-screen bg-background flex items-center justify-center p-4 sm:p-6" >
             <div className="w-full max-w-4xl bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-md overflow-hidden grid grid-cols-1 lg:grid-cols-2">
 
                 {/* Panel institucional */}
@@ -52,7 +52,7 @@ function Login() {
                     </div>
 
                     <p className="font-body text-body-sm text-background/60">
-                        © 2026 EES 7. Todos los derechos reservados.
+                        {/*para hacer bulto*/}
                     </p>
                 </div>
 

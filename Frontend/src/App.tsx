@@ -1,4 +1,5 @@
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
+import { useState } from 'react';
 import './assets/App.css';
 import Layout from './components/layout/layout.tsx';
 import Home from './pages/Home.tsx';
@@ -11,16 +12,22 @@ import EstructuraInstitucional from './pages/EstructuraInstitucional';
 import Login from './pages/Login.tsx';
 
 function App() {
+  const [authed, setAuthed] = useState(false);
   return (
     <Routes>
-      {/* Ruta pública, sin sidebar ni topbar */}
-      <Route path="/login" element={<Login />} />
+      <Route 
+        path="/login" 
+        element={
+            authed?<Navigate to="/" replace/>:<Login onLogin={()=> setAuthed(true)}/>
+        } 
+      />
 
       {/* Todo lo demás se renderiza dentro del Layout */}
       <Route
         path="/*"
         element={
-          <Layout>
+          authed?(
+          <Layout onLogout={() => setAuthed(false)}>
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/reportes-estadisticas" element={<Reportes />} />
@@ -31,6 +38,7 @@ function App() {
               <Route path="/estructura-institucional" element={<EstructuraInstitucional />} />
             </Routes>
           </Layout>
+          ): <Navigate to="/login" replace/>
         }
       />
     </Routes>
