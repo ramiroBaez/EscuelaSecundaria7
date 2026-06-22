@@ -11,7 +11,7 @@ export const modulesData: Module[] = [
     },
     {
         id: 2,
-        icono: "healt_and_safety",
+        icono: "file_export",
         titulo: "Certificados",
         descripcion: "Reporte de certificados",
         url: "/reportes-estadisticas/certificados"
