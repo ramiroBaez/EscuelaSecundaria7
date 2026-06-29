@@ -75,11 +75,8 @@ function EstudianteModal({
   const [contactoAConfirmar, setContactoAConfirmar] = useState<number | null>(null);
 
   return (
-    <div
-      className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
-      onClick={e => { if (e.target === e.currentTarget) onClose(); }}
-    >
-      <div className="bg-background rounded-xl border border-outline-variant shadow-md w-full max-w-2xl max-h-[90vh] flex flex-col">
+    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 cursor-not-allowed">
+      <div className="bg-background rounded-xl border border-outline-variant shadow-md w-full max-w-2xl max-h-[90vh] flex flex-col cursor-auto">
 
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-outline-variant bg-surface-container rounded-t-xl gap-4">
@@ -111,7 +108,14 @@ function EstudianteModal({
                   value={form[campo.name]}
                   onChange={onChange}
                   placeholder={campo.placeholder}
-                  style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
+                  maxLength={campo.name === 'cuil' ? 13 : undefined}
+                  inputMode={campo.name === 'cuil' ? 'numeric' : undefined}
+                  style={{
+                    color: campo.type === 'date' && !form[campo.name]
+                      ? 'color-mix(in srgb, var(--on-surface) 38%, transparent)'
+                      : 'var(--on-surface)',
+                    backgroundColor: 'var(--background)',
+                  }}
                   className={`w-full px-3 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${
                     errores[campo.name] ? 'border-error' : 'border-outline-variant'
                   }`}
@@ -188,6 +192,8 @@ function EstudianteModal({
                         value={contacto[campo.name]}
                         onChange={e => onContactoChange(idx, campo.name, e.target.value)}
                         placeholder={campo.placeholder}
+                        maxLength={campo.name === 'cuil' ? 13 : undefined}
+                        inputMode={campo.name === 'cuil' ? 'numeric' : undefined}
                         style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
                         className={`w-full px-3 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${
                           erroresContactos[idx]?.[campo.name] ? 'border-error' : 'border-outline-variant'

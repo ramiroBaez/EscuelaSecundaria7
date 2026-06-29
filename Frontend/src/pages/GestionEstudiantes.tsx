@@ -9,7 +9,7 @@ import type {
   ErroresContacto,
   ContactoForm,
 } from '../types/estudianteFormTypes';
-import { contactoVacio, formVacio } from '../types/estudianteFormTypes';
+import { contactoVacio, formVacio, formatCuil } from '../types/estudianteFormTypes';
 import EstadoBadge from '../components/EstadoBadge';
 import EstudianteModal from '../components/EstudianteModal';
 import ConfirmEliminar from '../components/ConfirmEliminar';
@@ -81,16 +81,18 @@ function GestionEstudiantes() {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setForm(prev => ({ ...prev, [name]: value }));
+    const formatted = name === 'cuil' ? formatCuil(value) : value;
+    setForm(prev => ({ ...prev, [name]: formatted }));
     if (errores[name as keyof ErroresPrincipales]) {
       setErrores(prev => ({ ...prev, [name]: undefined }));
     }
   };
 
   const handleContactoChange = (idx: number, campo: keyof ContactoForm, valor: string) => {
+    const formatted = campo === 'cuil' ? formatCuil(valor) : valor;
     setForm(prev => {
       const contactos = [...prev.contactos];
-      contactos[idx] = { ...contactos[idx], [campo]: valor };
+      contactos[idx] = { ...contactos[idx], [campo]: formatted };
       return { ...prev, contactos };
     });
     setErroresContactos(prev => {

@@ -36,7 +36,13 @@ export const estudianteSchema = z.object({
       const hoy = new Date();
       hoy.setHours(23, 59, 59, 999);
       return fecha <= hoy;
-    }, 'La fecha no puede ser futura'),
+    }, 'La fecha no puede ser futura')
+    .refine(val => {
+      const fecha = new Date(val + 'T00:00:00');
+      const hoy = new Date();
+      const edadMinima = new Date(hoy.getFullYear() - 12, hoy.getMonth(), hoy.getDate());
+      return fecha <= edadMinima;
+    }, 'El estudiante debe tener al menos 12 años'),
 
   folio: z
     .string()
