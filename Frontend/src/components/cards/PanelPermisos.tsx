@@ -1,5 +1,5 @@
-import type { Permiso } from '../types/Permiso';
-import type { Rol } from '../types/Rol';
+import type { Permiso } from '../../types/Permiso';
+import type { Rol } from '../../types/Rol';
 
 interface PanelPermisosProps {
   rol: Rol;

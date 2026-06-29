@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { rolNombreSchema } from '../types/schemas/usuarioSchema';
-import type { Rol } from '../types/Rol';
+import { rolNombreSchema } from '../../types/schemas/usuarioSchema';
+import type { Rol } from '../../types/Rol';
 
 interface PanelRolesProps {
   roles: Rol[];

@@ -16,14 +16,11 @@ import { TOAST } from '../constants/toastMessages';
 const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
 function RolesYUsuarios() {
-  const { data: dataRoles,    loading: loadingRoles,    error: errorRoles    } = useFetch<Rol[]>('/data/roles.json');
-  const { data: dataUsuarios, loading: loadingUsuarios, error: errorUsuarios } = useFetch<Usuario[]>('/data/usuarios.json');
+  const { data: rolesData,    setData: setRoles,    loading: loadingRoles,    error: errorRoles    } = useFetch<Rol[]>('/data/roles.json');
+  const { data: usuariosData, setData: setUsuarios, loading: loadingUsuarios, error: errorUsuarios } = useFetch<Usuario[]>('/data/usuarios.json');
 
-  const [roles,    setRoles]    = useState<Rol[]>([]);
-  const [usuarios, setUsuarios] = useState<Usuario[]>([]);
-
-  useEffect(() => { if (dataRoles)    setRoles(dataRoles);       }, [dataRoles]);
-  useEffect(() => { if (dataUsuarios) setUsuarios(dataUsuarios); }, [dataUsuarios]);
+  const roles    = rolesData    ?? [];
+  const usuarios = usuariosData ?? [];
 
   const [activeTab,        setActiveTab]        = useState<'usuarios' | 'permisos'>('usuarios');
   const [selectedRolId,    setSelectedRolId]    = useState('');
@@ -49,10 +46,10 @@ function RolesYUsuarios() {
 
   // Seleccionar primer rol al cargar
   useEffect(() => {
-    if (dataRoles && dataRoles.length > 0 && !selectedRolId) {
-      setSelectedRolId(dataRoles[0].id);
+    if (rolesData && rolesData.length > 0 && !selectedRolId) {
+      setSelectedRolId(rolesData[0].id);
     }
-  }, [dataRoles]);
+  }, [rolesData]);
 
   const currentRol = roles.find(r => r.id === selectedRolId) ?? roles[0];
 
@@ -60,7 +57,7 @@ function RolesYUsuarios() {
 
   const handleTogglePermiso = (rolId: string, permisoId: string) => {
     setRoles(prev =>
-      prev.map(rol =>
+      (prev ?? []).map(rol =>
         rol.id === rolId
           ? { ...rol, permisos: rol.permisos.includes(permisoId) ? rol.permisos.filter(id => id !== permisoId) : [...rol.permisos, permisoId] }
           : rol
@@ -70,7 +67,7 @@ function RolesYUsuarios() {
 
   const handleCrearRol = (nombre: string) => {
     const nuevoRol: Rol = { id: `r-${nombre.toLowerCase().replace(/\s+/g, '-')}`, nombre, permisos: [] };
-    setRoles(prev => [...prev, nuevoRol]);
+    setRoles(prev => [...(prev ?? []), nuevoRol]);
     setSelectedRolId(nuevoRol.id);
     mostrarToast(TOAST.ROL_CREADO);
   };
@@ -92,7 +89,7 @@ function RolesYUsuarios() {
 
   const handleEliminarUsuario = () => {
     if (!usuarioAEliminar) return;
-    setUsuarios(prev => prev.filter(u => u.id !== usuarioAEliminar));
+    setUsuarios(prev => (prev ?? []).filter(u => u.id !== usuarioAEliminar));
     setUsuarioAEliminar(null);
     mostrarToast(TOAST.USUARIO_ELIMINADO);
   };
@@ -101,11 +98,11 @@ function RolesYUsuarios() {
     if (!validarUsuario()) return;
 
     if (usuarioEditando) {
-      setUsuarios(prev => prev.map(u => u.id === usuarioEditando ? { ...u, ...formUsuario } : u));
+      setUsuarios(prev => (prev ?? []).map(u => u.id === usuarioEditando ? { ...u, ...formUsuario } : u));
       cerrarModalUsuario();
       mostrarToast(TOAST.USUARIO_MODIFICADO);
     } else {
-      setUsuarios(prev => [...prev, { id: `u-${prev.length + 1}`, ...formUsuario }]);
+      setUsuarios(prev => [...(prev ?? []), { id: `u-${(prev ?? []).length + 1}`, ...formUsuario }]);
       cerrarModalUsuario();
       mostrarToast(TOAST.USUARIO_CREADO);
     }

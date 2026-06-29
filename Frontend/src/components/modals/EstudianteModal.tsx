@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { useToast } from '../context/ToastContext';
-import { TOAST } from '../constants/toastMessages';
+import { useToast } from '../../context/ToastContext';
+import { TOAST } from '../../constants/toastMessages';
 import type {
   FormEstudiante,
   ErroresPrincipales,
   ErroresContacto,
   ContactoForm,
-} from '../types/estudianteFormTypes';
-import { CAMPOS_FORM, CAMPOS_CONTACTO } from '../constants/estudianteForm';
+} from '../../types/estudianteFormTypes';
+import { CAMPOS_FORM, CAMPOS_CONTACTO } from '../../constants/estudianteForm';
 
 interface EstudianteModalProps {
   modoEdicion: boolean;

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useFetch } from '../hooks/useFetch';
 import { useEstudianteModal } from '../hooks/useEstudianteModal';
@@ -15,9 +15,9 @@ const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').to
 
 function GestionEstudiantes() {
   const navigate = useNavigate();
-  const { data: dataCargada, loading, error } = useFetch<Estudiante[]>('/data/estudiantes.json');
+  const { data: estudiantesData, setData: setEstudiantes, loading, error } = useFetch<Estudiante[]>('/data/estudiantes.json');
+  const estudiantes = estudiantesData ?? [];
 
-  const [estudiantes, setEstudiantes]               = useState<Estudiante[]>([]);
   const [estudianteAEliminar, setEstudianteAEliminar] = useState<number | null>(null);
 
   // Lee la búsqueda desde el contexto global en lugar de estado local.
@@ -34,10 +34,6 @@ function GestionEstudiantes() {
     validarForm,
   } = useEstudianteModal();
 
-  useEffect(() => {
-    if (dataCargada) setEstudiantes(dataCargada);
-  }, [dataCargada]);
-
   const estudiantesFiltrados = estudiantes.filter(est =>
     norm(`${est.apellido} ${est.nombre}`).includes(norm(busqueda))
   );
@@ -49,7 +45,7 @@ function GestionEstudiantes() {
 
     if (modoEdicion && legajoEditando !== null) {
       setEstudiantes(prev =>
-        prev.map(est =>
+        (prev ?? []).map(est =>
           est.legajo === legajoEditando
             ? {
                 ...est,
@@ -78,7 +74,7 @@ function GestionEstudiantes() {
 
   const handleEliminar = () => {
     if (estudianteAEliminar === null) return;
-    setEstudiantes(prev => prev.filter(est => est.legajo !== estudianteAEliminar));
+    setEstudiantes(prev => (prev ?? []).filter(est => est.legajo !== estudianteAEliminar));
     setEstudianteAEliminar(null);
     mostrarToast(TOAST.ESTUDIANTE_ELIMINADO);
   };
