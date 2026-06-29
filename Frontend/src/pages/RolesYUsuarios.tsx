@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useFetch } from '../hooks/useFetch';
 import { useToast } from '../context/ToastContext';
 import { useUsuarioModal } from '../hooks/useUsuarioModal';
+import { useBusqueda } from '../context/BusquedaContext';
 import type { Usuario } from '../types/Usuario';
 import type { Rol } from '../types/Rol';
 import { PERMISOS } from '../types/Permiso';
@@ -9,6 +10,7 @@ import EstadoCarga from '../components/EstadoCarga';
 import UsuarioModal from '../components/UsuarioModal';
 import PanelRoles from '../components/PanelRoles';
 import PanelPermisos from '../components/PanelPermisos';
+import ConfirmEliminar from '../components/ConfirmEliminar';
 
 function RolesYUsuarios() {
   const { data: dataRoles,    loading: loadingRoles,    error: errorRoles    } = useFetch<Rol[]>('/data/roles.json');
@@ -20,9 +22,12 @@ function RolesYUsuarios() {
   useEffect(() => { if (dataRoles)    setRoles(dataRoles);       }, [dataRoles]);
   useEffect(() => { if (dataUsuarios) setUsuarios(dataUsuarios); }, [dataUsuarios]);
 
-  const [activeTab,     setActiveTab]     = useState<'usuarios' | 'permisos'>('usuarios');
-  const [selectedRolId, setSelectedRolId] = useState('');
-  const [rolAEliminar,  setRolAEliminar]  = useState<string | null>(null);
+  const [activeTab,        setActiveTab]        = useState<'usuarios' | 'permisos'>('usuarios');
+  const [selectedRolId,    setSelectedRolId]    = useState('');
+  const [rolAEliminar,     setRolAEliminar]     = useState<string | null>(null);
+  const [usuarioAEliminar, setUsuarioAEliminar] = useState<string | null>(null);
+
+  const { busquedaUsuarios, setBusquedaUsuarios } = useBusqueda();
 
   const {
     modalAbierto:  modalUsuario,
@@ -77,6 +82,19 @@ function RolesYUsuarios() {
   };
 
   // ── Usuarios ──────────────────────────────────────────────────────────────
+
+  const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+
+  const usuariosFiltrados = usuarios.filter(u =>
+    norm(`${u.apellido} ${u.nombre}`).includes(norm(busquedaUsuarios))
+  );
+
+  const handleEliminarUsuario = () => {
+    if (!usuarioAEliminar) return;
+    setUsuarios(prev => prev.filter(u => u.id !== usuarioAEliminar));
+    setUsuarioAEliminar(null);
+    mostrarToast('Usuario eliminado con éxito...');
+  };
 
   const handleGuardarUsuario = () => {
     if (!validarUsuario()) return;
@@ -135,10 +153,56 @@ function RolesYUsuarios() {
 
           /* ── PESTAÑA USUARIOS ── */
           <>
+            {/* SearchBar */}
+            <div className="px-4 pt-3 pb-2 bg-surface-container border-b border-outline-variant">
+              <div style={{ position: 'relative', width: '100%', maxWidth: '480px' }}>
+                <span
+                  className="material-symbols-outlined"
+                  style={{
+                    position: 'absolute',
+                    left: '12px',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    pointerEvents: 'none',
+                    fontSize: '20px',
+                    color: 'var(--on-surface-variant)',
+                    lineHeight: 1,
+                  }}
+                  aria-hidden="true"
+                >
+                  search
+                </span>
+                <input
+                  type="text"
+                  value={busquedaUsuarios}
+                  onChange={e => setBusquedaUsuarios(e.target.value)}
+                  placeholder="Buscar por nombre o apellido..."
+                  style={{
+                    display: 'block',
+                    width: '100%',
+                    boxSizing: 'border-box',
+                    paddingTop: '8px',
+                    paddingBottom: '8px',
+                    paddingLeft: '44px',
+                    paddingRight: '16px',
+                    color: 'var(--on-surface)',
+                    backgroundColor: 'var(--background)',
+                    border: '1px solid var(--outline-variant)',
+                    borderRadius: '12px',
+                    fontSize: '14px',
+                    fontFamily: 'inherit',
+                    outline: 'none',
+                  }}
+                />
+              </div>
+            </div>
+
             {/* Barra superior: contador + botón */}
             <div className="flex items-center justify-between px-4 py-3 bg-surface-container border-b border-outline-variant">
               <p className="font-body text-body-sm text-on-surface-variant">
-                {usuarios.length} {usuarios.length === 1 ? 'usuario' : 'usuarios'} registrados
+                {busquedaUsuarios
+                  ? `${usuariosFiltrados.length} de ${usuarios.length} ${usuarios.length === 1 ? 'usuario' : 'usuarios'} encontrado${usuariosFiltrados.length !== 1 ? 's' : ''}`
+                  : `${usuarios.length} ${usuarios.length === 1 ? 'usuario' : 'usuarios'} registrados`}
               </p>
               <button
                 onClick={abrirModalNuevo}
@@ -162,14 +226,16 @@ function RolesYUsuarios() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant">
-                {usuarios.length === 0 ? (
+                {usuariosFiltrados.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-4 py-10 text-center font-body text-body-sm text-on-surface-variant">
-                      No hay usuarios registrados.
+                      {busquedaUsuarios
+                        ? 'No se encontraron usuarios que coincidan con la búsqueda.'
+                        : 'No hay usuarios registrados.'}
                     </td>
                   </tr>
                 ) : (
-                  usuarios.map(user => (
+                  usuariosFiltrados.map(user => (
                     <tr key={user.id} className="hover:bg-surface-container-high transition-colors duration-150">
                       <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium">{user.apellido}</td>
                       <td className="hidden sm:table-cell px-4 py-3 font-body text-body-sm text-on-surface">{user.nombre}</td>
@@ -185,13 +251,22 @@ function RolesYUsuarios() {
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        <button
-                          onClick={() => abrirModalEdicion(user)}
-                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
-                          title="Editar usuario"
-                        >
-                          <span className="material-symbols-outlined text-[1.25rem]">edit</span>
-                        </button>
+                        <div className="flex items-center gap-xs">
+                          <button
+                            onClick={() => abrirModalEdicion(user)}
+                            className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                            title="Editar usuario"
+                          >
+                            <span className="material-symbols-outlined text-[1.25rem]">edit</span>
+                          </button>
+                          <button
+                            onClick={() => setUsuarioAEliminar(user.id)}
+                            className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
+                            title="Eliminar usuario"
+                          >
+                            <span className="material-symbols-outlined text-[1.25rem]">delete</span>
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -245,40 +320,37 @@ function RolesYUsuarios() {
         />
       )}
 
+      {/* Modal confirmar eliminar usuario */}
+      {usuarioAEliminar && (
+        <ConfirmEliminar
+          titulo="Eliminar usuario"
+          mensaje={
+            <>
+              ¿Estás seguro de que querés eliminar al usuario{' '}
+              <strong className="text-on-surface">
+                {(() => { const u = usuarios.find(u => u.id === usuarioAEliminar); return u ? `${u.apellido}, ${u.nombre}` : ''; })()}
+              </strong>? Esta acción no se puede deshacer.
+            </>
+          }
+          onConfirmar={handleEliminarUsuario}
+          onCancelar={() => setUsuarioAEliminar(null)}
+        />
+      )}
+
       {/* Modal confirmar eliminar rol */}
       {rolAEliminar && (
-        <div className="fixed inset-0 bg-black/50 z-[9999] flex items-center justify-center p-4 cursor-not-allowed">
-          <div className="bg-background border border-outline-variant w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden cursor-auto">
-            <div className="px-6 py-4 flex items-center justify-between border-b border-outline-variant">
-              <h3 className="font-headline text-headline-sm font-bold text-on-surface">Eliminar rol</h3>
-              <button
-                onClick={() => setRolAEliminar(null)}
-                className="cursor-pointer p-1 rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors"
-              >
-                <span className="material-symbols-outlined text-[1.25rem]">close</span>
-              </button>
-            </div>
-
-            <div className="p-6 font-body text-body-sm text-on-surface-variant">
-              ¿Eliminar el rol <strong className="text-on-surface">{roles.find(r => r.id === rolAEliminar)?.nombre}</strong>? Esta acción no se puede deshacer.
-            </div>
-
-            <div className="px-6 pb-6 flex justify-end gap-3">
-              <button
-                onClick={() => setRolAEliminar(null)}
-                className="cursor-pointer px-4 py-2 rounded-xl font-label text-label-md text-on-surface-variant border border-outline-variant hover:bg-surface-container-high transition-colors"
-              >
-                Cancelar
-              </button>
-              <button
-                onClick={confirmarEliminarRol}
-                className="cursor-pointer px-4 py-2 rounded-xl font-label text-label-md bg-error-container text-error font-semibold hover:opacity-80 transition-opacity"
-              >
-                Eliminar
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmEliminar
+          titulo="Eliminar rol"
+          mensaje={
+            <>
+              ¿Eliminar el rol{' '}
+              <strong className="text-on-surface">{roles.find(r => r.id === rolAEliminar)?.nombre}</strong>?{' '}
+              Esta acción no se puede deshacer.
+            </>
+          }
+          onConfirmar={confirmarEliminarRol}
+          onCancelar={() => setRolAEliminar(null)}
+        />
       )}
 
     </div>

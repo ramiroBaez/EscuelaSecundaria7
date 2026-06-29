@@ -1,3 +1,4 @@
+import { useState, useRef, useEffect } from 'react';
 import { useToast } from '../context/ToastContext';
 import type { Rol } from '../types/Rol';
 import type { FormUsuario, ErroresUsuario } from '../types/usuarioFormTypes';
@@ -15,6 +16,28 @@ interface UsuarioModalProps {
 
 function UsuarioModal({ modoEdicion, form, errores, roles, onClose, onGuardar, onChange, onEstado }: UsuarioModalProps) {
   const { mostrarToast } = useToast();
+  const [rolOpen, setRolOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const listRef     = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!rolOpen) return;
+
+    const scrollTimer = setTimeout(() => {
+      listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 300);
+
+    const handleClickOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setRolOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      clearTimeout(scrollTimer);
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [rolOpen]);
 
   const handleCancelar = () => {
     mostrarToast(modoEdicion ? 'Cancelando edición...' : 'Cancelando carga...');
@@ -85,24 +108,52 @@ function UsuarioModal({ modoEdicion, form, errores, roles, onClose, onGuardar, o
             {errores.email && <p className="font-body text-xs text-error">{errores.email}</p>}
           </div>
 
-          {/* Rol — select con appearance-none + ícono custom */}
+          {/* Rol — dropdown con animaciones del sidebar (en flujo normal, no absolute) */}
           <div className="flex flex-col gap-1.5">
             <label className="font-label text-label-md text-on-surface-variant">Rol</label>
-            <div className="relative">
-              <select
-                value={form.rol}
-                onChange={e => onChange('rol', e.target.value)}
-                style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)', appearance: 'none' }}
-                className={`w-full px-3 py-2 pr-9 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${errores.rol ? 'border-error' : 'border-outline-variant'}`}
+            <div ref={dropdownRef}>
+              <button
+                type="button"
+                onClick={() => setRolOpen(prev => !prev)}
+                style={{ backgroundColor: 'var(--background)' }}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border font-body text-body-sm text-left focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${errores.rol ? 'border-error' : 'border-outline-variant'}`}
               >
-                <option value="">Seleccioná un rol</option>
-                {roles.map(r => (
-                  <option key={r.id} value={r.nombre}>{r.nombre}</option>
-                ))}
-              </select>
-              <span className="material-symbols-outlined pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[1.1rem] leading-none">
-                expand_more
-              </span>
+                <span style={{ color: form.rol ? 'var(--on-surface)' : 'var(--on-surface-variant)' }}>
+                  {form.rol || 'Seleccioná un rol'}
+                </span>
+                <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none transition-transform duration-200 ${rolOpen ? 'rotate-180' : ''}`}>
+                  expand_more
+                </span>
+              </button>
+
+              {/* Lista en flujo normal (igual que el acordeón del sidebar) */}
+              <div
+                ref={listRef}
+                className={`w-full mt-1 bg-background border border-outline-variant rounded-lg shadow-md grid transition-all duration-300 ease-in-out ${rolOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+              >
+                <ul className="overflow-hidden">
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => { onChange('rol', ''); setRolOpen(false); }}
+                      className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 hover:bg-surface-container-high ${!form.rol ? 'bg-secondary-container/50 text-primary font-semibold' : 'text-on-surface-variant'}`}
+                    >
+                      Seleccioná un rol
+                    </button>
+                  </li>
+                  {roles.map(r => (
+                    <li key={r.id}>
+                      <button
+                        type="button"
+                        onClick={() => { onChange('rol', r.nombre); setRolOpen(false); }}
+                        className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 ${form.rol === r.nombre ? 'bg-secondary-container text-on-secondary-container font-semibold' : 'text-on-surface hover:bg-surface-container-high'}`}
+                      >
+                        {r.nombre}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
             {errores.rol && <p className="font-body text-xs text-error">{errores.rol}</p>}
           </div>
