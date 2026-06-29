@@ -6,7 +6,7 @@ interface ConfirmEliminarProps {
 function ConfirmEliminar({ onConfirmar, onCancelar }: ConfirmEliminarProps) {
   return (
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/50" onClick={onCancelar} />
+      <div className="absolute inset-0 bg-black/50 cursor-not-allowed" />
       <div className="relative bg-background border border-outline-variant w-full max-w-[460px] rounded-2xl shadow-2xl overflow-hidden font-body">
         <div className="p-5 flex justify-between items-center border-b border-outline-variant/30">
           <h3 className="text-lg font-bold text-primary">Eliminar Estudiante</h3>

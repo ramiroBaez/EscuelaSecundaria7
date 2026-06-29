@@ -6,7 +6,11 @@ export const contactoEmergenciaSchema = z.object({
   nombre:   z.string().min(1, 'El nombre es obligatorio'),
   apellido: z.string().min(1, 'El apellido es obligatorio'),
   cuil:     z.string().regex(/^\d{2}-\d{7,8}-\d$/, 'Formato inválido. Usá XX-XXXXXXXX-X'),
-  mail:     z.string().min(1, 'El email es obligatorio').email('Email inválido'),
+  mail:     z.string().min(1, 'El email es obligatorio')
+              .regex(
+                /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/,
+                'Email inválido'
+              ),
   telefono: z.string().min(1, 'El teléfono es obligatorio'),
 });
 export type EstadoEstudiante = z.infer<typeof estadoEstudianteSchema>;
@@ -36,7 +40,13 @@ export const estudianteSchema = z.object({
       const hoy = new Date();
       hoy.setHours(23, 59, 59, 999);
       return fecha <= hoy;
-    }, 'La fecha no puede ser futura'),
+    }, 'La fecha no puede ser futura')
+    .refine(val => {
+      const fecha = new Date(val + 'T00:00:00');
+      const hoy = new Date();
+      const edadMinima = new Date(hoy.getFullYear() - 12, hoy.getMonth(), hoy.getDate());
+      return fecha <= edadMinima;
+    }, 'El estudiante debe tener al menos 12 años'),
 
   folio: z
     .string()

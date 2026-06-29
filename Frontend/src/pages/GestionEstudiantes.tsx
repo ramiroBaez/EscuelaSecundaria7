@@ -1,33 +1,35 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useFetch } from '../hooks/useFetch';
+import { useEstudianteModal } from '../hooks/useEstudianteModal';
+import { useBusqueda } from '../context/BusquedaContext';
+import { useToast } from '../context/ToastContext';
 import type { Estudiante } from '../types/Estudiante';
-import { estudianteSchema, contactoEmergenciaSchema } from '../types/schemas/estudianteSchema';
-import type {
-  FormEstudiante,
-  ErroresPrincipales,
-  ErroresContacto,
-  ContactoForm,
-} from '../types/estudianteFormTypes';
-import { contactoVacio, formVacio } from '../types/estudianteFormTypes';
 import EstadoBadge from '../components/EstadoBadge';
 import EstudianteModal from '../components/EstudianteModal';
 import ConfirmEliminar from '../components/ConfirmEliminar';
+import EstadoCarga from '../components/EstadoCarga';
 
 function GestionEstudiantes() {
   const navigate = useNavigate();
   const { data: dataCargada, loading, error } = useFetch<Estudiante[]>('/data/estudiantes.json');
 
-  const [estudiantes, setEstudiantes]     = useState<Estudiante[]>([]);
-  const [busqueda, setBusqueda]           = useState<string>('');
-  const [modalAbierto, setModalAbierto]   = useState(false);
-  const [modoEdicion, setModoEdicion]     = useState(false);
-  const [legajoEditando, setLegajoEditando] = useState<number | null>(null);
-  const [form, setForm]                   = useState<FormEstudiante>(formVacio);
-  const [errores, setErrores]             = useState<ErroresPrincipales>({});
-  const [erroresContactos, setErroresContactos] = useState<ErroresContacto[]>([{}]);
+  const [estudiantes, setEstudiantes]               = useState<Estudiante[]>([]);
   const [estudianteAEliminar, setEstudianteAEliminar] = useState<number | null>(null);
-  const [toastVisible, setToastVisible]   = useState(false);
+
+  // Lee la búsqueda desde el contexto global en lugar de estado local.
+  // Ventaja: el texto se conserva al navegar a DetalleEstudiante y volver.
+  const { busqueda, setBusqueda } = useBusqueda();
+  const { mostrarToast } = useToast();
+
+  const {
+    modalAbierto, modoEdicion, legajoEditando,
+    form, errores, erroresContactos,
+    abrirModalNuevo, abrirModalEdicion, cerrarModal,
+    handleChange, handleContactoChange,
+    agregarContacto, eliminarContacto,
+    validarForm,
+  } = useEstudianteModal();
 
   useEffect(() => {
     if (dataCargada) setEstudiantes(dataCargada);
@@ -37,114 +39,10 @@ function GestionEstudiantes() {
     `${est.apellido} ${est.nombre}`.toLowerCase().includes(busqueda.toLowerCase())
   );
 
-  // ── Handlers del modal ────────────────────────────────────────────────────
-
-  const abrirModalNuevo = () => {
-    setForm({ ...formVacio, contactos: [{ ...contactoVacio }] });
-    setErrores({});
-    setErroresContactos([{}]);
-    setModoEdicion(false);
-    setLegajoEditando(null);
-    setModalAbierto(true);
-  };
-
-  const abrirModalEdicion = (est: Estudiante) => {
-    const contactos = est.contacto_emergencia.length > 0
-      ? est.contacto_emergencia.map(c => ({ ...c }))
-      : [{ ...contactoVacio }];
-    setForm({
-      apellido:         est.apellido,
-      nombre:           est.nombre,
-      cuil:             est.cuil,
-      fecha_nacimiento: est.fecha_nacimiento,
-      folio:            String(est.folio),
-      legajo:           String(est.legajo),
-      libro:            String(est.libro),
-      nacionalidad:     est.nacionalidad,
-      contactos,
-    });
-    setErrores({});
-    setErroresContactos(contactos.map(() => ({})));
-    setModoEdicion(true);
-    setLegajoEditando(est.legajo);
-    setModalAbierto(true);
-  };
-
-  const cerrarModal = () => {
-    setModalAbierto(false);
-    setForm({ ...formVacio, contactos: [{ ...contactoVacio }] });
-    setErrores({});
-    setErroresContactos([{}]);
-  };
-
-  // ── Handlers de campos ────────────────────────────────────────────────────
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setForm(prev => ({ ...prev, [name]: value }));
-    if (errores[name as keyof ErroresPrincipales]) {
-      setErrores(prev => ({ ...prev, [name]: undefined }));
-    }
-  };
-
-  const handleContactoChange = (idx: number, campo: keyof ContactoForm, valor: string) => {
-    setForm(prev => {
-      const contactos = [...prev.contactos];
-      contactos[idx] = { ...contactos[idx], [campo]: valor };
-      return { ...prev, contactos };
-    });
-    setErroresContactos(prev => {
-      const next = [...prev];
-      next[idx] = { ...next[idx], [campo]: undefined };
-      return next;
-    });
-  };
-
-  const agregarContacto = () => {
-    setForm(prev => ({ ...prev, contactos: [...prev.contactos, { ...contactoVacio }] }));
-    setErroresContactos(prev => [...prev, {}]);
-  };
-
-  const eliminarContacto = (idx: number) => {
-    setForm(prev => ({ ...prev, contactos: prev.contactos.filter((_, i) => i !== idx) }));
-    setErroresContactos(prev => prev.filter((_, i) => i !== idx));
-  };
-
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = () => {
-    const { contactos, ...camposPrincipales } = form;
-
-    const resultadoPrincipal = estudianteSchema.safeParse(camposPrincipales);
-
-    const nuevosErroresContactos: ErroresContacto[] = contactos.map(c => {
-      const res = contactoEmergenciaSchema.safeParse(c);
-      if (res.success) return {};
-      const errs: ErroresContacto = {};
-      res.error.issues.forEach(issue => {
-        const f = String(issue.path[0]) as keyof ContactoForm;
-        if (!errs[f]) errs[f] = issue.message;
-      });
-      return errs;
-    });
-
-    const hayErroresContactos = nuevosErroresContactos.some(e => Object.keys(e).length > 0);
-
-    if (!resultadoPrincipal.success || hayErroresContactos) {
-      if (!resultadoPrincipal.success) {
-        const errs: ErroresPrincipales = {};
-        resultadoPrincipal.error.issues.forEach(issue => {
-          const f = String(issue.path[0]) as keyof ErroresPrincipales;
-          if (!errs[f]) errs[f] = issue.message;
-        });
-        setErrores(errs);
-      }
-      setErroresContactos(nuevosErroresContactos);
-      return;
-    }
-
-    setErrores({});
-    setErroresContactos(contactos.map(() => ({})));
+    if (!validarForm()) return;
 
     if (modoEdicion && legajoEditando !== null) {
       setEstudiantes(prev =>
@@ -166,10 +64,10 @@ function GestionEstudiantes() {
         )
       );
       cerrarModal();
+      mostrarToast();
     } else {
       cerrarModal();
-      setToastVisible(true);
-      setTimeout(() => setToastVisible(false), 3500);
+      mostrarToast();
     }
   };
 
@@ -179,25 +77,12 @@ function GestionEstudiantes() {
     if (estudianteAEliminar === null) return;
     setEstudiantes(prev => prev.filter(est => est.legajo !== estudianteAEliminar));
     setEstudianteAEliminar(null);
+    mostrarToast('Estudiante eliminado con éxito...');
   };
 
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center h-40">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-outline-variant border-t-primary" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="rounded-xl border border-outline-variant bg-error-container p-4 text-error font-body text-body-sm">
-        Error al cargar los datos: {error}
-      </div>
-    );
-  }
+  if (loading || error) return <EstadoCarga loading={loading} error={error} />;
 
   // ── Render ────────────────────────────────────────────────────────────────
 
@@ -265,68 +150,73 @@ function GestionEstudiantes() {
         />
       </div>
 
+      {/* Contador superior */}
+      <p className="font-body text-body-sm text-on-surface-variant -mt-4">
+        {busqueda
+          ? `${estudiantesFiltrados.length} de ${estudiantes.length} ${estudiantes.length === 1 ? 'estudiante' : 'estudiantes'} encontrado${estudiantesFiltrados.length !== 1 ? 's' : ''}`
+          : `${estudiantes.length} ${estudiantes.length === 1 ? 'estudiante' : 'estudiantes'} en total`}
+      </p>
+
       {/* Tabla */}
       <div className="bg-background rounded-xl border border-outline-variant shadow-sm overflow-hidden">
-        <div className="overflow-x-auto scrollbar-custom">
-          <table className="w-full">
-            <thead>
-              <tr className="bg-surface-container border-b border-outline-variant">
-                {['Apellido', 'Nombre', 'Legajo', 'Estado', 'Acciones'].map(col => (
-                  <th key={col} className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">
-                    {col}
-                  </th>
-                ))}
+        <table className="w-full">
+          <thead>
+            <tr className="bg-surface-container border-b border-outline-variant">
+              <th className="hidden sm:table-cell text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Apellido</th>
+              <th className="hidden md:table-cell text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Nombre</th>
+              <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Legajo</th>
+              <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estado</th>
+              <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-outline-variant">
+            {estudiantesFiltrados.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="px-4 py-10 text-center font-body text-body-sm text-on-surface-variant">
+                  {busqueda
+                    ? 'No se encontraron estudiantes que coincidan con la búsqueda.'
+                    : 'No hay estudiantes registrados.'}
+                </td>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-outline-variant">
-              {estudiantesFiltrados.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-4 py-10 text-center font-body text-body-sm text-on-surface-variant">
-                    {busqueda
-                      ? 'No se encontraron estudiantes que coincidan con la búsqueda.'
-                      : 'No hay estudiantes registrados.'}
+            ) : (
+              estudiantesFiltrados.map(est => (
+                <tr key={est.legajo} className="hover:bg-surface-container-high transition-colors duration-150">
+                  <td className="hidden sm:table-cell px-4 py-3 font-body text-body-sm text-on-surface font-medium">{est.apellido}</td>
+                  <td className="hidden md:table-cell px-4 py-3 font-body text-body-sm text-on-surface">{est.nombre}</td>
+                  <td className="px-4 py-3 font-body text-body-sm text-on-surface">{est.legajo}</td>
+                  <td className="px-4 py-3">
+                    <EstadoBadge estado={est.estado_estudiante} />
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-xs">
+                      <button
+                        onClick={() => navigate(`/trayectorias-estudiantiles/estudiantes/${est.legajo}`)}
+                        className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                        title="Ver detalle"
+                      >
+                        <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
+                      </button>
+                      <button
+                        onClick={() => abrirModalEdicion(est)}
+                        className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                        title="Editar"
+                      >
+                        <span className="material-symbols-outlined text-[1.25rem]">edit</span>
+                      </button>
+                      <button
+                        onClick={() => setEstudianteAEliminar(est.legajo)}
+                        className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
+                        title="Eliminar"
+                      >
+                        <span className="material-symbols-outlined text-[1.25rem]">delete</span>
+                      </button>
+                    </div>
                   </td>
                 </tr>
-              ) : (
-                estudiantesFiltrados.map(est => (
-                  <tr key={est.legajo} className="hover:bg-surface-container-high transition-colors duration-150">
-                    <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium">{est.apellido}</td>
-                    <td className="px-4 py-3 font-body text-body-sm text-on-surface">{est.nombre}</td>
-                    <td className="px-4 py-3 font-body text-body-sm text-on-surface">{est.legajo}</td>
-                    <td className="px-4 py-3">
-                      <EstadoBadge estado={est.estado_estudiante} />
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-xs">
-                        <button
-                          onClick={() => navigate(`/trayectorias-estudiantiles/estudiantes/${est.legajo}`)}
-                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
-                          title="Ver detalle"
-                        >
-                          <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
-                        </button>
-                        <button
-                          onClick={() => abrirModalEdicion(est)}
-                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
-                          title="Editar"
-                        >
-                          <span className="material-symbols-outlined text-[1.25rem]">edit</span>
-                        </button>
-                        <button
-                          onClick={() => setEstudianteAEliminar(est.legajo)}
-                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
-                          title="Eliminar"
-                        >
-                          <span className="material-symbols-outlined text-[1.25rem]">delete</span>
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+              ))
+            )}
+          </tbody>
+        </table>
         <div className="px-md py-sm bg-surface-container border-t border-outline-variant">
           <p className="font-body text-body-sm text-on-surface-variant">
             {estudiantesFiltrados.length}{' '}
@@ -360,17 +250,6 @@ function GestionEstudiantes() {
         />
       )}
 
-      {/* Toast de éxito */}
-      <div
-        className={`fixed bottom-6 right-6 z-[9999] flex items-center gap-3 bg-background border border-outline-variant rounded-xl px-4 py-3 shadow-md transition-all duration-300 ${
-          toastVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2 pointer-events-none'
-        }`}
-      >
-        <span className="material-symbols-outlined text-primary text-[1.25rem]">check_circle</span>
-        <p className="font-body text-body-sm text-on-surface">
-          Estudiante registrado exitosamente.
-        </p>
-      </div>
 
     </div>
   );

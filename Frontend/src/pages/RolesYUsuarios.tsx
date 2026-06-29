@@ -1,363 +1,288 @@
-import React, { useState } from 'react';
-import type { RolesYUsuariosProps, Usuario } from '../types/rolesYusuariosProps';
+import { useState, useEffect } from 'react';
+import { useFetch } from '../hooks/useFetch';
+import { useToast } from '../context/ToastContext';
+import { useUsuarioModal } from '../hooks/useUsuarioModal';
+import type { Usuario } from '../types/Usuario';
+import type { Rol } from '../types/Rol';
+import { PERMISOS } from '../types/Permiso';
+import EstadoCarga from '../components/EstadoCarga';
+import UsuarioModal from '../components/UsuarioModal';
+import PanelRoles from '../components/PanelRoles';
+import PanelPermisos from '../components/PanelPermisos';
 
-interface PermisoSistema {
-  id: string;
-  modulo: string;
-  descripcion: string;
-}
+function RolesYUsuarios() {
+  const { data: dataRoles,    loading: loadingRoles,    error: errorRoles    } = useFetch<Rol[]>('/data/roles.json');
+  const { data: dataUsuarios, loading: loadingUsuarios, error: errorUsuarios } = useFetch<Usuario[]>('/data/usuarios.json');
 
-interface RolConPermisos {
-  rolName: string;
-  permisosIds: string[];
-}
+  const [roles,    setRoles]    = useState<Rol[]>([]);
+  const [usuarios, setUsuarios] = useState<Usuario[]>([]);
 
-const mockUsuarios: Usuario[] = [
-  { id: '1', nombre: 'Ana Díaz', email: 'adiaz@ees7.edu.ar', rol: 'Administrador', estado: 'Activo' },
-  { id: '2', nombre: 'Carlos Gómez', email: 'cgomez@ees7.edu.ar', rol: 'Preceptor', estado: 'Activo' },
-  { id: '3', nombre: 'María Rodríguez', email: 'mrodriguez@ees7.edu.ar', rol: 'Directivo', estado: 'Inactivo' },
-];
+  useEffect(() => { if (dataRoles)    setRoles(dataRoles);       }, [dataRoles]);
+  useEffect(() => { if (dataUsuarios) setUsuarios(dataUsuarios); }, [dataUsuarios]);
 
-const masterPermisos: PermisoSistema[] = [
-  { id: 'p1', modulo: 'Trayectorias Educativas', descripcion: 'Modificar legajos y estados de alumnos' },
-  { id: 'p2', modulo: 'Seguimiento y Evaluación', descripcion: 'Carga de calificaciones y asistencia' },
-  { id: 'p3', modulo: 'Roles y Usuarios', descripcion: 'Gestión total de usuarios y asignación de roles' },
-  { id: 'p4', modulo: 'Estructura Institucional', descripcion: 'Configuración de ciclos lectivos, cursos y divisiones' },
-  { id: 'p5', modulo: 'Recursos Humanos', descripcion: 'Administración de licencias, asistencias y asignaciones docentes' },
-];
+  const [activeTab,     setActiveTab]     = useState<'usuarios' | 'permisos'>('usuarios');
+  const [selectedRolId, setSelectedRolId] = useState('');
+  const [rolAEliminar,  setRolAEliminar]  = useState<string | null>(null);
 
-const inicialRolesPermisos: RolConPermisos[] = [
-  { rolName: 'Administrador', permisosIds: ['p1', 'p2', 'p3', 'p4', 'p5'] },
-  { rolName: 'Directivo', permisosIds: ['p1', 'p4'] },
-  { rolName: 'Preceptor', permisosIds: ['p1'] },
-  { rolName: 'Docente', permisosIds: ['p2'] },
-];
+  const {
+    modalAbierto:  modalUsuario,
+    usuarioEditando,
+    form:          formUsuario,
+    errores:       erroresUsuario,
+    abrirModalNuevo,
+    abrirModalEdicion,
+    cerrarModal:   cerrarModalUsuario,
+    handleChange:  handleUsuarioChange,
+    handleEstado,
+    validarForm:   validarUsuario,
+  } = useUsuarioModal();
 
-export const RolesYUsuarios: React.FC<RolesYUsuariosProps> = ({ usuariosIniciales }) => {
-  const [activeTab, setActiveTab] = useState<'usuarios' | 'permisos'>('usuarios');
-  const [usuarios] = useState<Usuario[]>(usuariosIniciales || mockUsuarios);
-  
-  const [rolesPermisos, setRolesPermisos] = useState<RolConPermisos[]>(inicialRolesPermisos);
-  const [selectedRol, setSelectedRol] = useState<string>('Administrador');
+  const { mostrarToast } = useToast();
 
-  const [nuevoRolName, setNuevoRolName] = useState('');
-  const [mostrarFormRol, setMostrarFormRol] = useState(false);
+  // Seleccionar primer rol al cargar
+  useEffect(() => {
+    if (dataRoles && dataRoles.length > 0 && !selectedRolId) {
+      setSelectedRolId(dataRoles[0].id);
+    }
+  }, [dataRoles]);
 
-  // Control del Modal de eliminación
-  const [rolAEliminar, setRolAEliminar] = useState<string | null>(null);
+  const currentRol = roles.find(r => r.id === selectedRolId) ?? roles[0];
 
-  const currentRolData = rolesPermisos.find(r => r.rolName === selectedRol) || rolesPermisos[0];
+  // ── Handlers ──────────────────────────────────────────────────────────────
 
-  const handleTogglePermiso = (rolName: string, permisoId: string) => {
-    setRolesPermisos(prevRoles =>
-      prevRoles.map(rol => {
-        if (rol.rolName === rolName) {
-          const yaTienePermiso = rol.permisosIds.includes(permisoId);
-          return {
-            ...rol,
-            permisosIds: yaTienePermiso
-              ? rol.permisosIds.filter(id => id !== permisoId)
-              : [...rol.permisosIds, permisoId]
-          };
-        }
-        return rol;
-      })
+  const handleTogglePermiso = (rolId: string, permisoId: string) => {
+    setRoles(prev =>
+      prev.map(rol =>
+        rol.id === rolId
+          ? { ...rol, permisos: rol.permisos.includes(permisoId) ? rol.permisos.filter(id => id !== permisoId) : [...rol.permisos, permisoId] }
+          : rol
+      )
     );
   };
 
-  const handleCrearNuevoRol = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!nuevoRolName.trim()) return;
-
-    if (rolesPermisos.some(r => r.rolName.toLowerCase() === nuevoRolName.trim().toLowerCase())) {
-      alert('Este rol ya se encuentra registrado.');
-      return;
-    }
-
-    const nuevoRol: RolConPermisos = {
-      rolName: nuevoRolName.trim(),
-      permisosIds: []
-    };
-
-    setRolesPermisos(prev => [...prev, nuevoRol]);
-    setSelectedRol(nuevoRol.rolName);
-    setNuevoRolName('');
-    setMostrarFormRol(false);
+  const handleCrearRol = (nombre: string) => {
+    const nuevoRol: Rol = { id: `r-${nombre.toLowerCase().replace(/\s+/g, '-')}`, nombre, permisos: [] };
+    setRoles(prev => [...prev, nuevoRol]);
+    setSelectedRolId(nuevoRol.id);
+    mostrarToast('Rol creado con éxito...');
   };
 
   const confirmarEliminarRol = () => {
     if (!rolAEliminar) return;
-    const nuevosRoles = rolesPermisos.filter(rol => rol.rolName !== rolAEliminar);
-    setRolesPermisos(nuevosRoles);
-    setSelectedRol(nuevosRoles[0].rolName);
+    const restantes = roles.filter(r => r.id !== rolAEliminar);
+    setRoles(restantes);
+    setSelectedRolId(restantes[0]?.id ?? '');
     setRolAEliminar(null);
+    mostrarToast('Rol eliminado con éxito...');
   };
 
+  // ── Usuarios ──────────────────────────────────────────────────────────────
+
+  const handleGuardarUsuario = () => {
+    if (!validarUsuario()) return;
+
+    if (usuarioEditando) {
+      setUsuarios(prev => prev.map(u => u.id === usuarioEditando ? { ...u, ...formUsuario } : u));
+    } else {
+      setUsuarios(prev => [...prev, { id: `u-${prev.length + 1}`, ...formUsuario }]);
+    }
+
+    cerrarModalUsuario();
+    mostrarToast();
+  };
+
+  // ── Carga / error ─────────────────────────────────────────────────────────
+
+  const loading = loadingRoles || loadingUsuarios;
+  const error   = errorRoles   || errorUsuarios;
+  if (loading || error) return <EstadoCarga loading={loading} error={error} />;
+
+  // ── Render ────────────────────────────────────────────────────────────────
+
   return (
-    <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto font-body text-body-sm select-none">
-      
+    <div className="flex flex-col gap-8">
+
       {/* Encabezado */}
-      <div className="space-y-1">
-        <h1 className="text-xl sm:text-2xl md:text-headline-md font-headline text-on-surface">
-          Gestión de Roles y Usuarios
-        </h1>
-        <p className="text-on-surface-variant text-xs sm:text-body-sm">
-          Administración de accesos, cuentas de usuarios y permisos del sistema.
-        </p>
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="font-headline text-headline-md font-bold text-on-surface">
+            Gestión de Roles y Usuarios
+          </h1>
+          <p className="font-body text-body-sm text-on-surface-variant mt-1">
+            Administración de accesos, cuentas de usuarios y permisos del sistema.
+          </p>
+        </div>
       </div>
 
-      {/* Selectores de Pestañas */}
-      <div className="flex border-b border-outline-variant overflow-x-auto no-scrollbar">
-        <button
-          onClick={() => setActiveTab('usuarios')}
-          className="py-3 px-4 font-label text-sm transition-colors duration-200 border-b-2 cursor-pointer border-transparent text-on-surface-variant hover:text-on-surface data-[active=true]:border-primary data-[active=true]:text-primary whitespace-nowrap"
-          data-active={activeTab === 'usuarios'}
-        >
-          Usuarios
-        </button>
-        <button
-          onClick={() => setActiveTab('permisos')}
-          className="py-3 px-4 font-label text-sm transition-colors duration-200 border-b-2 cursor-pointer border-transparent text-on-surface-variant hover:text-on-surface data-[active=true]:border-primary data-[active=true]:text-primary whitespace-nowrap"
-          data-active={activeTab === 'permisos'}
-        >
-          Permisos y Accesos
-        </button>
-      </div>
+      {/* Card principal con pestañas integradas */}
+      <div className="bg-background rounded-xl border border-outline-variant shadow-sm overflow-hidden">
 
-      {/* Contenedor Principal */}
-      <div className="bg-surface-container rounded-xl shadow-sm border border-outline-variant overflow-hidden">
+        {/* Nav de pestañas — mismo fondo que el header de tabla */}
+        <div className="flex border-b border-outline-variant bg-surface-container">
+          {(['usuarios', 'permisos'] as const).map(tab => (
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              className="py-3 px-4 font-label text-label-md transition-colors duration-200 border-b-2 cursor-pointer border-transparent text-on-surface-variant hover:text-on-surface data-[active=true]:border-primary data-[active=true]:text-primary whitespace-nowrap"
+              data-active={activeTab === tab}
+            >
+              {tab === 'usuarios' ? 'Usuarios' : 'Permisos y Accesos'}
+            </button>
+          ))}
+        </div>
+
         {activeTab === 'usuarios' ? (
-          
-          /* PESTAÑA RESPONSIVE: USUARIOS */
-          <div className="p-4 sm:p-6">
-            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6">
-              <h3 className="text-label-md text-on-surface font-semibold">Listado de Usuarios</h3>
-              <button className="w-full sm:w-auto bg-primary text-background font-label text-sm px-5 py-2.5 rounded-lg cursor-pointer text-center font-medium shadow-xs">
-                + Nuevo Usuario
+
+          /* ── PESTAÑA USUARIOS ── */
+          <>
+            {/* Barra superior: contador + botón */}
+            <div className="flex items-center justify-between px-4 py-3 bg-surface-container border-b border-outline-variant">
+              <p className="font-body text-body-sm text-on-surface-variant">
+                {usuarios.length} {usuarios.length === 1 ? 'usuario' : 'usuarios'} registrados
+              </p>
+              <button
+                onClick={abrirModalNuevo}
+                className="cursor-pointer flex items-center gap-sm px-4 py-2 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shadow-sm"
+              >
+                <span className="material-symbols-outlined text-[1.1rem] leading-none">add</span>
+                Nuevo Usuario
               </button>
             </div>
-            
-            <div className="overflow-x-auto border border-outline-variant/40 rounded-lg">
-              <table className="w-full text-left text-on-surface-variant border-collapse min-w-[500px]">
-                <thead>
-                  <tr className="bg-surface-container-high text-on-surface font-semibold text-xs border-b border-outline-variant">
-                    <th className="p-3">Nombre</th>
-                    <th className="p-3">Email</th>
-                    <th className="p-3 text-center">Acciones</th>
+
+            {/* Tabla — directamente en el card, igual que GestionEstudiantes */}
+            <table className="w-full">
+              <thead>
+                <tr className="bg-surface-container border-b border-outline-variant">
+                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Apellido</th>
+                  <th className="hidden sm:table-cell text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Nombre</th>
+                  <th className="hidden md:table-cell text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Email</th>
+                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Rol</th>
+                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estado</th>
+                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-outline-variant">
+                {usuarios.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-10 text-center font-body text-body-sm text-on-surface-variant">
+                      No hay usuarios registrados.
+                    </td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-outline-variant">
-                  {usuarios.map((user) => (
-                    <tr key={user.id} className="hover:bg-surface-container-high/60 transition-colors">
-                      <td className="p-3 font-medium text-on-surface text-sm">{user.nombre}</td>
-                      <td className="p-3 text-sm">{user.email}</td>
-                      <td className="p-3 text-center">
-                        <button className="text-primary hover:underline font-medium cursor-pointer text-sm">Editar</button>
+                ) : (
+                  usuarios.map(user => (
+                    <tr key={user.id} className="hover:bg-surface-container-high transition-colors duration-150">
+                      <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium">{user.apellido}</td>
+                      <td className="hidden sm:table-cell px-4 py-3 font-body text-body-sm text-on-surface">{user.nombre}</td>
+                      <td className="hidden md:table-cell px-4 py-3 font-body text-body-sm text-on-surface-variant">{user.email}</td>
+                      <td className="px-4 py-3 font-body text-body-sm text-on-surface">{user.rol}</td>
+                      <td className="px-4 py-3">
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium ${
+                          user.estado === 'activo'
+                            ? 'bg-secondary-container text-on-secondary-container'
+                            : 'bg-surface-container-high text-on-surface-variant'
+                        }`}>
+                          {user.estado === 'activo' ? 'Activo' : 'Inactivo'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <button
+                          onClick={() => abrirModalEdicion(user)}
+                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                          title="Editar usuario"
+                        >
+                          <span className="material-symbols-outlined text-[1.25rem]">edit</span>
+                        </button>
                       </td>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        ) : (
-          
-          /* PESTAÑA RESPONSIVE: PERMISOS */
-          <div className="flex flex-col md:flex-row min-h-[auto] md:min-h-[500px] divide-y md:divide-y-0 md:divide-x divide-outline-variant">
-            
-            {/* PANEL 1: SELECCIÓN DE ROLES (CORREGIDO SIN ANIDAMIENTO DE BOTONES) */}
-            <div className="w-full md:w-1/3 p-4 flex flex-col justify-between bg-surface-container-high/40">
-              <div className="space-y-3">
-                <h3 className="text-label-md text-on-surface font-semibold">Roles Institucionales</h3>
-                
-                <div className="space-y-2 max-h-[220px] md:max-h-[340px] overflow-y-auto pr-1 scrollbar-custom">
-                  {rolesPermisos.map((item) => {
-                    const isSelected = item.rolName === selectedRol;
-                    return (
-                      <div
-                        key={item.rolName}
-                        onClick={() => setSelectedRol(item.rolName)}
-                        className={`w-full flex items-center justify-between p-3.5 rounded-xl transition-all cursor-pointer border outline-none group gap-2 ${
-                          isSelected
-                            ? 'bg-secondary-container text-on-secondary-container border-outline-variant font-bold shadow-xs'
-                            : 'bg-surface-container-high hover:bg-surface-variant text-on-surface-variant border-transparent'
-                        }`}
-                        style={{ WebkitTapHighlightColor: 'transparent' }}
-                      >
-                        {/* Nombre del Rol (Sin descripción, ocupando el espacio limpio) */}
-                        <div className="flex-1 min-w-0">
-                          <div className="text-sm font-semibold truncate">{item.rolName}</div>
-                        </div>
-
-                        {/* Botón de eliminación independiente */}
-                        {item.rolName !== 'Administrador' && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation(); // Frena la propagación para que no se active el onClick del div padre
-                              setRolAEliminar(item.rolName);
-                            }}
-                            title={`Eliminar rol ${item.rolName}`}
-                            className={`w-8 h-8 rounded-lg transition-all shrink-0 flex items-center justify-center cursor-pointer active:scale-90 ${
-                              isSelected 
-                                ? 'text-error hover:bg-error/10' 
-                                : 'text-on-surface-variant/50 hover:text-error hover:bg-error/10'
-                            }`}
-                            aria-label="Eliminar Rol"
-                          >
-                            <span className="material-symbols-outlined text-[1.35rem]">
-                              delete
-                            </span>
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Botón / Formulario Dinámico de Nuevo Rol */}
-              <div className="mt-4 pt-4 border-t border-outline-variant">
-                {!mostrarFormRol ? (
-                  <button
-                    onClick={() => setMostrarFormRol(true)}
-                    className="w-full bg-primary hover:opacity-90 text-background font-label text-xs py-2.5 rounded-lg transition-all cursor-pointer text-center font-semibold"
-                  >
-                    + Agregar Nuevo Rol
-                  </button>
-                ) : (
-                  <form onSubmit={handleCrearNuevoRol} className="space-y-3 bg-surface-container p-3 border border-outline-variant rounded-xl">
-                    <input
-                      type="text"
-                      required
-                      placeholder="Ej: Secretario, Bibliotecario"
-                      value={nuevoRolName}
-                      onChange={(e) => setNuevoRolName(e.target.value)}
-                      className="w-full p-2 bg-surface-container-high border border-outline-variant rounded-lg text-on-surface text-xs focus:outline-primary"
-                      autoFocus
-                    />
-                    <div className="flex gap-2 justify-end">
-                      <button
-                        type="button"
-                        onClick={() => { setMostrarFormRol(false); setNuevoRolName(''); }}
-                        className="text-on-surface-variant hover:text-on-surface text-xs px-3 py-1.5 cursor-pointer font-medium"
-                      >
-                        Cancelar
-                      </button>
-                      <button type="submit" className="bg-secondary-container text-on-secondary-container font-bold text-xs px-3 py-1.5 rounded-lg cursor-pointer">
-                        Aceptar
-                      </button>
-                    </div>
-                  </form>
+                  ))
                 )}
-              </div>
+              </tbody>
+            </table>
+
+            {/* Footer */}
+            <div className="px-4 py-3 bg-surface-container border-t border-outline-variant">
+              <p className="font-body text-body-sm text-on-surface-variant">
+                {usuarios.filter(u => u.estado === 'activo').length} activos
+                {' · '}
+                {usuarios.filter(u => u.estado === 'inactivo').length} inactivos
+              </p>
             </div>
+          </>
 
-            {/* PANEL 2: MATRIZ DE PERMISOS */}
-            <div className="w-full md:w-2/3 p-4 sm:p-6 flex flex-col justify-between space-y-6">
-              <div>
-                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4 mb-5">
-                  <div className="space-y-0.5 flex-1">
-                    <h3 className="text-sm sm:text-label-md text-on-surface font-bold">
-                      Permisos asignados a: <span className="text-primary">{currentRolData.rolName}</span>
-                    </h3>
-                  </div>
-                </div>
+        ) : (
 
-                {/* Lista de tarjetas de permisos */}
-                <div className="space-y-2.5 max-h-[300px] md:max-h-[340px] overflow-y-auto pr-1 scrollbar-custom select-none">
-                  {masterPermisos.map((permiso) => {
-                    const tieneAcceso = currentRolData.permisosIds.includes(permiso.id);
-                    return (
-                      <div
-                        key={permiso.id}
-                        onClick={() => handleTogglePermiso(currentRolData.rolName, permiso.id)}
-                        className={`p-3.5 border rounded-xl flex items-center justify-between gap-4 cursor-pointer transition-all select-none ${
-                          tieneAcceso
-                            ? 'bg-surface-container-high border-outline-variant shadow-xs'
-                            : 'bg-surface-container/30 border-outline-variant/40 opacity-75 hover:opacity-100'
-                        }`}
-                        style={{ WebkitTapHighlightColor: 'transparent' }}
-                      >
-                        <div className="space-y-1.5 pointer-events-none select-none flex-1">
-                          <span className="inline-block text-[9px] font-bold text-primary uppercase tracking-wider bg-surface-variant px-1.5 py-0.5 rounded">
-                            {permiso.modulo}
-                          </span>
-                          <h4 className="text-xs sm:text-body-sm font-semibold text-on-surface leading-tight">
-                            {permiso.descripcion}
-                          </h4>
-                        </div>
-
-                        <div className="flex items-center pointer-events-none shrink-0">
-                          <input
-                            type="checkbox"
-                            checked={tieneAcceso}
-                            readOnly
-                            className="w-4 h-4 accent-primary cursor-pointer rounded border-outline-variant"
-                          />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Footer interno */}
-              <div className="pt-3 border-t border-outline-variant flex justify-between items-center text-xs text-on-surface-variant">
-                <span>Permisos activos asignados: <strong>{currentRolData.permisosIds.length}</strong></span>
-              </div>
-            </div>
-
+          /* ── PESTAÑA PERMISOS ── */
+          <div className="flex flex-col md:flex-row divide-y md:divide-y-0 md:divide-x divide-outline-variant min-h-[480px]">
+            <PanelRoles
+              roles={roles}
+              selectedRolId={selectedRolId}
+              onSelectRol={setSelectedRolId}
+              onEliminarRol={setRolAEliminar}
+              onCrearRol={handleCrearRol}
+            />
+            {currentRol && (
+              <PanelPermisos
+                rol={currentRol}
+                permisos={PERMISOS}
+                onToggle={handleTogglePermiso}
+              />
+            )}
           </div>
         )}
       </div>
 
-      {/* ========================================================================= */}
-      {/* MODAL EXTERNO FIJO PORTAL                                                 */}
-      {/* ========================================================================= */}
+      {/* Modal nuevo / editar usuario */}
+      {modalUsuario && (
+        <UsuarioModal
+          modoEdicion={!!usuarioEditando}
+          form={formUsuario}
+          errores={erroresUsuario}
+          roles={roles}
+          onClose={cerrarModalUsuario}
+          onGuardar={handleGuardarUsuario}
+          onChange={handleUsuarioChange}
+          onEstado={handleEstado}
+        />
+      )}
+
+      {/* Modal confirmar eliminar rol */}
       {rolAEliminar && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
-          <div 
-            className="absolute inset-0 bg-black/50 backdrop-blur-xs"
-            onClick={() => setRolAEliminar(null)}
-          />
-          
-          <div className="relative bg-background border border-outline-variant w-[92%] sm:w-full max-w-[460px] rounded-2xl shadow-2xl overflow-hidden text-on-surface font-body animate-fade-in mx-auto">
-            
-            {/* Header del Modal */}
-            <div className="p-5 flex justify-between items-center border-b border-outline-variant/30">
-              <h3 className="text-lg sm:text-xl font-bold text-primary">
-                Eliminar Rol Institucional
-              </h3>
-              <button 
+        <div className="fixed inset-0 bg-black/50 z-[9999] flex items-center justify-center p-4 cursor-not-allowed">
+          <div className="bg-background border border-outline-variant w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden cursor-auto">
+            <div className="px-6 py-4 flex items-center justify-between border-b border-outline-variant">
+              <h3 className="font-headline text-headline-sm font-bold text-on-surface">Eliminar rol</h3>
+              <button
                 onClick={() => setRolAEliminar(null)}
-                className="text-on-surface-variant hover:text-on-surface text-lg font-medium w-8 h-8 flex items-center justify-center rounded-full hover:bg-surface-container-high transition-colors cursor-pointer"
+                className="cursor-pointer p-1 rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors"
               >
                 <span className="material-symbols-outlined text-[1.25rem]">close</span>
               </button>
             </div>
 
-            {/* Cuerpo del Modal */}
-            <div className="p-5 text-sm sm:text-[15px] text-on-surface-variant leading-relaxed">
-              ¿Estás seguro de que deseas eliminar el rol <strong className="text-on-surface font-bold">'{rolAEliminar}'</strong>? Esta acción no se puede deshacer.
+            <div className="p-6 font-body text-body-sm text-on-surface-variant">
+              ¿Eliminar el rol <strong className="text-on-surface">{roles.find(r => r.id === rolAEliminar)?.nombre}</strong>? Esta acción no se puede deshacer.
             </div>
 
-            {/* Footer del Modal */}
-            <div className="px-5 pb-5 pt-2 flex justify-end items-center gap-4">
+            <div className="px-6 pb-6 flex justify-end gap-3">
+              <button
+                onClick={() => setRolAEliminar(null)}
+                className="cursor-pointer px-4 py-2 rounded-xl font-label text-label-md text-on-surface-variant border border-outline-variant hover:bg-surface-container-high transition-colors"
+              >
+                Cancelar
+              </button>
               <button
                 onClick={confirmarEliminarRol}
-                className="bg-[#800000] dark:bg-[#a8372b] hover:opacity-90 text-white font-label text-sm px-5 py-2.5 rounded-xl transition-all cursor-pointer font-bold shadow-md"
+                className="cursor-pointer px-4 py-2 rounded-xl font-label text-label-md bg-error-container text-error font-semibold hover:opacity-80 transition-opacity"
               >
                 Eliminar
               </button>
             </div>
-
           </div>
         </div>
       )}
 
     </div>
   );
-};
+}
 
 export default RolesYUsuarios;

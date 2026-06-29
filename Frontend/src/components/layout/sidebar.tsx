@@ -10,14 +10,19 @@ function Sidebar({ menu, rol, isOpen, onClose }: SidebarProps) {
   const location = useLocation();
 
   useEffect(() => {
-    const activeParent = menu.find(item => 
+    const activeParent = menu.find(item =>
       item.subItems?.some(subItem => subItem.href === location.pathname) ||
       (item.href !== '/' && location.pathname.startsWith(item.href))
     );
-    if (activeParent) { 
+    if (activeParent) {
       setOpenMenu(activeParent.id);
     }
   }, [location.pathname, menu]);
+
+  useEffect(() => {
+    onClose();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
 
   const toggleMenu = (id: string) => {
     setOpenMenu((prev) => (prev === id ? null : id));
@@ -65,11 +70,11 @@ function Sidebar({ menu, rol, isOpen, onClose }: SidebarProps) {
 
               return (
                 <li key={item.id} className="mb-2.5">
-                  <Link 
-                    to={item.href} 
+                  <Link
+                    to={item.href}
                     className={`flex items-center gap-3.5 px-4 py-3.5 rounded-xl font-semibold transition-colors cursor-pointer active:opacity-80
-                      ${isActive 
-                        ? 'bg-secondary-container text-on-secondary-container' 
+                      ${isActive
+                        ? 'bg-secondary-container text-on-secondary-container'
                         : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'
                       }`}
                   >
@@ -120,12 +125,12 @@ function Sidebar({ menu, rol, isOpen, onClose }: SidebarProps) {
 
                         return (
                           <li key={subItem.name}>
-                            <Link 
-                              to={subItem.href} 
+                            <Link
+                              to={subItem.href}
                               className={`block px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap
-                                ${isSubItemActive 
-                                  ? 'bg-secondary-container/50 text-primary font-bold' 
-                                  : 'text-on-surface-variant hover:text-primary' 
+                                ${isSubItemActive
+                                  ? 'bg-secondary-container/50 text-primary font-bold'
+                                  : 'text-on-surface-variant hover:text-primary'
                                 }`}
                             >
                               {subItem.name}
