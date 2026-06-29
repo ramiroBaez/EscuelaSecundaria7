@@ -149,36 +149,38 @@ function EstudianteModal({
                   <span className="font-label text-xs text-on-surface-variant uppercase tracking-wide">
                     Contacto {idx + 1}
                   </span>
-                  {form.contactos.length > 1 && (
-                    contactoAConfirmar === idx ? (
-                      <div className="flex items-center gap-2">
-                        <span className="font-label text-xs text-on-surface-variant">¿Eliminar?</span>
+                  <div className="flex items-center h-8">
+                    {form.contactos.length > 1 && (
+                      contactoAConfirmar === idx ? (
+                        <div className="flex items-center gap-2">
+                          <span className="font-label text-xs text-on-surface-variant">¿Eliminar?</span>
+                          <button
+                            type="button"
+                            onClick={() => { onEliminarContacto(idx); setContactoAConfirmar(null); }}
+                            className="cursor-pointer px-2.5 py-1 rounded-lg bg-error-container text-error font-label text-xs font-medium hover:opacity-80 transition-opacity"
+                          >
+                            Sí
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setContactoAConfirmar(null)}
+                            className="cursor-pointer px-2.5 py-1 rounded-lg border border-outline-variant text-on-surface-variant font-label text-xs hover:bg-surface-container-high transition-colors"
+                          >
+                            No
+                          </button>
+                        </div>
+                      ) : (
                         <button
                           type="button"
-                          onClick={() => { onEliminarContacto(idx); setContactoAConfirmar(null); }}
-                          className="cursor-pointer px-2.5 py-1 rounded-lg bg-error-container text-error font-label text-xs font-medium hover:opacity-80 transition-opacity"
+                          onClick={() => setContactoAConfirmar(idx)}
+                          className="cursor-pointer p-1 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
+                          title="Eliminar contacto"
                         >
-                          Sí
+                          <span className="material-symbols-outlined text-[1.1rem] leading-none">delete</span>
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => setContactoAConfirmar(null)}
-                          className="cursor-pointer px-2.5 py-1 rounded-lg border border-outline-variant text-on-surface-variant font-label text-xs hover:bg-surface-container-high transition-colors"
-                        >
-                          No
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setContactoAConfirmar(idx)} //acá dfino el contacto que le aparece confirmar arriba 
-                        className="cursor-pointer p-1 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
-                        title="Eliminar contacto"
-                      >
-                        <span className="material-symbols-outlined text-[1.1rem]">delete</span>
-                      </button>
-                    )
-                  )}
+                      )
+                    )}
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
