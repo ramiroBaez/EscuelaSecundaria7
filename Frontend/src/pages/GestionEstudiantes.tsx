@@ -35,8 +35,10 @@ function GestionEstudiantes() {
     if (dataCargada) setEstudiantes(dataCargada);
   }, [dataCargada]);
 
+  const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+
   const estudiantesFiltrados = estudiantes.filter(est =>
-    `${est.apellido} ${est.nombre}`.toLowerCase().includes(busqueda.toLowerCase())
+    norm(`${est.apellido} ${est.nombre}`).includes(norm(busqueda))
   );
 
   // ── Guardar ───────────────────────────────────────────────────────────────

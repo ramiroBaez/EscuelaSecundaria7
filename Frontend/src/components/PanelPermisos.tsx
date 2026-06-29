@@ -33,12 +33,9 @@ function PanelPermisos({ rol, permisos, onToggle }: PanelPermisosProps) {
                 </span>
                 <span className="font-body text-body-sm text-on-surface">{permiso.descripcion}</span>
               </div>
-              <input
-                type="checkbox"
-                checked={tieneAcceso}
-                readOnly
-                className="pointer-events-none w-4 h-4 accent-primary shrink-0"
-              />
+              <span className={`material-symbols-outlined text-[1.25rem] shrink-0 pointer-events-none transition-colors duration-150 ${tieneAcceso ? 'text-primary' : 'text-on-surface-variant/40'}`}>
+                {tieneAcceso ? 'check_box' : 'check_box_outline_blank'}
+              </span>
             </div>
           );
         })}
