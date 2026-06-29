@@ -150,6 +150,13 @@ function GestionEstudiantes() {
         />
       </div>
 
+      {/* Contador superior */}
+      <p className="font-body text-body-sm text-on-surface-variant -mt-4">
+        {busqueda
+          ? `${estudiantesFiltrados.length} de ${estudiantes.length} ${estudiantes.length === 1 ? 'estudiante' : 'estudiantes'} encontrado${estudiantesFiltrados.length !== 1 ? 's' : ''}`
+          : `${estudiantes.length} ${estudiantes.length === 1 ? 'estudiante' : 'estudiantes'} en total`}
+      </p>
+
       {/* Tabla */}
       <div className="bg-background rounded-xl border border-outline-variant shadow-sm overflow-hidden">
         <table className="w-full">
