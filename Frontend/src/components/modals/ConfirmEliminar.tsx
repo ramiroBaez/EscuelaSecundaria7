@@ -1,4 +1,5 @@
 import { useToast } from '../context/ToastContext';
+import { TOAST } from '../constants/toastMessages';
 
 interface ConfirmEliminarProps {
   onConfirmar: () => void;
@@ -13,7 +14,7 @@ function ConfirmEliminar({
   onCancelar,
   titulo = 'Eliminar Estudiante',
   mensaje = '¿Estás seguro de que querés eliminar este estudiante? Esta acción no se puede deshacer.',
-  mensajeCancelacion = 'Cancelando eliminación...',
+  mensajeCancelacion = TOAST.CANCELANDO_ELIMINACION,
 }: ConfirmEliminarProps) {
   const { mostrarToast } = useToast();
 

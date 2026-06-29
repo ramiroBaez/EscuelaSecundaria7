@@ -5,12 +5,15 @@ import { useUsuarioModal } from '../hooks/useUsuarioModal';
 import { useBusqueda } from '../context/BusquedaContext';
 import type { Usuario } from '../types/Usuario';
 import type { Rol } from '../types/Rol';
-import { PERMISOS } from '../types/Permiso';
-import EstadoCarga from '../components/EstadoCarga';
-import UsuarioModal from '../components/UsuarioModal';
-import PanelRoles from '../components/PanelRoles';
-import PanelPermisos from '../components/PanelPermisos';
-import ConfirmEliminar from '../components/ConfirmEliminar';
+import { PERMISOS } from '../constants/permisos';
+import EstadoCarga from '../components/elements/EstadoCarga';
+import UsuarioModal from '../components/modals/UsuarioModal';
+import PanelRoles from '../components/cards/PanelRoles';
+import PanelPermisos from '../components/cards/PanelPermisos';
+import ConfirmEliminar from '../components/modals/ConfirmEliminar';
+import { TOAST } from '../constants/toastMessages';
+
+const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
 function RolesYUsuarios() {
   const { data: dataRoles,    loading: loadingRoles,    error: errorRoles    } = useFetch<Rol[]>('/data/roles.json');
@@ -69,7 +72,7 @@ function RolesYUsuarios() {
     const nuevoRol: Rol = { id: `r-${nombre.toLowerCase().replace(/\s+/g, '-')}`, nombre, permisos: [] };
     setRoles(prev => [...prev, nuevoRol]);
     setSelectedRolId(nuevoRol.id);
-    mostrarToast('Rol creado con éxito...');
+    mostrarToast(TOAST.ROL_CREADO);
   };
 
   const confirmarEliminarRol = () => {
@@ -78,12 +81,10 @@ function RolesYUsuarios() {
     setRoles(restantes);
     setSelectedRolId(restantes[0]?.id ?? '');
     setRolAEliminar(null);
-    mostrarToast('Rol eliminado con éxito...');
+    mostrarToast(TOAST.ROL_ELIMINADO);
   };
 
   // ── Usuarios ──────────────────────────────────────────────────────────────
-
-  const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
   const usuariosFiltrados = usuarios.filter(u =>
     norm(`${u.apellido} ${u.nombre}`).includes(norm(busquedaUsuarios))
@@ -93,7 +94,7 @@ function RolesYUsuarios() {
     if (!usuarioAEliminar) return;
     setUsuarios(prev => prev.filter(u => u.id !== usuarioAEliminar));
     setUsuarioAEliminar(null);
-    mostrarToast('Usuario eliminado con éxito...');
+    mostrarToast(TOAST.USUARIO_ELIMINADO);
   };
 
   const handleGuardarUsuario = () => {
@@ -101,12 +102,13 @@ function RolesYUsuarios() {
 
     if (usuarioEditando) {
       setUsuarios(prev => prev.map(u => u.id === usuarioEditando ? { ...u, ...formUsuario } : u));
+      cerrarModalUsuario();
+      mostrarToast(TOAST.USUARIO_MODIFICADO);
     } else {
       setUsuarios(prev => [...prev, { id: `u-${prev.length + 1}`, ...formUsuario }]);
+      cerrarModalUsuario();
+      mostrarToast(TOAST.USUARIO_CREADO);
     }
-
-    cerrarModalUsuario();
-    mostrarToast();
   };
 
   // ── Carga / error ─────────────────────────────────────────────────────────

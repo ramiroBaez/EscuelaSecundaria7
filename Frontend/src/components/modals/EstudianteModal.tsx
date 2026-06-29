@@ -1,63 +1,27 @@
 import { useState } from 'react';
 import { useToast } from '../context/ToastContext';
+import { TOAST } from '../constants/toastMessages';
 import type {
   FormEstudiante,
   ErroresPrincipales,
   ErroresContacto,
   ContactoForm,
 } from '../types/estudianteFormTypes';
-import { CAMPOS_FORM, CAMPOS_CONTACTO } from '../types/estudianteFormTypes';
+import { CAMPOS_FORM, CAMPOS_CONTACTO } from '../constants/estudianteForm';
 
 interface EstudianteModalProps {
   modoEdicion: boolean;
   form: FormEstudiante;
   errores: ErroresPrincipales;
   erroresContactos: ErroresContacto[];
-  onClose: () => void; //onClose={cerrarModal}
-  /*setModalAbierto(false);
-      setForm({ ...formVacio, contactos: [{ ...contactoVacio }] });
-      setErrores({});
-      setErroresContactos([{}]);*/
+  onClose: () => void; 
 
-  onGuardar: () => void; //onGuardar={handleGuardar}
-  /*const { contactos, ...camposPrincipales } = form;
+  onGuardar: () => void; 
 
-    const resultadoPrincipal = estudianteSchema.safeParse(camposPrincipales);
-
-    const nuevosErroresContactos: ErroresContacto[] = contactos.map(c => {
-        const res = contactoEmergenciaSchema.safeParse(c);
-      if (res.success) return {};
-        const errs: ErroresContacto = {};
-        res.error.issues.forEach(issue => {
-          const f = String(issue.path[0]) as keyof ContactoForm;
-          if (!errs[f]) errs[f] = issue.message;
-      });
-    return errs;*/
-
-  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void; // onChange={handleChange}
-    /*const { name, value } = e.target;
-        setForm(prev => ({ ...prev, [name]: value }));
-      if (errores[name as keyof ErroresPrincipales]) {
-        setErrores(prev => ({ ...prev, [name]: undefined }));
-      }*/
-  onContactoChange: (idx: number, campo: keyof ContactoForm, valor: string) => void; // onContactoChange={handleContactoChange}
-    /*setForm(prev => {
-        const contactos = [...prev.contactos];
-        contactos[idx] = { ...contactos[idx], [campo]: valor };
-        return { ...prev, contactos };
-      });
-      setErroresContactos(prev => {
-        const next = [...prev];
-        next[idx] = { ...next[idx], [campo]: undefined };
-        return next;
-      });*/
-  onAgregarContacto: () => void; // onAgregarContacto={agregarContacto}
-  /*setForm(prev => ({ ...prev, contactos: [...prev.contactos, { ...contactoVacio }] }));
-    setErroresContactos(prev => [...prev, {}]);*/
-
-  onEliminarContacto: (idx: number) => void; // onEliminarContacto={eliminarContacto}
-  /*setForm(prev => ({ ...prev, contactos: prev.contactos.filter((_, i) => i !== idx) }));
-    setErroresContactos(prev => prev.filter((_, i) => i !== idx));*/
+  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void; 
+  onContactoChange: (idx: number, campo: keyof ContactoForm, valor: string) => void; 
+  onAgregarContacto: () => void; 
+  onEliminarContacto: (idx: number) => void; 
 
 }
 
@@ -77,7 +41,7 @@ function EstudianteModal({
   const { mostrarToast } = useToast();
 
   const handleCancelar = () => {
-    mostrarToast(modoEdicion ? 'Cancelando edición...' : 'Cancelando carga...');
+    mostrarToast(modoEdicion ? TOAST.CANCELANDO_EDICION : TOAST.CANCELANDO_CARGA);
     onClose();
   };
 

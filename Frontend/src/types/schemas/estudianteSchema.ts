@@ -1,16 +1,13 @@
 import { z } from 'zod';
+import { SOLO_LETRAS, SOLO_LETRAS_SIMPLE, EMAIL_REGEX, CUIL_REGEX, SOLO_NUMEROS } from '../../constants/regexPatterns';
 
 export const estadoEstudianteSchema = z.enum(['regular', 'egresado', 'libre', 'desertor']);
 
 export const contactoEmergenciaSchema = z.object({
   nombre:   z.string().min(1, 'El nombre es obligatorio'),
   apellido: z.string().min(1, 'El apellido es obligatorio'),
-  cuil:     z.string().regex(/^\d{2}-\d{7,8}-\d$/, 'Formato inválido. Usá XX-XXXXXXXX-X'),
-  mail:     z.string().min(1, 'El email es obligatorio')
-              .regex(
-                /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/,
-                'Email inválido'
-              ),
+  cuil:     z.string().regex(CUIL_REGEX, 'Formato inválido. Usá XX-XXXXXXXX-X'),
+  mail:     z.string().min(1, 'El email es obligatorio').regex(EMAIL_REGEX, 'Email inválido'),
   telefono: z.string().min(1, 'El teléfono es obligatorio'),
 });
 export type EstadoEstudiante = z.infer<typeof estadoEstudianteSchema>;
@@ -19,17 +16,17 @@ export const estudianteSchema = z.object({
   apellido: z
     .string()
     .min(1, 'El apellido es obligatorio')
-    .regex(/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s'-]+$/, 'Solo se permiten letras'),
+    .regex(SOLO_LETRAS, 'Solo se permiten letras'),
 
   nombre: z
     .string()
     .min(1, 'El nombre es obligatorio')
-    .regex(/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s'-]+$/, 'Solo se permiten letras'),
+    .regex(SOLO_LETRAS, 'Solo se permiten letras'),
 
   cuil: z
     .string()
     .min(1, 'El CUIL es obligatorio')
-    .regex(/^\d{2}-\d{7,8}-\d$/, 'Formato inválido. Usá XX-XXXXXXXX-X'),
+    .regex(CUIL_REGEX, 'Formato inválido. Usá XX-XXXXXXXX-X'),
 
   fecha_nacimiento: z
     .string()
@@ -51,22 +48,22 @@ export const estudianteSchema = z.object({
   folio: z
     .string()
     .min(1, 'El folio es obligatorio')
-    .regex(/^\d+$/, 'Solo se permiten números'),
+    .regex(SOLO_NUMEROS, 'Solo se permiten números'),
 
   legajo: z
     .string()
     .min(1, 'El legajo es obligatorio')
-    .regex(/^\d+$/, 'Solo se permiten números'),
+    .regex(SOLO_NUMEROS, 'Solo se permiten números'),
 
   libro: z
     .string()
     .min(1, 'El libro es obligatorio')
-    .regex(/^\d+$/, 'Solo se permiten números'),
+    .regex(SOLO_NUMEROS, 'Solo se permiten números'),
 
   nacionalidad: z
     .string()
     .min(1, 'La nacionalidad es obligatoria')
-    .regex(/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/, 'Solo se permiten letras'),
+    .regex(SOLO_LETRAS_SIMPLE, 'Solo se permiten letras'),
 });
 
 export type EstudianteFormData = z.infer<typeof estudianteSchema>;

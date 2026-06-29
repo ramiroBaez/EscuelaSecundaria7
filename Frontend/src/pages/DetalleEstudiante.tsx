@@ -3,13 +3,14 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useFetch } from '../hooks/useFetch';
 import { useEstudianteModal } from '../hooks/useEstudianteModal';
 import type { Estudiante } from '../types/Estudiante';
-import EstadoBadge from '../components/EstadoBadge';
-import SeccionInfo from '../components/SeccionInfo';
-import CampoDetalle from '../components/CampoDetalle';
-import EstudianteModal from '../components/EstudianteModal';
-import ConfirmEliminar from '../components/ConfirmEliminar';
-import EstadoCarga from '../components/EstadoCarga';
+import EstadoBadge from '../components/elements/EstadoBadge';
+import SeccionInfo from '../components/elements/SeccionInfo';
+import CampoDetalle from '../components/elements/CampoDetalle';
+import EstudianteModal from '../components/modals/EstudianteModal';
+import ConfirmEliminar from '../components/modals/ConfirmEliminar';
+import EstadoCarga from '../components/elements/EstadoCarga';
 import { useToast } from '../context/ToastContext';
+import { TOAST } from '../constants/toastMessages';
 
 function DetalleEstudiante() {
   const { legajo } = useParams<{ legajo: string }>();
@@ -57,7 +58,7 @@ function DetalleEstudiante() {
         : prev
     );
     cerrarModal();
-    mostrarToast();
+    mostrarToast(TOAST.ESTUDIANTE_MODIFICADO);
   };
 
   // ── Estados de carga ──────────────────────────────────────────────────────
@@ -209,7 +210,7 @@ function DetalleEstudiante() {
       {/* Confirmación de eliminación */}
       {confirmEliminar && (
         <ConfirmEliminar
-          onConfirmar={() => { mostrarToast('Estudiante eliminado con éxito...'); setConfirmEliminar(false); navigate(-1); }}
+          onConfirmar={() => { mostrarToast(TOAST.ESTUDIANTE_ELIMINADO); setConfirmEliminar(false); navigate(-1); }}
           onCancelar={() => setConfirmEliminar(false)}
         />
       )}

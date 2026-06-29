@@ -1,4 +1,4 @@
-import Module from '../components/moduleCard';
+import Module from '../components/cards/moduleCard';
 import { seguimientoData } from '../types/seguimientoProps';
 
 function Seguimiento() {

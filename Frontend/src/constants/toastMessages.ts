@@ -1,0 +1,23 @@
+export const TOAST = {
+  // Guardado genérico (default del sistema)
+  CAMBIOS_GUARDADOS:       'Cambios guardados con éxito...',
+
+  // Roles
+  ROL_CREADO:              'Rol creado con éxito...',
+  ROL_ELIMINADO:           'Rol eliminado con éxito...',
+
+  // Usuarios
+  USUARIO_CREADO:          'Usuario creado con éxito...',
+  USUARIO_MODIFICADO:      'Usuario modificado con éxito...',
+  USUARIO_ELIMINADO:       'Usuario eliminado con éxito...',
+
+  // Estudiantes
+  ESTUDIANTE_CREADO:       'Estudiante creado con éxito...',
+  ESTUDIANTE_MODIFICADO:   'Estudiante modificado con éxito...',
+  ESTUDIANTE_ELIMINADO:    'Estudiante eliminado con éxito...',
+
+  // Cancelaciones
+  CANCELANDO_EDICION:      'Cancelando edición...',
+  CANCELANDO_CARGA:        'Cancelando carga...',
+  CANCELANDO_ELIMINACION:  'Cancelando eliminación...',
+} as const;
