@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useFetch } from '../hooks/useFetch';
 import { useEstudianteModal } from '../hooks/useEstudianteModal';
 import { useBusqueda } from '../context/BusquedaContext';
+import { useToast } from '../context/ToastContext';
 import type { Estudiante } from '../types/Estudiante';
 import EstadoBadge from '../components/EstadoBadge';
 import EstudianteModal from '../components/EstudianteModal';
@@ -19,7 +20,7 @@ function GestionEstudiantes() {
   // Lee la búsqueda desde el contexto global en lugar de estado local.
   // Ventaja: el texto se conserva al navegar a DetalleEstudiante y volver.
   const { busqueda, setBusqueda } = useBusqueda();
-  const [toastVisible, setToastVisible]             = useState(false);
+  const { mostrarToast } = useToast();
 
   const {
     modalAbierto, modoEdicion, legajoEditando,
@@ -63,10 +64,10 @@ function GestionEstudiantes() {
         )
       );
       cerrarModal();
+      mostrarToast();
     } else {
       cerrarModal();
-      setToastVisible(true);
-      setTimeout(() => setToastVisible(false), 3500);
+      mostrarToast();
     }
   };
 
@@ -76,6 +77,7 @@ function GestionEstudiantes() {
     if (estudianteAEliminar === null) return;
     setEstudiantes(prev => prev.filter(est => est.legajo !== estudianteAEliminar));
     setEstudianteAEliminar(null);
+    mostrarToast('Estudiante eliminado con éxito...');
   };
 
   // ── Estados de carga ──────────────────────────────────────────────────────
@@ -241,17 +243,6 @@ function GestionEstudiantes() {
         />
       )}
 
-      {/* Toast de éxito */}
-      <div
-        className={`fixed bottom-6 right-6 z-[9999] flex items-center gap-3 bg-background border border-outline-variant rounded-xl px-4 py-3 shadow-md transition-all duration-300 ${
-          toastVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2 pointer-events-none'
-        }`}
-      >
-        <span className="material-symbols-outlined text-primary text-[1.25rem]">check_circle</span>
-        <p className="font-body text-body-sm text-on-surface">
-          Estudiante registrado exitosamente.
-        </p>
-      </div>
 
     </div>
   );

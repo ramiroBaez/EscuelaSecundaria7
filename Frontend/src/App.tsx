@@ -14,6 +14,7 @@ import DetalleEstudiante from './pages/DetalleEstudiante';
 import Login from './pages/Login.tsx';
 import { TemaProvider } from './context/TemaContext';
 import { BusquedaProvider } from './context/BusquedaContext';
+import { ToastProvider } from './context/ToastContext';
 
 function App() {
   const [authed, setAuthed] = useState(false);
@@ -23,6 +24,7 @@ function App() {
   // El orden importa: el Provider de afuera envuelve al de adentro.
   return (
     <TemaProvider>
+    <ToastProvider>
     <BusquedaProvider>
     <Routes>
       <Route 
@@ -55,6 +57,7 @@ function App() {
       />
     </Routes>
     </BusquedaProvider>
+    </ToastProvider>
     </TemaProvider>
   );
 }

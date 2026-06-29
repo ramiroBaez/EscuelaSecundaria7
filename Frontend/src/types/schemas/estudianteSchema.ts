@@ -6,7 +6,11 @@ export const contactoEmergenciaSchema = z.object({
   nombre:   z.string().min(1, 'El nombre es obligatorio'),
   apellido: z.string().min(1, 'El apellido es obligatorio'),
   cuil:     z.string().regex(/^\d{2}-\d{7,8}-\d$/, 'Formato inválido. Usá XX-XXXXXXXX-X'),
-  mail:     z.string().min(1, 'El email es obligatorio').email('Email inválido'),
+  mail:     z.string().min(1, 'El email es obligatorio')
+              .regex(
+                /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/,
+                'Email inválido'
+              ),
   telefono: z.string().min(1, 'El teléfono es obligatorio'),
 });
 export type EstadoEstudiante = z.infer<typeof estadoEstudianteSchema>;

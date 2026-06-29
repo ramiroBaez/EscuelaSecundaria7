@@ -78,6 +78,18 @@
     color: var(--on-background);
     font-family: 'Inter', sans-serif;
   }
+
+  /* El popup del calendario nativo no se puede estilizar con CSS custom,
+     pero color-scheme le dice al browser qué paleta usar para sus controles.
+     Sin esto, en dark mode el calendario puede aparecer con texto negro
+     sobre fondo negro porque el browser no sabe que estamos en dark mode
+     (usamos clase CSS, no prefers-color-scheme). */
+  input[type="date"] {
+    color-scheme: light;
+  }
+  .dark input[type="date"] {
+    color-scheme: dark;
+  }
 }
 
 /* --- SCROLLBAR PERSONALIZADA --- */

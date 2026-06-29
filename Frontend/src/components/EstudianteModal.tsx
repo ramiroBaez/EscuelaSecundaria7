@@ -136,7 +136,7 @@ function EstudianteModal({
               <button
                 type="button"
                 onClick={onAgregarContacto}
-                className="cursor-pointer flex items-center gap-xs font-label text-label-md text-primary hover:underline transition-all"
+                className="cursor-pointer flex items-center gap-xs px-3 py-1.5 rounded-lg font-label text-label-md text-primary hover:bg-surface-container-high transition-colors duration-150"
               >
                 <span className="material-symbols-outlined text-[1.1rem]">add</span>
                 Agregar contacto

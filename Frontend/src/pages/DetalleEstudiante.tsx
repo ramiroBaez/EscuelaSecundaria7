@@ -9,14 +9,17 @@ import CampoDetalle from '../components/CampoDetalle';
 import EstudianteModal from '../components/EstudianteModal';
 import ConfirmEliminar from '../components/ConfirmEliminar';
 import EstadoCarga from '../components/EstadoCarga';
+import { useToast } from '../context/ToastContext';
 
 function DetalleEstudiante() {
   const { legajo } = useParams<{ legajo: string }>();
   const navigate = useNavigate();
   const { data, loading, error } = useFetch<Estudiante[]>('/data/estudiantes.json');
 
-  const [estudiante, setEstudiante]       = useState<Estudiante | null>(null);
+  const [estudiante, setEstudiante]           = useState<Estudiante | null>(null);
   const [confirmEliminar, setConfirmEliminar] = useState(false);
+
+  const { mostrarToast } = useToast();
 
   const {
     modalAbierto, form, errores, erroresContactos,
@@ -54,6 +57,7 @@ function DetalleEstudiante() {
         : prev
     );
     cerrarModal();
+    mostrarToast();
   };
 
   // ── Estados de carga ──────────────────────────────────────────────────────
@@ -205,7 +209,7 @@ function DetalleEstudiante() {
       {/* Confirmación de eliminación */}
       {confirmEliminar && (
         <ConfirmEliminar
-          onConfirmar={() => { setConfirmEliminar(false); navigate(-1); }}
+          onConfirmar={() => { mostrarToast('Estudiante eliminado con éxito...'); setConfirmEliminar(false); navigate(-1); }}
           onCancelar={() => setConfirmEliminar(false)}
         />
       )}
