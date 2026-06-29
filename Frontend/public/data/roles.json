@@ -1,0 +1,22 @@
+[
+  {
+    "id": "r1",
+    "nombre": "Administrador",
+    "permisos": ["p1", "p2", "p3", "p4", "p5"]
+  },
+  {
+    "id": "r2",
+    "nombre": "Directivo",
+    "permisos": ["p1", "p4"]
+  },
+  {
+    "id": "r3",
+    "nombre": "Preceptor",
+    "permisos": ["p1"]
+  },
+  {
+    "id": "r4",
+    "nombre": "Docente",
+    "permisos": ["p2"]
+  }
+]

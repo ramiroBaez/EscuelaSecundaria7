@@ -1,0 +1,42 @@
+[
+  {
+    "id": "1",
+    "nombre": "Ana",
+    "apellido": "Díaz",
+    "email": "adiaz@ees7.edu.ar",
+    "rol": "Administrador",
+    "estado": "activo"
+  },
+  {
+    "id": "2",
+    "nombre": "Carlos",
+    "apellido": "Gómez",
+    "email": "cgomez@ees7.edu.ar",
+    "rol": "Preceptor",
+    "estado": "activo"
+  },
+  {
+    "id": "3",
+    "nombre": "María",
+    "apellido": "Rodríguez",
+    "email": "mrodriguez@ees7.edu.ar",
+    "rol": "Directivo",
+    "estado": "inactivo"
+  },
+  {
+    "id": "4",
+    "nombre": "Luis",
+    "apellido": "Fernández",
+    "email": "lfernandez@ees7.edu.ar",
+    "rol": "Docente",
+    "estado": "activo"
+  },
+  {
+    "id": "5",
+    "nombre": "Valeria",
+    "apellido": "Sosa",
+    "email": "vsosa@ees7.edu.ar",
+    "rol": "Preceptor",
+    "estado": "activo"
+  }
+]
