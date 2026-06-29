@@ -1,1152 +1,1266 @@
 [
-    {
-      "cuil": "27-43935217-2",
-      "nombre": "Carolina",
-      "apellido": "Ramos",
-      "edad": 21,
-      "estado_estudiante": "activo",
-      "fecha_nacimiento": "2004-02-18",
-      "folio": 154,
-      "legajo": 116013,
-      "libro": 11,
-      "nacionalidad": "Argentina",
-      "contacto_emergencia": {
+  {
+    "cuil": "27-43935217-2",
+    "nombre": "Carolina",
+    "apellido": "Ramos",
+    "edad": 21,
+    "estado_estudiante": "regular",
+    "fecha_nacimiento": "2004-02-18",
+    "folio": 154,
+    "legajo": 116013,
+    "libro": 11,
+    "nacionalidad": "Argentina",
+    "contacto_emergencia": [
+      {
         "nombre": "Florencia",
         "apellido": "Giménez",
         "cuil": "27-38925479-8",
         "mail": "florencia.giménez51@gmail.com",
         "telefono": "221-387-5824"
       },
-      "domicilio": {
-        "calle": "Calle 25",
-        "numero": 1520
+      {
+        "nombre": "Ricardo",
+        "apellido": "Ramos",
+        "cuil": "20-35421987-6",
+        "mail": "ricardo.ramos@gmail.com",
+        "telefono": "221-554-9103"
       }
-    },
-    {
-      "cuil": "20-45860344-0",
-      "nombre": "Federico",
-      "apellido": "Vega",
-      "edad": 24,
-      "estado_estudiante": "activo",
-      "fecha_nacimiento": "2001-08-27",
-      "folio": 340,
-      "legajo": 103586,
-      "libro": 3,
-      "nacionalidad": "Uruguay",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Calle 25",
+      "numero": 1520
+    }
+  },
+  {
+    "cuil": "20-45860344-0",
+    "nombre": "Federico",
+    "apellido": "Vega",
+    "edad": 24,
+    "estado_estudiante": "regular",
+    "fecha_nacimiento": "2001-08-27",
+    "folio": 340,
+    "legajo": 103586,
+    "libro": 3,
+    "nacionalidad": "Uruguay",
+    "contacto_emergencia": [
+      {
         "nombre": "Javier",
         "apellido": "Vega",
         "cuil": "20-44537009-0",
         "mail": "javier.vega17@gmail.com",
         "telefono": "221-427-1087"
       },
-      "domicilio": {
-        "calle": "Calle 44",
-        "numero": 2042
+      {
+        "nombre": "Silvia",
+        "apellido": "Montero",
+        "cuil": "27-36712345-1",
+        "mail": "silvia.montero@gmail.com",
+        "telefono": "221-301-7755"
       }
-    },
-    {
-      "cuil": "20-46236188-4",
-      "nombre": "Martín",
-      "apellido": "Silva",
-      "edad": 24,
-      "estado_estudiante": "activo",
-      "fecha_nacimiento": "2001-08-22",
-      "folio": 233,
-      "legajo": 197560,
-      "libro": 2,
-      "nacionalidad": "Chile",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Calle 44",
+      "numero": 2042
+    }
+  },
+  {
+    "cuil": "20-46236188-4",
+    "nombre": "Martín",
+    "apellido": "Silva",
+    "edad": 24,
+    "estado_estudiante": "regular",
+    "fecha_nacimiento": "2001-08-22",
+    "folio": 233,
+    "legajo": 197560,
+    "libro": 2,
+    "nacionalidad": "Chile",
+    "contacto_emergencia": [
+      {
         "nombre": "Diego",
         "apellido": "Silva",
         "cuil": "20-40397504-5",
         "mail": "diego.silva56@gmail.com",
         "telefono": "221-498-9199"
-      },
-      "domicilio": {
-        "calle": "Calle 9",
-        "numero": 2466
       }
-    },
-    {
-      "cuil": "27-44731678-2",
-      "nombre": "Lucía",
-      "apellido": "Delgado",
-      "edad": 21,
-      "estado_estudiante": "inactivo",
-      "fecha_nacimiento": "2004-10-26",
-      "folio": 63,
-      "legajo": 177390,
-      "libro": 19,
-      "nacionalidad": "Chile",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Calle 9",
+      "numero": 2466
+    }
+  },
+  {
+    "cuil": "27-44731678-2",
+    "nombre": "Lucía",
+    "apellido": "Delgado",
+    "edad": 21,
+    "estado_estudiante": "libre",
+    "fecha_nacimiento": "2004-10-26",
+    "folio": 63,
+    "legajo": 177390,
+    "libro": 19,
+    "nacionalidad": "Chile",
+    "contacto_emergencia": [
+      {
         "nombre": "Micaela",
         "apellido": "Delgado",
         "cuil": "27-41962593-1",
         "mail": "micaela.delgado78@hotmail.com",
         "telefono": "221-642-2070"
-      },
-      "domicilio": {
-        "calle": "Calle 7",
-        "numero": 1487
       }
-    },
-    {
-      "cuil": "27-45030580-4",
-      "nombre": "Sofía",
-      "apellido": "Rodríguez",
-      "edad": 29,
-      "estado_estudiante": "activo",
-      "fecha_nacimiento": "1996-06-06",
-      "folio": 121,
-      "legajo": 165107,
-      "libro": 3,
-      "nacionalidad": "Argentina",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Calle 7",
+      "numero": 1487
+    }
+  },
+  {
+    "cuil": "27-45030580-4",
+    "nombre": "Sofía",
+    "apellido": "Rodríguez",
+    "edad": 29,
+    "estado_estudiante": "regular",
+    "fecha_nacimiento": "1996-06-06",
+    "folio": 121,
+    "legajo": 165107,
+    "libro": 3,
+    "nacionalidad": "Argentina",
+    "contacto_emergencia": [
+      {
         "nombre": "Tomás",
         "apellido": "Rodríguez",
         "cuil": "20-42309311-7",
         "mail": "tomás.rodríguez15@yahoo.com.ar",
         "telefono": "221-324-9222"
-      },
-      "domicilio": {
-        "calle": "Diagonal 80",
-        "numero": 1721
       }
-    },
-    {
-      "cuil": "20-42983610-9",
-      "nombre": "Sebastián",
-      "apellido": "Acosta",
-      "edad": 30,
-      "estado_estudiante": "recursante",
-      "fecha_nacimiento": "1995-05-28",
-      "folio": 332,
-      "legajo": 167874,
-      "libro": 6,
-      "nacionalidad": "Argentina",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Diagonal 80",
+      "numero": 1721
+    }
+  },
+  {
+    "cuil": "20-42983610-9",
+    "nombre": "Sebastián",
+    "apellido": "Acosta",
+    "edad": 30,
+    "estado_estudiante": "regular",
+    "fecha_nacimiento": "1995-05-28",
+    "folio": 332,
+    "legajo": 167874,
+    "libro": 6,
+    "nacionalidad": "Argentina",
+    "contacto_emergencia": [
+      {
         "nombre": "Mariela",
         "apellido": "Acosta",
         "cuil": "27-45595611-3",
         "mail": "mariela.acosta41@hotmail.com",
         "telefono": "221-679-8892"
-      },
-      "domicilio": {
-        "calle": "Calle 50",
-        "numero": 1874
       }
-    },
-    {
-      "cuil": "27-43764831-7",
-      "nombre": "Tamara",
-      "apellido": "Ruiz",
-      "edad": 26,
-      "estado_estudiante": "recursante",
-      "fecha_nacimiento": "1999-11-25",
-      "folio": 51,
-      "legajo": 130584,
-      "libro": 8,
-      "nacionalidad": "Uruguay",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Calle 50",
+      "numero": 1874
+    }
+  },
+  {
+    "cuil": "27-43764831-7",
+    "nombre": "Tamara",
+    "apellido": "Ruiz",
+    "edad": 26,
+    "estado_estudiante": "regular",
+    "fecha_nacimiento": "1999-11-25",
+    "folio": 51,
+    "legajo": 130584,
+    "libro": 8,
+    "nacionalidad": "Uruguay",
+    "contacto_emergencia": [
+      {
         "nombre": "Javier",
         "apellido": "Ruiz",
         "cuil": "20-40983213-2",
         "mail": "javier.ruiz71@gmail.com",
         "telefono": "221-384-2394"
-      },
-      "domicilio": {
-        "calle": "Calle 16",
-        "numero": 2099
       }
-    },
-    {
-      "cuil": "27-43581585-0",
-      "nombre": "Mariela",
-      "apellido": "Molina",
-      "edad": 20,
-      "estado_estudiante": "recursante",
-      "fecha_nacimiento": "2005-12-13",
-      "folio": 200,
-      "legajo": 155541,
-      "libro": 8,
-      "nacionalidad": "Bolivia",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Calle 16",
+      "numero": 2099
+    }
+  },
+  {
+    "cuil": "27-43581585-0",
+    "nombre": "Mariela",
+    "apellido": "Molina",
+    "edad": 20,
+    "estado_estudiante": "regular",
+    "fecha_nacimiento": "2005-12-13",
+    "folio": 200,
+    "legajo": 155541,
+    "libro": 8,
+    "nacionalidad": "Bolivia",
+    "contacto_emergencia": [
+      {
         "nombre": "Daniela",
         "apellido": "Molina",
         "cuil": "27-38229314-9",
         "mail": "daniela.molina96@yahoo.com.ar",
         "telefono": "221-311-9434"
-      },
-      "domicilio": {
-        "calle": "Calle 48",
-        "numero": 1291
       }
-    },
-    {
-      "cuil": "20-45179999-0",
-      "nombre": "Diego",
-      "apellido": "Benítez",
-      "edad": 28,
-      "estado_estudiante": "inactivo",
-      "fecha_nacimiento": "1997-12-15",
-      "folio": 369,
-      "legajo": 125549,
-      "libro": 2,
-      "nacionalidad": "Argentina",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Calle 48",
+      "numero": 1291
+    }
+  },
+  {
+    "cuil": "20-45179999-0",
+    "nombre": "Diego",
+    "apellido": "Benítez",
+    "edad": 28,
+    "estado_estudiante": "libre",
+    "fecha_nacimiento": "1997-12-15",
+    "folio": 369,
+    "legajo": 125549,
+    "libro": 2,
+    "nacionalidad": "Argentina",
+    "contacto_emergencia": [
+      {
         "nombre": "Maximiliano",
         "apellido": "Benítez",
         "cuil": "20-40983451-5",
         "mail": "maximiliano.benítez31@yahoo.com.ar",
         "telefono": "221-374-3188"
-      },
-      "domicilio": {
-        "calle": "Av. 32",
-        "numero": 2304
       }
-    },
-    {
-      "cuil": "27-44158634-5",
-      "nombre": "Tamara",
-      "apellido": "Molina",
-      "edad": 25,
-      "estado_estudiante": "activo",
-      "fecha_nacimiento": "2000-07-08",
-      "folio": 390,
-      "legajo": 152750,
-      "libro": 18,
-      "nacionalidad": "Paraguay",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Av. 32",
+      "numero": 2304
+    }
+  },
+  {
+    "cuil": "27-44158634-5",
+    "nombre": "Tamara",
+    "apellido": "Molina",
+    "edad": 25,
+    "estado_estudiante": "regular",
+    "fecha_nacimiento": "2000-07-08",
+    "folio": 390,
+    "legajo": 152750,
+    "libro": 18,
+    "nacionalidad": "Paraguay",
+    "contacto_emergencia": [
+      {
         "nombre": "Federico",
         "apellido": "Molina",
         "cuil": "20-44215879-8",
         "mail": "federico.molina32@outlook.com",
         "telefono": "221-352-4792"
-      },
-      "domicilio": {
-        "calle": "Av. 13",
-        "numero": 1516
       }
-    },
-    {
-      "cuil": "27-39759209-4",
-      "nombre": "Melina",
-      "apellido": "Silva",
-      "edad": 24,
-      "estado_estudiante": "activo",
-      "fecha_nacimiento": "2001-04-25",
-      "folio": 247,
-      "legajo": 110477,
-      "libro": 11,
-      "nacionalidad": "Argentina",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Av. 13",
+      "numero": 1516
+    }
+  },
+  {
+    "cuil": "27-39759209-4",
+    "nombre": "Melina",
+    "apellido": "Silva",
+    "edad": 24,
+    "estado_estudiante": "regular",
+    "fecha_nacimiento": "2001-04-25",
+    "folio": 247,
+    "legajo": 110477,
+    "libro": 11,
+    "nacionalidad": "Argentina",
+    "contacto_emergencia": [
+      {
         "nombre": "Facundo",
         "apellido": "Silva",
         "cuil": "20-41233314-6",
         "mail": "facundo.silva67@hotmail.com",
         "telefono": "221-547-3478"
-      },
-      "domicilio": {
-        "calle": "Calle 9",
-        "numero": 1066
       }
-    },
-    {
-      "cuil": "20-45381840-4",
-      "nombre": "Santiago",
-      "apellido": "Núñez",
-      "edad": 27,
-      "estado_estudiante": "activo",
-      "fecha_nacimiento": "1998-12-01",
-      "folio": 184,
-      "legajo": 199137,
-      "libro": 10,
-      "nacionalidad": "Argentina",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Calle 9",
+      "numero": 1066
+    }
+  },
+  {
+    "cuil": "20-45381840-4",
+    "nombre": "Santiago",
+    "apellido": "Núñez",
+    "edad": 27,
+    "estado_estudiante": "regular",
+    "fecha_nacimiento": "1998-12-01",
+    "folio": 184,
+    "legajo": 199137,
+    "libro": 10,
+    "nacionalidad": "Argentina",
+    "contacto_emergencia": [
+      {
         "nombre": "Gonzalo",
         "apellido": "Núñez",
         "cuil": "20-39096984-0",
         "mail": "gonzalo.núñez34@hotmail.com",
         "telefono": "221-684-7055"
-      },
-      "domicilio": {
-        "calle": "Calle 1",
-        "numero": 2718
       }
-    },
-    {
-      "cuil": "20-38299384-8",
-      "nombre": "Ignacio",
-      "apellido": "López",
-      "edad": 25,
-      "estado_estudiante": "activo",
-      "fecha_nacimiento": "2000-07-03",
-      "folio": 59,
-      "legajo": 160462,
-      "libro": 11,
-      "nacionalidad": "Argentina",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Calle 1",
+      "numero": 2718
+    }
+  },
+  {
+    "cuil": "20-38299384-8",
+    "nombre": "Ignacio",
+    "apellido": "López",
+    "edad": 25,
+    "estado_estudiante": "regular",
+    "fecha_nacimiento": "2000-07-03",
+    "folio": 59,
+    "legajo": 160462,
+    "libro": 11,
+    "nacionalidad": "Argentina",
+    "contacto_emergencia": [
+      {
         "nombre": "Federico",
         "apellido": "López",
         "cuil": "20-39649354-8",
         "mail": "federico.lópez23@yahoo.com.ar",
         "telefono": "221-607-4280"
-      },
-      "domicilio": {
-        "calle": "Av. 60",
-        "numero": 169
       }
-    },
-    {
-      "cuil": "27-44082976-3",
-      "nombre": "Agustina",
-      "apellido": "Rodríguez",
-      "edad": 27,
-      "estado_estudiante": "inactivo",
-      "fecha_nacimiento": "1998-05-02",
-      "folio": 227,
-      "legajo": 153915,
-      "libro": 11,
-      "nacionalidad": "Argentina",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Av. 60",
+      "numero": 169
+    }
+  },
+  {
+    "cuil": "27-44082976-3",
+    "nombre": "Agustina",
+    "apellido": "Rodríguez",
+    "edad": 27,
+    "estado_estudiante": "libre",
+    "fecha_nacimiento": "1998-05-02",
+    "folio": 227,
+    "legajo": 153915,
+    "libro": 11,
+    "nacionalidad": "Argentina",
+    "contacto_emergencia": [
+      {
         "nombre": "Florencia",
         "apellido": "Rodríguez",
         "cuil": "27-44731963-7",
         "mail": "florencia.rodríguez52@yahoo.com.ar",
         "telefono": "221-638-4991"
-      },
-      "domicilio": {
-        "calle": "Av. 7",
-        "numero": 638
       }
-    },
-    {
-      "cuil": "27-46628417-7",
-      "nombre": "Natalia",
-      "apellido": "Torres",
-      "edad": 21,
-      "estado_estudiante": "recursante",
-      "fecha_nacimiento": "2004-12-19",
-      "folio": 449,
-      "legajo": 166782,
-      "libro": 2,
-      "nacionalidad": "Bolivia",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Av. 7",
+      "numero": 638
+    }
+  },
+  {
+    "cuil": "27-46628417-7",
+    "nombre": "Natalia",
+    "apellido": "Torres",
+    "edad": 21,
+    "estado_estudiante": "regular",
+    "fecha_nacimiento": "2004-12-19",
+    "folio": 449,
+    "legajo": 166782,
+    "libro": 2,
+    "nacionalidad": "Bolivia",
+    "contacto_emergencia": [
+      {
         "nombre": "Rodrigo",
         "apellido": "Torres",
         "cuil": "20-46887987-0",
         "mail": "rodrigo.torres65@yahoo.com.ar",
         "telefono": "221-393-3586"
-      },
-      "domicilio": {
-        "calle": "Calle 38",
-        "numero": 2771
       }
-    },
-    {
-      "cuil": "27-44381044-1",
-      "nombre": "Micaela",
-      "apellido": "Vega",
-      "edad": 26,
-      "estado_estudiante": "recursante",
-      "fecha_nacimiento": "1999-03-12",
-      "folio": 163,
-      "legajo": 177454,
-      "libro": 2,
-      "nacionalidad": "Argentina",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Calle 38",
+      "numero": 2771
+    }
+  },
+  {
+    "cuil": "27-44381044-1",
+    "nombre": "Micaela",
+    "apellido": "Vega",
+    "edad": 26,
+    "estado_estudiante": "regular",
+    "fecha_nacimiento": "1999-03-12",
+    "folio": 163,
+    "legajo": 177454,
+    "libro": 2,
+    "nacionalidad": "Argentina",
+    "contacto_emergencia": [
+      {
         "nombre": "Ignacio",
         "apellido": "Ibáñez",
         "cuil": "20-42915425-9",
         "mail": "ignacio.ibáñez37@hotmail.com",
         "telefono": "221-564-5829"
-      },
-      "domicilio": {
-        "calle": "Av. 7",
-        "numero": 157
       }
-    },
-    {
-      "cuil": "20-41799828-4",
-      "nombre": "Santiago",
-      "apellido": "Vera",
-      "edad": 24,
-      "estado_estudiante": "condicional",
-      "fecha_nacimiento": "2001-07-03",
-      "folio": 493,
-      "legajo": 178239,
-      "libro": 7,
-      "nacionalidad": "Bolivia",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Av. 7",
+      "numero": 157
+    }
+  },
+  {
+    "cuil": "20-41799828-4",
+    "nombre": "Santiago",
+    "apellido": "Vera",
+    "edad": 24,
+    "estado_estudiante": "libre",
+    "fecha_nacimiento": "2001-07-03",
+    "folio": 493,
+    "legajo": 178239,
+    "libro": 7,
+    "nacionalidad": "Bolivia",
+    "contacto_emergencia": [
+      {
         "nombre": "Aldana",
         "apellido": "Vera",
         "cuil": "27-41489277-8",
         "mail": "aldana.vera75@hotmail.com",
         "telefono": "221-527-5038"
-      },
-      "domicilio": {
-        "calle": "Calle 38",
-        "numero": 479
       }
-    },
-    {
-      "cuil": "27-38290548-3",
-      "nombre": "Micaela",
-      "apellido": "Delgado",
-      "edad": 25,
-      "estado_estudiante": "condicional",
-      "fecha_nacimiento": "2000-08-13",
-      "folio": 434,
-      "legajo": 107306,
-      "libro": 15,
-      "nacionalidad": "Argentina",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Calle 38",
+      "numero": 479
+    }
+  },
+  {
+    "cuil": "27-38290548-3",
+    "nombre": "Micaela",
+    "apellido": "Delgado",
+    "edad": 25,
+    "estado_estudiante": "libre",
+    "fecha_nacimiento": "2000-08-13",
+    "folio": 434,
+    "legajo": 107306,
+    "libro": 15,
+    "nacionalidad": "Argentina",
+    "contacto_emergencia": [
+      {
         "nombre": "Emilio",
         "apellido": "Delgado",
         "cuil": "20-43463946-9",
         "mail": "emilio.delgado94@yahoo.com.ar",
         "telefono": "221-300-9088"
-      },
-      "domicilio": {
-        "calle": "Calle 50",
-        "numero": 767
       }
-    },
-    {
-      "cuil": "27-42453361-9",
-      "nombre": "Verónica",
-      "apellido": "Álvarez",
-      "edad": 21,
-      "estado_estudiante": "condicional",
-      "fecha_nacimiento": "2004-04-11",
-      "folio": 262,
-      "legajo": 149301,
-      "libro": 3,
-      "nacionalidad": "Argentina",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Calle 50",
+      "numero": 767
+    }
+  },
+  {
+    "cuil": "27-42453361-9",
+    "nombre": "Verónica",
+    "apellido": "Álvarez",
+    "edad": 21,
+    "estado_estudiante": "libre",
+    "fecha_nacimiento": "2004-04-11",
+    "folio": 262,
+    "legajo": 149301,
+    "libro": 3,
+    "nacionalidad": "Argentina",
+    "contacto_emergencia": [
+      {
         "nombre": "Rodrigo",
         "apellido": "Álvarez",
         "cuil": "20-38048129-9",
         "mail": "rodrigo.álvarez88@gmail.com",
         "telefono": "221-462-8423"
-      },
-      "domicilio": {
-        "calle": "Calle 7",
-        "numero": 1202
       }
-    },
-    {
-      "cuil": "20-45605170-7",
-      "nombre": "Martín",
-      "apellido": "Gómez",
-      "edad": 18,
-      "estado_estudiante": "activo",
-      "fecha_nacimiento": "2007-10-19",
-      "folio": 436,
-      "legajo": 181313,
-      "libro": 18,
-      "nacionalidad": "Bolivia",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Calle 7",
+      "numero": 1202
+    }
+  },
+  {
+    "cuil": "20-45605170-7",
+    "nombre": "Martín",
+    "apellido": "Gómez",
+    "edad": 18,
+    "estado_estudiante": "regular",
+    "fecha_nacimiento": "2007-10-19",
+    "folio": 436,
+    "legajo": 181313,
+    "libro": 18,
+    "nacionalidad": "Bolivia",
+    "contacto_emergencia": [
+      {
         "nombre": "Silvana",
         "apellido": "Gómez",
         "cuil": "27-39617053-8",
         "mail": "silvana.gómez5@yahoo.com.ar",
         "telefono": "221-516-9438"
-      },
-      "domicilio": {
-        "calle": "Calle 16",
-        "numero": 926
       }
-    },
-    {
-      "cuil": "27-38902962-2",
-      "nombre": "Melina",
-      "apellido": "Paz",
-      "edad": 22,
-      "estado_estudiante": "activo",
-      "fecha_nacimiento": "2003-05-05",
-      "folio": 267,
-      "legajo": 197169,
-      "libro": 14,
-      "nacionalidad": "Bolivia",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Calle 16",
+      "numero": 926
+    }
+  },
+  {
+    "cuil": "27-38902962-2",
+    "nombre": "Melina",
+    "apellido": "Paz",
+    "edad": 22,
+    "estado_estudiante": "regular",
+    "fecha_nacimiento": "2003-05-05",
+    "folio": 267,
+    "legajo": 197169,
+    "libro": 14,
+    "nacionalidad": "Bolivia",
+    "contacto_emergencia": [
+      {
         "nombre": "Florencia",
         "apellido": "Paz",
         "cuil": "27-39007297-0",
         "mail": "florencia.paz76@gmail.com",
         "telefono": "221-334-2918"
-      },
-      "domicilio": {
-        "calle": "Diagonal 73",
-        "numero": 2239
       }
-    },
-    {
-      "cuil": "20-43143736-6",
-      "nombre": "Nicolás",
-      "apellido": "Sánchez",
-      "edad": 30,
-      "estado_estudiante": "activo",
-      "fecha_nacimiento": "1995-11-10",
-      "folio": 110,
-      "legajo": 159741,
-      "libro": 16,
-      "nacionalidad": "Uruguay",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Diagonal 73",
+      "numero": 2239
+    }
+  },
+  {
+    "cuil": "20-43143736-6",
+    "nombre": "Nicolás",
+    "apellido": "Sánchez",
+    "edad": 30,
+    "estado_estudiante": "regular",
+    "fecha_nacimiento": "1995-11-10",
+    "folio": 110,
+    "legajo": 159741,
+    "libro": 16,
+    "nacionalidad": "Uruguay",
+    "contacto_emergencia": [
+      {
         "nombre": "Ezequiel",
         "apellido": "García",
         "cuil": "20-40998608-5",
         "mail": "ezequiel.garcía24@hotmail.com",
         "telefono": "221-475-9702"
-      },
-      "domicilio": {
-        "calle": "Calle 66",
-        "numero": 702
       }
-    },
-    {
-      "cuil": "27-39129173-4",
-      "nombre": "Romina",
-      "apellido": "Paz",
-      "edad": 29,
-      "estado_estudiante": "activo",
-      "fecha_nacimiento": "1996-01-08",
-      "folio": 335,
-      "legajo": 156565,
-      "libro": 3,
-      "nacionalidad": "Perú",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Calle 66",
+      "numero": 702
+    }
+  },
+  {
+    "cuil": "27-39129173-4",
+    "nombre": "Romina",
+    "apellido": "Paz",
+    "edad": 29,
+    "estado_estudiante": "regular",
+    "fecha_nacimiento": "1996-01-08",
+    "folio": 335,
+    "legajo": 156565,
+    "libro": 3,
+    "nacionalidad": "Perú",
+    "contacto_emergencia": [
+      {
         "nombre": "Romina",
         "apellido": "Delgado",
         "cuil": "27-39416052-1",
         "mail": "romina.delgado76@outlook.com",
         "telefono": "221-382-9300"
-      },
-      "domicilio": {
-        "calle": "Av. 60",
-        "numero": 2243
       }
-    },
-    {
-      "cuil": "20-39513592-8",
-      "nombre": "Tomás",
-      "apellido": "Cabrera",
-      "edad": 18,
-      "estado_estudiante": "recursante",
-      "fecha_nacimiento": "2007-05-19",
-      "folio": 497,
-      "legajo": 185496,
-      "libro": 17,
-      "nacionalidad": "Argentina",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Av. 60",
+      "numero": 2243
+    }
+  },
+  {
+    "cuil": "20-39513592-8",
+    "nombre": "Tomás",
+    "apellido": "Cabrera",
+    "edad": 18,
+    "estado_estudiante": "regular",
+    "fecha_nacimiento": "2007-05-19",
+    "folio": 497,
+    "legajo": 185496,
+    "libro": 17,
+    "nacionalidad": "Argentina",
+    "contacto_emergencia": [
+      {
         "nombre": "Romina",
         "apellido": "González",
         "cuil": "27-44189008-5",
         "mail": "romina.gonzález31@gmail.com",
         "telefono": "221-653-5083"
-      },
-      "domicilio": {
-        "calle": "Calle 16",
-        "numero": 2204
       }
-    },
-    {
-      "cuil": "27-41953972-3",
-      "nombre": "Romina",
-      "apellido": "Benítez",
-      "edad": 24,
-      "estado_estudiante": "inactivo",
-      "fecha_nacimiento": "2001-11-20",
-      "folio": 302,
-      "legajo": 138780,
-      "libro": 8,
-      "nacionalidad": "Uruguay",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Calle 16",
+      "numero": 2204
+    }
+  },
+  {
+    "cuil": "27-41953972-3",
+    "nombre": "Romina",
+    "apellido": "Benítez",
+    "edad": 24,
+    "estado_estudiante": "libre",
+    "fecha_nacimiento": "2001-11-20",
+    "folio": 302,
+    "legajo": 138780,
+    "libro": 8,
+    "nacionalidad": "Uruguay",
+    "contacto_emergencia": [
+      {
         "nombre": "Maximiliano",
         "apellido": "Benítez",
         "cuil": "20-43128776-6",
         "mail": "maximiliano.benítez67@yahoo.com.ar",
         "telefono": "221-396-6554"
-      },
-      "domicilio": {
-        "calle": "Av. 13",
-        "numero": 1508
       }
-    },
-    {
-      "cuil": "20-45300006-1",
-      "nombre": "Ramiro",
-      "apellido": "Benítez",
-      "edad": 18,
-      "estado_estudiante": "activo",
-      "fecha_nacimiento": "2007-03-12",
-      "folio": 12,
-      "legajo": 146939,
-      "libro": 17,
-      "nacionalidad": "Chile",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Av. 13",
+      "numero": 1508
+    }
+  },
+  {
+    "cuil": "20-45300006-1",
+    "nombre": "Ramiro",
+    "apellido": "Benítez",
+    "edad": 18,
+    "estado_estudiante": "regular",
+    "fecha_nacimiento": "2007-03-12",
+    "folio": 12,
+    "legajo": 146939,
+    "libro": 17,
+    "nacionalidad": "Chile",
+    "contacto_emergencia": [
+      {
         "nombre": "Emilio",
         "apellido": "Vega",
         "cuil": "20-42200075-2",
         "mail": "emilio.vega99@gmail.com",
         "telefono": "221-675-9521"
-      },
-      "domicilio": {
-        "calle": "Calle 50",
-        "numero": 2053
       }
-    },
-    {
-      "cuil": "27-43447010-9",
-      "nombre": "Lucía",
-      "apellido": "Silva",
-      "edad": 18,
-      "estado_estudiante": "inactivo",
-      "fecha_nacimiento": "2007-11-01",
-      "folio": 104,
-      "legajo": 187417,
-      "libro": 3,
-      "nacionalidad": "Perú",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Calle 50",
+      "numero": 2053
+    }
+  },
+  {
+    "cuil": "27-43447010-9",
+    "nombre": "Lucía",
+    "apellido": "Silva",
+    "edad": 18,
+    "estado_estudiante": "libre",
+    "fecha_nacimiento": "2007-11-01",
+    "folio": 104,
+    "legajo": 187417,
+    "libro": 3,
+    "nacionalidad": "Perú",
+    "contacto_emergencia": [
+      {
         "nombre": "Valentina",
         "apellido": "Silva",
         "cuil": "27-46892102-6",
         "mail": "valentina.silva20@outlook.com",
         "telefono": "221-667-8458"
-      },
-      "domicilio": {
-        "calle": "Diagonal 80",
-        "numero": 2897
       }
-    },
-    {
-      "cuil": "20-45618692-2",
-      "nombre": "Martín",
-      "apellido": "Torres",
-      "edad": 18,
-      "estado_estudiante": "activo",
-      "fecha_nacimiento": "2007-07-13",
-      "folio": 410,
-      "legajo": 117153,
-      "libro": 15,
-      "nacionalidad": "Argentina",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Diagonal 80",
+      "numero": 2897
+    }
+  },
+  {
+    "cuil": "20-45618692-2",
+    "nombre": "Martín",
+    "apellido": "Torres",
+    "edad": 18,
+    "estado_estudiante": "regular",
+    "fecha_nacimiento": "2007-07-13",
+    "folio": 410,
+    "legajo": 117153,
+    "libro": 15,
+    "nacionalidad": "Argentina",
+    "contacto_emergencia": [
+      {
         "nombre": "Aldana",
         "apellido": "Ruiz",
         "cuil": "27-43517922-0",
         "mail": "aldana.ruiz47@hotmail.com",
         "telefono": "221-602-1301"
-      },
-      "domicilio": {
-        "calle": "Calle 7",
-        "numero": 2196
       }
-    },
-    {
-      "cuil": "27-40994343-2",
-      "nombre": "Tamara",
-      "apellido": "Vera",
-      "edad": 19,
-      "estado_estudiante": "activo",
-      "fecha_nacimiento": "2006-03-26",
-      "folio": 465,
-      "legajo": 172053,
-      "libro": 15,
-      "nacionalidad": "Argentina",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Calle 7",
+      "numero": 2196
+    }
+  },
+  {
+    "cuil": "27-40994343-2",
+    "nombre": "Tamara",
+    "apellido": "Vera",
+    "edad": 19,
+    "estado_estudiante": "regular",
+    "fecha_nacimiento": "2006-03-26",
+    "folio": 465,
+    "legajo": 172053,
+    "libro": 15,
+    "nacionalidad": "Argentina",
+    "contacto_emergencia": [
+      {
         "nombre": "Romina",
         "apellido": "Vera",
         "cuil": "27-43056817-0",
         "mail": "romina.vera71@gmail.com",
         "telefono": "221-358-5426"
-      },
-      "domicilio": {
-        "calle": "Calle 25",
-        "numero": 914
       }
-    },
-    {
-      "cuil": "27-44108773-5",
-      "nombre": "Daniela",
-      "apellido": "Reyes",
-      "edad": 23,
-      "estado_estudiante": "activo",
-      "fecha_nacimiento": "2002-12-14",
-      "folio": 341,
-      "legajo": 117856,
-      "libro": 8,
-      "nacionalidad": "Argentina",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Calle 25",
+      "numero": 914
+    }
+  },
+  {
+    "cuil": "27-44108773-5",
+    "nombre": "Daniela",
+    "apellido": "Reyes",
+    "edad": 23,
+    "estado_estudiante": "regular",
+    "fecha_nacimiento": "2002-12-14",
+    "folio": 341,
+    "legajo": 117856,
+    "libro": 8,
+    "nacionalidad": "Argentina",
+    "contacto_emergencia": [
+      {
         "nombre": "Florencia",
         "apellido": "Vega",
         "cuil": "27-40417872-4",
         "mail": "florencia.vega23@gmail.com",
         "telefono": "221-301-4699"
-      },
-      "domicilio": {
-        "calle": "Av. 44",
-        "numero": 250
       }
-    },
-    {
-      "cuil": "27-45395463-2",
-      "nombre": "Romina",
-      "apellido": "González",
-      "edad": 23,
-      "estado_estudiante": "activo",
-      "fecha_nacimiento": "2002-12-06",
-      "folio": 411,
-      "legajo": 176709,
-      "libro": 10,
-      "nacionalidad": "Paraguay",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Av. 44",
+      "numero": 250
+    }
+  },
+  {
+    "cuil": "27-45395463-2",
+    "nombre": "Romina",
+    "apellido": "González",
+    "edad": 23,
+    "estado_estudiante": "regular",
+    "fecha_nacimiento": "2002-12-06",
+    "folio": 411,
+    "legajo": 176709,
+    "libro": 10,
+    "nacionalidad": "Paraguay",
+    "contacto_emergencia": [
+      {
         "nombre": "Nicolás",
         "apellido": "González",
         "cuil": "20-46997246-8",
         "mail": "nicolás.gonzález22@yahoo.com.ar",
         "telefono": "221-337-7988"
-      },
-      "domicilio": {
-        "calle": "Av. 122",
-        "numero": 401
       }
-    },
-    {
-      "cuil": "20-43908206-6",
-      "nombre": "Luciano",
-      "apellido": "Benítez",
-      "edad": 26,
-      "estado_estudiante": "condicional",
-      "fecha_nacimiento": "1999-10-11",
-      "folio": 31,
-      "legajo": 107604,
-      "libro": 12,
-      "nacionalidad": "Argentina",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Av. 122",
+      "numero": 401
+    }
+  },
+  {
+    "cuil": "20-43908206-6",
+    "nombre": "Luciano",
+    "apellido": "Benítez",
+    "edad": 26,
+    "estado_estudiante": "libre",
+    "fecha_nacimiento": "1999-10-11",
+    "folio": 31,
+    "legajo": 107604,
+    "libro": 12,
+    "nacionalidad": "Argentina",
+    "contacto_emergencia": [
+      {
         "nombre": "Javier",
         "apellido": "Benítez",
         "cuil": "20-43144076-3",
         "mail": "javier.benítez18@hotmail.com",
         "telefono": "221-432-9332"
-      },
-      "domicilio": {
-        "calle": "Calle 16",
-        "numero": 2116
       }
-    },
-    {
-      "cuil": "20-42918437-6",
-      "nombre": "Ezequiel",
-      "apellido": "Reyes",
-      "edad": 27,
-      "estado_estudiante": "recursante",
-      "fecha_nacimiento": "1998-02-06",
-      "folio": 352,
-      "legajo": 127780,
-      "libro": 3,
-      "nacionalidad": "Argentina",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Calle 16",
+      "numero": 2116
+    }
+  },
+  {
+    "cuil": "20-42918437-6",
+    "nombre": "Ezequiel",
+    "apellido": "Reyes",
+    "edad": 27,
+    "estado_estudiante": "regular",
+    "fecha_nacimiento": "1998-02-06",
+    "folio": 352,
+    "legajo": 127780,
+    "libro": 3,
+    "nacionalidad": "Argentina",
+    "contacto_emergencia": [
+      {
         "nombre": "Maximiliano",
         "apellido": "Chávez",
         "cuil": "20-43391989-3",
         "mail": "maximiliano.chávez20@hotmail.com",
         "telefono": "221-599-1879"
-      },
-      "domicilio": {
-        "calle": "Calle 19",
-        "numero": 2022
       }
-    },
-    {
-      "cuil": "20-40030382-5",
-      "nombre": "Facundo",
-      "apellido": "Gómez",
-      "edad": 27,
-      "estado_estudiante": "egresado",
-      "fecha_nacimiento": "1998-06-13",
-      "folio": 464,
-      "legajo": 153506,
-      "libro": 16,
-      "nacionalidad": "Uruguay",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Calle 19",
+      "numero": 2022
+    }
+  },
+  {
+    "cuil": "20-40030382-5",
+    "nombre": "Facundo",
+    "apellido": "Gómez",
+    "edad": 27,
+    "estado_estudiante": "egresado",
+    "fecha_nacimiento": "1998-06-13",
+    "folio": 464,
+    "legajo": 153506,
+    "libro": 16,
+    "nacionalidad": "Uruguay",
+    "contacto_emergencia": [
+      {
         "nombre": "Leandro",
         "apellido": "Ramos",
         "cuil": "20-45319936-2",
         "mail": "leandro.ramos45@gmail.com",
         "telefono": "221-514-6486"
-      },
-      "domicilio": {
-        "calle": "Calle 9",
-        "numero": 922
       }
-    },
-    {
-      "cuil": "27-39385568-0",
-      "nombre": "Natalia",
-      "apellido": "Torres",
-      "edad": 23,
-      "estado_estudiante": "activo",
-      "fecha_nacimiento": "2002-09-01",
-      "folio": 69,
-      "legajo": 106772,
-      "libro": 15,
-      "nacionalidad": "Perú",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Calle 9",
+      "numero": 922
+    }
+  },
+  {
+    "cuil": "27-39385568-0",
+    "nombre": "Natalia",
+    "apellido": "Torres",
+    "edad": 23,
+    "estado_estudiante": "regular",
+    "fecha_nacimiento": "2002-09-01",
+    "folio": 69,
+    "legajo": 106772,
+    "libro": 15,
+    "nacionalidad": "Perú",
+    "contacto_emergencia": [
+      {
         "nombre": "Camila",
         "apellido": "Torres",
         "cuil": "27-43783469-3",
         "mail": "camila.torres89@yahoo.com.ar",
         "telefono": "221-375-9701"
-      },
-      "domicilio": {
-        "calle": "Calle 16",
-        "numero": 1348
       }
-    },
-    {
-      "cuil": "27-42460771-8",
-      "nombre": "Melina",
-      "apellido": "Castro",
-      "edad": 23,
-      "estado_estudiante": "egresado",
-      "fecha_nacimiento": "2002-06-18",
-      "folio": 197,
-      "legajo": 197504,
-      "libro": 6,
-      "nacionalidad": "Paraguay",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Calle 16",
+      "numero": 1348
+    }
+  },
+  {
+    "cuil": "27-42460771-8",
+    "nombre": "Melina",
+    "apellido": "Castro",
+    "edad": 23,
+    "estado_estudiante": "egresado",
+    "fecha_nacimiento": "2002-06-18",
+    "folio": 197,
+    "legajo": 197504,
+    "libro": 6,
+    "nacionalidad": "Paraguay",
+    "contacto_emergencia": [
+      {
         "nombre": "Carolina",
         "apellido": "Ríos",
         "cuil": "27-42399649-3",
         "mail": "carolina.ríos6@gmail.com",
         "telefono": "221-559-6484"
-      },
-      "domicilio": {
-        "calle": "Calle 32",
-        "numero": 389
       }
-    },
-    {
-      "cuil": "20-46588018-0",
-      "nombre": "Ramiro",
-      "apellido": "Mendoza",
-      "edad": 19,
-      "estado_estudiante": "inactivo",
-      "fecha_nacimiento": "2006-09-03",
-      "folio": 447,
-      "legajo": 115422,
-      "libro": 1,
-      "nacionalidad": "Argentina",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Calle 32",
+      "numero": 389
+    }
+  },
+  {
+    "cuil": "20-46588018-0",
+    "nombre": "Ramiro",
+    "apellido": "Mendoza",
+    "edad": 19,
+    "estado_estudiante": "libre",
+    "fecha_nacimiento": "2006-09-03",
+    "folio": 447,
+    "legajo": 115422,
+    "libro": 1,
+    "nacionalidad": "Argentina",
+    "contacto_emergencia": [
+      {
         "nombre": "Santiago",
         "apellido": "Ríos",
         "cuil": "20-38687359-6",
         "mail": "santiago.ríos71@yahoo.com.ar",
         "telefono": "221-429-4779"
-      },
-      "domicilio": {
-        "calle": "Calle 50",
-        "numero": 446
       }
-    },
-    {
-      "cuil": "27-41298861-0",
-      "nombre": "Tamara",
-      "apellido": "González",
-      "edad": 27,
-      "estado_estudiante": "inactivo",
-      "fecha_nacimiento": "1998-05-09",
-      "folio": 346,
-      "legajo": 141335,
-      "libro": 8,
-      "nacionalidad": "Argentina",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Calle 50",
+      "numero": 446
+    }
+  },
+  {
+    "cuil": "27-41298861-0",
+    "nombre": "Tamara",
+    "apellido": "González",
+    "edad": 27,
+    "estado_estudiante": "libre",
+    "fecha_nacimiento": "1998-05-09",
+    "folio": 346,
+    "legajo": 141335,
+    "libro": 8,
+    "nacionalidad": "Argentina",
+    "contacto_emergencia": [
+      {
         "nombre": "Lucía",
         "apellido": "González",
         "cuil": "27-43905926-7",
         "mail": "lucía.gonzález38@yahoo.com.ar",
         "telefono": "221-326-2072"
-      },
-      "domicilio": {
-        "calle": "Av. 7",
-        "numero": 2135
       }
-    },
-    {
-      "cuil": "27-43311164-0",
-      "nombre": "Verónica",
-      "apellido": "Ibáñez",
-      "edad": 23,
-      "estado_estudiante": "inactivo",
-      "fecha_nacimiento": "2002-08-18",
-      "folio": 258,
-      "legajo": 103401,
-      "libro": 3,
-      "nacionalidad": "Argentina",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Av. 7",
+      "numero": 2135
+    }
+  },
+  {
+    "cuil": "27-43311164-0",
+    "nombre": "Verónica",
+    "apellido": "Ibáñez",
+    "edad": 23,
+    "estado_estudiante": "libre",
+    "fecha_nacimiento": "2002-08-18",
+    "folio": 258,
+    "legajo": 103401,
+    "libro": 3,
+    "nacionalidad": "Argentina",
+    "contacto_emergencia": [
+      {
         "nombre": "Sebastián",
         "apellido": "Ibáñez",
         "cuil": "20-46857977-9",
         "mail": "sebastián.ibáñez51@gmail.com",
         "telefono": "221-616-5646"
-      },
-      "domicilio": {
-        "calle": "Calle 50",
-        "numero": 2172
       }
-    },
-    {
-      "cuil": "20-44278117-8",
-      "nombre": "Nicolás",
-      "apellido": "López",
-      "edad": 22,
-      "estado_estudiante": "activo",
-      "fecha_nacimiento": "2003-11-20",
-      "folio": 68,
-      "legajo": 187436,
-      "libro": 17,
-      "nacionalidad": "Perú",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Calle 50",
+      "numero": 2172
+    }
+  },
+  {
+    "cuil": "20-44278117-8",
+    "nombre": "Nicolás",
+    "apellido": "López",
+    "edad": 22,
+    "estado_estudiante": "regular",
+    "fecha_nacimiento": "2003-11-20",
+    "folio": 68,
+    "legajo": 187436,
+    "libro": 17,
+    "nacionalidad": "Perú",
+    "contacto_emergencia": [
+      {
         "nombre": "Sofía",
         "apellido": "Silva",
         "cuil": "27-40039182-2",
         "mail": "sofía.silva39@hotmail.com",
         "telefono": "221-699-7967"
-      },
-      "domicilio": {
-        "calle": "Calle 44",
-        "numero": 2705
       }
-    },
-    {
-      "cuil": "27-44378419-8",
-      "nombre": "Aldana",
-      "apellido": "Sánchez",
-      "edad": 30,
-      "estado_estudiante": "condicional",
-      "fecha_nacimiento": "1995-08-26",
-      "folio": 389,
-      "legajo": 158061,
-      "libro": 8,
-      "nacionalidad": "Paraguay",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Calle 44",
+      "numero": 2705
+    }
+  },
+  {
+    "cuil": "27-44378419-8",
+    "nombre": "Aldana",
+    "apellido": "Sánchez",
+    "edad": 30,
+    "estado_estudiante": "libre",
+    "fecha_nacimiento": "1995-08-26",
+    "folio": 389,
+    "legajo": 158061,
+    "libro": 8,
+    "nacionalidad": "Paraguay",
+    "contacto_emergencia": [
+      {
         "nombre": "Sofía",
         "apellido": "Sánchez",
         "cuil": "27-38561827-4",
         "mail": "sofía.sánchez37@gmail.com",
         "telefono": "221-610-4087"
-      },
-      "domicilio": {
-        "calle": "Calle 1",
-        "numero": 1588
       }
-    },
-    {
-      "cuil": "27-45552644-7",
-      "nombre": "Sofía",
-      "apellido": "Flores",
-      "edad": 23,
-      "estado_estudiante": "activo",
-      "fecha_nacimiento": "2002-05-26",
-      "folio": 241,
-      "legajo": 148333,
-      "libro": 17,
-      "nacionalidad": "Argentina",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Calle 1",
+      "numero": 1588
+    }
+  },
+  {
+    "cuil": "27-45552644-7",
+    "nombre": "Sofía",
+    "apellido": "Flores",
+    "edad": 23,
+    "estado_estudiante": "regular",
+    "fecha_nacimiento": "2002-05-26",
+    "folio": 241,
+    "legajo": 148333,
+    "libro": 17,
+    "nacionalidad": "Argentina",
+    "contacto_emergencia": [
+      {
         "nombre": "Natalia",
         "apellido": "Flores",
         "cuil": "27-42220241-2",
         "mail": "natalia.flores53@outlook.com",
         "telefono": "221-645-3294"
-      },
-      "domicilio": {
-        "calle": "Calle 32",
-        "numero": 946
       }
-    },
-    {
-      "cuil": "27-42765346-1",
-      "nombre": "Romina",
-      "apellido": "López",
-      "edad": 29,
-      "estado_estudiante": "egresado",
-      "fecha_nacimiento": "1996-04-26",
-      "folio": 119,
-      "legajo": 166482,
-      "libro": 15,
-      "nacionalidad": "Argentina",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Calle 32",
+      "numero": 946
+    }
+  },
+  {
+    "cuil": "27-42765346-1",
+    "nombre": "Romina",
+    "apellido": "López",
+    "edad": 29,
+    "estado_estudiante": "egresado",
+    "fecha_nacimiento": "1996-04-26",
+    "folio": 119,
+    "legajo": 166482,
+    "libro": 15,
+    "nacionalidad": "Argentina",
+    "contacto_emergencia": [
+      {
         "nombre": "Camila",
         "apellido": "Suárez",
         "cuil": "27-40582029-4",
         "mail": "camila.suárez12@gmail.com",
         "telefono": "221-548-9552"
-      },
-      "domicilio": {
-        "calle": "Calle 25",
-        "numero": 1015
       }
-    },
-    {
-      "cuil": "20-44874616-9",
-      "nombre": "Ezequiel",
-      "apellido": "Morales",
-      "edad": 28,
-      "estado_estudiante": "condicional",
-      "fecha_nacimiento": "1997-11-06",
-      "folio": 178,
-      "legajo": 112221,
-      "libro": 2,
-      "nacionalidad": "Argentina",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Calle 25",
+      "numero": 1015
+    }
+  },
+  {
+    "cuil": "20-44874616-9",
+    "nombre": "Ezequiel",
+    "apellido": "Morales",
+    "edad": 28,
+    "estado_estudiante": "libre",
+    "fecha_nacimiento": "1997-11-06",
+    "folio": 178,
+    "legajo": 112221,
+    "libro": 2,
+    "nacionalidad": "Argentina",
+    "contacto_emergencia": [
+      {
         "nombre": "Sebastián",
         "apellido": "Morales",
         "cuil": "20-43169073-4",
         "mail": "sebastián.morales89@yahoo.com.ar",
         "telefono": "221-301-1502"
-      },
-      "domicilio": {
-        "calle": "Calle 9",
-        "numero": 2881
       }
-    },
-    {
-      "cuil": "27-45217843-3",
-      "nombre": "Aldana",
-      "apellido": "Giménez",
-      "edad": 29,
-      "estado_estudiante": "condicional",
-      "fecha_nacimiento": "1996-07-01",
-      "folio": 79,
-      "legajo": 143514,
-      "libro": 19,
-      "nacionalidad": "Perú",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Calle 9",
+      "numero": 2881
+    }
+  },
+  {
+    "cuil": "27-45217843-3",
+    "nombre": "Aldana",
+    "apellido": "Giménez",
+    "edad": 29,
+    "estado_estudiante": "libre",
+    "fecha_nacimiento": "1996-07-01",
+    "folio": 79,
+    "legajo": 143514,
+    "libro": 19,
+    "nacionalidad": "Perú",
+    "contacto_emergencia": [
+      {
         "nombre": "Luciano",
         "apellido": "Cabrera",
         "cuil": "20-44855653-6",
         "mail": "luciano.cabrera86@outlook.com",
         "telefono": "221-626-3881"
-      },
-      "domicilio": {
-        "calle": "Av. 32",
-        "numero": 673
       }
-    },
-    {
-      "cuil": "27-45338138-2",
-      "nombre": "Aldana",
-      "apellido": "Silva",
-      "edad": 28,
-      "estado_estudiante": "activo",
-      "fecha_nacimiento": "1997-12-24",
-      "folio": 417,
-      "legajo": 153921,
-      "libro": 5,
-      "nacionalidad": "Argentina",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Av. 32",
+      "numero": 673
+    }
+  },
+  {
+    "cuil": "27-45338138-2",
+    "nombre": "Aldana",
+    "apellido": "Silva",
+    "edad": 28,
+    "estado_estudiante": "regular",
+    "fecha_nacimiento": "1997-12-24",
+    "folio": 417,
+    "legajo": 153921,
+    "libro": 5,
+    "nacionalidad": "Argentina",
+    "contacto_emergencia": [
+      {
         "nombre": "Gonzalo",
         "apellido": "Silva",
         "cuil": "20-39349788-9",
         "mail": "gonzalo.silva21@yahoo.com.ar",
         "telefono": "221-516-3788"
-      },
-      "domicilio": {
-        "calle": "Calle 25",
-        "numero": 2216
       }
-    },
-    {
-      "cuil": "20-45629954-8",
-      "nombre": "Matías",
-      "apellido": "Reyes",
-      "edad": 30,
-      "estado_estudiante": "condicional",
-      "fecha_nacimiento": "1995-12-06",
-      "folio": 46,
-      "legajo": 121829,
-      "libro": 19,
-      "nacionalidad": "Argentina",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Calle 25",
+      "numero": 2216
+    }
+  },
+  {
+    "cuil": "20-45629954-8",
+    "nombre": "Matías",
+    "apellido": "Reyes",
+    "edad": 30,
+    "estado_estudiante": "libre",
+    "fecha_nacimiento": "1995-12-06",
+    "folio": 46,
+    "legajo": 121829,
+    "libro": 19,
+    "nacionalidad": "Argentina",
+    "contacto_emergencia": [
+      {
         "nombre": "Martín",
         "apellido": "García",
         "cuil": "20-45889114-7",
         "mail": "martín.garcía9@outlook.com",
         "telefono": "221-471-4509"
-      },
-      "domicilio": {
-        "calle": "Av. 32",
-        "numero": 1259
       }
-    },
-    {
-      "cuil": "20-40794348-6",
-      "nombre": "Ramiro",
-      "apellido": "Pérez",
-      "edad": 24,
-      "estado_estudiante": "activo",
-      "fecha_nacimiento": "2001-06-21",
-      "folio": 20,
-      "legajo": 102261,
-      "libro": 1,
-      "nacionalidad": "Chile",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Av. 32",
+      "numero": 1259
+    }
+  },
+  {
+    "cuil": "20-40794348-6",
+    "nombre": "Ramiro",
+    "apellido": "Pérez",
+    "edad": 24,
+    "estado_estudiante": "regular",
+    "fecha_nacimiento": "2001-06-21",
+    "folio": 20,
+    "legajo": 102261,
+    "libro": 1,
+    "nacionalidad": "Chile",
+    "contacto_emergencia": [
+      {
         "nombre": "Lucía",
         "apellido": "Pérez",
         "cuil": "27-38203403-4",
         "mail": "lucía.pérez84@gmail.com",
         "telefono": "221-673-3105"
-      },
-      "domicilio": {
-        "calle": "Calle 25",
-        "numero": 2442
       }
-    },
-    {
-      "cuil": "20-41467449-3",
-      "nombre": "Javier",
-      "apellido": "Flores",
-      "edad": 29,
-      "estado_estudiante": "activo",
-      "fecha_nacimiento": "1996-11-04",
-      "folio": 147,
-      "legajo": 117755,
-      "libro": 6,
-      "nacionalidad": "Bolivia",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Calle 25",
+      "numero": 2442
+    }
+  },
+  {
+    "cuil": "20-41467449-3",
+    "nombre": "Javier",
+    "apellido": "Flores",
+    "edad": 29,
+    "estado_estudiante": "regular",
+    "fecha_nacimiento": "1996-11-04",
+    "folio": 147,
+    "legajo": 117755,
+    "libro": 6,
+    "nacionalidad": "Bolivia",
+    "contacto_emergencia": [
+      {
         "nombre": "Natalia",
         "apellido": "Mendoza",
         "cuil": "27-44549486-3",
         "mail": "natalia.mendoza30@outlook.com",
         "telefono": "221-586-7983"
-      },
-      "domicilio": {
-        "calle": "Calle 66",
-        "numero": 1496
       }
-    },
-    {
-      "cuil": "27-42017165-4",
-      "nombre": "Daniela",
-      "apellido": "Vargas",
-      "edad": 23,
-      "estado_estudiante": "activo",
-      "fecha_nacimiento": "2002-06-15",
-      "folio": 359,
-      "legajo": 161478,
-      "libro": 19,
-      "nacionalidad": "Argentina",
-      "contacto_emergencia": {
+    ],
+    "domicilio": {
+      "calle": "Calle 66",
+      "numero": 1496
+    }
+  },
+  {
+    "cuil": "27-42017165-4",
+    "nombre": "Daniela",
+    "apellido": "Vargas",
+    "edad": 23,
+    "estado_estudiante": "regular",
+    "fecha_nacimiento": "2002-06-15",
+    "folio": 359,
+    "legajo": 161478,
+    "libro": 19,
+    "nacionalidad": "Argentina",
+    "contacto_emergencia": [
+      {
         "nombre": "Leandro",
         "apellido": "Delgado",
         "cuil": "20-41291093-2",
         "mail": "leandro.delgado75@outlook.com",
         "telefono": "221-425-2498"
-      },
-      "domicilio": {
-        "calle": "Calle 50",
-        "numero": 510
       }
+    ],
+    "domicilio": {
+      "calle": "Calle 50",
+      "numero": 510
     }
-  ]
+  }
+]

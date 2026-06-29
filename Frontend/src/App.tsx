@@ -9,6 +9,8 @@ import Trayectorias from './pages/Trayectorias.tsx';
 import RolesYUsuarios from './pages/RolesYUsuarios';
 import RecursosHumanos from './pages/RecursosHumanos';
 import EstructuraInstitucional from './pages/EstructuraInstitucional';
+import GestionEstudiantes from './pages/GestionEstudiantes';
+import DetalleEstudiante from './pages/DetalleEstudiante';
 import Login from './pages/Login.tsx';
 
 function App() {
@@ -36,6 +38,8 @@ function App() {
               <Route path="/roles-usuarios" element={<RolesYUsuarios />} />
               <Route path="/recursos-humanos" element={<RecursosHumanos />} />
               <Route path="/estructura-institucional" element={<EstructuraInstitucional />} />
+              <Route path="/trayectorias-estudiantiles/estudiantes" element={<GestionEstudiantes />} />
+              <Route path="/trayectorias-estudiantiles/estudiantes/:legajo" element={<DetalleEstudiante />} />
             </Routes>
           </Layout>
           ): <Navigate to="/login" replace/>
