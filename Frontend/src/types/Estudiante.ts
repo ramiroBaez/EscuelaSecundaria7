@@ -22,6 +22,6 @@ export interface Estudiante {
     legajo: number;
     libro: number;
     nacionalidad: string;
-    contacto_emergencia: ContactoEmergencia;
+    contacto_emergencia: ContactoEmergencia[];
     domicilio: Domicilio;
 }

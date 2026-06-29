@@ -114,7 +114,9 @@ function Sidebar({ menu, rol, isOpen, onClose }: SidebarProps) {
                   <ul className="overflow-hidden">
                     <div className="mt-1.5 ml-[3.25rem] space-y-1.5 pb-2">
                       {item.subItems.map((subItem) => {
-                        const isSubItemActive = location.pathname === subItem.href;
+                        const isSubItemActive =
+                          location.pathname === subItem.href ||
+                          location.pathname.startsWith(subItem.href + '/');
 
                         return (
                           <li key={subItem.name}>
