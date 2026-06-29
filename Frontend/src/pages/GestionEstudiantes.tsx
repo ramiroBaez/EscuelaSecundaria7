@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useFetch } from '../hooks/useFetch';
 import { useEstudianteModal } from '../hooks/useEstudianteModal';
+import { useBusqueda } from '../context/BusquedaContext';
 import type { Estudiante } from '../types/Estudiante';
 import EstadoBadge from '../components/EstadoBadge';
 import EstudianteModal from '../components/EstudianteModal';
@@ -13,8 +14,11 @@ function GestionEstudiantes() {
   const { data: dataCargada, loading, error } = useFetch<Estudiante[]>('/data/estudiantes.json');
 
   const [estudiantes, setEstudiantes]               = useState<Estudiante[]>([]);
-  const [busqueda, setBusqueda]                     = useState<string>('');
   const [estudianteAEliminar, setEstudianteAEliminar] = useState<number | null>(null);
+
+  // Lee la búsqueda desde el contexto global en lugar de estado local.
+  // Ventaja: el texto se conserva al navegar a DetalleEstudiante y volver.
+  const { busqueda, setBusqueda } = useBusqueda();
   const [toastVisible, setToastVisible]             = useState(false);
 
   const {

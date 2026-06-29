@@ -12,10 +12,18 @@ import EstructuraInstitucional from './pages/EstructuraInstitucional';
 import GestionEstudiantes from './pages/GestionEstudiantes';
 import DetalleEstudiante from './pages/DetalleEstudiante';
 import Login from './pages/Login.tsx';
+import { TemaProvider } from './context/TemaContext';
+import { BusquedaProvider } from './context/BusquedaContext';
 
 function App() {
   const [authed, setAuthed] = useState(false);
+
+  // Los Providers se colocan lo más arriba posible en el árbol para que
+  // cualquier componente descendiente pueda acceder al contexto.
+  // El orden importa: el Provider de afuera envuelve al de adentro.
   return (
+    <TemaProvider>
+    <BusquedaProvider>
     <Routes>
       <Route 
         path="/login" 
@@ -46,6 +54,8 @@ function App() {
         }
       />
     </Routes>
+    </BusquedaProvider>
+    </TemaProvider>
   );
 }
 

@@ -1,31 +1,20 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { useTema } from '../../context/TemaContext';
 
 export interface TopbarProps {
     nombreEscuela: string;
     usuario: string;
     onToggleMenu?: () => void;
-    onLogout: () => void; 
+    onLogout: () => void;
 }
 
 function Topbar({ nombreEscuela, usuario, onToggleMenu, onLogout }: TopbarProps) {
     const [menuAbierto, setMenuAbierto] = useState<boolean>(false);
-    const [esOscuro, setEsOscuro] = useState<boolean>(false);
 
-    useEffect(() => {
-        setEsOscuro(document.documentElement.classList.contains('dark'));
-    }, []);
-
-    const cambiarTema = () => {
-        setEsOscuro(prev => {
-            if (prev) {
-                document.documentElement.classList.remove('dark');
-                return false;
-            } else {
-                document.documentElement.classList.add('dark');
-                return true;
-            }
-        });
-    };
+    // Lee el tema actual y la función para cambiarlo desde el contexto global.
+    // Sin este hook, el estado viviría aquí y ningún otro componente podría
+    // saber si la app está en modo oscuro o claro.
+    const { esOscuro, cambiarTema } = useTema();
 
     return (
         <header className="bg-background border-b border-outline-variant shadow-sm flex justify-between items-center w-full px-4 sm:px-6 h-16 fixed top-0 z-50 transition-colors duration-300">
