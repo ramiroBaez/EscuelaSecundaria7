@@ -12,12 +12,52 @@ interface EstudianteModalProps {
   form: FormEstudiante;
   errores: ErroresPrincipales;
   erroresContactos: ErroresContacto[];
-  onClose: () => void;
-  onGuardar: () => void;
-  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  onContactoChange: (idx: number, campo: keyof ContactoForm, valor: string) => void;
-  onAgregarContacto: () => void;
-  onEliminarContacto: (idx: number) => void;
+  onClose: () => void; //onClose={cerrarModal}
+  /*setModalAbierto(false);
+      setForm({ ...formVacio, contactos: [{ ...contactoVacio }] });
+      setErrores({});
+      setErroresContactos([{}]);*/
+
+  onGuardar: () => void; //onGuardar={handleGuardar}
+  /*const { contactos, ...camposPrincipales } = form;
+
+    const resultadoPrincipal = estudianteSchema.safeParse(camposPrincipales);
+
+    const nuevosErroresContactos: ErroresContacto[] = contactos.map(c => {
+        const res = contactoEmergenciaSchema.safeParse(c);
+      if (res.success) return {};
+        const errs: ErroresContacto = {};
+        res.error.issues.forEach(issue => {
+          const f = String(issue.path[0]) as keyof ContactoForm;
+          if (!errs[f]) errs[f] = issue.message;
+      });
+    return errs;*/
+
+  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void; // onChange={handleChange}
+    /*const { name, value } = e.target;
+        setForm(prev => ({ ...prev, [name]: value }));
+      if (errores[name as keyof ErroresPrincipales]) {
+        setErrores(prev => ({ ...prev, [name]: undefined }));
+      }*/
+  onContactoChange: (idx: number, campo: keyof ContactoForm, valor: string) => void; // onContactoChange={handleContactoChange}
+    /*setForm(prev => {
+        const contactos = [...prev.contactos];
+        contactos[idx] = { ...contactos[idx], [campo]: valor };
+        return { ...prev, contactos };
+      });
+      setErroresContactos(prev => {
+        const next = [...prev];
+        next[idx] = { ...next[idx], [campo]: undefined };
+        return next;
+      });*/
+  onAgregarContacto: () => void; // onAgregarContacto={agregarContacto}
+  /*setForm(prev => ({ ...prev, contactos: [...prev.contactos, { ...contactoVacio }] }));
+    setErroresContactos(prev => [...prev, {}]);*/
+
+  onEliminarContacto: (idx: number) => void; // onEliminarContacto={eliminarContacto}
+  /*setForm(prev => ({ ...prev, contactos: prev.contactos.filter((_, i) => i !== idx) }));
+    setErroresContactos(prev => prev.filter((_, i) => i !== idx));*/
+
 }
 
 function EstudianteModal({
@@ -59,7 +99,7 @@ function EstudianteModal({
 
           {/* Datos del estudiante */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
-            {CAMPOS_FORM.map(campo => (
+            {CAMPOS_FORM.map(campo => ( 
               <div key={campo.name} className="flex flex-col gap-1.5">
                 <label htmlFor={campo.name} className="font-label text-label-md text-on-surface-variant">
                   {campo.label}
@@ -127,7 +167,7 @@ function EstudianteModal({
                     ) : (
                       <button
                         type="button"
-                        onClick={() => setContactoAConfirmar(idx)}
+                        onClick={() => setContactoAConfirmar(idx)} //acá dfino el contacto que le aparece confirmar arriba 
                         className="cursor-pointer p-1 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
                         title="Eliminar contacto"
                       >

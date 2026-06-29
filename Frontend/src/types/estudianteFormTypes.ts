@@ -15,7 +15,10 @@ export type FormEstudiante = Record<CamposPrincipales, string> & {
 };
 
 export type ErroresPrincipales = Partial<Record<CamposPrincipales, string>>;
-export type ErroresContacto    = Partial<Record<keyof ContactoForm, string>>;
+export type ErroresContacto    = Partial<Record<keyof ContactoForm, string>>; 
+  // keyof ( nombre: string; apellido: string; ) ->  'nombre' | 'apellido'
+  //Record<'nombre' | 'apellido' , string> = { nombre: string; apellido: string }
+  //se utilza para convertir los campos en string
 
 export const contactoVacio: ContactoForm = {
   nombre: '', apellido: '', cuil: '', mail: '', telefono: '',

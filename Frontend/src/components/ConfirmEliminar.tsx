@@ -1,6 +1,6 @@
 interface ConfirmEliminarProps {
-  onConfirmar: () => void;
-  onCancelar: () => void;
+  onConfirmar: () => void; //setConfirmEliminar(false); navigate(-1); }
+  onCancelar: () => void; //onCancelar={() => setConfirmEliminar(false)}
 }
 
 function ConfirmEliminar({ onConfirmar, onCancelar }: ConfirmEliminarProps) {
