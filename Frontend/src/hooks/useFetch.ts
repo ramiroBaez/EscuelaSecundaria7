@@ -28,5 +28,5 @@ export function useFetch<T>(url:string){
 
     },[url])
 
-    return {data, loading, error};
+    return {data, setData, loading, error};
 }

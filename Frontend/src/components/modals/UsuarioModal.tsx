@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
-import { useToast } from '../context/ToastContext';
-import { TOAST } from '../constants/toastMessages';
-import type { Rol } from '../types/Rol';
-import type { FormUsuario, ErroresUsuario } from '../types/usuarioFormTypes';
+import { useToast } from '../../context/ToastContext';
+import { TOAST } from '../../constants/toastMessages';
+import type { Rol } from '../../types/Rol';
+import type { FormUsuario, ErroresUsuario } from '../../types/usuarioFormTypes';
 
 interface UsuarioModalProps {
   modoEdicion: boolean;

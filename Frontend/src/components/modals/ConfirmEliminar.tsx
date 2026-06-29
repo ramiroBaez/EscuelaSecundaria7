@@ -1,5 +1,5 @@
-import { useToast } from '../context/ToastContext';
-import { TOAST } from '../constants/toastMessages';
+import { useToast } from '../../context/ToastContext';
+import { TOAST } from '../../constants/toastMessages';
 
 interface ConfirmEliminarProps {
   onConfirmar: () => void;
