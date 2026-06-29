@@ -21,6 +21,8 @@
   --text-body-sm--line-height: 1.25rem;  /* 20px */
   --text-label-md: 0.875rem;             /* 14px */
   --text-label-md--font-weight: 600;
+  --text-headline-sm: 1.125rem;          /* 18px */
+  --text-headline-sm--line-height: 1.5rem;
   --text-headline-md: 1.5rem;            /* 24px */
   --text-headline-md--font-weight: 600;
 
