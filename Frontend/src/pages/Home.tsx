@@ -1,7 +1,7 @@
-import PeriodosCarga from '../components/periodosCarga';
-import MetricaCard from '../components/metricaCard';
-import SeccionCard from '../components/seccionCard';
-import AlertasRegularidad from '../components/alertasRegularidad.tsx';
+import PeriodosCarga from '../components/cards/periodosCarga';
+import MetricaCard from '../components/cards/metricaCard';
+import SeccionCard from '../components/cards/seccionCard';
+import AlertasRegularidad from '../components/cards/alertasRegularidad';
 import { useFetch } from '../hooks/useFetch';
 
 import { periodosData, metricasData, seccionesData } from '../types/homeProps';

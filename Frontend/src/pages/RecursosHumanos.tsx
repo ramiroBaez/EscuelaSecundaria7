@@ -1,4 +1,4 @@
-import ModuleCard from '../components/moduleCard';
+import ModuleCard from '../components/cards/moduleCard';
 import { modulesData } from '../types/recursosHumanosProps.ts';
 
 function RecursosHumanos() {

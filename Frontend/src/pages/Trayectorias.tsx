@@ -1,4 +1,4 @@
-import Module from '../components/moduleCard';
+import Module from '../components/cards/moduleCard';
 import { modulesData } from '../types/trayectoriasProps.ts';
 
 function Trayectorias(){

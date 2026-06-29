@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useToast } from '../context/ToastContext';
+import { TOAST } from '../constants/toastMessages';
 import type { Rol } from '../types/Rol';
 import type { FormUsuario, ErroresUsuario } from '../types/usuarioFormTypes';
 
@@ -40,7 +41,7 @@ function UsuarioModal({ modoEdicion, form, errores, roles, onClose, onGuardar, o
   }, [rolOpen]);
 
   const handleCancelar = () => {
-    mostrarToast(modoEdicion ? 'Cancelando edición...' : 'Cancelando carga...');
+    mostrarToast(modoEdicion ? TOAST.CANCELANDO_EDICION : TOAST.CANCELANDO_CARGA);
     onClose();
   };
 

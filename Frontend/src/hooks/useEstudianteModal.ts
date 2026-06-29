@@ -7,7 +7,8 @@ import type {
   ErroresContacto,
   ContactoForm,
 } from '../types/estudianteFormTypes';
-import { contactoVacio, formVacio, formatCuil } from '../types/estudianteFormTypes';
+import { contactoVacio, formVacio } from '../constants/estudianteForm';
+import { formatCuil } from '../types/estudianteFormTypes';
 
 export function useEstudianteModal() {
   const [modalAbierto, setModalAbierto]         = useState(false);

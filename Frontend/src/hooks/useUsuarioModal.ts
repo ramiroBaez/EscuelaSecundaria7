@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Usuario } from '../types/Usuario';
 import { usuarioSchema } from '../types/schemas/usuarioSchema';
 import type { FormUsuario, ErroresUsuario } from '../types/usuarioFormTypes';
-import { FORM_USUARIO_VACIO } from '../types/usuarioFormTypes';
+import { FORM_USUARIO_VACIO } from '../constants/usuarioForm';
 
 export function useUsuarioModal() {
   const [modalAbierto,    setModalAbierto]    = useState(false);

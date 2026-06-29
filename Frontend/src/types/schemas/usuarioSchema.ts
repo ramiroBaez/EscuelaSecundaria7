@@ -1,23 +1,21 @@
 import { z } from 'zod';
-
-const soloLetras = /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s'-]+$/;
-const emailRegex = /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/;
+import { SOLO_LETRAS, EMAIL_REGEX } from '../../constants/regexPatterns';
 
 export const usuarioSchema = z.object({
   apellido: z
     .string()
     .min(1, 'El apellido es obligatorio')
-    .regex(soloLetras, 'Solo se permiten letras'),
+    .regex(SOLO_LETRAS, 'Solo se permiten letras'),
 
   nombre: z
     .string()
     .min(1, 'El nombre es obligatorio')
-    .regex(soloLetras, 'Solo se permiten letras'),
+    .regex(SOLO_LETRAS, 'Solo se permiten letras'),
 
   email: z
     .string()
     .min(1, 'El email es obligatorio')
-    .regex(emailRegex, 'Email inválido'),
+    .regex(EMAIL_REGEX, 'Email inválido'),
 
   rol: z
     .string()
@@ -30,5 +28,5 @@ export const rolNombreSchema = z.object({
   nombre: z
     .string()
     .min(1, 'El nombre es obligatorio')
-    .regex(soloLetras, 'Solo se permiten letras'),
+    .regex(SOLO_LETRAS, 'Solo se permiten letras'),
 });

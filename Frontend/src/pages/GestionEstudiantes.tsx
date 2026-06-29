@@ -5,10 +5,13 @@ import { useEstudianteModal } from '../hooks/useEstudianteModal';
 import { useBusqueda } from '../context/BusquedaContext';
 import { useToast } from '../context/ToastContext';
 import type { Estudiante } from '../types/Estudiante';
-import EstadoBadge from '../components/EstadoBadge';
-import EstudianteModal from '../components/EstudianteModal';
-import ConfirmEliminar from '../components/ConfirmEliminar';
-import EstadoCarga from '../components/EstadoCarga';
+import EstadoBadge from '../components/elements/EstadoBadge';
+import EstudianteModal from '../components/modals/EstudianteModal';
+import ConfirmEliminar from '../components/modals/ConfirmEliminar';
+import EstadoCarga from '../components/elements/EstadoCarga';
+import { TOAST } from '../constants/toastMessages';
+
+const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
 function GestionEstudiantes() {
   const navigate = useNavigate();
@@ -34,8 +37,6 @@ function GestionEstudiantes() {
   useEffect(() => {
     if (dataCargada) setEstudiantes(dataCargada);
   }, [dataCargada]);
-
-  const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
   const estudiantesFiltrados = estudiantes.filter(est =>
     norm(`${est.apellido} ${est.nombre}`).includes(norm(busqueda))
@@ -66,10 +67,10 @@ function GestionEstudiantes() {
         )
       );
       cerrarModal();
-      mostrarToast();
+      mostrarToast(TOAST.ESTUDIANTE_MODIFICADO);
     } else {
       cerrarModal();
-      mostrarToast();
+      mostrarToast(TOAST.ESTUDIANTE_CREADO);
     }
   };
 
@@ -79,7 +80,7 @@ function GestionEstudiantes() {
     if (estudianteAEliminar === null) return;
     setEstudiantes(prev => prev.filter(est => est.legajo !== estudianteAEliminar));
     setEstudianteAEliminar(null);
-    mostrarToast('Estudiante eliminado con éxito...');
+    mostrarToast(TOAST.ESTUDIANTE_ELIMINADO);
   };
 
   // ── Estados de carga ──────────────────────────────────────────────────────

@@ -1,4 +1,4 @@
-import type { Module } from "../components/moduleCard";
+import type { Module } from "../components/cards/moduleCard";
 
 export const modulesData: Module[] = [
     {
