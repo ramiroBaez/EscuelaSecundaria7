@@ -22,7 +22,7 @@ function Topbar({ nombreEscuela, usuario, onToggleMenu, onLogout }: TopbarProps)
             <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0">
                 <button
                     onClick={onToggleMenu}
-                    className="md:hidden text-on-surface hover:opacity-80 transition-opacity flex items-center justify-center cursor-pointer shrink-0"
+                    className="lg:hidden text-on-surface hover:opacity-80 transition-opacity flex items-center justify-center cursor-pointer shrink-0"
                     aria-label="Abrir menú"
                 >
                     <span className="material-symbols-outlined text-[1.75rem]">menu</span>

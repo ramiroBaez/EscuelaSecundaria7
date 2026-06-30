@@ -5,10 +5,10 @@ import AlertasRegularidad from '../components/cards/alertasRegularidad';
 import { useFetch } from '../hooks/useFetch';
 
 import { periodosData, metricasData, seccionesData } from '../types/homeProps';
-import type { Estudiante } from '../types/Estudiante';
+import type { EstudianteListado } from '../types/EstudianteListado';
 
 function Home() {
-    const { data: estudiantes } = useFetch<Estudiante[]>('/data/estudiantes.json');
+    const { data: estudiantes } = useFetch<EstudianteListado[]>('/data/estudiantes_listado.json');
 
     const metricas = metricasData.map(m =>
         m.titulo === 'Total Alumnos'

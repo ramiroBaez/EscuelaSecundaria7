@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useBusqueda } from '../../context/BusquedaContext';
 
 interface RegularidadProps {
     mas_12_faltas: number;
@@ -6,6 +8,8 @@ interface RegularidadProps {
 
 function AlertasRegularidad({ mas_12_faltas }: RegularidadProps) {
     const [expandido, setExpandido] = useState(true);
+    const navigate = useNavigate();
+    const { setFiltroEstado } = useBusqueda();
 
     return (
         <div className="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-sm overflow-hidden flex flex-col">
@@ -38,15 +42,21 @@ function AlertasRegularidad({ mas_12_faltas }: RegularidadProps) {
                             <p className="font-label-md text-label-md text-on-surface">Alumnos cerca del límite de inasistencias</p>
                             <p className="font-body-sm text-body-sm text-on-surface-variant">Revisar legajos con más de 12 faltas.</p>
                         </div>
-                        <span className="px-sm py-xs bg-secondary-container text-neutral-950 rounded-full font-bold text-sm whitespace-nowrap shrink-0">
+                        <span className="px-sm py-xs bg-secondary-container text-on-secondary-container rounded-full font-bold text-sm whitespace-nowrap shrink-0">
                             {`${mas_12_faltas > 0 ? mas_12_faltas : "Sin"} ${mas_12_faltas === 1 ? "Caso" : "Casos"}`}
                         </span>
                     </li>
                 </ul>
             </div>
 
-            <div className="p-sm bg-surface-container border-t border-outline-variant text-center">
-                <button className="text-primary font-label text-label-md hover:underline cursor-pointer">
+            <div className="px-md py-sm bg-surface-container border-t border-outline-variant flex justify-center">
+                <button
+                    onClick={() => {
+                        setFiltroEstado('libre');
+                        navigate('/trayectorias-estudiantiles/estudiantes');
+                    }}
+                    className="cursor-pointer flex items-center gap-xs px-3 py-1.5 text-on-surface-variant font-label text-label-md rounded-lg hover:bg-surface-container-high transition-colors duration-150"
+                >
                     Revisar
                 </button>
             </div>

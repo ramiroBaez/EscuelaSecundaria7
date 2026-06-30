@@ -41,7 +41,7 @@ function Sidebar({ menu, rol, isOpen, onClose }: SidebarProps) {
 
       <nav 
         className={`fixed left-0 top-0 h-full w-[22.5rem] bg-surface-container border-r border-outline-variant py-6 pl-5 pr-1 pt-20 pb-8 z-40 transition-transform duration-300 ease-in-out flex flex-col
-        ${isOpen ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0`}
+        ${isOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0`}
       >
         {/* Botón de cierre para móviles */}
         <button 

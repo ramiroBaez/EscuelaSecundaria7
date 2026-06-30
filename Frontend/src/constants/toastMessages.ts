@@ -16,6 +16,21 @@ export const TOAST = {
   ESTUDIANTE_MODIFICADO:   'Estudiante modificado con éxito',
   ESTUDIANTE_ELIMINADO:    'Estudiante eliminado con éxito',
 
+  // Especialidades
+  ESPECIALIDAD_CREADA:     'Especialidad creada con éxito',
+  ESPECIALIDAD_MODIFICADA: 'Especialidad modificada con éxito',
+  ESPECIALIDAD_ELIMINADA:  'Especialidad eliminada con éxito',
+
+  // Materias
+  MATERIA_CREADA:          'Materia creada con éxito',
+  MATERIA_MODIFICADA:      'Materia modificada con éxito',
+  MATERIA_ELIMINADA:       'Materia eliminada con éxito',
+
+  // Aulas
+  AULA_CREADA:             'Aula creada con éxito',
+  AULA_MODIFICADA:         'Aula modificada con éxito',
+  AULA_ELIMINADA:          'Aula eliminada con éxito',
+
   // Cancelaciones
   CANCELANDO_EDICION:      'Cancelando edición...',
   CANCELANDO_CARGA:        'Cancelando carga...',

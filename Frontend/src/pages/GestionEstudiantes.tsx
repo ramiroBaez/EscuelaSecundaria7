@@ -4,6 +4,7 @@ import { useFetch } from '../hooks/useFetch';
 import { useEstudianteModal } from '../hooks/useEstudianteModal';
 import { useBusqueda } from '../context/BusquedaContext';
 import { useToast } from '../context/ToastContext';
+import type { EstudianteListado } from '../types/EstudianteListado';
 import type { Estudiante } from '../types/Estudiante';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import EstudianteModal from '../components/modals/EstudianteModal';
@@ -15,58 +16,53 @@ const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').to
 
 function GestionEstudiantes() {
   const navigate = useNavigate();
-  const { data: estudiantesData, setData: setEstudiantes, loading, error } = useFetch<Estudiante[]>('/data/estudiantes.json');
+
+  const { data: estudiantesData, setData: setEstudiantes, loading, error } = useFetch<EstudianteListado[]>('/data/estudiantes_listado.json');
+  const { data: estudiantesCompletos } = useFetch<Estudiante[]>('/data/estudiantes.json');
+
   const estudiantes = estudiantesData ?? [];
 
   const [estudianteAEliminar, setEstudianteAEliminar] = useState<number | null>(null);
 
-  // Lee la búsqueda desde el contexto global en lugar de estado local.
-  // Ventaja: el texto se conserva al navegar a DetalleEstudiante y volver.
-  const { busqueda, setBusqueda } = useBusqueda();
+  const { busqueda, setBusqueda, filtroEstado, setFiltroEstado } = useBusqueda();
   const { mostrarToast } = useToast();
 
   const {
     modalAbierto, modoEdicion, legajoEditando,
     form, errores, erroresContactos,
-    abrirModalNuevo, abrirModalEdicion, cerrarModal,
+    abrirModalEdicion, cerrarModal,
     handleChange, handleContactoChange,
     agregarContacto, eliminarContacto,
     validarForm,
   } = useEstudianteModal();
 
-  const estudiantesFiltrados = estudiantes.filter(est =>
-    norm(`${est.apellido} ${est.nombre}`).includes(norm(busqueda))
-  );
+  const estudiantesFiltrados = estudiantes.filter(est => {
+    const coincideTexto = norm(`${est.apellido} ${est.nombre}`).includes(norm(busqueda));
+    const coincideEstado = filtroEstado === '' || est.estado_estudiante === filtroEstado;
+    return coincideTexto && coincideEstado;
+  });
+
+  // ── Editar ────────────────────────────────────────────────────────────────
+
+  const handleAbrirEdicion = (legajo: number) => {
+    const completo = (estudiantesCompletos ?? []).find(e => e.legajo === legajo);
+    if (completo) abrirModalEdicion(completo);
+  };
 
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = () => {
     if (!validarForm()) return;
-
     if (modoEdicion && legajoEditando !== null) {
       setEstudiantes(prev =>
         (prev ?? []).map(est =>
           est.legajo === legajoEditando
-            ? {
-                ...est,
-                apellido:            form.apellido,
-                nombre:              form.nombre,
-                cuil:                form.cuil,
-                fecha_nacimiento:    form.fecha_nacimiento,
-                folio:               Number(form.folio),
-                legajo:              Number(form.legajo),
-                libro:               Number(form.libro),
-                nacionalidad:        form.nacionalidad,
-                contacto_emergencia: form.contactos,
-              }
+            ? { ...est, apellido: form.apellido, nombre: form.nombre }
             : est
         )
       );
       cerrarModal();
       mostrarToast(TOAST.ESTUDIANTE_MODIFICADO);
-    } else {
-      cerrarModal();
-      mostrarToast(TOAST.ESTUDIANTE_CREADO);
     }
   };
 
@@ -98,13 +94,6 @@ function GestionEstudiantes() {
             Administra el listado de estudiantes del sistema.
           </p>
         </div>
-        <button
-          onClick={abrirModalNuevo}
-          className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
-        >
-          <span className="material-symbols-outlined text-[1.25rem]">add</span>
-          Nuevo Estudiante
-        </button>
       </div>
 
       {/* Buscador */}
@@ -149,9 +138,25 @@ function GestionEstudiantes() {
         />
       </div>
 
+      {/* Chip de filtro activo */}
+      {filtroEstado && (
+        <div className="flex items-center gap-2 -mt-4">
+          <div className="flex items-center gap-1 px-3 py-1 rounded-full bg-error-container text-on-error-container text-sm font-medium">
+            <span>Filtrado por estado: {filtroEstado.charAt(0).toUpperCase() + filtroEstado.slice(1)}</span>
+            <button
+              onClick={() => setFiltroEstado('')}
+              className="ml-1 hover:opacity-70 cursor-pointer flex items-center"
+              title="Quitar filtro"
+            >
+              <span className="material-symbols-outlined text-[1rem]">close</span>
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Contador superior */}
       <p className="font-body text-body-sm text-on-surface-variant -mt-4">
-        {busqueda
+        {busqueda || filtroEstado
           ? `${estudiantesFiltrados.length} de ${estudiantes.length} ${estudiantes.length === 1 ? 'estudiante' : 'estudiantes'} encontrado${estudiantesFiltrados.length !== 1 ? 's' : ''}`
           : `${estudiantes.length} ${estudiantes.length === 1 ? 'estudiante' : 'estudiantes'} en total`}
       </p>
@@ -165,7 +170,7 @@ function GestionEstudiantes() {
               <th className="hidden md:table-cell text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Nombre</th>
               <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Legajo</th>
               <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estado</th>
-              <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
+              <th className="w-28 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-outline-variant">
@@ -196,7 +201,7 @@ function GestionEstudiantes() {
                         <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                       </button>
                       <button
-                        onClick={() => abrirModalEdicion(est)}
+                        onClick={() => handleAbrirEdicion(est.legajo)}
                         className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                         title="Editar"
                       >
@@ -225,7 +230,7 @@ function GestionEstudiantes() {
         </div>
       </div>
 
-      {/* Modal nuevo / edición */}
+      {/* Modal edición */}
       {modalAbierto && (
         <EstudianteModal
           modoEdicion={modoEdicion}
@@ -248,7 +253,6 @@ function GestionEstudiantes() {
           onCancelar={() => setEstudianteAEliminar(null)}
         />
       )}
-
 
     </div>
   );

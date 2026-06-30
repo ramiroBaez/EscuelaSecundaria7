@@ -220,8 +220,8 @@ function RolesYUsuarios() {
                   <th className="hidden sm:table-cell text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Nombre</th>
                   <th className="hidden md:table-cell text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Email</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Rol</th>
-                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estado</th>
-                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
+                  <th className="hidden sm:table-cell text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estado</th>
+                  <th className="w-24 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant">
@@ -240,7 +240,7 @@ function RolesYUsuarios() {
                       <td className="hidden sm:table-cell px-4 py-3 font-body text-body-sm text-on-surface">{user.nombre}</td>
                       <td className="hidden md:table-cell px-4 py-3 font-body text-body-sm text-on-surface-variant">{user.email}</td>
                       <td className="px-4 py-3 font-body text-body-sm text-on-surface">{user.rol}</td>
-                      <td className="px-4 py-3">
+                      <td className="hidden sm:table-cell px-4 py-3">
                         <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium ${
                           user.estado === 'activo'
                             ? 'bg-secondary-container text-on-secondary-container'

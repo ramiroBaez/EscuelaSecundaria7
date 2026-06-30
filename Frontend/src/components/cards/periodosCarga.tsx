@@ -81,8 +81,8 @@ function PeriodosCarga({ periodos, titulo = "Períodos de Carga Activos" }: Peri
         </ul>
       </div>
 
-      <div className="p-sm bg-surface-container border-t border-outline-variant text-center">
-        <button className="text-primary font-label text-label-md hover:underline cursor-pointer">
+      <div className="px-md py-sm bg-surface-container border-t border-outline-variant flex justify-center">
+        <button className="cursor-pointer flex items-center gap-xs px-3 py-1.5 text-on-surface-variant font-label text-label-md rounded-lg hover:bg-surface-container-high transition-colors duration-150">
           Gestionar períodos
         </button>
       </div>

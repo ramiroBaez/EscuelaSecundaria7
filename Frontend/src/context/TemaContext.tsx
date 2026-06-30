@@ -64,12 +64,16 @@ export function TemaProvider({ children }: { children: ReactNode }) {
   );
 
   const cambiarTema = () => {
-    setEsOscuro(prev => {
-      const nuevo = !prev;
-      // Modificar la clase en el <html> es lo que activa las reglas CSS de Tailwind dark:
-      document.documentElement.classList.toggle('dark', nuevo);
-      return nuevo;
-    });
+    const el = document.documentElement;
+    el.classList.add('theme-switching');
+    // Fuerza un reflow sincrónico: el navegador recalcula estilos ahora,
+    // estableciendo las reglas de transición ANTES de que cambien los colores.
+    // Sin esto, theme-switching y dark se aplican en el mismo recálculo
+    // y no hay estado "previo" desde el que animar.
+    void el.offsetHeight;
+    el.classList.toggle('dark', !esOscuro);
+    setEsOscuro(prev => !prev);
+    setTimeout(() => el.classList.remove('theme-switching'), 300);
   };
 
   // 2. El Provider pone el valor en el canal. Todos los componentes dentro de
