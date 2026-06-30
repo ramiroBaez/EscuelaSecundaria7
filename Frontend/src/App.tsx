@@ -11,6 +11,7 @@ import RecursosHumanos from './pages/RecursosHumanos';
 import EstructuraInstitucional from './pages/EstructuraInstitucional';
 import GestionEstudiantes from './pages/GestionEstudiantes';
 import DetalleEstudiante from './pages/DetalleEstudiante';
+import GestionEspecialidades from './pages/GestionEspecialidades';
 import Login from './pages/Login.tsx';
 import { TemaProvider } from './context/TemaContext';
 import { BusquedaProvider } from './context/BusquedaContext';
@@ -50,6 +51,7 @@ function App() {
               <Route path="/estructura-institucional" element={<EstructuraInstitucional />} />
               <Route path="/trayectorias-estudiantiles/estudiantes" element={<GestionEstudiantes />} />
               <Route path="/trayectorias-estudiantiles/estudiantes/:legajo" element={<DetalleEstudiante />} />
+              <Route path="/estructura-institucional/especialidades" element={<GestionEspecialidades />} />
             </Routes>
           </Layout>
           ): <Navigate to="/login" replace/>
