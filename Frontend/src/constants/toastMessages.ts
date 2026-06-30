@@ -21,6 +21,11 @@ export const TOAST = {
   ESPECIALIDAD_MODIFICADA: 'Especialidad modificada con éxito',
   ESPECIALIDAD_ELIMINADA:  'Especialidad eliminada con éxito',
 
+  // Materias
+  MATERIA_CREADA:          'Materia creada con éxito',
+  MATERIA_MODIFICADA:      'Materia modificada con éxito',
+  MATERIA_ELIMINADA:       'Materia eliminada con éxito',
+
   // Cancelaciones
   CANCELANDO_EDICION:      'Cancelando edición...',
   CANCELANDO_CARGA:        'Cancelando carga...',

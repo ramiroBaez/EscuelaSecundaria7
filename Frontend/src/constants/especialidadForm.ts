@@ -10,5 +10,5 @@ export const CAMPOS_ESPECIALIDAD: {
   type: string;
   placeholder: string;
 }[] = [
-  { label: 'Nombre', name: 'nombre', type: 'text', placeholder: 'Ej: Ingeniería en Sistemas de Información' },
+  { label: 'Nombre', name: 'nombre', type: 'text', placeholder: 'Ej: Economía' },
 ];
