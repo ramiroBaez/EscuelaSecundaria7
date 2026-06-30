@@ -28,6 +28,8 @@ interface BusquedaContextType {
   setBusqueda: (valor: string) => void;
   busquedaUsuarios: string;
   setBusquedaUsuarios: (valor: string) => void;
+  filtroEstado: string;
+  setFiltroEstado: (valor: string) => void;
 }
 
 // 1. Canal de comunicación para las búsquedas del sistema
@@ -37,10 +39,11 @@ const BusquedaContext = createContext<BusquedaContextType | null>(null);
 export function BusquedaProvider({ children }: { children: ReactNode }) {
   const [busqueda,          setBusqueda]          = useState<string>('');
   const [busquedaUsuarios,  setBusquedaUsuarios]  = useState<string>('');
+  const [filtroEstado,      setFiltroEstado]      = useState<string>('');
 
   // 2. Expone todos los textos de búsqueda y sus setters a todos los descendientes
   return (
-    <BusquedaContext.Provider value={{ busqueda, setBusqueda, busquedaUsuarios, setBusquedaUsuarios }}>
+    <BusquedaContext.Provider value={{ busqueda, setBusqueda, busquedaUsuarios, setBusquedaUsuarios, filtroEstado, setFiltroEstado }}>
       {children}
     </BusquedaContext.Provider>
   );
