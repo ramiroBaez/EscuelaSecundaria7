@@ -26,6 +26,11 @@ export const TOAST = {
   MATERIA_MODIFICADA:      'Materia modificada con éxito',
   MATERIA_ELIMINADA:       'Materia eliminada con éxito',
 
+  // Aulas
+  AULA_CREADA:             'Aula creada con éxito',
+  AULA_MODIFICADA:         'Aula modificada con éxito',
+  AULA_ELIMINADA:          'Aula eliminada con éxito',
+
   // Cancelaciones
   CANCELANDO_EDICION:      'Cancelando edición...',
   CANCELANDO_CARGA:        'Cancelando carga...',
