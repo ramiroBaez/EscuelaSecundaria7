@@ -42,7 +42,7 @@ function AlertasRegularidad({ mas_12_faltas }: RegularidadProps) {
                             <p className="font-label-md text-label-md text-on-surface">Alumnos cerca del límite de inasistencias</p>
                             <p className="font-body-sm text-body-sm text-on-surface-variant">Revisar legajos con más de 12 faltas.</p>
                         </div>
-                        <span className="px-sm py-xs bg-secondary-container text-neutral-950 rounded-full font-bold text-sm whitespace-nowrap shrink-0">
+                        <span className="px-sm py-xs bg-secondary-container text-on-secondary-container rounded-full font-bold text-sm whitespace-nowrap shrink-0">
                             {`${mas_12_faltas > 0 ? mas_12_faltas : "Sin"} ${mas_12_faltas === 1 ? "Caso" : "Casos"}`}
                         </span>
                     </li>

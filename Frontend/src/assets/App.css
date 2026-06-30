@@ -115,6 +115,27 @@
   }
 }
 
+/* Durante el cambio de tema, todos los elementos usan exactamente la misma
+   duración, sobreescribiendo cualquier transition de Tailwind o inline. */
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition:
+    background-color 300ms ease,
+    color            300ms ease,
+    border-color     300ms ease,
+    fill             300ms ease,
+    stroke           300ms ease !important;
+}
+
+/* Excepción: el slider del toggle de tema conserva su animación de deslizamiento.
+   Mayor especificidad (0,2,1) que la regla general (0,1,1), por lo que gana
+   aunque ambas usen !important. */
+html.theme-switching .theme-toggle-slider,
+html.theme-switching .theme-toggle-slider::before {
+  transition: 0.4s !important;
+}
+
 .theme-toggle-switch {
     position: relative;
     display: inline-block;
