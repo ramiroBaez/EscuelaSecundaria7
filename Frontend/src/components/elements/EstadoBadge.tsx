@@ -1,13 +1,4 @@
-const ESTADO_CLASES: Record<string, string> = {
-  Regular:  'bg-secondary-container text-on-secondary-container',
-  Egresado: 'bg-surface-container-high text-on-surface',
-  Libre:    'bg-surface-variant text-on-surface-variant',
-  Desertor: 'bg-error-container text-error',
-};
-
-export function estadoClase(estado: string) {
-  return ESTADO_CLASES[estado] ?? 'bg-surface-container text-on-surface-variant';
-}
+import { estadoClase } from '../../constants/estadoClases';
 
 interface EstadoBadgeProps {
   estado: string;

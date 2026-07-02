@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { useToast } from '../../context/ToastContext';
+import { useToast } from '../../hooks/useToast';
 import { TOAST } from '../../constants/toastMessages';
 import type { Rol } from '../../types/Rol';
 import type { FormUsuario, ErroresUsuario } from '../../types/usuarioFormTypes';

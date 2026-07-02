@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useTema } from '../../context/TemaContext';
+import { useTema } from '../../hooks/useTema';
 
 export interface TopbarProps {
     nombreEscuela: string;

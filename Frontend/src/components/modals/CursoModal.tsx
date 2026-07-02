@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { useToast } from '../../context/ToastContext';
+import { useToast } from '../../hooks/useToast';
 import { TOAST } from '../../constants/toastMessages';
 import type { FormCurso, ErroresCurso } from '../../types/cursoFormTypes';
 import { NIVELES_OPCIONES, DIVISIONES_OPCIONES, TURNOS_OPCIONES } from '../../constants/cursoForm';

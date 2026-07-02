@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useBusqueda } from '../../context/BusquedaContext';
+import { useBusqueda } from '../../hooks/useBusqueda';
 
 interface RegularidadProps {
     mas_12_faltas: number;

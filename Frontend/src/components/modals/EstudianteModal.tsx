@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useToast } from '../../context/ToastContext';
+import { useToast } from '../../hooks/useToast';
 import { TOAST } from '../../constants/toastMessages';
 import type {
   FormEstudiante,

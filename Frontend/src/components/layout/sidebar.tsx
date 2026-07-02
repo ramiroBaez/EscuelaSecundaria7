@@ -9,7 +9,13 @@ function Sidebar({ menu, rol, isOpen, onClose }: SidebarProps) {
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const location = useLocation();
 
-  useEffect(() => {
+  // Ajuste de estado durante el render (no en un efecto): cada vez que cambia
+  // la ruta, si hay un ítem padre cuyo submenú contiene la ruta activa, lo
+  // abrimos automáticamente. `pathnameSincronizado` actúa como "clave" para
+  // detectar el cambio y evitar que esto se repita en cada render.
+  const [pathnameSincronizado, setPathnameSincronizado] = useState<string | null>(null);
+  if (location.pathname !== pathnameSincronizado) {
+    setPathnameSincronizado(location.pathname);
     const activeParent = menu.find(item =>
       item.subItems?.some(subItem => subItem.href === location.pathname) ||
       (item.href !== '/' && location.pathname.startsWith(item.href))
@@ -17,7 +23,7 @@ function Sidebar({ menu, rol, isOpen, onClose }: SidebarProps) {
     if (activeParent) {
       setOpenMenu(activeParent.id);
     }
-  }, [location.pathname, menu]);
+  }
 
   useEffect(() => {
     onClose();

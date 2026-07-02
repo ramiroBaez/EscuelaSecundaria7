@@ -1,11 +1,6 @@
-import { createContext, useContext, useState, useRef, useEffect, type ReactNode } from 'react';
+import { useState, useRef, useEffect, type ReactNode } from 'react';
 import { TOAST } from '../constants/toastMessages';
-
-interface ToastContextType {
-  mostrarToast: (mensaje?: string) => void;
-}
-
-const ToastContext = createContext<ToastContextType | null>(null);
+import { ToastContext } from '../hooks/useToast';
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [visible, setVisible]   = useState(false);
@@ -52,10 +47,4 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       )}
     </ToastContext.Provider>
   );
-}
-
-export function useToast(): ToastContextType {
-  const ctx = useContext(ToastContext);
-  if (!ctx) throw new Error('useToast debe usarse dentro de <ToastProvider>');
-  return ctx;
 }

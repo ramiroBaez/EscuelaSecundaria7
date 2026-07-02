@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useFetch } from '../hooks/useFetch';
 import { useCursoModal } from '../hooks/useCursoModal';
-import { useToast } from '../context/ToastContext';
+import { useToast } from '../hooks/useToast';
 import { nombreCurso, type Curso, type Turno } from '../types/Curso';
 import { NIVELES_OPCIONES, turnoLabel } from '../constants/cursoForm';
 import CursoModal from '../components/modals/CursoModal';

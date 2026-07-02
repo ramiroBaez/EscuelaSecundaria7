@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useFetch } from '../hooks/useFetch';
 import { useEspecialidadModal } from '../hooks/useEspecialidadModal';
-import { useToast } from '../context/ToastContext';
+import { useToast } from '../hooks/useToast';
 import type { Especialidad } from '../types/Especialidad';
 import EspecialidadModal from '../components/modals/EspecialidadModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';

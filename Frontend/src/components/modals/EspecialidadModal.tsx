@@ -1,4 +1,4 @@
-import { useToast } from '../../context/ToastContext';
+import { useToast } from '../../hooks/useToast';
 import { TOAST } from '../../constants/toastMessages';
 import type { FormEspecialidad, ErroresEspecialidad } from '../../types/especialidadFormTypes';
 import { CAMPOS_ESPECIALIDAD } from '../../constants/especialidadForm';

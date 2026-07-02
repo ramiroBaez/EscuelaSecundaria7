@@ -13,6 +13,7 @@
 //   1. createContext()
 //      Crea el "canal de comunicación". Define qué forma tendrán los datos
 //      que se van a compartir. Es como instalar un enchufe en la pared.
+//      (definido en hooks/useTema.ts, junto con el hook useTema())
 //
 //   2. <Provider value={...}>
 //      Envuelve el árbol de componentes y pone el valor actual en el canal.
@@ -38,17 +39,8 @@
 //   </TemaProvider>
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { createContext, useContext, useState, type ReactNode } from 'react';
-
-// Forma de los datos que el contexto va a exponer
-interface TemaContextType {
-  esOscuro: boolean;
-  cambiarTema: () => void;
-}
-
-// 1. Se crea el canal. El argumento es el valor por defecto si alguien llama
-//    useContext fuera de un Provider (nunca debería ocurrir, por eso null).
-const TemaContext = createContext<TemaContextType | null>(null);
+import { useState, type ReactNode } from 'react';
+import { TemaContext } from '../hooks/useTema';
 
 // ── Provider ──────────────────────────────────────────────────────────────────
 // Este componente envuelve toda la app y es quien "posee" el estado del tema.
@@ -76,25 +68,11 @@ export function TemaProvider({ children }: { children: ReactNode }) {
     setTimeout(() => el.classList.remove('theme-switching'), 300);
   };
 
-  // 2. El Provider pone el valor en el canal. Todos los componentes dentro de
-  //    {children} podrán leerlo con useContext o con el hook useTema().
+  // El Provider pone el valor en el canal. Todos los componentes dentro de
+  // {children} podrán leerlo con useContext o con el hook useTema().
   return (
     <TemaContext.Provider value={{ esOscuro, cambiarTema }}>
       {children}
     </TemaContext.Provider>
   );
-}
-
-// ── Hook personalizado ────────────────────────────────────────────────────────
-// Envolver useContext en un hook propio es un patrón recomendado porque:
-//  - El nombre useTema() es más claro que useContext(TemaContext)
-//  - El guard (si !ctx throw) avisa en desarrollo si olvidamos el Provider
-
-export function useTema(): TemaContextType {
-  // 3. useContext se suscribe al canal y devuelve el valor actual.
-  //    Cada vez que el Provider actualice su value, este hook re-renderiza
-  //    el componente que lo llama con el nuevo valor.
-  const ctx = useContext(TemaContext);
-  if (!ctx) throw new Error('useTema debe usarse dentro de <TemaProvider>');
-  return ctx;
 }

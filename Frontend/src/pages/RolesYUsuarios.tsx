@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useFetch } from '../hooks/useFetch';
-import { useToast } from '../context/ToastContext';
+import { useToast } from '../hooks/useToast';
 import { useUsuarioModal } from '../hooks/useUsuarioModal';
-import { useBusqueda } from '../context/BusquedaContext';
+import { useBusqueda } from '../hooks/useBusqueda';
 import type { Usuario } from '../types/Usuario';
 import type { Personal } from '../types/Personal';
 import type { Rol } from '../types/Rol';
@@ -49,12 +49,11 @@ function RolesYUsuarios() {
 
   const { mostrarToast } = useToast();
 
-  // Seleccionar primer rol al cargar
-  useEffect(() => {
-    if (rolesData && rolesData.length > 0 && !selectedRolId) {
-      setSelectedRolId(rolesData[0].id);
-    }
-  }, [rolesData]);
+  // Seleccionar primer rol al cargar. Ajuste de estado durante el render (no en
+  // un efecto): el guard `!selectedRolId` hace que solo se dispare una vez.
+  if (rolesData && rolesData.length > 0 && !selectedRolId) {
+    setSelectedRolId(rolesData[0].id);
+  }
 
   const currentRol = roles.find(r => r.id === selectedRolId) ?? roles[0];
 

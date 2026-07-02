@@ -39,6 +39,8 @@
   --color-on-secondary-container: var(--on-secondary-container);
   --color-error: var(--error);
   --color-error-container: var(--error-container);
+  --color-login-hero: var(--login-hero);
+  --color-on-login-hero: var(--on-login-hero);
 }
 
 /*--- DEFINICION DE COLORES PARA MODO CLARO Y OSCURO*/
@@ -56,7 +58,10 @@
     --on-secondary-container: #710e09;
     --error: #ba1a1a;
     --error-container: #ffdad6;
-    --on-background: #281714; 
+    --on-background: #281714;
+    /* Panel institucional del login: en claro coincide con primary/background */
+    --login-hero: var(--primary);
+    --on-login-hero: var(--background);
   }
 
   .dark {
@@ -73,6 +78,11 @@
     --error: #ffb4ab;
     --error-container: #93000a;
     --on-background: #ffedea;
+    /* En oscuro, primary pasa a ser un tono claro (pensado para texto/acentos,
+       no para superficies grandes). Para el panel institucional del login
+       usamos secondary-container, que sí está pensado como color de superficie. */
+    --login-hero: var(--secondary-container);
+    --on-login-hero: var(--on-secondary-container);
   }
 
   body {

@@ -11,7 +11,8 @@
 //      y la búsqueda se resetea a ''. Con context, el valor persiste mientras
 //      el Provider esté montado (toda la sesión).
 //
-// Estructura (ver TemaContext para la explicación completa de useContext):
+// Estructura (ver TemaContext para la explicación completa de useContext,
+// y hooks/useBusqueda.ts para el canal y el hook):
 //
 //   <BusquedaProvider>          ← "canal": pone { busqueda, setBusqueda, ... }
 //     <App>
@@ -21,38 +22,18 @@
 //   </BusquedaProvider>
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { BusquedaContext } from '../hooks/useBusqueda';
 
-interface BusquedaContextType {
-  busqueda: string;
-  setBusqueda: (valor: string) => void;
-  busquedaUsuarios: string;
-  setBusquedaUsuarios: (valor: string) => void;
-  filtroEstado: string;
-  setFiltroEstado: (valor: string) => void;
-}
-
-// 1. Canal de comunicación para las búsquedas del sistema
-const BusquedaContext = createContext<BusquedaContextType | null>(null);
-
-// ── Provider ──────────────────────────────────────────────────────────────────
 export function BusquedaProvider({ children }: { children: ReactNode }) {
   const [busqueda,          setBusqueda]          = useState<string>('');
   const [busquedaUsuarios,  setBusquedaUsuarios]  = useState<string>('');
   const [filtroEstado,      setFiltroEstado]      = useState<string>('');
 
-  // 2. Expone todos los textos de búsqueda y sus setters a todos los descendientes
+  // Expone todos los textos de búsqueda y sus setters a todos los descendientes
   return (
     <BusquedaContext.Provider value={{ busqueda, setBusqueda, busquedaUsuarios, setBusquedaUsuarios, filtroEstado, setFiltroEstado }}>
       {children}
     </BusquedaContext.Provider>
   );
-}
-
-// ── Hook personalizado ────────────────────────────────────────────────────────
-export function useBusqueda(): BusquedaContextType {
-  // 3. Cualquier componente dentro del Provider puede leer/escribir las búsquedas
-  const ctx = useContext(BusquedaContext);
-  if (!ctx) throw new Error('useBusqueda debe usarse dentro de <BusquedaProvider>');
-  return ctx;
 }

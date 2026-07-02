@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useFetch } from '../hooks/useFetch';
 import { useAulaModal } from '../hooks/useAulaModal';
-import { useToast } from '../context/ToastContext';
+import { useToast } from '../hooks/useToast';
 import type { Aula } from '../types/Aula';
 import AulaModal from '../components/modals/AulaModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';

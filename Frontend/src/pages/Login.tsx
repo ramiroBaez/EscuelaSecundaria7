@@ -32,26 +32,26 @@ function Login({onLogin}: {onLogin:()=>void}) {
             <div className="w-full max-w-4xl bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-md overflow-hidden grid grid-cols-1 lg:grid-cols-2">
 
                 {/* Panel institucional */}
-                <div className="hidden lg:flex flex-col justify-between bg-primary text-background p-10">
+                <div className="hidden lg:flex flex-col justify-between bg-login-hero text-on-login-hero p-10">
                     <div className="flex items-center gap-3">
-                        <span className="material-symbols-outlined !text-[2rem] bg-background/15 p-2 rounded-xl">
+                        <span className="material-symbols-outlined !text-[2rem] bg-on-login-hero/15 p-2 rounded-xl">
                             school
                         </span>
                         <h2 className="font-headline text-xl font-bold whitespace-nowrap">
-                            Gestión Institucional
+                            Escuela Secundaria N°7
                         </h2>
                     </div>
 
                     <div className="space-y-3">
                         <h1 className="font-headline text-headline-md font-bold leading-tight">
-                            Sistema de Gestión Institucional
+                            Sistema de Gestión Institucional <br/>EES N°7 "Che Guevara"
                         </h1>
-                        <p className="font-body text-body-sm text-background/80">
-                            EES 7 · Ciclo Lectivo 2026. Accedé con tu cuenta institucional para gestionar trayectorias, recursos humanos, estructura institucional y reportes.
+                        <p className="font-body text-body-sm text-on-login-hero/80">
+                            EES N°7 · Ciclo Lectivo 2026. Accedé con tu cuenta institucional para gestionar trayectorias, recursos humanos, estructura institucional y reportes.
                         </p>
                     </div>
 
-                    <p className="font-body text-body-sm text-background/60">
+                    <p className="font-body text-body-sm text-on-login-hero/60">
                         {/*para hacer bulto*/}
                     </p>
                 </div>
@@ -65,10 +65,10 @@ function Login({onLogin}: {onLogin:()=>void}) {
                             school
                         </span>
                         <h1 className="font-headline text-headline-md font-bold text-on-surface">
-                            Gestión Institucional
+                            Iniciar Sesión
                         </h1>
                         <p className="font-body text-body-sm text-on-surface-variant">
-                            EES 7 · Ciclo Lectivo 2026
+                            EES N°7 · Ciclo Lectivo 2026
                         </p>
                     </div>
 

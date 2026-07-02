@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useFetch } from '../hooks/useFetch';
 import { useEstudianteModal } from '../hooks/useEstudianteModal';
@@ -11,7 +11,7 @@ import CampoDetalle from '../components/elements/CampoDetalle';
 import EstudianteModal from '../components/modals/EstudianteModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import EstadoCarga from '../components/elements/EstadoCarga';
-import { useToast } from '../context/ToastContext';
+import { useToast } from '../hooks/useToast';
 import { TOAST } from '../constants/toastMessages';
 
 function DetalleEstudiante() {
@@ -22,6 +22,7 @@ function DetalleEstudiante() {
   const { data: domiciliosData, setData: setDomicilios, loading: loadingDomicilios, error: errorDomicilios } = useFetch<Domicilio[]>('/data/domicilios.json');
 
   const [estudiante, setEstudiante]           = useState<Estudiante | null>(null);
+  const [legajoSincronizado, setLegajoSincronizado] = useState<string | undefined>(undefined);
   const [confirmEliminar, setConfirmEliminar] = useState(false);
 
   const contactos  = contactosData  ?? [];
@@ -37,12 +38,14 @@ function DetalleEstudiante() {
     validarForm,
   } = useEstudianteModal();
 
-  useEffect(() => {
-    if (data) {
-      const found = data.find(est => String(est.legajo) === legajo);
-      setEstudiante(found ?? null);
-    }
-  }, [data, legajo]);
+  // Ajuste de estado durante el render (no en un efecto): sincroniza `estudiante`
+  // con el registro fetcheado solo cuando cambia el legajo de la URL, ya que
+  // luego `estudiante` se edita localmente (handleGuardar) de forma independiente.
+  if (data && legajo !== legajoSincronizado) {
+    setLegajoSincronizado(legajo);
+    const found = data.find(est => String(est.legajo) === legajo);
+    setEstudiante(found ?? null);
+  }
 
   const contactosDelEstudiante = estudiante ? contactos.filter(c => c.legajoEstudiante === estudiante.legajo) : [];
   const domicilioDelEstudiante = estudiante ? domicilios.find(d => d.legajoEstudiante === estudiante.legajo) : undefined;
