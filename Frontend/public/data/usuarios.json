@@ -5,7 +5,7 @@
     "apellido": "Díaz",
     "email": "adiaz@ees7.edu.ar",
     "rol": "Administrador",
-    "estado": "activo"
+    "activo": true
   },
   {
     "id": "2",
@@ -13,7 +13,7 @@
     "apellido": "Gómez",
     "email": "cgomez@ees7.edu.ar",
     "rol": "Preceptor",
-    "estado": "activo"
+    "activo": true
   },
   {
     "id": "3",
@@ -21,7 +21,7 @@
     "apellido": "Rodríguez",
     "email": "mrodriguez@ees7.edu.ar",
     "rol": "Directivo",
-    "estado": "inactivo"
+    "activo": false
   },
   {
     "id": "4",
@@ -29,7 +29,7 @@
     "apellido": "Fernández",
     "email": "lfernandez@ees7.edu.ar",
     "rol": "Docente",
-    "estado": "activo"
+    "activo": true
   },
   {
     "id": "5",
@@ -37,6 +37,6 @@
     "apellido": "Sosa",
     "email": "vsosa@ees7.edu.ar",
     "rol": "Preceptor",
-    "estado": "activo"
+    "activo": true
   }
 ]

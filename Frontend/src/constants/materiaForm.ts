@@ -2,7 +2,7 @@ import type { FormMateria } from '../types/materiaFormTypes';
 
 export const formVacioMateria: FormMateria = {
   nombre: '',
-  anio:   '',
+  nivel:  '',
 };
 
-export const ANIOS_OPCIONES = [1, 2, 3, 4, 5, 6];
+export const NIVELES_OPCIONES = [1, 2, 3, 4, 5, 6];

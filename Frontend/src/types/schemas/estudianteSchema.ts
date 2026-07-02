@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { SOLO_LETRAS, SOLO_LETRAS_SIMPLE, EMAIL_REGEX, CUIL_REGEX, SOLO_NUMEROS } from '../../constants/regexPatterns';
 
-export const estadoEstudianteSchema = z.enum(['regular', 'egresado', 'libre', 'desertor']);
+export const estadoEstudianteSchema = z.enum(['Regular', 'Egresado', 'Libre', 'Desertor']);
 
 export const contactoEmergenciaSchema = z.object({
   nombre:   z.string().min(1, 'El nombre es obligatorio'),
@@ -28,7 +28,7 @@ export const estudianteSchema = z.object({
     .min(1, 'El CUIL es obligatorio')
     .regex(CUIL_REGEX, 'Formato inválido. Usá XX-XXXXXXXX-X'),
 
-  fecha_nacimiento: z
+  fechaNacimiento: z
     .string()
     .min(1, 'La fecha es obligatoria')
     .refine(val => {

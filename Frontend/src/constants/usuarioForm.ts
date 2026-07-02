@@ -5,5 +5,5 @@ export const FORM_USUARIO_VACIO: FormUsuario = {
   nombre:   '',
   email:    '',
   rol:      '',
-  estado:   'activo',
+  activo:   true,
 };

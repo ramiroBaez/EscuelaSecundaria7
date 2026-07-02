@@ -24,7 +24,7 @@ export function useUsuarioModal() {
       nombre:   user.nombre,
       email:    user.email,
       rol:      user.rol,
-      estado:   user.estado,
+      activo:   user.activo,
     });
     setErrores({});
     setModalAbierto(true);
@@ -37,7 +37,7 @@ export function useUsuarioModal() {
   };
 
   // Para texto: limpia el error del campo al escribir
-  const handleChange = (campo: Exclude<keyof FormUsuario, 'estado'>, valor: string) => {
+  const handleChange = (campo: Exclude<keyof FormUsuario, 'activo'>, valor: string) => {
     setForm(prev => ({ ...prev, [campo]: valor }));
     if (errores[campo as keyof ErroresUsuario]) {
       setErrores(prev => ({ ...prev, [campo]: undefined }));
@@ -45,8 +45,8 @@ export function useUsuarioModal() {
   };
 
   // Para los botones segmentados de estado
-  const handleEstado = (valor: 'activo' | 'inactivo') => {
-    setForm(prev => ({ ...prev, estado: valor }));
+  const handleEstado = (valor: boolean) => {
+    setForm(prev => ({ ...prev, activo: valor }));
   };
 
   const validarForm = (): boolean => {

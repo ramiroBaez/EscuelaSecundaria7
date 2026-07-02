@@ -11,8 +11,8 @@ interface UsuarioModalProps {
   roles: Rol[];
   onClose: () => void;
   onGuardar: () => void;
-  onChange: (campo: Exclude<keyof FormUsuario, 'estado'>, valor: string) => void;
-  onEstado: (valor: 'activo' | 'inactivo') => void;
+  onChange: (campo: Exclude<keyof FormUsuario, 'activo'>, valor: string) => void;
+  onEstado: (valor: boolean) => void;
 }
 
 function UsuarioModal({ modoEdicion, form, errores, roles, onClose, onGuardar, onChange, onEstado }: UsuarioModalProps) {
@@ -163,19 +163,19 @@ function UsuarioModal({ modoEdicion, form, errores, roles, onClose, onGuardar, o
           <div className="flex flex-col gap-1.5">
             <label className="font-label text-label-md text-on-surface-variant">Estado</label>
             <div className="flex rounded-lg border border-outline-variant overflow-hidden">
-              {(['activo', 'inactivo'] as const).map(val => (
+              {([true, false] as const).map(val => (
                 <button
-                  key={val}
+                  key={String(val)}
                   type="button"
                   onClick={() => onEstado(val)}
                   className={`flex-1 py-2 font-label text-label-md transition-colors duration-150 cursor-pointer ${
-                    form.estado === val
+                    form.activo === val
                       ? 'bg-secondary-container text-on-secondary-container'
                       : 'text-on-surface-variant hover:bg-surface-container-high'
                   }`}
-                  style={{ backgroundColor: form.estado === val ? undefined : 'var(--background)' }}
+                  style={{ backgroundColor: form.activo === val ? undefined : 'var(--background)' }}
                 >
-                  {val === 'activo' ? 'Activo' : 'Inactivo'}
+                  {val ? 'Activo' : 'Inactivo'}
                 </button>
               ))}
             </div>

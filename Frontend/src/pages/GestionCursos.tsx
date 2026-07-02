@@ -1,0 +1,257 @@
+import { useState, useRef, useEffect } from 'react';
+import { useFetch } from '../hooks/useFetch';
+import { useCursoModal } from '../hooks/useCursoModal';
+import { useToast } from '../context/ToastContext';
+import { nombreCurso, type Curso, type Turno } from '../types/Curso';
+import { NIVELES_OPCIONES, turnoLabel } from '../constants/cursoForm';
+import CursoModal from '../components/modals/CursoModal';
+import ConfirmEliminar from '../components/modals/ConfirmEliminar';
+import EstadoCarga from '../components/elements/EstadoCarga';
+import { TOAST } from '../constants/toastMessages';
+
+function GestionCursos() {
+  const { data: cursosData, setData: setCursos, loading, error } = useFetch<Curso[]>('/data/cursos.json');
+  const cursos = cursosData ?? [];
+
+  const [cursoAEliminar, setCursoAEliminar] = useState<number | null>(null);
+  const [filtroNivel, setFiltroNivel] = useState<number | ''>('');
+  const [filtroNivelOpen, setFiltroNivelOpen] = useState(false);
+  const filtroNivelRef = useRef<HTMLDivElement>(null);
+  const { mostrarToast } = useToast();
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (filtroNivelRef.current && !filtroNivelRef.current.contains(e.target as Node)) setFiltroNivelOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const seleccionarFiltroNivel = (valor: number | '') => {
+    setFiltroNivel(valor);
+    setFiltroNivelOpen(false);
+  };
+
+  const {
+    modalAbierto, modoEdicion, idEditando,
+    form, errores,
+    abrirModalNuevo, abrirModalEdicion, cerrarModal,
+    handleChange, validarForm,
+  } = useCursoModal();
+
+  const cursosFiltrados = cursos.filter(c => filtroNivel === '' || c.nivel === filtroNivel);
+
+  // ── Guardar ───────────────────────────────────────────────────────────────
+
+  const handleGuardar = () => {
+    if (!validarForm()) return;
+
+    if (modoEdicion && idEditando !== null) {
+      setCursos(prev =>
+        (prev ?? []).map(c =>
+          c.id === idEditando
+            ? { ...c, nivel: Number(form.nivel), division: form.division, turno: form.turno as Turno }
+            : c
+        )
+      );
+      cerrarModal();
+      mostrarToast(TOAST.CURSO_MODIFICADO);
+    } else {
+      const nuevoId = cursos.length > 0 ? Math.max(...cursos.map(c => c.id)) + 1 : 1;
+      setCursos(prev => [...(prev ?? []), { id: nuevoId, nivel: Number(form.nivel), division: form.division, turno: form.turno as Turno }]);
+      cerrarModal();
+      mostrarToast(TOAST.CURSO_CREADO);
+    }
+  };
+
+  // ── Eliminar ──────────────────────────────────────────────────────────────
+
+  const handleEliminar = () => {
+    if (cursoAEliminar === null) return;
+    setCursos(prev => (prev ?? []).filter(c => c.id !== cursoAEliminar));
+    setCursoAEliminar(null);
+    mostrarToast(TOAST.CURSO_ELIMINADO);
+  };
+
+  // ── Estados de carga ──────────────────────────────────────────────────────
+
+  if (loading || error) return <EstadoCarga loading={loading} error={error} />;
+
+  // ── Render ────────────────────────────────────────────────────────────────
+
+  return (
+    <div className="flex flex-col gap-8">
+
+      {/* Encabezado */}
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="font-headline text-headline-md font-bold text-on-surface">
+            Gestión de Cursos
+          </h1>
+          <p className="font-body text-body-sm text-on-surface-variant mt-1">
+            Administra los cursos disponibles en el sistema.
+          </p>
+        </div>
+        <button
+          onClick={abrirModalNuevo}
+          className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
+        >
+          <span className="material-symbols-outlined text-[1.25rem]">add</span>
+          Nuevo Curso
+        </button>
+      </div>
+
+      {/* Filtro por nivel — dropdown estilo MateriaModal */}
+      <div className="-mt-4">
+        <div ref={filtroNivelRef} className="relative inline-block w-full max-w-55">
+          <button
+            type="button"
+            onClick={() => setFiltroNivelOpen(prev => !prev)}
+            style={{ backgroundColor: 'var(--background)' }}
+            className="w-full flex items-center justify-between px-3 py-2 rounded-lg border border-outline-variant font-body text-body-sm text-left focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 cursor-pointer"
+          >
+            <span style={{ color: filtroNivel !== '' ? 'var(--on-surface)' : 'var(--on-surface-variant)' }}>
+              {filtroNivel !== '' ? `${filtroNivel}° nivel` : 'Todos los niveles'}
+            </span>
+            <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none transition-transform duration-200 ${filtroNivelOpen ? 'rotate-180' : ''}`}>
+              expand_more
+            </span>
+          </button>
+
+          <div
+            className={`absolute z-10 w-full mt-1 bg-background border border-outline-variant rounded-lg shadow-md grid transition-all duration-300 ease-in-out ${filtroNivelOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+          >
+            <ul className="overflow-hidden">
+              <li>
+                <button
+                  type="button"
+                  onClick={() => seleccionarFiltroNivel('')}
+                  className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
+                    filtroNivel === ''
+                      ? 'bg-secondary-container text-on-secondary-container font-semibold'
+                      : 'text-on-surface hover:bg-surface-container-high'
+                  }`}
+                >
+                  Todos los niveles
+                </button>
+              </li>
+              {NIVELES_OPCIONES.map(n => (
+                <li key={n}>
+                  <button
+                    type="button"
+                    onClick={() => seleccionarFiltroNivel(n)}
+                    className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
+                      filtroNivel === n
+                        ? 'bg-secondary-container text-on-secondary-container font-semibold'
+                        : 'text-on-surface hover:bg-surface-container-high'
+                    }`}
+                  >
+                    {n}° nivel
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      {/* Contador */}
+      <p className="font-body text-body-sm text-on-surface-variant -mt-4">
+        {filtroNivel !== ''
+          ? `${cursosFiltrados.length} de ${cursos.length} ${cursos.length === 1 ? 'curso' : 'cursos'} encontrado${cursosFiltrados.length !== 1 ? 's' : ''}`
+          : `${cursos.length} ${cursos.length === 1 ? 'curso' : 'cursos'} en total`}
+      </p>
+
+      {/* Tabla */}
+      <div className="bg-background rounded-xl border border-outline-variant shadow-sm overflow-hidden">
+        <table className="w-full">
+          <thead>
+            <tr className="bg-surface-container border-b border-outline-variant">
+              <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Curso</th>
+              <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Turno</th>
+              <th className="w-full"></th>
+              <th className="w-24 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-outline-variant">
+            {cursosFiltrados.length === 0 ? (
+              <tr>
+                <td colSpan={4} className="px-4 py-10 text-center font-body text-body-sm text-on-surface-variant">
+                  {filtroNivel !== ''
+                    ? 'No se encontraron cursos para el nivel seleccionado.'
+                    : 'No hay cursos registrados.'}
+                </td>
+              </tr>
+            ) : (
+              cursosFiltrados.map(curso => (
+                <tr key={curso.id} className="hover:bg-surface-container-high transition-colors duration-150">
+                  <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{nombreCurso(curso)}</td>
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container text-on-secondary-container">
+                      {turnoLabel(curso.turno)}
+                    </span>
+                  </td>
+                  <td></td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-xs">
+                      <button
+                        title="Ver detalle"
+                        className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                      >
+                        <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
+                      </button>
+                      <button
+                        onClick={() => abrirModalEdicion(curso)}
+                        className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                        title="Editar"
+                      >
+                        <span className="material-symbols-outlined text-[1.25rem]">edit</span>
+                      </button>
+                      <button
+                        onClick={() => setCursoAEliminar(curso.id)}
+                        className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
+                        title="Eliminar"
+                      >
+                        <span className="material-symbols-outlined text-[1.25rem]">delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+        <div className="px-md py-sm bg-surface-container border-t border-outline-variant">
+          <p className="font-body text-body-sm text-on-surface-variant">
+            {cursosFiltrados.length} {cursosFiltrados.length === 1 ? 'curso' : 'cursos'}
+          </p>
+        </div>
+      </div>
+
+      {/* Modal nuevo / edición */}
+      {modalAbierto && (
+        <CursoModal
+          modoEdicion={modoEdicion}
+          form={form}
+          errores={errores}
+          onClose={cerrarModal}
+          onGuardar={handleGuardar}
+          onChange={handleChange}
+        />
+      )}
+
+      {/* Modal confirmación de eliminación */}
+      {cursoAEliminar !== null && (
+        <ConfirmEliminar
+          titulo="Eliminar Curso"
+          mensaje="¿Estás seguro de que querés eliminar este curso? Esta acción no se puede deshacer."
+          onConfirmar={handleEliminar}
+          onCancelar={() => setCursoAEliminar(null)}
+        />
+      )}
+
+    </div>
+  );
+}
+
+export default GestionCursos;

@@ -11,13 +11,15 @@ interface Domicilio {
     numero: number;
   }
   
+export type EstadoEstudiante = "Regular" | "Libre" | "Desertor" | "Egresado";
+
 export interface Estudiante {
     cuil: string;
     nombre: string;
     apellido: string;
     edad: number;
-    estado_estudiante: "egresado" | "libre" | "regular" | "desertor" ;
-    fecha_nacimiento: string;
+    estado: EstadoEstudiante;
+    fechaNacimiento: string;
     folio: number;
     legajo: number;
     libro: number;

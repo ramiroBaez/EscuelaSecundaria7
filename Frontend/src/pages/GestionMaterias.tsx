@@ -31,7 +31,7 @@ function GestionMaterias() {
       setMaterias(prev =>
         (prev ?? []).map(mat =>
           mat.id === idEditando
-            ? { ...mat, nombre: form.nombre, anio: Number(form.anio) }
+            ? { ...mat, nombre: form.nombre, nivel: Number(form.nivel) }
             : mat
         )
       );
@@ -41,7 +41,7 @@ function GestionMaterias() {
       const nuevoId = materias.length > 0
         ? Math.max(...materias.map(m => m.id)) + 1
         : 1;
-      setMaterias(prev => [...(prev ?? []), { id: nuevoId, nombre: form.nombre, anio: Number(form.anio) }]);
+      setMaterias(prev => [...(prev ?? []), { id: nuevoId, nombre: form.nombre, nivel: Number(form.nivel) }]);
       cerrarModal();
       mostrarToast(TOAST.MATERIA_CREADA);
     }
@@ -94,7 +94,7 @@ function GestionMaterias() {
         <table className="w-full">
           <thead>
             <tr className="bg-surface-container border-b border-outline-variant">
-              <th className="w-20 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Año</th>
+              <th className="w-20 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Nivel</th>
               <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant">Nombre</th>
               <th className="w-24 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
             </tr>
@@ -109,7 +109,7 @@ function GestionMaterias() {
             ) : (
               materias.map(mat => (
                 <tr key={mat.id} className="hover:bg-surface-container-high transition-colors duration-150">
-                  <td className="px-4 py-3 font-body text-body-sm text-on-surface">{mat.anio}°</td>
+                  <td className="px-4 py-3 font-body text-body-sm text-on-surface">{mat.nivel}°</td>
                   <td className="px-4 py-3 font-body text-body-sm text-on-surface">{mat.nombre}</td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-xs">

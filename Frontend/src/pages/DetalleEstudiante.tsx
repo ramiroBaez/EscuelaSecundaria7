@@ -48,7 +48,7 @@ function DetalleEstudiante() {
             apellido:            form.apellido,
             nombre:              form.nombre,
             cuil:                form.cuil,
-            fecha_nacimiento:    form.fecha_nacimiento,
+            fechaNacimiento:     form.fechaNacimiento,
             folio:               Number(form.folio),
             legajo:              Number(form.legajo),
             libro:               Number(form.libro),
@@ -139,12 +139,12 @@ function DetalleEstudiante() {
           <CampoDetalle label="Apellido"            value={estudiante.apellido} />
           <CampoDetalle label="Nombre"              value={estudiante.nombre} />
           <CampoDetalle label="CUIL"                value={estudiante.cuil} />
-          <CampoDetalle label="Fecha de Nacimiento" value={estudiante.fecha_nacimiento} />
+          <CampoDetalle label="Fecha de Nacimiento" value={estudiante.fechaNacimiento} />
           <CampoDetalle label="Nacionalidad"        value={estudiante.nacionalidad} />
           <CampoDetalle label="Edad"                value={`${estudiante.edad} años`} />
           <div className="flex flex-col gap-1">
             <span className="font-label text-label-md text-on-surface-variant">Estado</span>
-            <EstadoBadge estado={estudiante.estado_estudiante} />
+            <EstadoBadge estado={estudiante.estado} />
           </div>
         </div>
       </SeccionInfo>

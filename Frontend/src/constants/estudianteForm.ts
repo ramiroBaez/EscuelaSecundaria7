@@ -5,7 +5,7 @@ export const contactoVacio: ContactoForm = {
 };
 
 export const formVacio: FormEstudiante = {
-  apellido: '', nombre: '', cuil: '', fecha_nacimiento: '',
+  apellido: '', nombre: '', cuil: '', fechaNacimiento: '',
   folio: '', legajo: '', libro: '', nacionalidad: '',
   contactos: [{ ...contactoVacio }],
 };
@@ -19,7 +19,7 @@ export const CAMPOS_FORM: {
   { label: 'Apellido',            name: 'apellido',         type: 'text', placeholder: 'Ej: García'       },
   { label: 'Nombre',              name: 'nombre',           type: 'text', placeholder: 'Ej: Lucía'         },
   { label: 'CUIL',                name: 'cuil',             type: 'text', placeholder: 'Ej: 27-12345678-9' },
-  { label: 'Fecha de Nacimiento', name: 'fecha_nacimiento', type: 'date', placeholder: ''                  },
+  { label: 'Fecha de Nacimiento', name: 'fechaNacimiento',  type: 'date', placeholder: ''                  },
   { label: 'Folio',               name: 'folio',            type: 'text', placeholder: 'Ej: 154'           },
   { label: 'Legajo',              name: 'legajo',           type: 'text', placeholder: 'Ej: 116013'        },
   { label: 'Libro',               name: 'libro',            type: 'text', placeholder: 'Ej: 11'            },

@@ -14,7 +14,7 @@ export type ContactoForm = {
 };
 
 export type CamposPrincipales =
-  | 'apellido' | 'nombre' | 'cuil' | 'fecha_nacimiento'
+  | 'apellido' | 'nombre' | 'cuil' | 'fechaNacimiento'
   | 'folio' | 'legajo' | 'libro' | 'nacionalidad';
 
 export type FormEstudiante = Record<CamposPrincipales, string> & {

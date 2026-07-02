@@ -21,7 +21,7 @@ export const usuarioSchema = z.object({
     .string()
     .min(1, 'El rol es obligatorio'),
 
-  estado: z.enum(['activo', 'inactivo']),
+  activo: z.boolean(),
 });
 
 export const rolNombreSchema = z.object({

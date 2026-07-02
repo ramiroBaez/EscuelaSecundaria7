@@ -26,7 +26,7 @@ export function useEstudianteModal() {
       apellido:         est.apellido,
       nombre:           est.nombre,
       cuil:             est.cuil,
-      fecha_nacimiento: est.fecha_nacimiento,
+      fechaNacimiento:  est.fechaNacimiento,
       folio:            String(est.folio),
       legajo:           String(est.legajo),
       libro:            String(est.libro),

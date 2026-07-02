@@ -242,11 +242,11 @@ function RolesYUsuarios() {
                       <td className="px-4 py-3 font-body text-body-sm text-on-surface">{user.rol}</td>
                       <td className="hidden sm:table-cell px-4 py-3">
                         <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium ${
-                          user.estado === 'activo'
+                          user.activo
                             ? 'bg-secondary-container text-on-secondary-container'
                             : 'bg-surface-container-high text-on-surface-variant'
                         }`}>
-                          {user.estado === 'activo' ? 'Activo' : 'Inactivo'}
+                          {user.activo ? 'Activo' : 'Inactivo'}
                         </span>
                       </td>
                       <td className="px-4 py-3">
@@ -276,9 +276,9 @@ function RolesYUsuarios() {
             {/* Footer */}
             <div className="px-4 py-3 bg-surface-container border-t border-outline-variant">
               <p className="font-body text-body-sm text-on-surface-variant">
-                {usuarios.filter(u => u.estado === 'activo').length} activos
+                {usuarios.filter(u => u.activo).length} activos
                 {' · '}
-                {usuarios.filter(u => u.estado === 'inactivo').length} inactivos
+                {usuarios.filter(u => !u.activo).length} inactivos
               </p>
             </div>
           </>

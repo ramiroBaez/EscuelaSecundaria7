@@ -38,7 +38,7 @@ function GestionEstudiantes() {
 
   const estudiantesFiltrados = estudiantes.filter(est => {
     const coincideTexto = norm(`${est.apellido} ${est.nombre}`).includes(norm(busqueda));
-    const coincideEstado = filtroEstado === '' || est.estado_estudiante === filtroEstado;
+    const coincideEstado = filtroEstado === '' || est.estado === filtroEstado;
     return coincideTexto && coincideEstado;
   });
 
@@ -189,7 +189,7 @@ function GestionEstudiantes() {
                   <td className="hidden md:table-cell px-4 py-3 font-body text-body-sm text-on-surface">{est.nombre}</td>
                   <td className="px-4 py-3 font-body text-body-sm text-on-surface">{est.legajo}</td>
                   <td className="px-4 py-3">
-                    <EstadoBadge estado={est.estado_estudiante} />
+                    <EstadoBadge estado={est.estado} />
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-xs">

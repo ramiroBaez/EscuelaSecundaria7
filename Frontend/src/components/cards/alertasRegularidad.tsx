@@ -52,7 +52,7 @@ function AlertasRegularidad({ mas_12_faltas }: RegularidadProps) {
             <div className="px-md py-sm bg-surface-container border-t border-outline-variant flex justify-center">
                 <button
                     onClick={() => {
-                        setFiltroEstado('libre');
+                        setFiltroEstado('Libre');
                         navigate('/trayectorias-estudiantiles/estudiantes');
                     }}
                     className="cursor-pointer flex items-center gap-xs px-3 py-1.5 text-on-surface-variant font-label text-label-md rounded-lg hover:bg-surface-container-high transition-colors duration-150"
