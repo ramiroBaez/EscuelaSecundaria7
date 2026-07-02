@@ -4,6 +4,7 @@ import { useToast } from '../context/ToastContext';
 import { useUsuarioModal } from '../hooks/useUsuarioModal';
 import { useBusqueda } from '../context/BusquedaContext';
 import type { Usuario } from '../types/Usuario';
+import type { Personal } from '../types/Personal';
 import type { Rol } from '../types/Rol';
 import { PERMISOS } from '../constants/permisos';
 import EstadoCarga from '../components/elements/EstadoCarga';
@@ -18,9 +19,14 @@ const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').to
 function RolesYUsuarios() {
   const { data: rolesData,    setData: setRoles,    loading: loadingRoles,    error: errorRoles    } = useFetch<Rol[]>('/data/roles.json');
   const { data: usuariosData, setData: setUsuarios, loading: loadingUsuarios, error: errorUsuarios } = useFetch<Usuario[]>('/data/usuarios.json');
+  const { data: personalData, setData: setPersonal, loading: loadingPersonal, error: errorPersonal } = useFetch<Personal[]>('/data/personal.json');
 
-  const roles    = rolesData    ?? [];
-  const usuarios = usuariosData ?? [];
+  const roles    = rolesData ?? [];
+  const usuarios = (usuariosData ?? []).filter(u => u.activo);
+  const personal = personalData ?? [];
+
+  // Personal es la fuente de apellido/nombre/email/dni/telefono (Usuario solo guarda credenciales y rol)
+  const personalDe = (personalId: string) => personal.find(p => p.id === personalId);
 
   const [activeTab,        setActiveTab]        = useState<'usuarios' | 'permisos'>('usuarios');
   const [selectedRolId,    setSelectedRolId]    = useState('');
@@ -38,7 +44,6 @@ function RolesYUsuarios() {
     abrirModalEdicion,
     cerrarModal:   cerrarModalUsuario,
     handleChange:  handleUsuarioChange,
-    handleEstado,
     validarForm:   validarUsuario,
   } = useUsuarioModal();
 
@@ -83,13 +88,14 @@ function RolesYUsuarios() {
 
   // ── Usuarios ──────────────────────────────────────────────────────────────
 
-  const usuariosFiltrados = usuarios.filter(u =>
-    norm(`${u.apellido} ${u.nombre}`).includes(norm(busquedaUsuarios))
-  );
+  const usuariosFiltrados = usuarios.filter(u => {
+    const p = personalDe(u.personalId);
+    return p ? norm(`${p.apellido} ${p.nombre}`).includes(norm(busquedaUsuarios)) : false;
+  });
 
   const handleEliminarUsuario = () => {
     if (!usuarioAEliminar) return;
-    setUsuarios(prev => (prev ?? []).filter(u => u.id !== usuarioAEliminar));
+    setUsuarios(prev => (prev ?? []).map(u => u.id === usuarioAEliminar ? { ...u, activo: false } : u));
     setUsuarioAEliminar(null);
     mostrarToast(TOAST.USUARIO_ELIMINADO);
   };
@@ -97,12 +103,37 @@ function RolesYUsuarios() {
   const handleGuardarUsuario = () => {
     if (!validarUsuario()) return;
 
+    const datosPersonal = {
+      apellido: formUsuario.apellido,
+      nombre:   formUsuario.nombre,
+      email:    formUsuario.email,
+      dni:      Number(formUsuario.dni),
+      telefono: Number(formUsuario.telefono),
+    };
+
     if (usuarioEditando) {
-      setUsuarios(prev => (prev ?? []).map(u => u.id === usuarioEditando ? { ...u, ...formUsuario } : u));
+      const usuarioActual = usuarios.find(u => u.id === usuarioEditando);
+      if (usuarioActual) {
+        setPersonal(prev => (prev ?? []).map(p => p.id === usuarioActual.personalId ? { ...p, ...datosPersonal } : p));
+      }
+      setUsuarios(prev => (prev ?? []).map(u => u.id === usuarioEditando ? { ...u, rol: formUsuario.rol } : u));
       cerrarModalUsuario();
       mostrarToast(TOAST.USUARIO_MODIFICADO);
     } else {
-      setUsuarios(prev => [...(prev ?? []), { id: `u-${(prev ?? []).length + 1}`, ...formUsuario }]);
+      const nuevoPersonalId = `per-${(personal.length) + 1}`;
+      setPersonal(prev => [...(prev ?? []), {
+        id: nuevoPersonalId,
+        ...datosPersonal,
+        activo: true,
+        fechaIngreso: new Date().toISOString().slice(0, 10),
+      }]);
+      setUsuarios(prev => [...(prev ?? []), {
+        id: `u-${(prev ?? []).length + 1}`,
+        personalId: nuevoPersonalId,
+        rol: formUsuario.rol,
+        activo: true,
+        contrasenia: `hash_placeholder_${nuevoPersonalId}`,
+      }]);
       cerrarModalUsuario();
       mostrarToast(TOAST.USUARIO_CREADO);
     }
@@ -110,8 +141,8 @@ function RolesYUsuarios() {
 
   // ── Carga / error ─────────────────────────────────────────────────────────
 
-  const loading = loadingRoles || loadingUsuarios;
-  const error   = errorRoles   || errorUsuarios;
+  const loading = loadingRoles || loadingUsuarios || loadingPersonal;
+  const error   = errorRoles   || errorUsuarios   || errorPersonal;
   if (loading || error) return <EstadoCarga loading={loading} error={error} />;
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -220,39 +251,31 @@ function RolesYUsuarios() {
                   <th className="hidden sm:table-cell text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Nombre</th>
                   <th className="hidden md:table-cell text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Email</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Rol</th>
-                  <th className="hidden sm:table-cell text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estado</th>
                   <th className="w-24 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant">
                 {usuariosFiltrados.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-10 text-center font-body text-body-sm text-on-surface-variant">
+                    <td colSpan={5} className="px-4 py-10 text-center font-body text-body-sm text-on-surface-variant">
                       {busquedaUsuarios
                         ? 'No se encontraron usuarios que coincidan con la búsqueda.'
                         : 'No hay usuarios registrados.'}
                     </td>
                   </tr>
                 ) : (
-                  usuariosFiltrados.map(user => (
+                  usuariosFiltrados.map(user => {
+                    const p = personalDe(user.personalId);
+                    return (
                     <tr key={user.id} className="hover:bg-surface-container-high transition-colors duration-150">
-                      <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium">{user.apellido}</td>
-                      <td className="hidden sm:table-cell px-4 py-3 font-body text-body-sm text-on-surface">{user.nombre}</td>
-                      <td className="hidden md:table-cell px-4 py-3 font-body text-body-sm text-on-surface-variant">{user.email}</td>
+                      <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium">{p?.apellido}</td>
+                      <td className="hidden sm:table-cell px-4 py-3 font-body text-body-sm text-on-surface">{p?.nombre}</td>
+                      <td className="hidden md:table-cell px-4 py-3 font-body text-body-sm text-on-surface-variant">{p?.email}</td>
                       <td className="px-4 py-3 font-body text-body-sm text-on-surface">{user.rol}</td>
-                      <td className="hidden sm:table-cell px-4 py-3">
-                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium ${
-                          user.activo
-                            ? 'bg-secondary-container text-on-secondary-container'
-                            : 'bg-surface-container-high text-on-surface-variant'
-                        }`}>
-                          {user.activo ? 'Activo' : 'Inactivo'}
-                        </span>
-                      </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-xs">
                           <button
-                            onClick={() => abrirModalEdicion(user)}
+                            onClick={() => p && abrirModalEdicion(user, p)}
                             className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                             title="Editar usuario"
                           >
@@ -268,7 +291,8 @@ function RolesYUsuarios() {
                         </div>
                       </td>
                     </tr>
-                  ))
+                    );
+                  })
                 )}
               </tbody>
             </table>
@@ -276,9 +300,7 @@ function RolesYUsuarios() {
             {/* Footer */}
             <div className="px-4 py-3 bg-surface-container border-t border-outline-variant">
               <p className="font-body text-body-sm text-on-surface-variant">
-                {usuarios.filter(u => u.activo).length} activos
-                {' · '}
-                {usuarios.filter(u => !u.activo).length} inactivos
+                {usuarios.length} {usuarios.length === 1 ? 'usuario' : 'usuarios'}
               </p>
             </div>
           </>
@@ -315,7 +337,6 @@ function RolesYUsuarios() {
           onClose={cerrarModalUsuario}
           onGuardar={handleGuardarUsuario}
           onChange={handleUsuarioChange}
-          onEstado={handleEstado}
         />
       )}
 
@@ -327,7 +348,7 @@ function RolesYUsuarios() {
             <>
               ¿Estás seguro de que querés eliminar al usuario{' '}
               <strong className="text-on-surface">
-                {(() => { const u = usuarios.find(u => u.id === usuarioAEliminar); return u ? `${u.apellido}, ${u.nombre}` : ''; })()}
+                {(() => { const u = usuarios.find(u => u.id === usuarioAEliminar); const p = u && personalDe(u.personalId); return p ? `${p.apellido}, ${p.nombre}` : ''; })()}
               </strong>? Esta acción no se puede deshacer.
             </>
           }

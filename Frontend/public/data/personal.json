@@ -1,0 +1,52 @@
+[
+  {
+    "id": "per1",
+    "activo": true,
+    "apellido": "Díaz",
+    "dni": 30123456,
+    "email": "adiaz@ees7.edu.ar",
+    "nombre": "Ana",
+    "telefono": 2213456701,
+    "fechaIngreso": "2015-03-01"
+  },
+  {
+    "id": "per2",
+    "activo": true,
+    "apellido": "Gómez",
+    "dni": 32456789,
+    "email": "cgomez@ees7.edu.ar",
+    "nombre": "Carlos",
+    "telefono": 2213456702,
+    "fechaIngreso": "2017-08-15"
+  },
+  {
+    "id": "per3",
+    "activo": true,
+    "apellido": "Rodríguez",
+    "dni": 28987654,
+    "email": "mrodriguez@ees7.edu.ar",
+    "nombre": "María",
+    "telefono": 2213456703,
+    "fechaIngreso": "2010-02-10"
+  },
+  {
+    "id": "per4",
+    "activo": true,
+    "apellido": "Fernández",
+    "dni": 35678123,
+    "email": "lfernandez@ees7.edu.ar",
+    "nombre": "Luis",
+    "telefono": 2213456704,
+    "fechaIngreso": "2019-04-22"
+  },
+  {
+    "id": "per5",
+    "activo": true,
+    "apellido": "Sosa",
+    "dni": 33112233,
+    "email": "vsosa@ees7.edu.ar",
+    "nombre": "Valeria",
+    "telefono": 2213456705,
+    "fechaIngreso": "2021-06-01"
+  }
+]

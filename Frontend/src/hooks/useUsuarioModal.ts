@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Usuario } from '../types/Usuario';
+import type { Personal } from '../types/Personal';
 import { usuarioSchema } from '../types/schemas/usuarioSchema';
 import type { FormUsuario, ErroresUsuario } from '../types/usuarioFormTypes';
 import { FORM_USUARIO_VACIO } from '../constants/usuarioForm';
@@ -17,14 +18,15 @@ export function useUsuarioModal() {
     setModalAbierto(true);
   };
 
-  const abrirModalEdicion = (user: Usuario) => {
+  const abrirModalEdicion = (user: Usuario, personal: Personal) => {
     setUsuarioEditando(user.id);
     setForm({
-      apellido: user.apellido,
-      nombre:   user.nombre,
-      email:    user.email,
+      apellido: personal.apellido,
+      nombre:   personal.nombre,
+      email:    personal.email,
+      dni:      String(personal.dni),
+      telefono: String(personal.telefono),
       rol:      user.rol,
-      activo:   user.activo,
     });
     setErrores({});
     setModalAbierto(true);
@@ -37,16 +39,11 @@ export function useUsuarioModal() {
   };
 
   // Para texto: limpia el error del campo al escribir
-  const handleChange = (campo: Exclude<keyof FormUsuario, 'activo'>, valor: string) => {
+  const handleChange = (campo: keyof FormUsuario, valor: string) => {
     setForm(prev => ({ ...prev, [campo]: valor }));
     if (errores[campo as keyof ErroresUsuario]) {
       setErrores(prev => ({ ...prev, [campo]: undefined }));
     }
-  };
-
-  // Para los botones segmentados de estado
-  const handleEstado = (valor: boolean) => {
-    setForm(prev => ({ ...prev, activo: valor }));
   };
 
   const validarForm = (): boolean => {
@@ -75,7 +72,6 @@ export function useUsuarioModal() {
     abrirModalEdicion,
     cerrarModal,
     handleChange,
-    handleEstado,
     validarForm,
   };
 }

@@ -3,6 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useFetch } from '../hooks/useFetch';
 import { useEstudianteModal } from '../hooks/useEstudianteModal';
 import type { Estudiante } from '../types/Estudiante';
+import type { ContactoEmergencia } from '../types/ContactoEmergencia';
+import type { Domicilio } from '../types/Domicilio';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import SeccionInfo from '../components/elements/SeccionInfo';
 import CampoDetalle from '../components/elements/CampoDetalle';
@@ -16,9 +18,14 @@ function DetalleEstudiante() {
   const { legajo } = useParams<{ legajo: string }>();
   const navigate = useNavigate();
   const { data, loading, error } = useFetch<Estudiante[]>('/data/estudiantes.json');
+  const { data: contactosData, setData: setContactos, loading: loadingContactos, error: errorContactos } = useFetch<ContactoEmergencia[]>('/data/contactosEmergencia.json');
+  const { data: domiciliosData, setData: setDomicilios, loading: loadingDomicilios, error: errorDomicilios } = useFetch<Domicilio[]>('/data/domicilios.json');
 
   const [estudiante, setEstudiante]           = useState<Estudiante | null>(null);
   const [confirmEliminar, setConfirmEliminar] = useState(false);
+
+  const contactos  = contactosData  ?? [];
+  const domicilios = domiciliosData ?? [];
 
   const { mostrarToast } = useToast();
 
@@ -37,33 +44,57 @@ function DetalleEstudiante() {
     }
   }, [data, legajo]);
 
+  const contactosDelEstudiante = estudiante ? contactos.filter(c => c.legajoEstudiante === estudiante.legajo) : [];
+  const domicilioDelEstudiante = estudiante ? domicilios.find(d => d.legajoEstudiante === estudiante.legajo) : undefined;
+
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = () => {
-    if (!validarForm()) return;
+    if (!validarForm() || !estudiante) return;
+
+    const legajoActual = estudiante.legajo;
+    const nuevoLegajo   = Number(form.legajo);
+
     setEstudiante(prev =>
       prev
         ? {
             ...prev,
-            apellido:            form.apellido,
-            nombre:              form.nombre,
-            cuil:                form.cuil,
-            fechaNacimiento:     form.fechaNacimiento,
-            folio:               Number(form.folio),
-            legajo:              Number(form.legajo),
-            libro:               Number(form.libro),
-            nacionalidad:        form.nacionalidad,
-            contacto_emergencia: form.contactos,
+            apellido:        form.apellido,
+            nombre:          form.nombre,
+            dni:             Number(form.dni),
+            email:           form.email,
+            telefono:        Number(form.telefono),
+            fechaNacimiento: form.fechaNacimiento,
+            folio:           Number(form.folio),
+            legajo:          nuevoLegajo,
+            libro:           Number(form.libro),
+            nacionalidad:    form.nacionalidad,
           }
         : prev
     );
+
+    setContactos(prev => {
+      const restantes = (prev ?? []).filter(c => c.legajoEstudiante !== legajoActual);
+      const proximoId = restantes.length > 0 ? Math.max(...restantes.map(c => c.id)) + 1 : 1;
+      return [
+        ...restantes,
+        ...form.contactos.map((c, idx) => ({ id: proximoId + idx, legajoEstudiante: nuevoLegajo, ...c })),
+      ];
+    });
+
+    setDomicilios(prev =>
+      (prev ?? []).map(d => d.legajoEstudiante === legajoActual ? { ...d, legajoEstudiante: nuevoLegajo } : d)
+    );
+
     cerrarModal();
     mostrarToast(TOAST.ESTUDIANTE_MODIFICADO);
   };
 
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  if (loading || error) return <EstadoCarga loading={loading} error={error} />;
+  const cargando   = loading || loadingContactos || loadingDomicilios;
+  const conError   = error   || errorContactos   || errorDomicilios;
+  if (cargando || conError) return <EstadoCarga loading={cargando} error={conError} />;
 
   if (!estudiante) {
     return (
@@ -105,7 +136,7 @@ function DetalleEstudiante() {
 
           <div className="flex items-center gap-sm">
             <button
-              onClick={() => abrirModalEdicion(estudiante)}
+              onClick={() => abrirModalEdicion(estudiante, contactosDelEstudiante)}
               className="cursor-pointer flex items-center gap-xs px-4 py-2 border border-outline-variant text-on-surface-variant font-label text-label-md rounded-xl hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
             >
               <span className="material-symbols-outlined text-[1.25rem]">edit</span>
@@ -138,7 +169,9 @@ function DetalleEstudiante() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           <CampoDetalle label="Apellido"            value={estudiante.apellido} />
           <CampoDetalle label="Nombre"              value={estudiante.nombre} />
-          <CampoDetalle label="CUIL"                value={estudiante.cuil} />
+          <CampoDetalle label="DNI"                 value={estudiante.dni} />
+          <CampoDetalle label="Email"               value={estudiante.email} />
+          <CampoDetalle label="Teléfono"            value={estudiante.telefono} />
           <CampoDetalle label="Fecha de Nacimiento" value={estudiante.fechaNacimiento} />
           <CampoDetalle label="Nacionalidad"        value={estudiante.nacionalidad} />
           <CampoDetalle label="Edad"                value={`${estudiante.edad} años`} />
@@ -159,22 +192,24 @@ function DetalleEstudiante() {
       </SeccionInfo>
 
       {/* Domicilio */}
-      <SeccionInfo icono="home" titulo="Domicilio">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-          <CampoDetalle label="Calle"  value={estudiante.domicilio.calle} />
-          <CampoDetalle label="Número" value={estudiante.domicilio.numero} />
-        </div>
-      </SeccionInfo>
+      {domicilioDelEstudiante && (
+        <SeccionInfo icono="home" titulo="Domicilio">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <CampoDetalle label="Calle"  value={domicilioDelEstudiante.calle} />
+            <CampoDetalle label="Número" value={domicilioDelEstudiante.numero} />
+          </div>
+        </SeccionInfo>
+      )}
 
       {/* Contactos de emergencia */}
-      <SeccionInfo icono="emergency" titulo={`Contactos de emergencia (${estudiante.contacto_emergencia.length})`}>
+      <SeccionInfo icono="emergency" titulo={`Contactos de emergencia (${contactosDelEstudiante.length})`}>
         <div className="flex flex-col divide-y divide-outline-variant">
-          {estudiante.contacto_emergencia.map((contacto, idx) => (
+          {contactosDelEstudiante.map((contacto, idx) => (
             <div
-              key={idx}
-              className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 ${idx > 0 ? 'pt-6' : ''} ${idx < estudiante.contacto_emergencia.length - 1 ? 'pb-6' : ''}`}
+              key={contacto.id}
+              className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 ${idx > 0 ? 'pt-6' : ''} ${idx < contactosDelEstudiante.length - 1 ? 'pb-6' : ''}`}
             >
-              {estudiante.contacto_emergencia.length > 1 && (
+              {contactosDelEstudiante.length > 1 && (
                 <div className="col-span-full">
                   <span className="font-label text-xs text-on-surface-variant uppercase tracking-wide">
                     Contacto {idx + 1}
@@ -207,10 +242,15 @@ function DetalleEstudiante() {
         />
       )}
 
-      {/* Confirmación de eliminación */}
+      {/* Confirmación de eliminación (baja lógica) */}
       {confirmEliminar && (
         <ConfirmEliminar
-          onConfirmar={() => { mostrarToast(TOAST.ESTUDIANTE_ELIMINADO); setConfirmEliminar(false); navigate(-1); }}
+          onConfirmar={() => {
+            setEstudiante(prev => prev ? { ...prev, activo: false } : prev);
+            mostrarToast(TOAST.ESTUDIANTE_ELIMINADO);
+            setConfirmEliminar(false);
+            navigate(-1);
+          }}
           onCancelar={() => setConfirmEliminar(false)}
         />
       )}

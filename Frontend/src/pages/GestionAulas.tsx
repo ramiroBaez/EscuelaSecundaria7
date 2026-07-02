@@ -10,7 +10,7 @@ import { TOAST } from '../constants/toastMessages';
 
 function GestionAulas() {
   const { data: aulasData, setData: setAulas, loading, error } = useFetch<Aula[]>('/data/aulas.json');
-  const aulas = aulasData ?? [];
+  const aulas = (aulasData ?? []).filter(a => a.activo);
 
   const [aulaAEliminar, setAulaAEliminar] = useState<number | null>(null);
   const { mostrarToast } = useToast();
@@ -38,18 +38,18 @@ function GestionAulas() {
       cerrarModal();
       mostrarToast(TOAST.AULA_MODIFICADA);
     } else {
-      const nuevoId = aulas.length > 0 ? Math.max(...aulas.map(a => a.id)) + 1 : 1;
-      setAulas(prev => [...(prev ?? []), { id: nuevoId, nombre: form.nombre, capacidad: Number(form.capacidad) }]);
+      const nuevoId = (aulasData ?? []).length > 0 ? Math.max(...(aulasData ?? []).map(a => a.id)) + 1 : 1;
+      setAulas(prev => [...(prev ?? []), { id: nuevoId, nombre: form.nombre, capacidad: Number(form.capacidad), activo: true }]);
       cerrarModal();
       mostrarToast(TOAST.AULA_CREADA);
     }
   };
 
-  // ── Eliminar ──────────────────────────────────────────────────────────────
+  // ── Eliminar (baja lógica) ────────────────────────────────────────────────
 
   const handleEliminar = () => {
     if (aulaAEliminar === null) return;
-    setAulas(prev => (prev ?? []).filter(a => a.id !== aulaAEliminar));
+    setAulas(prev => (prev ?? []).map(a => a.id === aulaAEliminar ? { ...a, activo: false } : a));
     setAulaAEliminar(null);
     mostrarToast(TOAST.AULA_ELIMINADA);
   };

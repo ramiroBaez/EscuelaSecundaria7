@@ -2,21 +2,21 @@
   {
     "id": "r1",
     "nombre": "Administrador",
-    "permisos": ["p1", "p2", "p3", "p4", "p5"]
+    "permisos": ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11", "p12", "p13", "p14", "p15"]
   },
   {
     "id": "r2",
     "nombre": "Directivo",
-    "permisos": ["p1", "p4"]
+    "permisos": ["p1", "p2", "p10", "p11"]
   },
   {
     "id": "r3",
     "nombre": "Preceptor",
-    "permisos": ["p1"]
+    "permisos": ["p1", "p2"]
   },
   {
     "id": "r4",
     "nombre": "Docente",
-    "permisos": ["p2"]
+    "permisos": ["p4", "p5"]
   }
 ]

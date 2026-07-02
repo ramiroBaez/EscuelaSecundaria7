@@ -11,7 +11,7 @@ import { TOAST } from '../constants/toastMessages';
 
 function GestionCursos() {
   const { data: cursosData, setData: setCursos, loading, error } = useFetch<Curso[]>('/data/cursos.json');
-  const cursos = cursosData ?? [];
+  const cursos = (cursosData ?? []).filter(c => c.activo);
 
   const [cursoAEliminar, setCursoAEliminar] = useState<number | null>(null);
   const [filtroNivel, setFiltroNivel] = useState<number | ''>('');
@@ -57,18 +57,18 @@ function GestionCursos() {
       cerrarModal();
       mostrarToast(TOAST.CURSO_MODIFICADO);
     } else {
-      const nuevoId = cursos.length > 0 ? Math.max(...cursos.map(c => c.id)) + 1 : 1;
-      setCursos(prev => [...(prev ?? []), { id: nuevoId, nivel: Number(form.nivel), division: form.division, turno: form.turno as Turno }]);
+      const nuevoId = (cursosData ?? []).length > 0 ? Math.max(...(cursosData ?? []).map(c => c.id)) + 1 : 1;
+      setCursos(prev => [...(prev ?? []), { id: nuevoId, nivel: Number(form.nivel), division: form.division, turno: form.turno as Turno, activo: true }]);
       cerrarModal();
       mostrarToast(TOAST.CURSO_CREADO);
     }
   };
 
-  // ── Eliminar ──────────────────────────────────────────────────────────────
+  // ── Eliminar (baja lógica) ────────────────────────────────────────────────
 
   const handleEliminar = () => {
     if (cursoAEliminar === null) return;
-    setCursos(prev => (prev ?? []).filter(c => c.id !== cursoAEliminar));
+    setCursos(prev => (prev ?? []).map(c => c.id === cursoAEliminar ? { ...c, activo: false } : c));
     setCursoAEliminar(null);
     mostrarToast(TOAST.CURSO_ELIMINADO);
   };

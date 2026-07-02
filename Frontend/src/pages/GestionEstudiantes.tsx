@@ -6,6 +6,7 @@ import { useBusqueda } from '../context/BusquedaContext';
 import { useToast } from '../context/ToastContext';
 import type { EstudianteListado } from '../types/EstudianteListado';
 import type { Estudiante } from '../types/Estudiante';
+import type { ContactoEmergencia } from '../types/ContactoEmergencia';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import EstudianteModal from '../components/modals/EstudianteModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
@@ -18,9 +19,13 @@ function GestionEstudiantes() {
   const navigate = useNavigate();
 
   const { data: estudiantesData, setData: setEstudiantes, loading, error } = useFetch<EstudianteListado[]>('/data/estudiantes_listado.json');
-  const { data: estudiantesCompletos } = useFetch<Estudiante[]>('/data/estudiantes.json');
+  const { data: estudiantesCompletosData, setData: setEstudiantesCompletos } = useFetch<Estudiante[]>('/data/estudiantes.json');
+  const { data: contactosData } = useFetch<ContactoEmergencia[]>('/data/contactosEmergencia.json');
 
-  const estudiantes = estudiantesData ?? [];
+  const estudiantesCompletos = estudiantesCompletosData ?? [];
+  const estudiantes = (estudiantesData ?? []).filter(est =>
+    estudiantesCompletos.find(e => e.legajo === est.legajo)?.activo !== false
+  );
 
   const [estudianteAEliminar, setEstudianteAEliminar] = useState<number | null>(null);
 
@@ -45,8 +50,9 @@ function GestionEstudiantes() {
   // ── Editar ────────────────────────────────────────────────────────────────
 
   const handleAbrirEdicion = (legajo: number) => {
-    const completo = (estudiantesCompletos ?? []).find(e => e.legajo === legajo);
-    if (completo) abrirModalEdicion(completo);
+    const completo = estudiantesCompletos.find(e => e.legajo === legajo);
+    const contactosDelEstudiante = (contactosData ?? []).filter(c => c.legajoEstudiante === legajo);
+    if (completo) abrirModalEdicion(completo, contactosDelEstudiante);
   };
 
   // ── Guardar ───────────────────────────────────────────────────────────────
@@ -66,11 +72,11 @@ function GestionEstudiantes() {
     }
   };
 
-  // ── Eliminar ──────────────────────────────────────────────────────────────
+  // ── Eliminar (baja lógica) ────────────────────────────────────────────────
 
   const handleEliminar = () => {
     if (estudianteAEliminar === null) return;
-    setEstudiantes(prev => (prev ?? []).filter(est => est.legajo !== estudianteAEliminar));
+    setEstudiantesCompletos(prev => (prev ?? []).map(e => e.legajo === estudianteAEliminar ? { ...e, activo: false } : e));
     setEstudianteAEliminar(null);
     mostrarToast(TOAST.ESTUDIANTE_ELIMINADO);
   };

@@ -10,7 +10,7 @@ import { TOAST } from '../constants/toastMessages';
 
 function GestionMaterias() {
   const { data: materiasData, setData: setMaterias, loading, error } = useFetch<Materia[]>('/data/materias.json');
-  const materias = materiasData ?? [];
+  const materias = (materiasData ?? []).filter(m => m.activo);
 
   const [materiaAEliminar, setMateriaAEliminar] = useState<number | null>(null);
   const { mostrarToast } = useToast();
@@ -38,20 +38,20 @@ function GestionMaterias() {
       cerrarModal();
       mostrarToast(TOAST.MATERIA_MODIFICADA);
     } else {
-      const nuevoId = materias.length > 0
-        ? Math.max(...materias.map(m => m.id)) + 1
+      const nuevoId = (materiasData ?? []).length > 0
+        ? Math.max(...(materiasData ?? []).map(m => m.id)) + 1
         : 1;
-      setMaterias(prev => [...(prev ?? []), { id: nuevoId, nombre: form.nombre, nivel: Number(form.nivel) }]);
+      setMaterias(prev => [...(prev ?? []), { id: nuevoId, nombre: form.nombre, nivel: Number(form.nivel), activo: true }]);
       cerrarModal();
       mostrarToast(TOAST.MATERIA_CREADA);
     }
   };
 
-  // ── Eliminar ──────────────────────────────────────────────────────────────
+  // ── Eliminar (baja lógica) ────────────────────────────────────────────────
 
   const handleEliminar = () => {
     if (materiaAEliminar === null) return;
-    setMaterias(prev => (prev ?? []).filter(mat => mat.id !== materiaAEliminar));
+    setMaterias(prev => (prev ?? []).map(mat => mat.id === materiaAEliminar ? { ...mat, activo: false } : mat));
     setMateriaAEliminar(null);
     mostrarToast(TOAST.MATERIA_ELIMINADA);
   };

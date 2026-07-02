@@ -18,10 +18,10 @@ interface EstudianteModalProps {
 
   onGuardar: () => void; 
 
-  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void; 
-  onContactoChange: (idx: number, campo: keyof ContactoForm, valor: string) => void; 
-  onAgregarContacto: () => void; 
-  onEliminarContacto: (idx: number) => void; 
+  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onContactoChange: (idx: number, campo: keyof ContactoForm, valor: string) => void;
+  onAgregarContacto: () => void;
+  onEliminarContacto: (idx: number) => void;
 
 }
 
@@ -79,8 +79,8 @@ function EstudianteModal({
                   value={form[campo.name]}
                   onChange={onChange}
                   placeholder={campo.placeholder}
-                  maxLength={campo.name === 'cuil' ? 13 : undefined}
-                  inputMode={campo.name === 'cuil' ? 'numeric' : undefined}
+                  maxLength={campo.name === 'dni' ? 8 : undefined}
+                  inputMode={campo.name === 'dni' || campo.name === 'telefono' ? 'numeric' : undefined}
                   style={{
                     color: campo.type === 'date' && !form[campo.name]
                       ? 'color-mix(in srgb, var(--on-surface) 38%, transparent)'

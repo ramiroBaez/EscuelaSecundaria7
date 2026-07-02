@@ -5,6 +5,7 @@ export interface Curso {
   nivel: number;
   division: string;
   turno: Turno;
+  activo: boolean;
 }
 
 export const nombreCurso = (curso: Pick<Curso, 'nivel' | 'division'>): string =>

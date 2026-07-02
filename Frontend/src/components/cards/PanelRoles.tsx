@@ -14,7 +14,6 @@ function PanelRoles({ roles, selectedRolId, onSelectRol, onEliminarRol, onCrearR
   const [mostrarForm,   setMostrarForm]   = useState(false);
   const [nuevoNombre,   setNuevoNombre]   = useState('');
   const [error,         setError]         = useState('');
-  const [rolAConfirmar, setRolAConfirmar] = useState<string | null>(null);
 
   const handleCrear = () => {
     const nombre = nuevoNombre.trim();
