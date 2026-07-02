@@ -1,4 +1,4 @@
-import type { FormEspecialidad } from '../types/especialidadFormTypes';
+import type { FormEspecialidad } from '../types/formTypes/especialidadFormTypes';
 
 export const formVacioEspecialidad: FormEspecialidad = {
   nombre: '',

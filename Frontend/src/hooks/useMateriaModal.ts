@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Materia } from '../types/Materia';
 import { materiaSchema } from '../types/schemas/materiaSchema';
-import type { FormMateria, ErroresMateria } from '../types/materiaFormTypes';
+import type { FormMateria, ErroresMateria } from '../types/formTypes/materiaFormTypes';
 import { formVacioMateria } from '../constants/materiaForm';
 
 export function useMateriaModal() {

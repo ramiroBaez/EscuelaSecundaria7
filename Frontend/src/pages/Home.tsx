@@ -4,17 +4,23 @@ import SeccionCard from '../components/cards/seccionCard';
 import AlertasRegularidad from '../components/cards/alertasRegularidad';
 import { useFetch } from '../hooks/useFetch';
 
-import { periodosData, metricasData, seccionesData } from '../types/homeProps';
+import { periodosData, metricasData, seccionesData } from '../types/props/homeProps';
 import type { EstudianteListado } from '../types/EstudianteListado';
+import type { Personal } from '../types/Personal';
 
 function Home() {
     const { data: estudiantes } = useFetch<EstudianteListado[]>('/data/estudiantes_listado.json');
+    const { data: personal } = useFetch<Personal[]>('/data/personal.json');
 
-    const metricas = metricasData.map(m =>
-        m.titulo === 'Total Alumnos'
-            ? { ...m, valor: estudiantes ? estudiantes.length.toString() : '...' }
-            : m
-    );
+    const metricas = metricasData.map(m => {
+        if (m.titulo === 'Total Alumnos') {
+            return { ...m, valor: estudiantes ? estudiantes.length.toString() : '...' };
+        }
+        if (m.titulo === 'Personal Activo') {
+            return { ...m, valor: personal ? personal.filter(p => p.activo).length : '...' };
+        }
+        return m;
+    });
 
     return (
         <div className="flex flex-col gap-8">

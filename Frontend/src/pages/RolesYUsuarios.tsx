@@ -19,7 +19,7 @@ const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').to
 function RolesYUsuarios() {
   const { data: rolesData,    setData: setRoles,    loading: loadingRoles,    error: errorRoles    } = useFetch<Rol[]>('/data/roles.json');
   const { data: usuariosData, setData: setUsuarios, loading: loadingUsuarios, error: errorUsuarios } = useFetch<Usuario[]>('/data/usuarios.json');
-  const { data: personalData, setData: setPersonal, loading: loadingPersonal, error: errorPersonal } = useFetch<Personal[]>('/data/personal.json');
+  const { data: personalData, loading: loadingPersonal, error: errorPersonal } = useFetch<Personal[]>('/data/personal.json');
 
   const roles    = rolesData ?? [];
   const usuarios = (usuariosData ?? []).filter(u => u.activo);
@@ -40,7 +40,6 @@ function RolesYUsuarios() {
     usuarioEditando,
     form:          formUsuario,
     errores:       erroresUsuario,
-    abrirModalNuevo,
     abrirModalEdicion,
     cerrarModal:   cerrarModalUsuario,
     handleChange:  handleUsuarioChange,
@@ -100,43 +99,11 @@ function RolesYUsuarios() {
   };
 
   const handleGuardarUsuario = () => {
-    if (!validarUsuario()) return;
+    if (!validarUsuario() || !usuarioEditando) return;
 
-    const datosPersonal = {
-      apellido: formUsuario.apellido,
-      nombre:   formUsuario.nombre,
-      email:    formUsuario.email,
-      dni:      Number(formUsuario.dni),
-      cuil:     formUsuario.cuil,
-      telefono: formUsuario.telefono,
-    };
-
-    if (usuarioEditando) {
-      const usuarioActual = usuarios.find(u => u.id === usuarioEditando);
-      if (usuarioActual) {
-        setPersonal(prev => (prev ?? []).map(p => p.id === usuarioActual.personalId ? { ...p, ...datosPersonal } : p));
-      }
-      setUsuarios(prev => (prev ?? []).map(u => u.id === usuarioEditando ? { ...u, rol: formUsuario.rol } : u));
-      cerrarModalUsuario();
-      mostrarToast(TOAST.USUARIO_MODIFICADO);
-    } else {
-      const nuevoPersonalId = `per-${(personal.length) + 1}`;
-      setPersonal(prev => [...(prev ?? []), {
-        id: nuevoPersonalId,
-        ...datosPersonal,
-        activo: true,
-        fechaIngreso: new Date().toISOString().slice(0, 10),
-      }]);
-      setUsuarios(prev => [...(prev ?? []), {
-        id: `u-${(prev ?? []).length + 1}`,
-        personalId: nuevoPersonalId,
-        rol: formUsuario.rol,
-        activo: true,
-        contrasenia: `hash_placeholder_${nuevoPersonalId}`,
-      }]);
-      cerrarModalUsuario();
-      mostrarToast(TOAST.USUARIO_CREADO);
-    }
+    setUsuarios(prev => (prev ?? []).map(u => u.id === usuarioEditando ? { ...u, rol: formUsuario.rol } : u));
+    cerrarModalUsuario();
+    mostrarToast(TOAST.USUARIO_MODIFICADO);
   };
 
   // ── Carga / error ─────────────────────────────────────────────────────────
@@ -227,82 +194,114 @@ function RolesYUsuarios() {
               </div>
             </div>
 
-            {/* Barra superior: contador + botón */}
+            {/* Barra superior: contador */}
             <div className="flex items-center justify-between px-4 py-3 bg-surface-container border-b border-outline-variant">
               <p className="font-body text-body-sm text-on-surface-variant">
                 {busquedaUsuarios
                   ? `${usuariosFiltrados.length} de ${usuarios.length} ${usuarios.length === 1 ? 'usuario' : 'usuarios'} encontrado${usuariosFiltrados.length !== 1 ? 's' : ''}`
                   : `${usuarios.length} ${usuarios.length === 1 ? 'usuario' : 'usuarios'} registrados`}
               </p>
-              <button
-                onClick={abrirModalNuevo}
-                className="cursor-pointer flex items-center gap-sm px-4 py-2 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shadow-sm"
-              >
-                <span className="material-symbols-outlined text-[1.1rem] leading-none">add</span>
-                Nuevo Usuario
-              </button>
             </div>
 
-            {/* Tabla — directamente en el card, igual que GestionEstudiantes */}
-            <table className="w-full">
-              <thead>
-                <tr className="bg-surface-container border-b border-outline-variant">
-                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Apellido</th>
-                  <th className="hidden sm:table-cell text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Nombre</th>
-                  <th className="hidden md:table-cell text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Email</th>
-                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Rol</th>
-                  <th className="w-24 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-outline-variant">
-                {usuariosFiltrados.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="px-4 py-10 text-center font-body text-body-sm text-on-surface-variant">
-                      {busquedaUsuarios
-                        ? 'No se encontraron usuarios que coincidan con la búsqueda.'
-                        : 'No hay usuarios registrados.'}
-                    </td>
-                  </tr>
-                ) : (
-                  usuariosFiltrados.map(user => {
+            {usuariosFiltrados.length === 0 ? (
+              <div className="px-4 py-10 text-center font-body text-body-sm text-on-surface-variant">
+                {busquedaUsuarios
+                  ? 'No se encontraron usuarios que coincidan con la búsqueda.'
+                  : 'No hay usuarios registrados.'}
+              </div>
+            ) : (
+              <>
+                {/* Vista escritorio: tabla — directamente en el card, igual que GestionEstudiantes */}
+                <div className="hidden lg:block">
+                <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="bg-surface-container border-b border-outline-variant">
+                      <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Usuario</th>
+                      <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Email</th>
+                      <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Rol</th>
+                      <th className="w-24 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-outline-variant">
+                    {usuariosFiltrados.map(user => {
+                      const p = personalDe(user.personalId);
+                      return (
+                      <tr key={user.id} className="hover:bg-surface-container-high transition-colors duration-150">
+                        <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{p?.apellido}, {p?.nombre}</td>
+                        <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{p?.email}</td>
+                        <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{user.rol}</td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-xs">
+                            <button
+                              onClick={() => p && abrirModalEdicion(user, p)}
+                              className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                              title="Editar usuario"
+                            >
+                              <span className="material-symbols-outlined text-[1.25rem]">edit</span>
+                            </button>
+                            <button
+                              onClick={() => setUsuarioAEliminar(user.id)}
+                              className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
+                              title="Eliminar usuario"
+                            >
+                              <span className="material-symbols-outlined text-[1.25rem]">delete</span>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+                </div>
+
+                {/* Footer */}
+                <div className="px-4 py-3 bg-surface-container border-t border-outline-variant">
+                  <p className="font-body text-body-sm text-on-surface-variant">
+                    {usuarios.length} {usuarios.length === 1 ? 'usuario' : 'usuarios'}
+                  </p>
+                </div>
+                </div>
+
+                {/* Vista mobile/tablet: cards */}
+                <div className="lg:hidden flex flex-col gap-3 p-4">
+                  {usuariosFiltrados.map(user => {
                     const p = personalDe(user.personalId);
                     return (
-                    <tr key={user.id} className="hover:bg-surface-container-high transition-colors duration-150">
-                      <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium">{p?.apellido}</td>
-                      <td className="hidden sm:table-cell px-4 py-3 font-body text-body-sm text-on-surface">{p?.nombre}</td>
-                      <td className="hidden md:table-cell px-4 py-3 font-body text-body-sm text-on-surface-variant">{p?.email}</td>
-                      <td className="px-4 py-3 font-body text-body-sm text-on-surface">{user.rol}</td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-xs">
-                          <button
-                            onClick={() => p && abrirModalEdicion(user, p)}
-                            className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
-                            title="Editar usuario"
-                          >
-                            <span className="material-symbols-outlined text-[1.25rem]">edit</span>
-                          </button>
-                          <button
-                            onClick={() => setUsuarioAEliminar(user.id)}
-                            className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
-                            title="Eliminar usuario"
-                          >
-                            <span className="material-symbols-outlined text-[1.25rem]">delete</span>
-                          </button>
+                      <div
+                        key={user.id}
+                        className="bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex flex-col gap-3"
+                      >
+                        <div className="flex items-start justify-between gap-3 flex-wrap">
+                          <div>
+                            <p className="font-body text-body-sm text-on-surface font-medium">{p?.apellido}, {p?.nombre}</p>
+                            <p className="font-body text-xs text-on-surface-variant mt-0.5">{p?.email}</p>
+                          </div>
+                          <div className="flex items-center gap-xs flex-wrap shrink-0">
+                            <button
+                              onClick={() => p && abrirModalEdicion(user, p)}
+                              className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                              title="Editar usuario"
+                            >
+                              <span className="material-symbols-outlined text-[1.25rem]">edit</span>
+                            </button>
+                            <button
+                              onClick={() => setUsuarioAEliminar(user.id)}
+                              className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
+                              title="Eliminar usuario"
+                            >
+                              <span className="material-symbols-outlined text-[1.25rem]">delete</span>
+                            </button>
+                          </div>
                         </div>
-                      </td>
-                    </tr>
+                        <p className="font-body text-body-sm text-on-surface border-t border-outline-variant pt-3">{user.rol}</p>
+                      </div>
                     );
-                  })
-                )}
-              </tbody>
-            </table>
-
-            {/* Footer */}
-            <div className="px-4 py-3 bg-surface-container border-t border-outline-variant">
-              <p className="font-body text-body-sm text-on-surface-variant">
-                {usuarios.length} {usuarios.length === 1 ? 'usuario' : 'usuarios'}
-              </p>
-            </div>
+                  })}
+                </div>
+              </>
+            )}
           </>
 
         ) : (
@@ -327,10 +326,9 @@ function RolesYUsuarios() {
         )}
       </div>
 
-      {/* Modal nuevo / editar usuario */}
+      {/* Modal editar usuario */}
       {modalUsuario && (
         <UsuarioModal
-          modoEdicion={!!usuarioEditando}
           form={formUsuario}
           errores={erroresUsuario}
           roles={roles}

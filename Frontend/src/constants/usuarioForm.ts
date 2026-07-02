@@ -1,11 +1,8 @@
-import type { FormUsuario } from '../types/usuarioFormTypes';
+import type { FormUsuario } from '../types/formTypes/usuarioFormTypes';
 
 export const FORM_USUARIO_VACIO: FormUsuario = {
   apellido: '',
   nombre:   '',
-  email:    '',
   dni:      '',
-  cuil:     '',
-  telefono: '',
   rol:      '',
 };

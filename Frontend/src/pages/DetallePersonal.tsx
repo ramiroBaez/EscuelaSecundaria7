@@ -1,0 +1,241 @@
+import { useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useFetch } from '../hooks/useFetch';
+import { usePersonalModal } from '../hooks/usePersonalModal';
+import { useToast } from '../hooks/useToast';
+import type { Personal } from '../types/Personal';
+import type { AsignacionCargo } from '../types/AsignacionCargo';
+import type { Usuario } from '../types/Usuario';
+import { cargoDeMayorJerarquia, ROL_POR_CARGO } from '../constants/cargoJerarquia';
+import SeccionInfo from '../components/elements/SeccionInfo';
+import CampoDetalle from '../components/elements/CampoDetalle';
+import EstadoBadge from '../components/elements/EstadoBadge';
+import PersonalModal from '../components/modals/PersonalModal';
+import ConfirmEliminar from '../components/modals/ConfirmEliminar';
+import EstadoCarga from '../components/elements/EstadoCarga';
+import { TOAST } from '../constants/toastMessages';
+
+function DetallePersonal() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+
+  const { data: personalData, setData: setPersonalData, loading: loadingPersonal, error: errorPersonal } = useFetch<Personal[]>('/data/personal.json');
+  const { data: cargosData,   setData: setCargos,        loading: loadingCargos,   error: errorCargos   } = useFetch<AsignacionCargo[]>('/data/asignacionesCargo.json');
+  const { data: usuariosData, setData: setUsuarios,      loading: loadingUsuarios, error: errorUsuarios } = useFetch<Usuario[]>('/data/usuarios.json');
+
+  const [confirmEliminar, setConfirmEliminar] = useState(false);
+  const { mostrarToast } = useToast();
+
+  const {
+    modalAbierto, form, errores, erroresCargos,
+    abrirModalEdicion, cerrarModal,
+    handleChange, handleCargoChange, agregarCargo, eliminarCargo,
+    validarForm,
+  } = usePersonalModal();
+
+  const personal  = (personalData ?? []).find(p => p.id === id);
+  const cargos    = (cargosData ?? []).filter(c => c.personalId === id).sort((a, b) => b.fechaIni.localeCompare(a.fechaIni));
+  const usuario   = (usuariosData ?? []).find(u => u.personalId === id);
+  const cargoPrincipal = cargoDeMayorJerarquia(cargos);
+
+  // ── Guardar ───────────────────────────────────────────────────────────────
+
+  const handleGuardar = () => {
+    if (!validarForm() || !personal) return;
+
+    const tipoPrincipal = cargoDeMayorJerarquia(form.cargos.map(c => ({ tipo: c.tipo as AsignacionCargo['tipo'] })))!.tipo;
+    const rolAsignado = ROL_POR_CARGO[tipoPrincipal];
+
+    setPersonalData(prev => (prev ?? []).map(p =>
+      p.id === personal.id
+        ? { ...p, apellido: form.apellido, nombre: form.nombre, email: form.email, dni: Number(form.dni), cuil: form.cuil, telefono: form.telefono }
+        : p
+    ));
+
+    setCargos(prev => [
+      ...(prev ?? []).filter(c => c.personalId !== personal.id),
+      ...form.cargos.map((c, idx) => ({
+        id: `ac-${personal.id}-${idx}-${Date.now()}`,
+        personalId: personal.id,
+        tipo: c.tipo as AsignacionCargo['tipo'],
+        situacionRevista: c.situacionRevista as AsignacionCargo['situacionRevista'],
+        fechaIni: c.fechaIni,
+        fechaFin: c.fechaFin,
+      })),
+    ]);
+
+    setUsuarios(prev => (prev ?? []).map(u => u.personalId === personal.id ? { ...u, rol: rolAsignado } : u));
+
+    cerrarModal();
+    mostrarToast(TOAST.PERSONAL_MODIFICADO);
+  };
+
+  // ── Estados de carga ──────────────────────────────────────────────────────
+
+  const cargando = loadingPersonal || loadingCargos || loadingUsuarios;
+  const conError = errorPersonal   || errorCargos   || errorUsuarios;
+  if (cargando || conError) return <EstadoCarga loading={cargando} error={conError} />;
+
+  if (!personal) {
+    return (
+      <div className="flex flex-col gap-6">
+        <button
+          onClick={() => navigate(-1)}
+          className="cursor-pointer self-start flex items-center gap-sm px-3 py-1.5 text-on-surface-variant font-label text-label-md rounded-lg hover:bg-surface-container-high transition-colors duration-150"
+        >
+          <span className="material-symbols-outlined text-[1.25rem]">arrow_back</span>
+          Volver
+        </button>
+        <div>
+          <h1 className="font-headline text-headline-md font-bold text-on-surface">Personal no encontrado</h1>
+          <p className="font-body text-body-sm text-on-surface-variant mt-1">
+            No existe una persona con el id {id}.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // ── Render ────────────────────────────────────────────────────────────────
+
+  return (
+    <div className="flex flex-col gap-8">
+
+      {/* Encabezado */}
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <button
+            onClick={() => navigate(-1)}
+            className="cursor-pointer flex items-center gap-xs px-3 py-1.5 text-on-surface-variant font-label text-label-md rounded-lg hover:bg-surface-container-high transition-colors duration-150"
+          >
+            <span className="material-symbols-outlined text-[1.25rem]">arrow_back</span>
+            Volver
+          </button>
+
+          <div className="flex items-center gap-sm flex-wrap">
+            <button
+              onClick={() => abrirModalEdicion(personal, cargos)}
+              className="cursor-pointer flex items-center gap-xs px-4 py-2 border border-outline-variant text-on-surface-variant font-label text-label-md rounded-xl hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+            >
+              <span className="material-symbols-outlined text-[1.25rem]">edit</span>
+              Editar
+            </button>
+            <button
+              onClick={() => setConfirmEliminar(true)}
+              className="cursor-pointer flex items-center gap-xs px-4 py-2 border border-outline-variant text-on-surface-variant font-label text-label-md rounded-xl hover:bg-error-container hover:text-error hover:border-error transition-colors duration-150"
+            >
+              <span className="material-symbols-outlined text-[1.25rem]">delete</span>
+              Eliminar
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <h1 className="font-headline text-headline-md font-bold text-on-surface">
+            {personal.apellido}, {personal.nombre}
+          </h1>
+          <p className="font-body text-body-sm text-on-surface-variant mt-1">
+            {cargoPrincipal ? cargoPrincipal.tipo : 'Sin cargo asignado'} · Ficha completa del personal
+          </p>
+        </div>
+      </div>
+
+      {/* Datos personales */}
+      <SeccionInfo icono="person" titulo="Datos personales">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <CampoDetalle label="Apellido"          value={personal.apellido} />
+          <CampoDetalle label="Nombre"            value={personal.nombre} />
+          <CampoDetalle label="DNI"               value={personal.dni} />
+          <CampoDetalle label="CUIL"               value={personal.cuil} />
+          <CampoDetalle label="Email"             value={personal.email} />
+          <CampoDetalle label="Teléfono"          value={personal.telefono} />
+          <CampoDetalle label="Fecha de ingreso"  value={personal.fechaIngreso} />
+        </div>
+      </SeccionInfo>
+
+      {/* Usuario asociado */}
+      <SeccionInfo icono="account_circle" titulo="Usuario asociado">
+        {usuario ? (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+            <CampoDetalle label="Rol" value={usuario.rol} />
+            <div className="flex flex-col gap-1">
+              <span className="font-label text-label-md text-on-surface-variant">Estado</span>
+              <EstadoBadge estado={usuario.activo ? 'Activo' : 'Inactivo'} />
+            </div>
+          </div>
+        ) : (
+          <p className="font-body text-body-sm text-on-surface-variant">
+            Esta persona no tiene un usuario asociado.
+          </p>
+        )}
+      </SeccionInfo>
+
+      {/* Historial de cargos */}
+      <SeccionInfo icono="work_history" titulo={`Historial de cargos (${cargos.length})`}>
+        {cargos.length === 0 ? (
+          <p className="font-body text-body-sm text-on-surface-variant">
+            Esta persona no tiene cargos registrados.
+          </p>
+        ) : (
+          <div className="flex flex-col divide-y divide-outline-variant">
+            {cargos.map((cargo, idx) => (
+              <div
+                key={cargo.id}
+                className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 ${idx > 0 ? 'pt-6' : ''} ${idx < cargos.length - 1 ? 'pb-6' : ''}`}
+              >
+                <div className="flex flex-col gap-1">
+                  <span className="font-label text-label-md text-on-surface-variant">Cargo</span>
+                  <span
+                    className={`w-fit inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium ${
+                      cargo.id === cargoPrincipal?.id ? 'bg-primary text-background' : 'bg-secondary-container text-on-secondary-container'
+                    }`}
+                  >
+                    {cargo.tipo}
+                  </span>
+                </div>
+                <CampoDetalle label="Situación de revista" value={cargo.situacionRevista} />
+                <CampoDetalle label="Fecha de inicio"       value={cargo.fechaIni} />
+                <CampoDetalle label="Fecha de fin"          value={cargo.fechaFin || 'Vigente'} />
+              </div>
+            ))}
+          </div>
+        )}
+      </SeccionInfo>
+
+      {/* Modal de edición */}
+      {modalAbierto && (
+        <PersonalModal
+          modoEdicion={true}
+          form={form}
+          errores={errores}
+          erroresCargos={erroresCargos}
+          onClose={cerrarModal}
+          onGuardar={handleGuardar}
+          onChange={handleChange}
+          onCargoChange={handleCargoChange}
+          onAgregarCargo={agregarCargo}
+          onEliminarCargo={eliminarCargo}
+        />
+      )}
+
+      {/* Confirmación de eliminación (baja lógica, en cascada sobre el usuario) */}
+      {confirmEliminar && (
+        <ConfirmEliminar
+          titulo="Eliminar Personal"
+          mensaje="¿Estás seguro de que querés eliminar a esta persona? Esta acción no se puede deshacer."
+          onConfirmar={() => {
+            setPersonalData(prev => (prev ?? []).map(p => p.id === personal.id ? { ...p, activo: false } : p));
+            setUsuarios(prev => (prev ?? []).map(u => u.personalId === personal.id ? { ...u, activo: false } : u));
+            mostrarToast(TOAST.PERSONAL_ELIMINADO);
+            setConfirmEliminar(false);
+            navigate(-1);
+          }}
+          onCancelar={() => setConfirmEliminar(false)}
+        />
+      )}
+
+    </div>
+  );
+}
+
+export default DetallePersonal;

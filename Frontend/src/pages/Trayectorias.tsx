@@ -1,5 +1,5 @@
 import Module from '../components/cards/moduleCard';
-import { modulesData } from '../types/trayectoriasProps.ts';
+import { modulesData } from '../types/props/trayectoriasProps.ts';
 
 function Trayectorias(){
     return(

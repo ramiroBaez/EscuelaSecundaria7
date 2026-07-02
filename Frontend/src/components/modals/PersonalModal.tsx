@@ -1,0 +1,342 @@
+import { useState, useRef, useEffect } from 'react';
+import { useToast } from '../../hooks/useToast';
+import { TOAST } from '../../constants/toastMessages';
+import type { FormPersonal, ErroresPrincipalesPersonal, ErroresCargo, CargoForm } from '../../types/formTypes/personalFormTypes';
+import { TIPO_CARGO_OPCIONES } from '../../constants/cargoJerarquia';
+import { SITUACION_REVISTA_OPCIONES } from '../../constants/personalForm';
+
+interface PersonalModalProps {
+  modoEdicion: boolean;
+  form: FormPersonal;
+  errores: ErroresPrincipalesPersonal;
+  erroresCargos: ErroresCargo[];
+  onClose: () => void;
+  onGuardar: () => void;
+  onChange: (campo: keyof Omit<FormPersonal, 'cargos'>, valor: string) => void;
+  onCargoChange: (idx: number, campo: keyof CargoForm, valor: string) => void;
+  onAgregarCargo: () => void;
+  onEliminarCargo: (idx: number) => void;
+}
+
+interface DropdownCampoProps {
+  label: string;
+  valor: string;
+  opciones: string[];
+  placeholder: string;
+  error?: string;
+  onSelect: (valor: string) => void;
+}
+
+function DropdownCampo({ label, valor, opciones, placeholder, error, onSelect }: DropdownCampoProps) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label className="font-label text-label-md text-on-surface-variant">{label}</label>
+      <div ref={ref}>
+        <button
+          type="button"
+          onClick={() => setOpen(prev => !prev)}
+          style={{ backgroundColor: 'var(--background)' }}
+          className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border font-body text-body-sm text-left focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 cursor-pointer ${
+            error ? 'border-error' : 'border-outline-variant'
+          }`}
+        >
+          <span style={{ color: valor ? 'var(--on-surface)' : 'var(--on-surface-variant)' }}>
+            {valor || placeholder}
+          </span>
+          <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none transition-transform duration-200 ${open ? 'rotate-180' : ''}`}>
+            expand_more
+          </span>
+        </button>
+
+        <div
+          className={`w-full mt-1 bg-background border border-outline-variant rounded-lg shadow-md grid transition-all duration-300 ease-in-out ${open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+        >
+          <ul className="overflow-hidden">
+            {opciones.map(o => (
+              <li key={o}>
+                <button
+                  type="button"
+                  onClick={() => { onSelect(o); setOpen(false); }}
+                  className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
+                    valor === o ? 'bg-secondary-container text-on-secondary-container font-semibold' : 'text-on-surface hover:bg-surface-container-high'
+                  }`}
+                >
+                  {o}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      {error && <p className="font-body text-xs text-error">{error}</p>}
+    </div>
+  );
+}
+
+function PersonalModal({
+  modoEdicion,
+  form,
+  errores,
+  erroresCargos,
+  onClose,
+  onGuardar,
+  onChange,
+  onCargoChange,
+  onAgregarCargo,
+  onEliminarCargo,
+}: PersonalModalProps) {
+  const [cargoAConfirmar, setCargoAConfirmar] = useState<number | null>(null);
+  const { mostrarToast } = useToast();
+
+  const handleCancelar = () => {
+    mostrarToast(modoEdicion ? TOAST.CANCELANDO_EDICION : TOAST.CANCELANDO_CARGA);
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/50 z-[9999] flex items-center justify-center p-4 cursor-not-allowed">
+
+      <div className="bg-background border border-outline-variant w-full max-w-2xl rounded-xl shadow-md cursor-auto max-h-[90vh] flex flex-col">
+
+        {/* Header */}
+        <div className="flex items-center justify-between px-6 py-4 border-b border-outline-variant bg-surface-container rounded-t-xl gap-4 shrink-0">
+          <h3 className="font-headline text-headline-md font-bold text-on-surface shrink-0">
+            {modoEdicion ? 'Editar personal' : 'Nuevo personal'}
+          </h3>
+          <button
+            onClick={handleCancelar}
+            className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors duration-150 shrink-0"
+          >
+            <span className="material-symbols-outlined text-[1.5rem]">close</span>
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="p-6 flex flex-col gap-6 overflow-y-auto scrollbar-custom">
+
+          {/* Datos de la persona */}
+          <div className="flex flex-col gap-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label className="font-label text-label-md text-on-surface-variant">Apellido</label>
+                <input
+                  type="text"
+                  value={form.apellido}
+                  onChange={e => onChange('apellido', e.target.value)}
+                  placeholder="Ej: Gómez"
+                  style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
+                  className={`w-full px-3 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${errores.apellido ? 'border-error' : 'border-outline-variant'}`}
+                />
+                {errores.apellido && <p className="font-body text-xs text-error">{errores.apellido}</p>}
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="font-label text-label-md text-on-surface-variant">Nombre</label>
+                <input
+                  type="text"
+                  value={form.nombre}
+                  onChange={e => onChange('nombre', e.target.value)}
+                  placeholder="Ej: Carlos"
+                  style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
+                  className={`w-full px-3 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${errores.nombre ? 'border-error' : 'border-outline-variant'}`}
+                />
+                {errores.nombre && <p className="font-body text-xs text-error">{errores.nombre}</p>}
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label className="font-label text-label-md text-on-surface-variant">Email</label>
+              <input
+                type="text"
+                value={form.email}
+                onChange={e => onChange('email', e.target.value)}
+                placeholder="Ej: cgomez@ees7.edu.ar"
+                style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
+                className={`w-full px-3 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${errores.email ? 'border-error' : 'border-outline-variant'}`}
+              />
+              {errores.email && <p className="font-body text-xs text-error">{errores.email}</p>}
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label className="font-label text-label-md text-on-surface-variant">DNI</label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={form.dni}
+                  onChange={e => onChange('dni', e.target.value)}
+                  placeholder="Ej: 30123456"
+                  style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
+                  className={`w-full px-3 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${errores.dni ? 'border-error' : 'border-outline-variant'}`}
+                />
+                {errores.dni && <p className="font-body text-xs text-error">{errores.dni}</p>}
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="font-label text-label-md text-on-surface-variant">Teléfono</label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={form.telefono}
+                  onChange={e => onChange('telefono', e.target.value)}
+                  placeholder="Ej: 2213456701"
+                  style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
+                  className={`w-full px-3 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${errores.telefono ? 'border-error' : 'border-outline-variant'}`}
+                />
+                {errores.telefono && <p className="font-body text-xs text-error">{errores.telefono}</p>}
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label className="font-label text-label-md text-on-surface-variant">CUIL</label>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={13}
+                value={form.cuil}
+                onChange={e => onChange('cuil', e.target.value)}
+                placeholder="Ej: 27-12345678-9"
+                style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
+                className={`w-full px-3 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${errores.cuil ? 'border-error' : 'border-outline-variant'}`}
+              />
+              {errores.cuil && <p className="font-body text-xs text-error">{errores.cuil}</p>}
+            </div>
+          </div>
+
+          {/* Cargos */}
+          <div className="flex flex-col gap-4 border-t border-outline-variant pt-5">
+            <div className="flex items-center justify-between">
+              <h4 className="font-label text-label-md font-bold text-on-surface">
+                Cargos
+              </h4>
+              <button
+                type="button"
+                onClick={onAgregarCargo}
+                className="cursor-pointer flex items-center gap-xs px-3 py-1.5 rounded-lg font-label text-label-md text-primary hover:bg-surface-container-high transition-colors duration-150"
+              >
+                <span className="material-symbols-outlined text-[1.1rem]">add</span>
+                Agregar cargo
+              </button>
+            </div>
+
+            {form.cargos.map((cargo, idx) => (
+              <div key={idx} className="bg-surface-container rounded-xl p-4 flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                  <span className="font-label text-xs text-on-surface-variant uppercase tracking-wide">
+                    Cargo {idx + 1}
+                  </span>
+                  <div className="flex items-center h-8">
+                    {form.cargos.length > 1 && (
+                      cargoAConfirmar === idx ? (
+                        <div className="flex items-center gap-2">
+                          <span className="font-label text-xs text-on-surface-variant">¿Eliminar?</span>
+                          <button
+                            type="button"
+                            onClick={() => { onEliminarCargo(idx); setCargoAConfirmar(null); }}
+                            className="cursor-pointer px-2.5 py-1 rounded-lg bg-error-container text-error font-label text-xs font-medium hover:opacity-80 transition-opacity"
+                          >
+                            Sí
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setCargoAConfirmar(null)}
+                            className="cursor-pointer px-2.5 py-1 rounded-lg border border-outline-variant text-on-surface-variant font-label text-xs hover:bg-surface-container-high transition-colors"
+                          >
+                            No
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setCargoAConfirmar(idx)}
+                          className="cursor-pointer p-1 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
+                          title="Eliminar cargo"
+                        >
+                          <span className="material-symbols-outlined text-[1.1rem] leading-none">delete</span>
+                        </button>
+                      )
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
+                  <DropdownCampo
+                    label="Tipo de cargo"
+                    valor={cargo.tipo}
+                    opciones={TIPO_CARGO_OPCIONES.filter(o => o === cargo.tipo || !form.cargos.some((c2, i2) => i2 !== idx && c2.tipo === o))}
+                    placeholder="Seleccioná un cargo"
+                    error={erroresCargos[idx]?.tipo}
+                    onSelect={v => onCargoChange(idx, 'tipo', v)}
+                  />
+                  <DropdownCampo
+                    label="Situación de revista"
+                    valor={cargo.situacionRevista}
+                    opciones={SITUACION_REVISTA_OPCIONES}
+                    placeholder="Seleccioná una situación"
+                    error={erroresCargos[idx]?.situacionRevista}
+                    onSelect={v => onCargoChange(idx, 'situacionRevista', v)}
+                  />
+
+                  <div className="flex flex-col gap-1.5">
+                    <label className="font-label text-label-md text-on-surface-variant">Fecha de inicio</label>
+                    <input
+                      type="date"
+                      value={cargo.fechaIni}
+                      onChange={e => onCargoChange(idx, 'fechaIni', e.target.value)}
+                      style={{
+                        color: !cargo.fechaIni ? 'color-mix(in srgb, var(--on-surface) 38%, transparent)' : 'var(--on-surface)',
+                        backgroundColor: 'var(--background)',
+                      }}
+                      className={`w-full px-3 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${erroresCargos[idx]?.fechaIni ? 'border-error' : 'border-outline-variant'}`}
+                    />
+                    {erroresCargos[idx]?.fechaIni && <p className="font-body text-xs text-error">{erroresCargos[idx].fechaIni}</p>}
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <label className="font-label text-label-md text-on-surface-variant">Fecha de fin (opcional)</label>
+                    <input
+                      type="date"
+                      value={cargo.fechaFin}
+                      onChange={e => onCargoChange(idx, 'fechaFin', e.target.value)}
+                      style={{
+                        color: !cargo.fechaFin ? 'color-mix(in srgb, var(--on-surface) 38%, transparent)' : 'var(--on-surface)',
+                        backgroundColor: 'var(--background)',
+                      }}
+                      className={`w-full px-3 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${erroresCargos[idx]?.fechaFin ? 'border-error' : 'border-outline-variant'}`}
+                    />
+                    {erroresCargos[idx]?.fechaFin && <p className="font-body text-xs text-error">{erroresCargos[idx].fechaFin}</p>}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+        </div>
+
+        {/* Footer */}
+        <div className="flex justify-end px-6 py-4 border-t border-outline-variant bg-surface-container rounded-b-xl shrink-0">
+          <button
+            onClick={onGuardar}
+            className="cursor-pointer px-4 py-2.5 rounded-xl bg-primary text-background font-label text-label-md hover:opacity-90 transition-all duration-200 shadow-sm"
+          >
+            {modoEdicion ? 'Guardar cambios' : 'Crear personal'}
+          </button>
+        </div>
+
+      </div>
+    </div>
+  );
+}
+
+export default PersonalModal;

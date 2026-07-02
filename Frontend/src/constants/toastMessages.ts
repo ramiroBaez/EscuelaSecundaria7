@@ -7,7 +7,6 @@ export const TOAST = {
   ROL_ELIMINADO:           'Rol eliminado con éxito',
 
   // Usuarios
-  USUARIO_CREADO:          'Usuario creado con éxito',
   USUARIO_MODIFICADO:      'Usuario modificado con éxito',
   USUARIO_ELIMINADO:       'Usuario eliminado con éxito',
 
@@ -41,6 +40,11 @@ export const TOAST = {
   CICLO_LECTIVO_MODIFICADO:      'Ciclo lectivo modificado con éxito',
   CICLO_LECTIVO_ELIMINADO:       'Ciclo lectivo eliminado con éxito',
   CICLO_LECTIVO_MARCADO_ACTIVO:  'Ciclo lectivo marcado como activo',
+
+  // Personal
+  PERSONAL_CREADO:         'Personal creado con éxito',
+  PERSONAL_MODIFICADO:     'Personal modificado con éxito',
+  PERSONAL_ELIMINADO:      'Personal eliminado con éxito',
 
   // Cancelaciones
   CANCELANDO_EDICION:      'Cancelando edición...',

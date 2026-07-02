@@ -1,5 +1,5 @@
 import ModuleCard from '../components/cards/moduleCard';
-import { modulesData } from '../types/recursosHumanosProps.ts';
+import { modulesData } from '../types/props/recursosHumanosProps.ts';
 
 function RecursosHumanos() {
     return (

@@ -224,74 +224,118 @@ function GestionEstudiantes() {
           : `${estudiantes.length} ${estudiantes.length === 1 ? 'estudiante' : 'estudiantes'} en total`}
       </p>
 
-      {/* Tabla */}
-      <div className="bg-background rounded-xl border border-outline-variant shadow-sm overflow-hidden">
-        <table className="w-full">
-          <thead>
-            <tr className="bg-surface-container border-b border-outline-variant">
-              <th className="hidden sm:table-cell text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Apellido</th>
-              <th className="hidden md:table-cell text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Nombre</th>
-              <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Legajo</th>
-              <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estado</th>
-              <th className="w-28 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-outline-variant">
-            {estudiantesFiltrados.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="px-4 py-10 text-center font-body text-body-sm text-on-surface-variant">
-                  {busqueda
-                    ? 'No se encontraron estudiantes que coincidan con la búsqueda.'
-                    : 'No hay estudiantes registrados.'}
-                </td>
-              </tr>
-            ) : (
-              estudiantesFiltrados.map(est => (
-                <tr key={est.legajo} className="hover:bg-surface-container-high transition-colors duration-150">
-                  <td className="hidden sm:table-cell px-4 py-3 font-body text-body-sm text-on-surface font-medium">{est.apellido}</td>
-                  <td className="hidden md:table-cell px-4 py-3 font-body text-body-sm text-on-surface">{est.nombre}</td>
-                  <td className="px-4 py-3 font-body text-body-sm text-on-surface">{est.legajo}</td>
-                  <td className="px-4 py-3">
-                    <EstadoBadge estado={est.estado} />
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-xs">
-                      <button
-                        onClick={() => navigate(`/trayectorias-estudiantiles/estudiantes/${est.legajo}`)}
-                        className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
-                        title="Ver detalle"
-                      >
-                        <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
-                      </button>
-                      <button
-                        onClick={() => handleAbrirEdicion(est.legajo)}
-                        className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
-                        title="Editar"
-                      >
-                        <span className="material-symbols-outlined text-[1.25rem]">edit</span>
-                      </button>
-                      <button
-                        onClick={() => setEstudianteAEliminar(est.legajo)}
-                        className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
-                        title="Eliminar"
-                      >
-                        <span className="material-symbols-outlined text-[1.25rem]">delete</span>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-        <div className="px-md py-sm bg-surface-container border-t border-outline-variant">
-          <p className="font-body text-body-sm text-on-surface-variant">
-            {estudiantesFiltrados.length}{' '}
-            {estudiantesFiltrados.length === 1 ? 'estudiante' : 'estudiantes'}
-            {busqueda && ` encontrado${estudiantesFiltrados.length !== 1 ? 's' : ''}`}
-          </p>
+      {/* Listado */}
+      {estudiantesFiltrados.length === 0 ? (
+        <div className="bg-background rounded-xl border border-outline-variant shadow-sm px-4 py-10 text-center font-body text-body-sm text-on-surface-variant">
+          {busqueda
+            ? 'No se encontraron estudiantes que coincidan con la búsqueda.'
+            : 'No hay estudiantes registrados.'}
         </div>
-      </div>
+      ) : (
+        <>
+          {/* Vista escritorio: tabla */}
+          <div className="hidden lg:block bg-background rounded-xl border border-outline-variant shadow-sm overflow-hidden">
+            <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="bg-surface-container border-b border-outline-variant">
+                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estudiante</th>
+                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Legajo</th>
+                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estado</th>
+                  <th className="w-28 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-outline-variant">
+                {estudiantesFiltrados.map(est => (
+                  <tr key={est.legajo} className="hover:bg-surface-container-high transition-colors duration-150">
+                    <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{est.apellido}, {est.nombre}</td>
+                    <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{est.legajo}</td>
+                    <td className="px-4 py-3">
+                      <EstadoBadge estado={est.estado} />
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-xs">
+                        <button
+                          onClick={() => navigate(`/trayectorias-estudiantiles/estudiantes/${est.legajo}`)}
+                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                          title="Ver detalle"
+                        >
+                          <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
+                        </button>
+                        <button
+                          onClick={() => handleAbrirEdicion(est.legajo)}
+                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                          title="Editar"
+                        >
+                          <span className="material-symbols-outlined text-[1.25rem]">edit</span>
+                        </button>
+                        <button
+                          onClick={() => setEstudianteAEliminar(est.legajo)}
+                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
+                          title="Eliminar"
+                        >
+                          <span className="material-symbols-outlined text-[1.25rem]">delete</span>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            </div>
+            <div className="px-md py-sm bg-surface-container border-t border-outline-variant">
+              <p className="font-body text-body-sm text-on-surface-variant">
+                {estudiantesFiltrados.length}{' '}
+                {estudiantesFiltrados.length === 1 ? 'estudiante' : 'estudiantes'}
+                {busqueda && ` encontrado${estudiantesFiltrados.length !== 1 ? 's' : ''}`}
+              </p>
+            </div>
+          </div>
+
+          {/* Vista mobile/tablet: cards */}
+          <div className="lg:hidden flex flex-col gap-3">
+            {estudiantesFiltrados.map(est => (
+              <div
+                key={est.legajo}
+                className="bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex flex-col gap-3"
+              >
+                <div className="flex items-start justify-between gap-3 flex-wrap">
+                  <div>
+                    <p className="font-body text-body-sm text-on-surface font-medium">{est.apellido}, {est.nombre}</p>
+                    <p className="font-body text-xs text-on-surface-variant mt-0.5">Legajo {est.legajo}</p>
+                  </div>
+                  <div className="flex items-center gap-xs flex-wrap shrink-0">
+                    <button
+                      onClick={() => navigate(`/trayectorias-estudiantiles/estudiantes/${est.legajo}`)}
+                      className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                      title="Ver detalle"
+                    >
+                      <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
+                    </button>
+                    <button
+                      onClick={() => handleAbrirEdicion(est.legajo)}
+                      className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                      title="Editar"
+                    >
+                      <span className="material-symbols-outlined text-[1.25rem]">edit</span>
+                    </button>
+                    <button
+                      onClick={() => setEstudianteAEliminar(est.legajo)}
+                      className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
+                      title="Eliminar"
+                    >
+                      <span className="material-symbols-outlined text-[1.25rem]">delete</span>
+                    </button>
+                  </div>
+                </div>
+                <div className="border-t border-outline-variant pt-3">
+                  <EstadoBadge estado={est.estado} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
 
       {/* Modal edición */}
       {modalAbierto && (

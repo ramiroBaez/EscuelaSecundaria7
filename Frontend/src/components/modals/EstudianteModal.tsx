@@ -6,7 +6,7 @@ import type {
   ErroresPrincipales,
   ErroresContacto,
   ContactoForm,
-} from '../../types/estudianteFormTypes';
+} from '../../types/formTypes/estudianteFormTypes';
 import { CAMPOS_FORM, CAMPOS_CONTACTO } from '../../constants/estudianteForm';
 
 interface EstudianteModalProps {

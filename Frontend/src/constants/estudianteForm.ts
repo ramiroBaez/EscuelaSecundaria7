@@ -1,4 +1,4 @@
-import type { CamposPrincipales, ContactoForm, FormEstudiante } from '../types/estudianteFormTypes';
+import type { CamposPrincipales, ContactoForm, FormEstudiante } from '../types/formTypes/estudianteFormTypes';
 
 export const contactoVacio: ContactoForm = {
   nombre: '', apellido: '', dni: '', cuil: '', email: '', telefono: '',

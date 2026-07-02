@@ -87,59 +87,93 @@ function GestionAulas() {
         {aulas.length} {aulas.length === 1 ? 'aula' : 'aulas'} en total
       </p>
 
-      {/* Tabla */}
-      <div className="bg-background rounded-xl border border-outline-variant shadow-sm overflow-hidden">
-        <table className="w-full">
-          <thead>
-            <tr className="bg-surface-container border-b border-outline-variant">
-              <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Nombre</th>
-              <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Capacidad</th>
-              <th className="w-full"></th>
-              <th className="w-24 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-outline-variant">
-            {aulas.length === 0 ? (
-              <tr>
-                <td colSpan={4} className="px-4 py-10 text-center font-body text-body-sm text-on-surface-variant">
-                  No hay aulas registradas.
-                </td>
-              </tr>
-            ) : (
-              aulas.map(aula => (
-                <tr key={aula.id} className="hover:bg-surface-container-high transition-colors duration-150">
-                  <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{aula.nombre}</td>
-                  <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{aula.capacidad} alumnos</td>
-                  <td></td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-xs">
-                      <button
-                        onClick={() => abrirModalEdicion(aula)}
-                        className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
-                        title="Editar"
-                      >
-                        <span className="material-symbols-outlined text-[1.25rem]">edit</span>
-                      </button>
-                      <button
-                        onClick={() => setAulaAEliminar(aula.id)}
-                        className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
-                        title="Eliminar"
-                      >
-                        <span className="material-symbols-outlined text-[1.25rem]">delete</span>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-        <div className="px-md py-sm bg-surface-container border-t border-outline-variant">
-          <p className="font-body text-body-sm text-on-surface-variant">
-            {aulas.length} {aulas.length === 1 ? 'aula' : 'aulas'}
-          </p>
+      {/* Listado */}
+      {aulas.length === 0 ? (
+        <div className="bg-background rounded-xl border border-outline-variant shadow-sm px-4 py-10 text-center font-body text-body-sm text-on-surface-variant">
+          No hay aulas registradas.
         </div>
-      </div>
+      ) : (
+        <>
+          {/* Vista escritorio: tabla */}
+          <div className="hidden lg:block bg-background rounded-xl border border-outline-variant shadow-sm overflow-hidden">
+            <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="bg-surface-container border-b border-outline-variant">
+                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Nombre</th>
+                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Capacidad</th>
+                  <th className="w-full"></th>
+                  <th className="w-24 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-outline-variant">
+                {aulas.map(aula => (
+                  <tr key={aula.id} className="hover:bg-surface-container-high transition-colors duration-150">
+                    <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{aula.nombre}</td>
+                    <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{aula.capacidad} alumnos</td>
+                    <td></td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-xs">
+                        <button
+                          onClick={() => abrirModalEdicion(aula)}
+                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                          title="Editar"
+                        >
+                          <span className="material-symbols-outlined text-[1.25rem]">edit</span>
+                        </button>
+                        <button
+                          onClick={() => setAulaAEliminar(aula.id)}
+                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
+                          title="Eliminar"
+                        >
+                          <span className="material-symbols-outlined text-[1.25rem]">delete</span>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            </div>
+            <div className="px-md py-sm bg-surface-container border-t border-outline-variant">
+              <p className="font-body text-body-sm text-on-surface-variant">
+                {aulas.length} {aulas.length === 1 ? 'aula' : 'aulas'}
+              </p>
+            </div>
+          </div>
+
+          {/* Vista mobile/tablet: cards */}
+          <div className="lg:hidden flex flex-col gap-3">
+            {aulas.map(aula => (
+              <div
+                key={aula.id}
+                className="bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex items-center justify-between gap-3 flex-wrap"
+              >
+                <div className="flex items-center gap-2 flex-wrap">
+                  <p className="font-body text-body-sm text-on-surface font-medium">{aula.nombre}</p>
+                  <span className="font-body text-xs text-on-surface-variant">{aula.capacidad} alumnos</span>
+                </div>
+                <div className="flex items-center gap-xs flex-wrap shrink-0">
+                  <button
+                    onClick={() => abrirModalEdicion(aula)}
+                    className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                    title="Editar"
+                  >
+                    <span className="material-symbols-outlined text-[1.25rem]">edit</span>
+                  </button>
+                  <button
+                    onClick={() => setAulaAEliminar(aula.id)}
+                    className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
+                    title="Eliminar"
+                  >
+                    <span className="material-symbols-outlined text-[1.25rem]">delete</span>
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
 
       {/* Modal nuevo / edición */}
       {modalAbierto && (

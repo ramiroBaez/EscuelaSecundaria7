@@ -1,0 +1,16 @@
+[
+  { "id": "ac1", "personalId": "per1", "tipo": "Directivo",     "situacionRevista": "Titular",           "fechaIni": "2015-03-01", "fechaFin": "" },
+  { "id": "ac2", "personalId": "per2", "tipo": "Preceptor",     "situacionRevista": "Titular",           "fechaIni": "2017-08-15", "fechaFin": "" },
+  { "id": "ac3", "personalId": "per3", "tipo": "Secretario",    "situacionRevista": "Titular",           "fechaIni": "2010-02-10", "fechaFin": "" },
+  { "id": "ac4", "personalId": "per3", "tipo": "Vicedirectivo", "situacionRevista": "Suplente",          "fechaIni": "2022-03-01", "fechaFin": "" },
+  { "id": "ac5", "personalId": "per4", "tipo": "Profesor",      "situacionRevista": "Titular",           "fechaIni": "2019-04-22", "fechaFin": "" },
+  { "id": "ac6", "personalId": "per5", "tipo": "Preceptor",     "situacionRevista": "Provisional",       "fechaIni": "2021-06-01", "fechaFin": "" },
+  { "id": "ac7", "personalId": "per6", "tipo": "Profesor",      "situacionRevista": "Titular",           "fechaIni": "2018-03-05", "fechaFin": "" },
+  { "id": "ac8", "personalId": "per7", "tipo": "Profesor",      "situacionRevista": "Provisional",       "fechaIni": "2020-08-10", "fechaFin": "" },
+  { "id": "ac9", "personalId": "per8", "tipo": "Profesor",      "situacionRevista": "Suplente",          "fechaIni": "2023-02-20", "fechaFin": "" },
+  { "id": "ac10", "personalId": "per9", "tipo": "EMATP",         "situacionRevista": "Titular",           "fechaIni": "2016-05-12", "fechaFin": "" },
+  { "id": "ac11", "personalId": "per10", "tipo": "Prosecretario", "situacionRevista": "Titular",           "fechaIni": "2012-11-03", "fechaFin": "" },
+  { "id": "ac12", "personalId": "per11", "tipo": "Profesor",      "situacionRevista": "Titular Interino",  "fechaIni": "2021-09-01", "fechaFin": "" },
+  { "id": "ac13", "personalId": "per11", "tipo": "Preceptor",     "situacionRevista": "Suplente",          "fechaIni": "2023-03-01", "fechaFin": "" },
+  { "id": "ac14", "personalId": "per12", "tipo": "Profesor",      "situacionRevista": "Titular",           "fechaIni": "2011-04-18", "fechaFin": "" }
+]

@@ -1,6 +1,6 @@
-import type {Periodo} from '../components/cards/periodosCarga';
-import type {Metrica} from '../components/cards/metricaCard';
-import type {Seccion} from '../components/cards/seccionCard';
+import type {Periodo} from '../../components/cards/periodosCarga';
+import type {Metrica} from '../../components/cards/metricaCard';
+import type {Seccion} from '../../components/cards/seccionCard';
 
 export const periodosData: Periodo[] = [
   {

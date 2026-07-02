@@ -1,5 +1,5 @@
 import Module from '../components/cards/moduleCard';
-import { modulesData } from '../types/estructuraInstitucionalProps';
+import { modulesData } from '../types/props/estructuraInstitucionalProps';
 
 function EstructuraInstitucional() {
     return (

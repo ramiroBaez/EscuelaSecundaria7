@@ -53,5 +53,82 @@
     "nombre": "Valeria",
     "telefono": "2213456705",
     "fechaIngreso": "2021-06-01"
+  },
+  {
+    "id": "per6",
+    "activo": true,
+    "apellido": "Álvarez",
+    "cuil": "20-31456789-5",
+    "dni": 31456789,
+    "email": "ralvarez@ees7.edu.ar",
+    "nombre": "Roberto",
+    "telefono": "2213456706",
+    "fechaIngreso": "2018-03-05"
+  },
+  {
+    "id": "per7",
+    "activo": true,
+    "apellido": "Torres",
+    "cuil": "27-34567891-2",
+    "dni": 34567891,
+    "email": "mtorres@ees7.edu.ar",
+    "nombre": "Marina",
+    "telefono": "2213456707",
+    "fechaIngreso": "2020-08-10"
+  },
+  {
+    "id": "per8",
+    "activo": true,
+    "apellido": "Ríos",
+    "cuil": "20-40123456-7",
+    "dni": 40123456,
+    "email": "drios@ees7.edu.ar",
+    "nombre": "Diego",
+    "telefono": "2213456708",
+    "fechaIngreso": "2023-02-20"
+  },
+  {
+    "id": "per9",
+    "activo": true,
+    "apellido": "Núñez",
+    "cuil": "27-29876543-8",
+    "dni": 29876543,
+    "email": "pnunez@ees7.edu.ar",
+    "nombre": "Patricia",
+    "telefono": "2213456709",
+    "fechaIngreso": "2016-05-12"
+  },
+  {
+    "id": "per10",
+    "activo": true,
+    "apellido": "Medina",
+    "cuil": "20-27654321-9",
+    "dni": 27654321,
+    "email": "jmedina@ees7.edu.ar",
+    "nombre": "Jorge",
+    "telefono": "2213456710",
+    "fechaIngreso": "2012-11-03"
+  },
+  {
+    "id": "per11",
+    "activo": true,
+    "apellido": "Paz",
+    "cuil": "27-33445566-1",
+    "dni": 33445566,
+    "email": "spaz@ees7.edu.ar",
+    "nombre": "Silvina",
+    "telefono": "2213456711",
+    "fechaIngreso": "2021-09-01"
+  },
+  {
+    "id": "per12",
+    "activo": false,
+    "apellido": "Ibáñez",
+    "cuil": "20-26789012-3",
+    "dni": 26789012,
+    "email": "fibanez@ees7.edu.ar",
+    "nombre": "Fernando",
+    "telefono": "2213456712",
+    "fechaIngreso": "2011-04-18"
   }
 ]

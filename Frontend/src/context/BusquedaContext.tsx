@@ -29,10 +29,18 @@ export function BusquedaProvider({ children }: { children: ReactNode }) {
   const [busqueda,          setBusqueda]          = useState<string>('');
   const [busquedaUsuarios,  setBusquedaUsuarios]  = useState<string>('');
   const [filtroEstado,      setFiltroEstado]      = useState<string>('');
+  const [busquedaPersonal,  setBusquedaPersonal]  = useState<string>('');
+  const [filtroDocencia,    setFiltroDocencia]    = useState<string>('');
 
   // Expone todos los textos de búsqueda y sus setters a todos los descendientes
   return (
-    <BusquedaContext.Provider value={{ busqueda, setBusqueda, busquedaUsuarios, setBusquedaUsuarios, filtroEstado, setFiltroEstado }}>
+    <BusquedaContext.Provider value={{
+      busqueda, setBusqueda,
+      busquedaUsuarios, setBusquedaUsuarios,
+      filtroEstado, setFiltroEstado,
+      busquedaPersonal, setBusquedaPersonal,
+      filtroDocencia, setFiltroDocencia,
+    }}>
       {children}
     </BusquedaContext.Provider>
   );

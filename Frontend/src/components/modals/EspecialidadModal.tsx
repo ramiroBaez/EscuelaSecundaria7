@@ -1,6 +1,6 @@
 import { useToast } from '../../hooks/useToast';
 import { TOAST } from '../../constants/toastMessages';
-import type { FormEspecialidad, ErroresEspecialidad } from '../../types/especialidadFormTypes';
+import type { FormEspecialidad, ErroresEspecialidad } from '../../types/formTypes/especialidadFormTypes';
 import { CAMPOS_ESPECIALIDAD } from '../../constants/especialidadForm';
 
 interface EspecialidadModalProps {

@@ -1,4 +1,4 @@
-import type { CamposAula, FormAula } from '../types/aulaFormTypes';
+import type { CamposAula, FormAula } from '../types/formTypes/aulaFormTypes';
 
 export const formVacioAula: FormAula = {
   nombre:    '',

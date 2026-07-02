@@ -129,7 +129,7 @@ function DetalleEstudiante() {
       <div className="flex flex-col gap-3">
 
         {/* Fila superior: Volver (izq) | Editar + Eliminar (der) */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
           <button
             onClick={() => navigate(-1)}
             className="cursor-pointer flex items-center gap-xs px-3 py-1.5 text-on-surface-variant font-label text-label-md rounded-lg hover:bg-surface-container-high transition-colors duration-150"
@@ -138,7 +138,7 @@ function DetalleEstudiante() {
             Volver
           </button>
 
-          <div className="flex items-center gap-sm">
+          <div className="flex items-center gap-sm flex-wrap">
             <button
               onClick={() => abrirModalEdicion(estudiante, contactosDelEstudiante)}
               className="cursor-pointer flex items-center gap-xs px-4 py-2 border border-outline-variant text-on-surface-variant font-label text-label-md rounded-xl hover:bg-surface-container-high hover:text-primary transition-colors duration-150"

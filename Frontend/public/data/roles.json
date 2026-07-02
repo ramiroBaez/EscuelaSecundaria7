@@ -18,5 +18,25 @@
     "id": "r4",
     "nombre": "Docente",
     "permisos": ["p4", "p5"]
+  },
+  {
+    "id": "r5",
+    "nombre": "Vicedirectivo",
+    "permisos": ["p1", "p2", "p10"]
+  },
+  {
+    "id": "r6",
+    "nombre": "Secretario",
+    "permisos": ["p1", "p13", "p14"]
+  },
+  {
+    "id": "r7",
+    "nombre": "Prosecretario",
+    "permisos": ["p1", "p13"]
+  },
+  {
+    "id": "r8",
+    "nombre": "EMATP",
+    "permisos": ["p1", "p4"]
   }
 ]

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Curso } from '../types/Curso';
 import { cursoSchema } from '../types/schemas/cursoSchema';
-import type { FormCurso, ErroresCurso } from '../types/cursoFormTypes';
+import type { FormCurso, ErroresCurso } from '../types/formTypes/cursoFormTypes';
 import { formVacioCurso } from '../constants/cursoForm';
 
 export function useCursoModal() {
