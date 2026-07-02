@@ -1,5 +1,5 @@
-import type { MenuItem } from "../components/layout/sidebar";
-import type { TopbarProps } from "../components/layout/topbar";
+import type { MenuItem } from "../../components/layout/sidebar";
+import type { TopbarProps } from "../../components/layout/topbar";
 
 export const menuData: MenuItem[] = [
   { id: 'home', label: 'Inicio', icon: 'home', href: '/' },
@@ -42,8 +42,7 @@ export const menuData: MenuItem[] = [
     label: 'Recursos Humanos',
     icon: 'badge',
     subItems: [
-      { name: 'Docentes', href: '/recursos-humanos/docentes' },
-      { name: 'Cargos', href: '/recursos-humanos/cargos' },
+      { name: 'Personal', href: '/recursos-humanos/personal' },
       { name: 'Licencias', href: '/recursos-humanos/licencias' },
     ],
     href: '/recursos-humanos'

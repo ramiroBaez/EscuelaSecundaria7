@@ -1,4 +1,4 @@
-import type { Module } from "../components/cards/moduleCard";
+import type { Module } from "../../components/cards/moduleCard";
 
 export const seguimientoData: Module[] = [
     {

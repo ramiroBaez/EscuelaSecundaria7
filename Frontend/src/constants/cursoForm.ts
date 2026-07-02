@@ -1,4 +1,4 @@
-import type { FormCurso } from '../types/cursoFormTypes';
+import type { FormCurso } from '../types/formTypes/cursoFormTypes';
 import type { Turno } from '../types/Curso';
 
 export const formVacioCurso: FormCurso = {

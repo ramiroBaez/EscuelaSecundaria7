@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Aula } from '../types/Aula';
 import { aulaSchema } from '../types/schemas/aulaSchema';
-import type { FormAula, ErroresAula } from '../types/aulaFormTypes';
+import type { FormAula, ErroresAula } from '../types/formTypes/aulaFormTypes';
 import { formVacioAula } from '../constants/aulaForm';
 
 export function useAulaModal() {

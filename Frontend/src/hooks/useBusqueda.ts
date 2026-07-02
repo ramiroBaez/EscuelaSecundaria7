@@ -7,6 +7,10 @@ export interface BusquedaContextType {
   setBusquedaUsuarios: (valor: string) => void;
   filtroEstado: string;
   setFiltroEstado: (valor: string) => void;
+  busquedaPersonal: string;
+  setBusquedaPersonal: (valor: string) => void;
+  filtroDocencia: string;
+  setFiltroDocencia: (valor: string) => void;
 }
 
 // Canal de comunicación para las búsquedas del sistema

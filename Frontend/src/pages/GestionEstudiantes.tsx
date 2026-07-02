@@ -226,12 +226,12 @@ function GestionEstudiantes() {
 
       {/* Tabla */}
       <div className="bg-background rounded-xl border border-outline-variant shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
             <tr className="bg-surface-container border-b border-outline-variant">
-              <th className="hidden sm:table-cell text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Apellido</th>
-              <th className="hidden md:table-cell text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Nombre</th>
-              <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Legajo</th>
+              <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estudiante</th>
+              <th className="hidden sm:table-cell text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Legajo</th>
               <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estado</th>
               <th className="w-28 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
             </tr>
@@ -239,7 +239,7 @@ function GestionEstudiantes() {
           <tbody className="divide-y divide-outline-variant">
             {estudiantesFiltrados.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-4 py-10 text-center font-body text-body-sm text-on-surface-variant">
+                <td colSpan={4} className="px-4 py-10 text-center font-body text-body-sm text-on-surface-variant">
                   {busqueda
                     ? 'No se encontraron estudiantes que coincidan con la búsqueda.'
                     : 'No hay estudiantes registrados.'}
@@ -248,9 +248,8 @@ function GestionEstudiantes() {
             ) : (
               estudiantesFiltrados.map(est => (
                 <tr key={est.legajo} className="hover:bg-surface-container-high transition-colors duration-150">
-                  <td className="hidden sm:table-cell px-4 py-3 font-body text-body-sm text-on-surface font-medium">{est.apellido}</td>
-                  <td className="hidden md:table-cell px-4 py-3 font-body text-body-sm text-on-surface">{est.nombre}</td>
-                  <td className="px-4 py-3 font-body text-body-sm text-on-surface">{est.legajo}</td>
+                  <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{est.apellido}, {est.nombre}</td>
+                  <td className="hidden sm:table-cell px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{est.legajo}</td>
                   <td className="px-4 py-3">
                     <EstadoBadge estado={est.estado} />
                   </td>
@@ -284,6 +283,7 @@ function GestionEstudiantes() {
             )}
           </tbody>
         </table>
+        </div>
         <div className="px-md py-sm bg-surface-container border-t border-outline-variant">
           <p className="font-body text-body-sm text-on-surface-variant">
             {estudiantesFiltrados.length}{' '}

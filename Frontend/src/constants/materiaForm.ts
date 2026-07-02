@@ -1,4 +1,4 @@
-import type { FormMateria } from '../types/materiaFormTypes';
+import type { FormMateria } from '../types/formTypes/materiaFormTypes';
 
 export const formVacioMateria: FormMateria = {
   nombre: '',

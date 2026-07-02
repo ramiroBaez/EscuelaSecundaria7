@@ -17,6 +17,8 @@ import GestionCursos from './pages/GestionCursos';
 import CursadasCurso from './pages/CursadasCurso';
 import GestionAulas from './pages/GestionAulas';
 import GestionCiclosLectivos from './pages/GestionCiclosLectivos';
+import GestionPersonal from './pages/GestionPersonal';
+import DetallePersonal from './pages/DetallePersonal';
 import Login from './pages/Login.tsx';
 import { TemaProvider } from './context/TemaContext';
 import { BusquedaProvider } from './context/BusquedaContext';
@@ -53,6 +55,8 @@ function App() {
               <Route path="/trayectorias-estudiantiles" element={<Trayectorias />} />
               <Route path="/roles-usuarios" element={<RolesYUsuarios />} />
               <Route path="/recursos-humanos" element={<RecursosHumanos />} />
+              <Route path="/recursos-humanos/personal" element={<GestionPersonal />} />
+              <Route path="/recursos-humanos/personal/:id" element={<DetallePersonal />} />
               <Route path="/estructura-institucional" element={<EstructuraInstitucional />} />
               <Route path="/trayectorias-estudiantiles/estudiantes" element={<GestionEstudiantes />} />
               <Route path="/trayectorias-estudiantiles/estudiantes/:legajo" element={<DetalleEstudiante />} />

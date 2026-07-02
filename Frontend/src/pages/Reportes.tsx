@@ -1,5 +1,5 @@
 import Module from '../components/cards/moduleCard';
-import { modulesData } from '../types/reportesProps';
+import { modulesData } from '../types/props/reportesProps';
 
 function Reportes() {
     return (

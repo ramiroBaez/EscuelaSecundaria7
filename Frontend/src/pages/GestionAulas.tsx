@@ -89,6 +89,7 @@ function GestionAulas() {
 
       {/* Tabla */}
       <div className="bg-background rounded-xl border border-outline-variant shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
             <tr className="bg-surface-container border-b border-outline-variant">
@@ -134,6 +135,7 @@ function GestionAulas() {
             )}
           </tbody>
         </table>
+        </div>
         <div className="px-md py-sm bg-surface-container border-t border-outline-variant">
           <p className="font-body text-body-sm text-on-surface-variant">
             {aulas.length} {aulas.length === 1 ? 'aula' : 'aulas'}

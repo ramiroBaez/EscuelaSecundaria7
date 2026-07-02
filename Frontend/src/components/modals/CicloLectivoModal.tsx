@@ -1,6 +1,6 @@
 import { useToast } from '../../hooks/useToast';
 import { TOAST } from '../../constants/toastMessages';
-import type { FormCicloLectivo, ErroresCicloLectivo } from '../../types/cicloLectivoFormTypes';
+import type { FormCicloLectivo, ErroresCicloLectivo } from '../../types/formTypes/cicloLectivoFormTypes';
 
 interface CicloLectivoModalProps {
   modoEdicion: boolean;

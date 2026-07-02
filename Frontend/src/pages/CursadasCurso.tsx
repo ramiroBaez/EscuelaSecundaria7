@@ -102,32 +102,34 @@ function CursadasCurso() {
         </div>
       ) : (
         <div className="bg-background rounded-xl border border-outline-variant shadow-sm overflow-hidden">
+          <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
               <tr className="bg-surface-container border-b border-outline-variant">
                 <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Materia</th>
-                <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Ciclo Lectivo</th>
                 <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Aula</th>
-                <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Tipo</th>
-                <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Cant. de clases</th>
+                <th className="hidden sm:table-cell text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Ciclo Lectivo</th>
+                <th className="hidden sm:table-cell text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Tipo</th>
+                <th className="hidden md:table-cell text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Cant. de clases</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant">
               {cursadas.map(cursada => (
                 <tr key={cursada.id} className="hover:bg-surface-container-high transition-colors duration-150">
                   <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{nombreMateria(cursada.materiaId)}</td>
-                  <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{nombreAnio(cursada.cicloLectivoId)}</td>
                   <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{nombreAula(cursada.aulaId)}</td>
-                  <td className="px-4 py-3 whitespace-nowrap">
+                  <td className="hidden sm:table-cell px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{nombreAnio(cursada.cicloLectivoId)}</td>
+                  <td className="hidden sm:table-cell px-4 py-3 whitespace-nowrap">
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container text-on-secondary-container">
                       {cursada.tipo}
                     </span>
                   </td>
-                  <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{cursada.cantidadClases}</td>
+                  <td className="hidden md:table-cell px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{cursada.cantidadClases}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+          </div>
           <div className="px-md py-sm bg-surface-container border-t border-outline-variant">
             <p className="font-body text-body-sm text-on-surface-variant">
               {cursadas.length} {cursadas.length === 1 ? 'cursada' : 'cursadas'}

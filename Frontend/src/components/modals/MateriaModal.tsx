@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useToast } from '../../hooks/useToast';
 import { TOAST } from '../../constants/toastMessages';
-import type { FormMateria, ErroresMateria } from '../../types/materiaFormTypes';
+import type { FormMateria, ErroresMateria } from '../../types/formTypes/materiaFormTypes';
 import { NIVELES_OPCIONES } from '../../constants/materiaForm';
 
 interface MateriaModalProps {

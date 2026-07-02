@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import Sidebar from './sidebar';
 import Topbar from './topbar';
-import { topbarProps, menuData } from '../../types/layoutProps';
+import { topbarProps, menuData } from '../../types/props/layoutProps';
 
 export interface LayoutProps {
     children: ReactNode;

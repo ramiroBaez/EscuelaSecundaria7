@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { CicloLectivo } from '../types/CicloLectivo';
 import { cicloLectivoSchema } from '../types/schemas/cicloLectivoSchema';
-import type { FormCicloLectivo, ErroresCicloLectivo } from '../types/cicloLectivoFormTypes';
+import type { FormCicloLectivo, ErroresCicloLectivo } from '../types/formTypes/cicloLectivoFormTypes';
 import { formVacioCicloLectivo } from '../constants/cicloLectivoForm';
 
 export function useCicloLectivoModal() {

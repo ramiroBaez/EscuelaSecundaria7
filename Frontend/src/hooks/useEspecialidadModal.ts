@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Especialidad } from '../types/Especialidad';
 import { especialidadSchema } from '../types/schemas/especialidadSchema';
-import type { FormEspecialidad, ErroresEspecialidad } from '../types/especialidadFormTypes';
+import type { FormEspecialidad, ErroresEspecialidad } from '../types/formTypes/especialidadFormTypes';
 import { formVacioEspecialidad } from '../constants/especialidadForm';
 
 export function useEspecialidadModal() {

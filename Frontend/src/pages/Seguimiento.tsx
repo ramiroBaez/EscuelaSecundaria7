@@ -1,5 +1,5 @@
 import Module from '../components/cards/moduleCard';
-import { seguimientoData } from '../types/seguimientoProps';
+import { seguimientoData } from '../types/props/seguimientoProps';
 
 function Seguimiento() {
     return (

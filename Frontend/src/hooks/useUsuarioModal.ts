@@ -2,9 +2,8 @@ import { useState } from 'react';
 import type { Usuario } from '../types/Usuario';
 import type { Personal } from '../types/Personal';
 import { usuarioSchema } from '../types/schemas/usuarioSchema';
-import type { FormUsuario, ErroresUsuario } from '../types/usuarioFormTypes';
+import type { FormUsuario, ErroresUsuario } from '../types/formTypes/usuarioFormTypes';
 import { FORM_USUARIO_VACIO } from '../constants/usuarioForm';
-import { formatCuil } from '../types/estudianteFormTypes';
 
 export function useUsuarioModal() {
   const [modalAbierto,    setModalAbierto]    = useState(false);
@@ -12,22 +11,12 @@ export function useUsuarioModal() {
   const [form,            setForm]            = useState<FormUsuario>(FORM_USUARIO_VACIO);
   const [errores,         setErrores]         = useState<ErroresUsuario>({});
 
-  const abrirModalNuevo = () => {
-    setUsuarioEditando(null);
-    setForm(FORM_USUARIO_VACIO);
-    setErrores({});
-    setModalAbierto(true);
-  };
-
   const abrirModalEdicion = (user: Usuario, personal: Personal) => {
     setUsuarioEditando(user.id);
     setForm({
       apellido: personal.apellido,
       nombre:   personal.nombre,
-      email:    personal.email,
       dni:      String(personal.dni),
-      cuil:     personal.cuil,
-      telefono: personal.telefono,
       rol:      user.rol,
     });
     setErrores({});
@@ -40,10 +29,8 @@ export function useUsuarioModal() {
     setErrores({});
   };
 
-  // Para texto: limpia el error del campo al escribir
   const handleChange = (campo: keyof FormUsuario, valor: string) => {
-    const formatted = campo === 'cuil' ? formatCuil(valor) : valor;
-    setForm(prev => ({ ...prev, [campo]: formatted }));
+    setForm(prev => ({ ...prev, [campo]: valor }));
     if (errores[campo as keyof ErroresUsuario]) {
       setErrores(prev => ({ ...prev, [campo]: undefined }));
     }
@@ -71,7 +58,6 @@ export function useUsuarioModal() {
     usuarioEditando,
     form,
     errores,
-    abrirModalNuevo,
     abrirModalEdicion,
     cerrarModal,
     handleChange,

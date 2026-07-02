@@ -16,7 +16,7 @@
   {
     "id": "3",
     "personalId": "per3",
-    "rol": "Directivo",
+    "rol": "Vicedirectivo",
     "activo": false,
     "contrasenia": "hash_placeholder_3"
   },
@@ -33,5 +33,54 @@
     "rol": "Preceptor",
     "activo": true,
     "contrasenia": "hash_placeholder_5"
+  },
+  {
+    "id": "6",
+    "personalId": "per6",
+    "rol": "Docente",
+    "activo": true,
+    "contrasenia": "hash_placeholder_6"
+  },
+  {
+    "id": "7",
+    "personalId": "per7",
+    "rol": "Docente",
+    "activo": true,
+    "contrasenia": "hash_placeholder_7"
+  },
+  {
+    "id": "8",
+    "personalId": "per8",
+    "rol": "Docente",
+    "activo": true,
+    "contrasenia": "hash_placeholder_8"
+  },
+  {
+    "id": "9",
+    "personalId": "per9",
+    "rol": "EMATP",
+    "activo": true,
+    "contrasenia": "hash_placeholder_9"
+  },
+  {
+    "id": "10",
+    "personalId": "per10",
+    "rol": "Prosecretario",
+    "activo": true,
+    "contrasenia": "hash_placeholder_10"
+  },
+  {
+    "id": "11",
+    "personalId": "per11",
+    "rol": "Preceptor",
+    "activo": true,
+    "contrasenia": "hash_placeholder_11"
+  },
+  {
+    "id": "12",
+    "personalId": "per12",
+    "rol": "Docente",
+    "activo": false,
+    "contrasenia": "hash_placeholder_12"
   }
 ]

@@ -1,4 +1,4 @@
-import type { FormCicloLectivo } from '../types/cicloLectivoFormTypes';
+import type { FormCicloLectivo } from '../types/formTypes/cicloLectivoFormTypes';
 
 export const formVacioCicloLectivo: FormCicloLectivo = {
   fechaIni: '',

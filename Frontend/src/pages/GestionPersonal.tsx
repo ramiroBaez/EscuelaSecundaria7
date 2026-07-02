@@ -1,0 +1,341 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useFetch } from '../hooks/useFetch';
+import { usePersonalModal } from '../hooks/usePersonalModal';
+import { useBusqueda } from '../hooks/useBusqueda';
+import { useToast } from '../hooks/useToast';
+import type { Personal } from '../types/Personal';
+import type { AsignacionCargo } from '../types/AsignacionCargo';
+import type { Usuario } from '../types/Usuario';
+import { cargoDeMayorJerarquia, ROL_POR_CARGO } from '../constants/cargoJerarquia';
+import PersonalModal from '../components/modals/PersonalModal';
+import ConfirmEliminar from '../components/modals/ConfirmEliminar';
+import EstadoCarga from '../components/elements/EstadoCarga';
+import { TOAST } from '../constants/toastMessages';
+
+const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+
+function GestionPersonal() {
+  const navigate = useNavigate();
+  const { data: personalData, setData: setPersonal, loading: loadingPersonal, error: errorPersonal } = useFetch<Personal[]>('/data/personal.json');
+  const { data: cargosData,   setData: setCargos,   loading: loadingCargos,   error: errorCargos   } = useFetch<AsignacionCargo[]>('/data/asignacionesCargo.json');
+  const { setData: setUsuarios, loading: loadingUsuarios, error: errorUsuarios } = useFetch<Usuario[]>('/data/usuarios.json');
+
+  const personal = (personalData ?? []).filter(p => p.activo);
+  const cargos   = cargosData ?? [];
+
+  const cargosDe = (personalId: string) => cargos.filter(c => c.personalId === personalId);
+  const esDocente = (personalId: string) => cargosDe(personalId).some(c => c.tipo === 'Profesor');
+
+  const [personalAEliminar, setPersonalAEliminar] = useState<string | null>(null);
+  const { busquedaPersonal, setBusquedaPersonal, filtroDocencia, setFiltroDocencia } = useBusqueda();
+  const { mostrarToast } = useToast();
+
+  const personalFiltrado = personal.filter(p => {
+    const coincideTexto = norm(`${p.apellido} ${p.nombre}`).includes(norm(busquedaPersonal));
+    const coincideDocencia =
+      filtroDocencia === '' || (filtroDocencia === 'docente' ? esDocente(p.id) : !esDocente(p.id));
+    return coincideTexto && coincideDocencia;
+  });
+
+  const {
+    modalAbierto, modoEdicion, personalIdEditando,
+    form, errores, erroresCargos,
+    abrirModalNuevo, abrirModalEdicion, cerrarModal,
+    handleChange, handleCargoChange, agregarCargo, eliminarCargo,
+    validarForm,
+  } = usePersonalModal();
+
+  // ── Guardar ───────────────────────────────────────────────────────────────
+
+  const handleGuardar = () => {
+    if (!validarForm()) return;
+
+    const datosPersonal = {
+      apellido: form.apellido,
+      nombre:   form.nombre,
+      email:    form.email,
+      dni:      Number(form.dni),
+      cuil:     form.cuil,
+      telefono: form.telefono,
+    };
+
+    const tipoPrincipal = cargoDeMayorJerarquia(form.cargos.map(c => ({ tipo: c.tipo as AsignacionCargo['tipo'] })))!.tipo;
+    const rolAsignado = ROL_POR_CARGO[tipoPrincipal];
+
+    if (modoEdicion && personalIdEditando) {
+      setPersonal(prev => (prev ?? []).map(p => p.id === personalIdEditando ? { ...p, ...datosPersonal } : p));
+
+      setCargos(prev => [
+        ...(prev ?? []).filter(c => c.personalId !== personalIdEditando),
+        ...form.cargos.map((c, idx) => ({
+          id: `ac-${personalIdEditando}-${idx}-${Date.now()}`,
+          personalId: personalIdEditando,
+          tipo: c.tipo as AsignacionCargo['tipo'],
+          situacionRevista: c.situacionRevista as AsignacionCargo['situacionRevista'],
+          fechaIni: c.fechaIni,
+          fechaFin: c.fechaFin,
+        })),
+      ]);
+
+      setUsuarios(prev => (prev ?? []).map(u => u.personalId === personalIdEditando ? { ...u, rol: rolAsignado } : u));
+
+      cerrarModal();
+      mostrarToast(TOAST.PERSONAL_MODIFICADO);
+    } else {
+      const nuevoPersonalId = `per-${personal.length + 1}`;
+
+      setPersonal(prev => [...(prev ?? []), {
+        id: nuevoPersonalId,
+        ...datosPersonal,
+        activo: true,
+        fechaIngreso: new Date().toISOString().slice(0, 10),
+      }]);
+
+      setCargos(prev => [
+        ...(prev ?? []),
+        ...form.cargos.map((c, idx) => ({
+          id: `ac-${nuevoPersonalId}-${idx}`,
+          personalId: nuevoPersonalId,
+          tipo: c.tipo as AsignacionCargo['tipo'],
+          situacionRevista: c.situacionRevista as AsignacionCargo['situacionRevista'],
+          fechaIni: c.fechaIni,
+          fechaFin: c.fechaFin,
+        })),
+      ]);
+
+      setUsuarios(prev => [...(prev ?? []), {
+        id: `u-${(prev ?? []).length + 1}`,
+        personalId: nuevoPersonalId,
+        rol: rolAsignado,
+        activo: true,
+        contrasenia: `hash_placeholder_${nuevoPersonalId}`,
+      }]);
+
+      cerrarModal();
+      mostrarToast(TOAST.PERSONAL_CREADO);
+    }
+  };
+
+  // ── Eliminar (baja lógica, en cascada sobre el usuario asociado) ───────────
+
+  const handleEliminar = () => {
+    if (!personalAEliminar) return;
+    setPersonal(prev => (prev ?? []).map(p => p.id === personalAEliminar ? { ...p, activo: false } : p));
+    setUsuarios(prev => (prev ?? []).map(u => u.personalId === personalAEliminar ? { ...u, activo: false } : u));
+    setPersonalAEliminar(null);
+    mostrarToast(TOAST.PERSONAL_ELIMINADO);
+  };
+
+  // ── Estados de carga ──────────────────────────────────────────────────────
+
+  const loading = loadingPersonal || loadingCargos || loadingUsuarios;
+  const error   = errorPersonal   || errorCargos   || errorUsuarios;
+  if (loading || error) return <EstadoCarga loading={loading} error={error} />;
+
+  // ── Render ────────────────────────────────────────────────────────────────
+
+  return (
+    <div className="flex flex-col gap-8">
+
+      {/* Encabezado */}
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="font-headline text-headline-md font-bold text-on-surface">
+            Gestión de Personal
+          </h1>
+          <p className="font-body text-body-sm text-on-surface-variant mt-1">
+            Administra al personal institucional y los cargos que tiene asignados.
+          </p>
+        </div>
+        <button
+          onClick={abrirModalNuevo}
+          className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
+        >
+          <span className="material-symbols-outlined text-[1.25rem]">add</span>
+          Nuevo Personal
+        </button>
+      </div>
+
+      {/* Buscador */}
+      <div className="flex flex-wrap items-center gap-4">
+        <div style={{ position: 'relative', width: '100%', maxWidth: '480px' }}>
+          <span
+            className="material-symbols-outlined"
+            style={{
+              position: 'absolute',
+              left: '12px',
+              top: '50%',
+              transform: 'translateY(-50%)',
+              pointerEvents: 'none',
+              fontSize: '20px',
+              color: 'var(--on-surface-variant)',
+              lineHeight: 1,
+            }}
+            aria-hidden="true"
+          >
+            search
+          </span>
+          <input
+            type="text"
+            value={busquedaPersonal}
+            onChange={(e) => setBusquedaPersonal(e.target.value)}
+            placeholder="Buscar por nombre o apellido..."
+            style={{
+              display: 'block',
+              width: '100%',
+              boxSizing: 'border-box',
+              paddingTop: '8px',
+              paddingBottom: '8px',
+              paddingLeft: '44px',
+              paddingRight: '16px',
+              color: 'var(--on-surface)',
+              backgroundColor: 'var(--surface-container)',
+              border: '1px solid var(--outline-variant)',
+              borderRadius: '12px',
+              fontSize: '14px',
+              fontFamily: 'inherit',
+              outline: 'none',
+            }}
+          />
+        </div>
+
+        {/* Filtro Docentes / No Docentes */}
+        <div className="flex items-center gap-1 p-1 rounded-xl bg-surface-container border border-outline-variant">
+          {([
+            { valor: '',         label: 'Todos' },
+            { valor: 'docente',  label: 'Docentes' },
+            { valor: 'no-docente', label: 'No Docentes' },
+          ] as const).map(opcion => (
+            <button
+              key={opcion.valor}
+              onClick={() => setFiltroDocencia(opcion.valor)}
+              className={`cursor-pointer px-3 py-1.5 rounded-lg font-label text-label-md transition-colors duration-150 whitespace-nowrap ${
+                filtroDocencia === opcion.valor
+                  ? 'bg-secondary-container/80 text-on-secondary-container'
+                  : 'text-on-surface-variant hover:bg-surface-container-high'
+              }`}
+            >
+              {opcion.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Contador */}
+      <p className="font-body text-body-sm text-on-surface-variant -mt-4">
+        {busquedaPersonal || filtroDocencia
+          ? `${personalFiltrado.length} de ${personal.length} ${personal.length === 1 ? 'persona' : 'personas'} encontrada${personalFiltrado.length !== 1 ? 's' : ''}`
+          : `${personal.length} ${personal.length === 1 ? 'persona' : 'personas'} en total`}
+      </p>
+
+      {/* Listado */}
+      {personalFiltrado.length === 0 ? (
+        <div className="bg-background rounded-xl border border-outline-variant shadow-sm px-4 py-10 text-center font-body text-body-sm text-on-surface-variant">
+          {busquedaPersonal || filtroDocencia
+            ? 'No se encontró personal que coincida con la búsqueda.'
+            : 'No hay personal registrado.'}
+        </div>
+      ) : (
+        <div className="flex flex-col gap-3">
+          {personalFiltrado.map(p => {
+            const cargosDePersonal = cargosDe(p.id);
+            const cargoPrincipal = cargoDeMayorJerarquia(cargosDePersonal);
+            return (
+              <div
+                key={p.id}
+                className="bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex flex-col gap-3"
+              >
+                {/* Nombre + acciones: se apilan si no entran una al lado de la otra */}
+                <div className="flex items-start justify-between gap-3 flex-wrap">
+                  <div>
+                    <p className="font-body text-body-sm text-on-surface font-medium">{p.apellido}, {p.nombre}</p>
+                    <p className="font-body text-xs text-on-surface-variant mt-0.5">{p.email}</p>
+                  </div>
+                  <div className="flex items-center gap-xs flex-wrap shrink-0">
+                    <button
+                      onClick={() => navigate(`/recursos-humanos/personal/${p.id}`)}
+                      className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                      title="Ver detalle"
+                    >
+                      <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
+                    </button>
+                    <button
+                      onClick={() => abrirModalEdicion(p, cargosDePersonal)}
+                      className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                      title="Editar"
+                    >
+                      <span className="material-symbols-outlined text-[1.25rem]">edit</span>
+                    </button>
+                    <button
+                      onClick={() => setPersonalAEliminar(p.id)}
+                      className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
+                      title="Eliminar"
+                    >
+                      <span className="material-symbols-outlined text-[1.25rem]">delete</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Cargos + fecha de ingreso: siempre visibles, se acomodan solas */}
+                <div className="flex items-center justify-between gap-3 flex-wrap border-t border-outline-variant pt-3">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {cargosDePersonal.length === 0 ? (
+                      <span className="font-body text-body-sm text-on-surface-variant">Sin cargos asignados</span>
+                    ) : (
+                      cargosDePersonal.map(c => (
+                        <span
+                          key={c.id}
+                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium ${
+                            c.id === cargoPrincipal?.id
+                              ? 'bg-primary text-background'
+                              : 'bg-secondary-container/50 text-on-secondary-container'
+                          }`}
+                          title={c.id === cargoPrincipal?.id ? 'Cargo de mayor jerarquía' : undefined}
+                        >
+                          {c.tipo}
+                        </span>
+                      ))
+                    )}
+                  </div>
+                  <p className="font-body text-xs text-on-surface-variant whitespace-nowrap">
+                    Ingreso: {p.fechaIngreso}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Modal nuevo / edición */}
+      {modalAbierto && (
+        <PersonalModal
+          modoEdicion={modoEdicion}
+          form={form}
+          errores={errores}
+          erroresCargos={erroresCargos}
+          onClose={cerrarModal}
+          onGuardar={handleGuardar}
+          onChange={handleChange}
+          onCargoChange={handleCargoChange}
+          onAgregarCargo={agregarCargo}
+          onEliminarCargo={eliminarCargo}
+        />
+      )}
+
+      {/* Modal confirmación de eliminación */}
+      {personalAEliminar !== null && (
+        <ConfirmEliminar
+          titulo="Eliminar Personal"
+          mensaje="¿Estás seguro de que querés eliminar a esta persona? Esta acción no se puede deshacer."
+          onConfirmar={handleEliminar}
+          onCancelar={() => setPersonalAEliminar(null)}
+        />
+      )}
+
+    </div>
+  );
+}
+
+export default GestionPersonal;
