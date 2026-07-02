@@ -36,6 +36,12 @@ export const TOAST = {
   CURSO_MODIFICADO:        'Curso modificado con éxito',
   CURSO_ELIMINADO:         'Curso eliminado con éxito',
 
+  // Ciclos Lectivos
+  CICLO_LECTIVO_CREADO:          'Ciclo lectivo creado con éxito',
+  CICLO_LECTIVO_MODIFICADO:      'Ciclo lectivo modificado con éxito',
+  CICLO_LECTIVO_ELIMINADO:       'Ciclo lectivo eliminado con éxito',
+  CICLO_LECTIVO_MARCADO_ACTIVO:  'Ciclo lectivo marcado como activo',
+
   // Cancelaciones
   CANCELANDO_EDICION:      'Cancelando edición...',
   CANCELANDO_CARGA:        'Cancelando carga...',
