@@ -237,75 +237,160 @@ function GestionPersonal() {
             : 'No hay personal registrado.'}
         </div>
       ) : (
-        <div className="flex flex-col gap-3">
-          {personalFiltrado.map(p => {
-            const cargosDePersonal = cargosDe(p.id);
-            const cargoPrincipal = cargoDeMayorJerarquia(cargosDePersonal);
-            return (
-              <div
-                key={p.id}
-                className="bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex flex-col gap-3"
-              >
-                {/* Nombre + acciones: se apilan si no entran una al lado de la otra */}
-                <div className="flex items-start justify-between gap-3 flex-wrap">
-                  <div>
-                    <p className="font-body text-body-sm text-on-surface font-medium">{p.apellido}, {p.nombre}</p>
-                    <p className="font-body text-xs text-on-surface-variant mt-0.5">{p.email}</p>
-                  </div>
-                  <div className="flex items-center gap-xs flex-wrap shrink-0">
-                    <button
-                      onClick={() => navigate(`/recursos-humanos/personal/${p.id}`)}
-                      className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
-                      title="Ver detalle"
-                    >
-                      <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
-                    </button>
-                    <button
-                      onClick={() => abrirModalEdicion(p, cargosDePersonal)}
-                      className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
-                      title="Editar"
-                    >
-                      <span className="material-symbols-outlined text-[1.25rem]">edit</span>
-                    </button>
-                    <button
-                      onClick={() => setPersonalAEliminar(p.id)}
-                      className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
-                      title="Eliminar"
-                    >
-                      <span className="material-symbols-outlined text-[1.25rem]">delete</span>
-                    </button>
-                  </div>
-                </div>
+        <>
+          {/* Vista escritorio: tabla */}
+          <div className="hidden lg:block bg-background rounded-xl border border-outline-variant shadow-sm overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="bg-surface-container border-b border-outline-variant">
+                    <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Personal</th>
+                    <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Email</th>
+                    <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Cargos</th>
+                    <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Ingreso</th>
+                    <th className="w-24 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-outline-variant">
+                  {personalFiltrado.map(p => {
+                    const cargosDePersonal = cargosDe(p.id);
+                    const cargoPrincipal = cargoDeMayorJerarquia(cargosDePersonal);
+                    return (
+                      <tr key={p.id} className="hover:bg-surface-container-high transition-colors duration-150">
+                        <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{p.apellido}, {p.nombre}</td>
+                        <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{p.email}</td>
+                        <td className="px-4 py-3">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {cargosDePersonal.length === 0 ? (
+                              <span className="font-body text-body-sm text-on-surface-variant">—</span>
+                            ) : (
+                              cargosDePersonal.map(c => (
+                                <span
+                                  key={c.id}
+                                  className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium ${
+                                    c.id === cargoPrincipal?.id
+                                      ? 'bg-primary text-background'
+                                      : 'bg-secondary-container/50 text-on-secondary-container'
+                                  }`}
+                                  title={c.id === cargoPrincipal?.id ? 'Cargo de mayor jerarquía' : undefined}
+                                >
+                                  {c.tipo}
+                                </span>
+                              ))
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{p.fechaIngreso}</td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-xs">
+                            <button
+                              onClick={() => navigate(`/recursos-humanos/personal/${p.id}`)}
+                              className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                              title="Ver detalle"
+                            >
+                              <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
+                            </button>
+                            <button
+                              onClick={() => abrirModalEdicion(p, cargosDePersonal)}
+                              className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                              title="Editar"
+                            >
+                              <span className="material-symbols-outlined text-[1.25rem]">edit</span>
+                            </button>
+                            <button
+                              onClick={() => setPersonalAEliminar(p.id)}
+                              className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
+                              title="Eliminar"
+                            >
+                              <span className="material-symbols-outlined text-[1.25rem]">delete</span>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div className="px-md py-sm bg-surface-container border-t border-outline-variant">
+              <p className="font-body text-body-sm text-on-surface-variant">
+                {personalFiltrado.length} {personalFiltrado.length === 1 ? 'persona' : 'personas'}
+                {(busquedaPersonal || filtroDocencia) && ` encontrada${personalFiltrado.length !== 1 ? 's' : ''}`}
+              </p>
+            </div>
+          </div>
 
-                {/* Cargos + fecha de ingreso: siempre visibles, se acomodan solas */}
-                <div className="flex items-center justify-between gap-3 flex-wrap border-t border-outline-variant pt-3">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {cargosDePersonal.length === 0 ? (
-                      <span className="font-body text-body-sm text-on-surface-variant">Sin cargos asignados</span>
-                    ) : (
-                      cargosDePersonal.map(c => (
-                        <span
-                          key={c.id}
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium ${
-                            c.id === cargoPrincipal?.id
-                              ? 'bg-primary text-background'
-                              : 'bg-secondary-container/50 text-on-secondary-container'
-                          }`}
-                          title={c.id === cargoPrincipal?.id ? 'Cargo de mayor jerarquía' : undefined}
-                        >
-                          {c.tipo}
-                        </span>
-                      ))
-                    )}
+          {/* Vista mobile/tablet: cards */}
+          <div className="lg:hidden flex flex-col gap-3">
+            {personalFiltrado.map(p => {
+              const cargosDePersonal = cargosDe(p.id);
+              const cargoPrincipal = cargoDeMayorJerarquia(cargosDePersonal);
+              return (
+                <div
+                  key={p.id}
+                  className="bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex flex-col gap-3"
+                >
+                  {/* Nombre + acciones: se apilan si no entran una al lado de la otra */}
+                  <div className="flex items-start justify-between gap-3 flex-wrap">
+                    <div>
+                      <p className="font-body text-body-sm text-on-surface font-medium">{p.apellido}, {p.nombre}</p>
+                      <p className="font-body text-xs text-on-surface-variant mt-0.5">{p.email}</p>
+                    </div>
+                    <div className="flex items-center gap-xs flex-wrap shrink-0">
+                      <button
+                        onClick={() => navigate(`/recursos-humanos/personal/${p.id}`)}
+                        className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                        title="Ver detalle"
+                      >
+                        <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
+                      </button>
+                      <button
+                        onClick={() => abrirModalEdicion(p, cargosDePersonal)}
+                        className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                        title="Editar"
+                      >
+                        <span className="material-symbols-outlined text-[1.25rem]">edit</span>
+                      </button>
+                      <button
+                        onClick={() => setPersonalAEliminar(p.id)}
+                        className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
+                        title="Eliminar"
+                      >
+                        <span className="material-symbols-outlined text-[1.25rem]">delete</span>
+                      </button>
+                    </div>
                   </div>
-                  <p className="font-body text-xs text-on-surface-variant whitespace-nowrap">
-                    Ingreso: {p.fechaIngreso}
-                  </p>
+
+                  {/* Cargos + fecha de ingreso: siempre visibles, se acomodan solas */}
+                  <div className="flex items-center justify-between gap-3 flex-wrap border-t border-outline-variant pt-3">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {cargosDePersonal.length === 0 ? (
+                        <span className="font-body text-body-sm text-on-surface-variant">Sin cargos asignados</span>
+                      ) : (
+                        cargosDePersonal.map(c => (
+                          <span
+                            key={c.id}
+                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium ${
+                              c.id === cargoPrincipal?.id
+                                ? 'bg-primary text-background'
+                                : 'bg-secondary-container/50 text-on-secondary-container'
+                            }`}
+                            title={c.id === cargoPrincipal?.id ? 'Cargo de mayor jerarquía' : undefined}
+                          >
+                            {c.tipo}
+                          </span>
+                        ))
+                      )}
+                    </div>
+                    <p className="font-body text-xs text-on-surface-variant whitespace-nowrap">
+                      Ingreso: {p.fechaIngreso}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        </>
       )}
 
       {/* Modal nuevo / edición */}
