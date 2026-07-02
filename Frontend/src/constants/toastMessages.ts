@@ -31,6 +31,11 @@ export const TOAST = {
   AULA_MODIFICADA:         'Aula modificada con éxito',
   AULA_ELIMINADA:          'Aula eliminada con éxito',
 
+  // Cursos
+  CURSO_CREADO:            'Curso creado con éxito',
+  CURSO_MODIFICADO:        'Curso modificado con éxito',
+  CURSO_ELIMINADO:         'Curso eliminado con éxito',
+
   // Cancelaciones
   CANCELANDO_EDICION:      'Cancelando edición...',
   CANCELANDO_CARGA:        'Cancelando carga...',

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useFetch } from '../hooks/useFetch';
 import { useMateriaModal } from '../hooks/useMateriaModal';
-import { useToast } from '../context/ToastContext';
+import { useToast } from '../hooks/useToast';
 import type { Materia } from '../types/Materia';
 import MateriaModal from '../components/modals/MateriaModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
@@ -10,7 +10,7 @@ import { TOAST } from '../constants/toastMessages';
 
 function GestionMaterias() {
   const { data: materiasData, setData: setMaterias, loading, error } = useFetch<Materia[]>('/data/materias.json');
-  const materias = materiasData ?? [];
+  const materias = (materiasData ?? []).filter(m => m.activo);
 
   const [materiaAEliminar, setMateriaAEliminar] = useState<number | null>(null);
   const { mostrarToast } = useToast();
@@ -31,27 +31,27 @@ function GestionMaterias() {
       setMaterias(prev =>
         (prev ?? []).map(mat =>
           mat.id === idEditando
-            ? { ...mat, nombre: form.nombre, anio: Number(form.anio) }
+            ? { ...mat, nombre: form.nombre, nivel: Number(form.nivel) }
             : mat
         )
       );
       cerrarModal();
       mostrarToast(TOAST.MATERIA_MODIFICADA);
     } else {
-      const nuevoId = materias.length > 0
-        ? Math.max(...materias.map(m => m.id)) + 1
+      const nuevoId = (materiasData ?? []).length > 0
+        ? Math.max(...(materiasData ?? []).map(m => m.id)) + 1
         : 1;
-      setMaterias(prev => [...(prev ?? []), { id: nuevoId, nombre: form.nombre, anio: Number(form.anio) }]);
+      setMaterias(prev => [...(prev ?? []), { id: nuevoId, nombre: form.nombre, nivel: Number(form.nivel), activo: true }]);
       cerrarModal();
       mostrarToast(TOAST.MATERIA_CREADA);
     }
   };
 
-  // ── Eliminar ──────────────────────────────────────────────────────────────
+  // ── Eliminar (baja lógica) ────────────────────────────────────────────────
 
   const handleEliminar = () => {
     if (materiaAEliminar === null) return;
-    setMaterias(prev => (prev ?? []).filter(mat => mat.id !== materiaAEliminar));
+    setMaterias(prev => (prev ?? []).map(mat => mat.id === materiaAEliminar ? { ...mat, activo: false } : mat));
     setMateriaAEliminar(null);
     mostrarToast(TOAST.MATERIA_ELIMINADA);
   };
@@ -94,7 +94,7 @@ function GestionMaterias() {
         <table className="w-full">
           <thead>
             <tr className="bg-surface-container border-b border-outline-variant">
-              <th className="w-20 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Año</th>
+              <th className="w-20 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Nivel</th>
               <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant">Nombre</th>
               <th className="w-24 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
             </tr>
@@ -109,7 +109,7 @@ function GestionMaterias() {
             ) : (
               materias.map(mat => (
                 <tr key={mat.id} className="hover:bg-surface-container-high transition-colors duration-150">
-                  <td className="px-4 py-3 font-body text-body-sm text-on-surface">{mat.anio}°</td>
+                  <td className="px-4 py-3 font-body text-body-sm text-on-surface">{mat.nivel}°</td>
                   <td className="px-4 py-3 font-body text-body-sm text-on-surface">{mat.nombre}</td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-xs">

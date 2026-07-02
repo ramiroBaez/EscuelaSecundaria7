@@ -1,0 +1,242 @@
+import { useState, useRef, useEffect } from 'react';
+import { useToast } from '../../hooks/useToast';
+import { TOAST } from '../../constants/toastMessages';
+import type { FormCurso, ErroresCurso } from '../../types/cursoFormTypes';
+import { NIVELES_OPCIONES, DIVISIONES_OPCIONES, TURNOS_OPCIONES } from '../../constants/cursoForm';
+
+interface CursoModalProps {
+  modoEdicion: boolean;
+  form: FormCurso;
+  errores: ErroresCurso;
+  onClose: () => void;
+  onGuardar: () => void;
+  onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
+}
+
+function CursoModal({
+  modoEdicion,
+  form,
+  errores,
+  onClose,
+  onGuardar,
+  onChange,
+}: CursoModalProps) {
+  const { mostrarToast } = useToast();
+  const [nivelOpen, setNivelOpen] = useState(false);
+  const [divisionOpen, setDivisionOpen] = useState(false);
+  const [turnoOpen, setTurnoOpen] = useState(false);
+  const nivelRef = useRef<HTMLDivElement>(null);
+  const divisionRef = useRef<HTMLDivElement>(null);
+  const turnoRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (nivelRef.current && !nivelRef.current.contains(e.target as Node)) setNivelOpen(false);
+      if (divisionRef.current && !divisionRef.current.contains(e.target as Node)) setDivisionOpen(false);
+      if (turnoRef.current && !turnoRef.current.contains(e.target as Node)) setTurnoOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const handleCancelar = () => {
+    mostrarToast(modoEdicion ? TOAST.CANCELANDO_EDICION : TOAST.CANCELANDO_CARGA);
+    onClose();
+  };
+
+  const seleccionarNivel = (valor: string) => {
+    onChange({ target: { name: 'nivel', value: valor } } as React.ChangeEvent<HTMLInputElement>);
+    setNivelOpen(false);
+  };
+
+  const seleccionarDivision = (valor: string) => {
+    onChange({ target: { name: 'division', value: valor } } as React.ChangeEvent<HTMLInputElement>);
+    setDivisionOpen(false);
+  };
+
+  const seleccionarTurno = (valor: string) => {
+    onChange({ target: { name: 'turno', value: valor } } as React.ChangeEvent<HTMLInputElement>);
+    setTurnoOpen(false);
+  };
+
+  const turnoLabelActual = TURNOS_OPCIONES.find(t => t.value === form.turno)?.label;
+
+  return (
+    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 cursor-not-allowed">
+      <div className="bg-background rounded-xl border border-outline-variant shadow-md w-full max-w-2xl flex flex-col cursor-auto">
+
+        {/* Header */}
+        <div className="flex items-center justify-between px-6 py-4 border-b border-outline-variant bg-surface-container rounded-t-xl gap-4">
+          <h2 className="font-headline text-headline-md font-bold text-on-surface shrink-0">
+            {modoEdicion ? 'Editar Curso' : 'Nuevo Curso'}
+          </h2>
+          <button
+            onClick={handleCancelar}
+            className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors duration-150 shrink-0"
+          >
+            <span className="material-symbols-outlined text-[1.5rem]">close</span>
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="px-6 py-5 grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-4">
+
+          {/* Nivel — dropdown estilo MateriaModal */}
+          <div className="flex flex-col gap-1.5">
+            <label className="font-label text-label-md text-on-surface-variant">Nivel</label>
+            <div ref={nivelRef}>
+              <button
+                type="button"
+                onClick={() => setNivelOpen(prev => !prev)}
+                style={{ backgroundColor: 'var(--background)' }}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border font-body text-body-sm text-left focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 cursor-pointer ${
+                  errores.nivel ? 'border-error' : 'border-outline-variant'
+                }`}
+              >
+                <span style={{ color: form.nivel ? 'var(--on-surface)' : 'var(--on-surface-variant)' }}>
+                  {form.nivel ? `${form.nivel}° nivel` : 'Seleccioná un nivel'}
+                </span>
+                <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none transition-transform duration-200 ${nivelOpen ? 'rotate-180' : ''}`}>
+                  expand_more
+                </span>
+              </button>
+
+              <div
+                className={`w-full mt-1 bg-background border border-outline-variant rounded-lg shadow-md grid transition-all duration-300 ease-in-out ${nivelOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+              >
+                <ul className="overflow-hidden">
+                  {NIVELES_OPCIONES.map(n => (
+                    <li key={n}>
+                      <button
+                        type="button"
+                        onClick={() => seleccionarNivel(String(n))}
+                        className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
+                          form.nivel === String(n)
+                            ? 'bg-secondary-container text-on-secondary-container font-semibold'
+                            : 'text-on-surface hover:bg-surface-container-high'
+                        }`}
+                      >
+                        {n}° nivel
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            {errores.nivel && (
+              <p className="font-body text-xs text-error">{errores.nivel}</p>
+            )}
+          </div>
+
+          {/* División — dropdown estilo MateriaModal */}
+          <div className="flex flex-col gap-1.5">
+            <label className="font-label text-label-md text-on-surface-variant">División</label>
+            <div ref={divisionRef}>
+              <button
+                type="button"
+                onClick={() => setDivisionOpen(prev => !prev)}
+                style={{ backgroundColor: 'var(--background)' }}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border font-body text-body-sm text-left focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 cursor-pointer ${
+                  errores.division ? 'border-error' : 'border-outline-variant'
+                }`}
+              >
+                <span style={{ color: form.division ? 'var(--on-surface)' : 'var(--on-surface-variant)' }}>
+                  {form.division || 'Seleccioná una división'}
+                </span>
+                <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none transition-transform duration-200 ${divisionOpen ? 'rotate-180' : ''}`}>
+                  expand_more
+                </span>
+              </button>
+
+              <div
+                className={`w-full mt-1 bg-background border border-outline-variant rounded-lg shadow-md grid transition-all duration-300 ease-in-out ${divisionOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+              >
+                <ul className="overflow-hidden">
+                  {DIVISIONES_OPCIONES.map(d => (
+                    <li key={d}>
+                      <button
+                        type="button"
+                        onClick={() => seleccionarDivision(d)}
+                        className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
+                          form.division === d
+                            ? 'bg-secondary-container text-on-secondary-container font-semibold'
+                            : 'text-on-surface hover:bg-surface-container-high'
+                        }`}
+                      >
+                        División {d}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            {errores.division && (
+              <p className="font-body text-xs text-error">{errores.division}</p>
+            )}
+          </div>
+
+          {/* Turno — dropdown estilo MateriaModal */}
+          <div className="flex flex-col gap-1.5">
+            <label className="font-label text-label-md text-on-surface-variant">Turno</label>
+            <div ref={turnoRef}>
+              <button
+                type="button"
+                onClick={() => setTurnoOpen(prev => !prev)}
+                style={{ backgroundColor: 'var(--background)' }}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border font-body text-body-sm text-left focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 cursor-pointer ${
+                  errores.turno ? 'border-error' : 'border-outline-variant'
+                }`}
+              >
+                <span style={{ color: form.turno ? 'var(--on-surface)' : 'var(--on-surface-variant)' }}>
+                  {turnoLabelActual ?? 'Seleccioná un turno'}
+                </span>
+                <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none transition-transform duration-200 ${turnoOpen ? 'rotate-180' : ''}`}>
+                  expand_more
+                </span>
+              </button>
+
+              <div
+                className={`w-full mt-1 bg-background border border-outline-variant rounded-lg shadow-md grid transition-all duration-300 ease-in-out ${turnoOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+              >
+                <ul className="overflow-hidden">
+                  {TURNOS_OPCIONES.map(t => (
+                    <li key={t.value}>
+                      <button
+                        type="button"
+                        onClick={() => seleccionarTurno(t.value)}
+                        className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
+                          form.turno === t.value
+                            ? 'bg-secondary-container text-on-secondary-container font-semibold'
+                            : 'text-on-surface hover:bg-surface-container-high'
+                        }`}
+                      >
+                        {t.label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            {errores.turno && (
+              <p className="font-body text-xs text-error">{errores.turno}</p>
+            )}
+          </div>
+
+        </div>
+
+        {/* Footer */}
+        <div className="flex justify-end px-6 py-4 border-t border-outline-variant bg-surface-container rounded-b-xl">
+          <button
+            onClick={onGuardar}
+            className="cursor-pointer px-4 py-2.5 rounded-xl bg-primary text-background font-label text-label-md hover:opacity-90 transition-all duration-200 shadow-sm"
+          >
+            {modoEdicion ? 'Guardar cambios' : 'Agregar Curso'}
+          </button>
+        </div>
+
+      </div>
+    </div>
+  );
+}
+
+export default CursoModal;

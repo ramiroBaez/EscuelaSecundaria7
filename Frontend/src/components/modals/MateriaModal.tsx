@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
-import { useToast } from '../../context/ToastContext';
+import { useToast } from '../../hooks/useToast';
 import { TOAST } from '../../constants/toastMessages';
 import type { FormMateria, ErroresMateria } from '../../types/materiaFormTypes';
-import { ANIOS_OPCIONES } from '../../constants/materiaForm';
+import { NIVELES_OPCIONES } from '../../constants/materiaForm';
 
 interface MateriaModalProps {
   modoEdicion: boolean;
@@ -22,12 +22,12 @@ function MateriaModal({
   onChange,
 }: MateriaModalProps) {
   const { mostrarToast } = useToast();
-  const [anioOpen, setAnioOpen] = useState(false);
+  const [nivelOpen, setNivelOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const listRef     = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!anioOpen) return;
+    if (!nivelOpen) return;
 
     const scrollTimer = setTimeout(() => {
       listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -35,7 +35,7 @@ function MateriaModal({
 
     const handleClickOutside = (e: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setAnioOpen(false);
+        setNivelOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -43,16 +43,16 @@ function MateriaModal({
       clearTimeout(scrollTimer);
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [anioOpen]);
+  }, [nivelOpen]);
 
   const handleCancelar = () => {
     mostrarToast(modoEdicion ? TOAST.CANCELANDO_EDICION : TOAST.CANCELANDO_CARGA);
     onClose();
   };
 
-  const seleccionarAnio = (valor: string) => {
-    onChange({ target: { name: 'anio', value: valor } } as React.ChangeEvent<HTMLInputElement>);
-    setAnioOpen(false);
+  const seleccionarNivel = (valor: string) => {
+    onChange({ target: { name: 'nivel', value: valor } } as React.ChangeEvent<HTMLInputElement>);
+    setNivelOpen(false);
   };
 
   return (
@@ -97,51 +97,51 @@ function MateriaModal({
             )}
           </div>
 
-          {/* Año — dropdown estilo UsuarioModal */}
+          {/* Nivel — dropdown estilo UsuarioModal */}
           <div className="flex flex-col gap-1.5">
-            <label className="font-label text-label-md text-on-surface-variant">Año</label>
+            <label className="font-label text-label-md text-on-surface-variant">Nivel</label>
             <div ref={dropdownRef}>
               <button
                 type="button"
-                onClick={() => setAnioOpen(prev => !prev)}
+                onClick={() => setNivelOpen(prev => !prev)}
                 style={{ backgroundColor: 'var(--background)' }}
                 className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border font-body text-body-sm text-left focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 cursor-pointer ${
-                  errores.anio ? 'border-error' : 'border-outline-variant'
+                  errores.nivel ? 'border-error' : 'border-outline-variant'
                 }`}
               >
-                <span style={{ color: form.anio ? 'var(--on-surface)' : 'var(--on-surface-variant)' }}>
-                  {form.anio ? `${form.anio}° año` : 'Seleccioná un año'}
+                <span style={{ color: form.nivel ? 'var(--on-surface)' : 'var(--on-surface-variant)' }}>
+                  {form.nivel ? `${form.nivel}° nivel` : 'Seleccioná un nivel'}
                 </span>
-                <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none transition-transform duration-200 ${anioOpen ? 'rotate-180' : ''}`}>
+                <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none transition-transform duration-200 ${nivelOpen ? 'rotate-180' : ''}`}>
                   expand_more
                 </span>
               </button>
 
               <div
                 ref={listRef}
-                className={`w-full mt-1 bg-background border border-outline-variant rounded-lg shadow-md grid transition-all duration-300 ease-in-out ${anioOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+                className={`w-full mt-1 bg-background border border-outline-variant rounded-lg shadow-md grid transition-all duration-300 ease-in-out ${nivelOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
               >
                 <ul className="overflow-hidden">
-                  {ANIOS_OPCIONES.map(a => (
-                    <li key={a}>
+                  {NIVELES_OPCIONES.map(n => (
+                    <li key={n}>
                       <button
                         type="button"
-                        onClick={() => seleccionarAnio(String(a))}
+                        onClick={() => seleccionarNivel(String(n))}
                         className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
-                          form.anio === String(a)
+                          form.nivel === String(n)
                             ? 'bg-secondary-container text-on-secondary-container font-semibold'
                             : 'text-on-surface hover:bg-surface-container-high'
                         }`}
                       >
-                        {a}° año
+                        {n}° nivel
                       </button>
                     </li>
                   ))}
                 </ul>
               </div>
             </div>
-            {errores.anio && (
-              <p className="font-body text-xs text-error">{errores.anio}</p>
+            {errores.nivel && (
+              <p className="font-body text-xs text-error">{errores.nivel}</p>
             )}
           </div>
 

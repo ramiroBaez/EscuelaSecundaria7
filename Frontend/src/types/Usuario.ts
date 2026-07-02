@@ -1,8 +1,7 @@
 export interface Usuario {
   id: string;
-  nombre: string;
-  apellido: string;
-  email: string;
+  personalId: string;
   rol: string;
-  estado: 'activo' | 'inactivo';
+  activo: boolean;
+  contrasenia: string;
 }

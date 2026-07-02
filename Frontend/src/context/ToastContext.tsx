@@ -1,16 +1,11 @@
-import { createContext, useContext, useState, useRef, useEffect, type ReactNode } from 'react';
+import { useState, useRef, useEffect, type ReactNode } from 'react';
 import { TOAST } from '../constants/toastMessages';
-
-interface ToastContextType {
-  mostrarToast: (mensaje?: string) => void;
-}
-
-const ToastContext = createContext<ToastContextType | null>(null);
+import { ToastContext } from '../hooks/useToast';
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [visible, setVisible]   = useState(false);
   const [fadeOut, setFadeOut]   = useState(false);
-  const [mensaje, setMensaje]   = useState(TOAST.CAMBIOS_GUARDADOS);
+  const [mensaje, setMensaje]   = useState<string>(TOAST.CAMBIOS_GUARDADOS);
   // Ref para guardar los IDs de los timers y poder cancelarlos si el toast
   // se dispara de nuevo antes de que termine la animación anterior.
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -18,7 +13,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   // Limpieza al desmontar (por buenas prácticas, aunque el Provider vive toda la sesión)
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
-  const mostrarToast = (msg = TOAST.CAMBIOS_GUARDADOS) => {
+  const mostrarToast = (msg: string = TOAST.CAMBIOS_GUARDADOS) => {
     // Cancelar cualquier ciclo anterior en curso
     timers.current.forEach(clearTimeout);
 
@@ -52,10 +47,4 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       )}
     </ToastContext.Provider>
   );
-}
-
-export function useToast(): ToastContextType {
-  const ctx = useContext(ToastContext);
-  if (!ctx) throw new Error('useToast debe usarse dentro de <ToastProvider>');
-  return ctx;
 }

@@ -1,27 +1,14 @@
-interface ContactoEmergencia {
-    nombre: string;
-    apellido: string;
-    cuil: string;
-    mail: string;
-    telefono: string;
-  }
-  
-interface Domicilio {
-    calle: string;
-    numero: number;
-  }
-  
-export interface Estudiante {
-    cuil: string;
-    nombre: string;
-    apellido: string;
-    edad: number;
-    estado_estudiante: "egresado" | "libre" | "regular" | "desertor" ;
-    fecha_nacimiento: string;
-    folio: number;
-    legajo: number;
-    libro: number;
-    nacionalidad: string;
-    contacto_emergencia: ContactoEmergencia[];
-    domicilio: Domicilio;
+import type { Persona } from './Persona';
+
+export type EstadoEstudiante = "Regular" | "Libre" | "Desertor" | "Egresado";
+
+export interface Estudiante extends Persona {
+  legajo: number;
+  folio: number;
+  libro: number;
+  estado: EstadoEstudiante;
+  fechaNacimiento: string;
+  nacionalidad: string;
+  /** derivada de fechaNacimiento */
+  edad: number;
 }

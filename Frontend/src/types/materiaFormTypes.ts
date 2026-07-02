@@ -1,4 +1,4 @@
-export type CamposMateria = 'nombre' | 'anio';
+export type CamposMateria = 'nombre' | 'nivel';
 
 export type FormMateria = Record<CamposMateria, string>;
 

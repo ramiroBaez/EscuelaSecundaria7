@@ -31,7 +31,9 @@ function PanelPermisos({ rol, permisos, onToggle }: PanelPermisosProps) {
                 <span className="font-label text-[9px] font-bold text-primary uppercase tracking-wider bg-surface-variant px-1.5 py-0.5 rounded w-fit">
                   {permiso.modulo}
                 </span>
-                <span className="font-body text-body-sm text-on-surface">{permiso.descripcion}</span>
+                <span className="font-body text-body-sm text-on-surface">
+                  Nivel: {permiso.nivel === 'Modificacion' ? 'Modificación' : permiso.nivel === 'Eliminacion' ? 'Eliminación' : 'Lectura'}
+                </span>
               </div>
               <span className={`material-symbols-outlined text-[1.25rem] shrink-0 pointer-events-none transition-colors duration-150 ${tieneAcceso ? 'text-primary' : 'text-on-surface-variant/40'}`}>
                 {tieneAcceso ? 'check_box' : 'check_box_outline_blank'}

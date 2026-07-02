@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { useToast } from '../../context/ToastContext';
+import { useToast } from '../../hooks/useToast';
 import { TOAST } from '../../constants/toastMessages';
 import type { Rol } from '../../types/Rol';
 import type { FormUsuario, ErroresUsuario } from '../../types/usuarioFormTypes';
@@ -11,11 +11,10 @@ interface UsuarioModalProps {
   roles: Rol[];
   onClose: () => void;
   onGuardar: () => void;
-  onChange: (campo: Exclude<keyof FormUsuario, 'estado'>, valor: string) => void;
-  onEstado: (valor: 'activo' | 'inactivo') => void;
+  onChange: (campo: keyof FormUsuario, valor: string) => void;
 }
 
-function UsuarioModal({ modoEdicion, form, errores, roles, onClose, onGuardar, onChange, onEstado }: UsuarioModalProps) {
+function UsuarioModal({ modoEdicion, form, errores, roles, onClose, onGuardar, onChange }: UsuarioModalProps) {
   const { mostrarToast } = useToast();
   const [rolOpen, setRolOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -109,6 +108,37 @@ function UsuarioModal({ modoEdicion, form, errores, roles, onClose, onGuardar, o
             {errores.email && <p className="font-body text-xs text-error">{errores.email}</p>}
           </div>
 
+          {/* DNI + Teléfono */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="flex flex-col gap-1.5">
+              <label className="font-label text-label-md text-on-surface-variant">DNI</label>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={form.dni}
+                onChange={e => onChange('dni', e.target.value)}
+                placeholder="Ej: 30123456"
+                style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
+                className={`w-full px-3 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${errores.dni ? 'border-error' : 'border-outline-variant'}`}
+              />
+              {errores.dni && <p className="font-body text-xs text-error">{errores.dni}</p>}
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label className="font-label text-label-md text-on-surface-variant">Teléfono</label>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={form.telefono}
+                onChange={e => onChange('telefono', e.target.value)}
+                placeholder="Ej: 2213456701"
+                style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
+                className={`w-full px-3 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${errores.telefono ? 'border-error' : 'border-outline-variant'}`}
+              />
+              {errores.telefono && <p className="font-body text-xs text-error">{errores.telefono}</p>}
+            </div>
+          </div>
+
           {/* Rol — dropdown con animaciones del sidebar (en flujo normal, no absolute) */}
           <div className="flex flex-col gap-1.5">
             <label className="font-label text-label-md text-on-surface-variant">Rol</label>
@@ -157,28 +187,6 @@ function UsuarioModal({ modoEdicion, form, errores, roles, onClose, onGuardar, o
               </div>
             </div>
             {errores.rol && <p className="font-body text-xs text-error">{errores.rol}</p>}
-          </div>
-
-          {/* Estado — botones segmentados */}
-          <div className="flex flex-col gap-1.5">
-            <label className="font-label text-label-md text-on-surface-variant">Estado</label>
-            <div className="flex rounded-lg border border-outline-variant overflow-hidden">
-              {(['activo', 'inactivo'] as const).map(val => (
-                <button
-                  key={val}
-                  type="button"
-                  onClick={() => onEstado(val)}
-                  className={`flex-1 py-2 font-label text-label-md transition-colors duration-150 cursor-pointer ${
-                    form.estado === val
-                      ? 'bg-secondary-container text-on-secondary-container'
-                      : 'text-on-surface-variant hover:bg-surface-container-high'
-                  }`}
-                  style={{ backgroundColor: form.estado === val ? undefined : 'var(--background)' }}
-                >
-                  {val === 'activo' ? 'Activo' : 'Inactivo'}
-                </button>
-              ))}
-            </div>
           </div>
 
         </div>

@@ -6,11 +6,11 @@ export const materiaSchema = z.object({
     .string()
     .min(1, 'El nombre es obligatorio'),
 
-  anio: z
+  nivel: z
     .string()
-    .min(1, 'El año es obligatorio')
+    .min(1, 'El nivel es obligatorio')
     .regex(SOLO_NUMEROS, 'Solo se permiten números')
-    .refine(val => Number(val) >= 1 && Number(val) <= 6, 'El año debe ser entre 1 y 6'),
+    .refine(val => Number(val) >= 1 && Number(val) <= 6, 'El nivel debe ser entre 1 y 6'),
 });
 
 export type MateriaFormData = z.infer<typeof materiaSchema>;

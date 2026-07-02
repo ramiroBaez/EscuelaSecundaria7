@@ -20,7 +20,7 @@ export function useMateriaModal() {
   };
 
   const abrirModalEdicion = (mat: Materia) => {
-    setForm({ nombre: mat.nombre, anio: String(mat.anio) });
+    setForm({ nombre: mat.nombre, nivel: String(mat.nivel) });
     setErrores({});
     setModoEdicion(true);
     setIdEditando(mat.id);

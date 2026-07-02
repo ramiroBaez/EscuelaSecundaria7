@@ -5,7 +5,7 @@ export const contactoVacio: ContactoForm = {
 };
 
 export const formVacio: FormEstudiante = {
-  apellido: '', nombre: '', cuil: '', fecha_nacimiento: '',
+  apellido: '', nombre: '', dni: '', email: '', telefono: '', fechaNacimiento: '',
   folio: '', legajo: '', libro: '', nacionalidad: '',
   contactos: [{ ...contactoVacio }],
 };
@@ -16,14 +16,16 @@ export const CAMPOS_FORM: {
   type: string;
   placeholder: string;
 }[] = [
-  { label: 'Apellido',            name: 'apellido',         type: 'text', placeholder: 'Ej: García'       },
-  { label: 'Nombre',              name: 'nombre',           type: 'text', placeholder: 'Ej: Lucía'         },
-  { label: 'CUIL',                name: 'cuil',             type: 'text', placeholder: 'Ej: 27-12345678-9' },
-  { label: 'Fecha de Nacimiento', name: 'fecha_nacimiento', type: 'date', placeholder: ''                  },
-  { label: 'Folio',               name: 'folio',            type: 'text', placeholder: 'Ej: 154'           },
-  { label: 'Legajo',              name: 'legajo',           type: 'text', placeholder: 'Ej: 116013'        },
-  { label: 'Libro',               name: 'libro',            type: 'text', placeholder: 'Ej: 11'            },
-  { label: 'Nacionalidad',        name: 'nacionalidad',     type: 'text', placeholder: 'Ej: Argentina'     },
+  { label: 'Apellido',            name: 'apellido',         type: 'text',  placeholder: 'Ej: García'         },
+  { label: 'Nombre',              name: 'nombre',           type: 'text',  placeholder: 'Ej: Lucía'          },
+  { label: 'DNI',                 name: 'dni',              type: 'text',  placeholder: 'Ej: 43935217'       },
+  { label: 'Email',               name: 'email',            type: 'email', placeholder: 'Ej: lucia@gmail.com' },
+  { label: 'Teléfono',            name: 'telefono',         type: 'text',  placeholder: 'Ej: 2213456789'    },
+  { label: 'Fecha de Nacimiento', name: 'fechaNacimiento',  type: 'date',  placeholder: ''                  },
+  { label: 'Folio',               name: 'folio',            type: 'text',  placeholder: 'Ej: 154'           },
+  { label: 'Legajo',              name: 'legajo',           type: 'text',  placeholder: 'Ej: 116013'        },
+  { label: 'Libro',               name: 'libro',            type: 'text',  placeholder: 'Ej: 11'            },
+  { label: 'Nacionalidad',        name: 'nacionalidad',     type: 'text',  placeholder: 'Ej: Argentina'     },
 ];
 
 export const CAMPOS_CONTACTO: {

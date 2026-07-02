@@ -2,10 +2,10 @@ export type FormUsuario = {
   apellido: string;
   nombre:   string;
   email:    string;
+  dni:      string;
+  telefono: string;
   rol:      string;
-  estado:   'activo' | 'inactivo';
 };
 
-// Campos que pueden tener mensaje de error (estado no tiene validación propia)
-export type ErroresUsuario = Partial<Record<'apellido' | 'nombre' | 'email' | 'rol', string>>;
+export type ErroresUsuario = Partial<Record<'apellido' | 'nombre' | 'email' | 'dni' | 'telefono' | 'rol', string>>;
 

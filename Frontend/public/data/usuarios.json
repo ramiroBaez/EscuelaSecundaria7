@@ -1,42 +1,37 @@
 [
   {
     "id": "1",
-    "nombre": "Ana",
-    "apellido": "Díaz",
-    "email": "adiaz@ees7.edu.ar",
+    "personalId": "per1",
     "rol": "Administrador",
-    "estado": "activo"
+    "activo": true,
+    "contrasenia": "hash_placeholder_1"
   },
   {
     "id": "2",
-    "nombre": "Carlos",
-    "apellido": "Gómez",
-    "email": "cgomez@ees7.edu.ar",
+    "personalId": "per2",
     "rol": "Preceptor",
-    "estado": "activo"
+    "activo": true,
+    "contrasenia": "hash_placeholder_2"
   },
   {
     "id": "3",
-    "nombre": "María",
-    "apellido": "Rodríguez",
-    "email": "mrodriguez@ees7.edu.ar",
+    "personalId": "per3",
     "rol": "Directivo",
-    "estado": "inactivo"
+    "activo": false,
+    "contrasenia": "hash_placeholder_3"
   },
   {
     "id": "4",
-    "nombre": "Luis",
-    "apellido": "Fernández",
-    "email": "lfernandez@ees7.edu.ar",
+    "personalId": "per4",
     "rol": "Docente",
-    "estado": "activo"
+    "activo": true,
+    "contrasenia": "hash_placeholder_4"
   },
   {
     "id": "5",
-    "nombre": "Valeria",
-    "apellido": "Sosa",
-    "email": "vsosa@ees7.edu.ar",
+    "personalId": "per5",
     "rol": "Preceptor",
-    "estado": "activo"
+    "activo": true,
+    "contrasenia": "hash_placeholder_5"
   }
 ]

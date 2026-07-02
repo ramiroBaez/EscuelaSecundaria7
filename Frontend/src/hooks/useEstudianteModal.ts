@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Estudiante } from '../types/Estudiante';
+import type { ContactoEmergencia } from '../types/ContactoEmergencia';
 import { estudianteSchema, contactoEmergenciaSchema } from '../types/schemas/estudianteSchema';
 import type {
   FormEstudiante,
@@ -18,15 +19,17 @@ export function useEstudianteModal() {
   const [errores, setErrores]                   = useState<ErroresPrincipales>({});
   const [erroresContactos, setErroresContactos] = useState<ErroresContacto[]>([{}]);
 
-  const abrirModalEdicion = (est: Estudiante) => {
-    const contactos = est.contacto_emergencia.length > 0
-      ? est.contacto_emergencia.map(c => ({ ...c }))
+  const abrirModalEdicion = (est: Estudiante, contactosExistentes: ContactoEmergencia[]) => {
+    const contactos = contactosExistentes.length > 0
+      ? contactosExistentes.map(c => ({ nombre: c.nombre, apellido: c.apellido, cuil: c.cuil, mail: c.mail, telefono: c.telefono }))
       : [{ ...contactoVacio }];
     setForm({
       apellido:         est.apellido,
       nombre:           est.nombre,
-      cuil:             est.cuil,
-      fecha_nacimiento: est.fecha_nacimiento,
+      dni:              String(est.dni),
+      email:            est.email,
+      telefono:         String(est.telefono),
+      fechaNacimiento:  est.fechaNacimiento,
       folio:            String(est.folio),
       legajo:           String(est.legajo),
       libro:            String(est.libro),
@@ -58,8 +61,7 @@ export function useEstudianteModal() {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    const formatted = name === 'cuil' ? formatCuil(value) : value;
-    setForm(prev => ({ ...prev, [name]: formatted }));
+    setForm(prev => ({ ...prev, [name]: value }));
     if (errores[name as keyof ErroresPrincipales]) {
       setErrores(prev => ({ ...prev, [name]: undefined }));
     }

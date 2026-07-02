@@ -32,8 +32,7 @@ export const menuData: MenuItem[] = [
     label: 'Seguimiento y Evaluación',
     icon: 'checklist',
     subItems: [
-      { name: 'Calificaciones', href: '/seguimiento-evaluacion/calificaciones' },
-      { name: 'Asistencias', href: '/seguimiento-evaluacion/asistencias' },
+      { name: 'Cursadas', href: '/seguimiento-evaluacion/cursadas' },
       { name: 'Períodos de Carga', href: '/seguimiento-evaluacion/periodos-carga' },
     ],
     href: '/seguimiento-evaluacion'
@@ -68,7 +67,7 @@ export const menuData: MenuItem[] = [
   },
 ];
 
-export const topbarProps: Omit<TopbarProps, 'onToggleMenu'> = {
+export const topbarProps: Omit<TopbarProps, 'onToggleMenu' | 'onLogout'> = {
   nombreEscuela: "EES N°7 Che Guevara",
   usuario: "AD",
 };
