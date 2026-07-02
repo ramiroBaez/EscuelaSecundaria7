@@ -14,7 +14,9 @@ import DetalleEstudiante from './pages/DetalleEstudiante';
 import GestionEspecialidades from './pages/GestionEspecialidades';
 import GestionMaterias from './pages/GestionMaterias';
 import GestionCursos from './pages/GestionCursos';
+import CursadasCurso from './pages/CursadasCurso';
 import GestionAulas from './pages/GestionAulas';
+import GestionCiclosLectivos from './pages/GestionCiclosLectivos';
 import Login from './pages/Login.tsx';
 import { TemaProvider } from './context/TemaContext';
 import { BusquedaProvider } from './context/BusquedaContext';
@@ -57,7 +59,9 @@ function App() {
               <Route path="/estructura-institucional/especialidades" element={<GestionEspecialidades />} />
               <Route path="/estructura-institucional/materias" element={<GestionMaterias />} />
               <Route path="/estructura-institucional/cursos" element={<GestionCursos />} />
+              <Route path="/estructura-institucional/cursos/:id/cursadas" element={<CursadasCurso />} />
               <Route path="/estructura-institucional/aulas" element={<GestionAulas />} />
+              <Route path="/estructura-institucional/ciclos-lectivos" element={<GestionCiclosLectivos />} />
             </Routes>
           </Layout>
           ): <Navigate to="/login" replace/>

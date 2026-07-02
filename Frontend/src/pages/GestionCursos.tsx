@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useFetch } from '../hooks/useFetch';
 import { useCursoModal } from '../hooks/useCursoModal';
 import { useToast } from '../hooks/useToast';
@@ -10,6 +11,7 @@ import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
 
 function GestionCursos() {
+  const navigate = useNavigate();
   const { data: cursosData, setData: setCursos, loading, error } = useFetch<Curso[]>('/data/cursos.json');
   const cursos = (cursosData ?? []).filter(c => c.activo);
 
@@ -195,6 +197,7 @@ function GestionCursos() {
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-xs">
                       <button
+                        onClick={() => navigate(`/estructura-institucional/cursos/${curso.id}/cursadas`)}
                         title="Ver detalle"
                         className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                       >
