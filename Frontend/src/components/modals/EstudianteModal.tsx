@@ -79,8 +79,8 @@ function EstudianteModal({
                   value={form[campo.name]}
                   onChange={onChange}
                   placeholder={campo.placeholder}
-                  maxLength={campo.name === 'dni' ? 8 : undefined}
-                  inputMode={campo.name === 'dni' || campo.name === 'telefono' ? 'numeric' : undefined}
+                  maxLength={campo.name === 'dni' ? 8 : campo.name === 'cuil' ? 13 : undefined}
+                  inputMode={campo.name === 'dni' || campo.name === 'telefono' || campo.name === 'cuil' ? 'numeric' : undefined}
                   style={{
                     color: campo.type === 'date' && !form[campo.name]
                       ? 'color-mix(in srgb, var(--on-surface) 38%, transparent)'

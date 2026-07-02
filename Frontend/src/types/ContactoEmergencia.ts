@@ -1,9 +1,6 @@
-export interface ContactoEmergencia {
+import type { Persona } from './Persona';
+
+export interface ContactoEmergencia extends Persona {
   id: number;
   legajoEstudiante: number;
-  nombre: string;
-  apellido: string;
-  cuil: string;
-  mail: string;
-  telefono: string;
 }

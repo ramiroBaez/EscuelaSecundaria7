@@ -48,8 +48,7 @@ function Login({onLogin}: {onLogin:()=>void}) {
                         </h1>
                         <p className="font-body text-body-sm text-on-login-hero/80">
                             EES N°7 · Ciclo Lectivo 2026. Accedé con tu cuenta institucional para gestionar trayectorias, recursos humanos, estructura institucional y reportes.
-                        </p>
-                    </div>
+                        </p>                    </div>
 
                     <p className="font-body text-body-sm text-on-login-hero/60">
                         {/*para hacer bulto*/}

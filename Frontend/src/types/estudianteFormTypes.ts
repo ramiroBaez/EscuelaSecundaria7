@@ -8,13 +8,14 @@ export const formatCuil = (value: string): string => {
 export type ContactoForm = {
   nombre: string;
   apellido: string;
+  dni: string;
   cuil: string;
-  mail: string;
+  email: string;
   telefono: string;
 };
 
 export type CamposPrincipales =
-  | 'apellido' | 'nombre' | 'dni' | 'email' | 'telefono' | 'fechaNacimiento'
+  | 'apellido' | 'nombre' | 'dni' | 'cuil' | 'email' | 'telefono' | 'fechaNacimiento'
   | 'folio' | 'legajo' | 'libro' | 'nacionalidad';
 
 export type FormEstudiante = Record<CamposPrincipales, string> & {

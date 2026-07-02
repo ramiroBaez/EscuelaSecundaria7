@@ -21,14 +21,15 @@ export function useEstudianteModal() {
 
   const abrirModalEdicion = (est: Estudiante, contactosExistentes: ContactoEmergencia[]) => {
     const contactos = contactosExistentes.length > 0
-      ? contactosExistentes.map(c => ({ nombre: c.nombre, apellido: c.apellido, cuil: c.cuil, mail: c.mail, telefono: c.telefono }))
+      ? contactosExistentes.map(c => ({ nombre: c.nombre, apellido: c.apellido, dni: String(c.dni), cuil: c.cuil, email: c.email, telefono: c.telefono }))
       : [{ ...contactoVacio }];
     setForm({
       apellido:         est.apellido,
       nombre:           est.nombre,
       dni:              String(est.dni),
+      cuil:             est.cuil,
       email:            est.email,
-      telefono:         String(est.telefono),
+      telefono:         est.telefono,
       fechaNacimiento:  est.fechaNacimiento,
       folio:            String(est.folio),
       legajo:           String(est.legajo),
@@ -61,7 +62,8 @@ export function useEstudianteModal() {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setForm(prev => ({ ...prev, [name]: value }));
+    const formatted = name === 'cuil' ? formatCuil(value) : value;
+    setForm(prev => ({ ...prev, [name]: formatted }));
     if (errores[name as keyof ErroresPrincipales]) {
       setErrores(prev => ({ ...prev, [name]: undefined }));
     }

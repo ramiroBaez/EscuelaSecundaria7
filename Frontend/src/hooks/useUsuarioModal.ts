@@ -4,6 +4,7 @@ import type { Personal } from '../types/Personal';
 import { usuarioSchema } from '../types/schemas/usuarioSchema';
 import type { FormUsuario, ErroresUsuario } from '../types/usuarioFormTypes';
 import { FORM_USUARIO_VACIO } from '../constants/usuarioForm';
+import { formatCuil } from '../types/estudianteFormTypes';
 
 export function useUsuarioModal() {
   const [modalAbierto,    setModalAbierto]    = useState(false);
@@ -25,7 +26,8 @@ export function useUsuarioModal() {
       nombre:   personal.nombre,
       email:    personal.email,
       dni:      String(personal.dni),
-      telefono: String(personal.telefono),
+      cuil:     personal.cuil,
+      telefono: personal.telefono,
       rol:      user.rol,
     });
     setErrores({});
@@ -40,7 +42,8 @@ export function useUsuarioModal() {
 
   // Para texto: limpia el error del campo al escribir
   const handleChange = (campo: keyof FormUsuario, valor: string) => {
-    setForm(prev => ({ ...prev, [campo]: valor }));
+    const formatted = campo === 'cuil' ? formatCuil(valor) : valor;
+    setForm(prev => ({ ...prev, [campo]: formatted }));
     if (errores[campo as keyof ErroresUsuario]) {
       setErrores(prev => ({ ...prev, [campo]: undefined }));
     }

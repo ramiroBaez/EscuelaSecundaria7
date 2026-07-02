@@ -15,12 +15,23 @@ import { TOAST } from '../constants/toastMessages';
 
 const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
+const calcularEdad = (fechaNacimiento: string): number => {
+  const nacimiento = new Date(fechaNacimiento + 'T00:00:00');
+  const hoy = new Date();
+  let edad = hoy.getFullYear() - nacimiento.getFullYear();
+  const aunNoCumplio =
+    hoy.getMonth() < nacimiento.getMonth() ||
+    (hoy.getMonth() === nacimiento.getMonth() && hoy.getDate() < nacimiento.getDate());
+  if (aunNoCumplio) edad--;
+  return edad;
+};
+
 function GestionEstudiantes() {
   const navigate = useNavigate();
 
   const { data: estudiantesData, setData: setEstudiantes, loading, error } = useFetch<EstudianteListado[]>('/data/estudiantes_listado.json');
   const { data: estudiantesCompletosData, setData: setEstudiantesCompletos } = useFetch<Estudiante[]>('/data/estudiantes.json');
-  const { data: contactosData } = useFetch<ContactoEmergencia[]>('/data/contactosEmergencia.json');
+  const { data: contactosData, setData: setContactos } = useFetch<ContactoEmergencia[]>('/data/contactosEmergencia.json');
 
   const estudiantesCompletos = estudiantesCompletosData ?? [];
   const estudiantes = (estudiantesData ?? []).filter(est =>
@@ -35,7 +46,7 @@ function GestionEstudiantes() {
   const {
     modalAbierto, modoEdicion, legajoEditando,
     form, errores, erroresContactos,
-    abrirModalEdicion, cerrarModal,
+    abrirModalNuevo, abrirModalEdicion, cerrarModal,
     handleChange, handleContactoChange,
     agregarContacto, eliminarContacto,
     validarForm,
@@ -59,6 +70,7 @@ function GestionEstudiantes() {
 
   const handleGuardar = () => {
     if (!validarForm()) return;
+
     if (modoEdicion && legajoEditando !== null) {
       setEstudiantes(prev =>
         (prev ?? []).map(est =>
@@ -69,7 +81,45 @@ function GestionEstudiantes() {
       );
       cerrarModal();
       mostrarToast(TOAST.ESTUDIANTE_MODIFICADO);
+      return;
     }
+
+    const nuevoLegajo = Number(form.legajo);
+
+    const nuevoEstudiante: Estudiante = {
+      activo: true,
+      apellido: form.apellido,
+      nombre: form.nombre,
+      dni: Number(form.dni),
+      cuil: form.cuil,
+      email: form.email,
+      telefono: form.telefono,
+      fechaNacimiento: form.fechaNacimiento,
+      folio: Number(form.folio),
+      legajo: nuevoLegajo,
+      libro: Number(form.libro),
+      nacionalidad: form.nacionalidad,
+      estado: 'Regular',
+      edad: calcularEdad(form.fechaNacimiento),
+    };
+
+    setEstudiantesCompletos(prev => [...(prev ?? []), nuevoEstudiante]);
+    setEstudiantes(prev => [
+      ...(prev ?? []),
+      { legajo: nuevoLegajo, apellido: form.apellido, nombre: form.nombre, estado: 'Regular' },
+    ]);
+
+    setContactos(prev => {
+      const existentes = prev ?? [];
+      const proximoId = existentes.length > 0 ? Math.max(...existentes.map(c => c.id)) + 1 : 1;
+      return [
+        ...existentes,
+        ...form.contactos.map((c, idx) => ({ id: proximoId + idx, legajoEstudiante: nuevoLegajo, activo: true, ...c, dni: Number(c.dni) })),
+      ];
+    });
+
+    cerrarModal();
+    mostrarToast(TOAST.ESTUDIANTE_CREADO);
   };
 
   // ── Eliminar (baja lógica) ────────────────────────────────────────────────
@@ -100,6 +150,13 @@ function GestionEstudiantes() {
             Administra el listado de estudiantes del sistema.
           </p>
         </div>
+        <button
+          onClick={abrirModalNuevo}
+          className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
+        >
+          <span className="material-symbols-outlined text-[1.25rem]">add</span>
+          Nuevo Estudiante
+        </button>
       </div>
 
       {/* Buscador */}

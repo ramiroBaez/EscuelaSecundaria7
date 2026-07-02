@@ -6,8 +6,13 @@ export const estadoEstudianteSchema = z.enum(['Regular', 'Egresado', 'Libre', 'D
 export const contactoEmergenciaSchema = z.object({
   nombre:   z.string().min(1, 'El nombre es obligatorio'),
   apellido: z.string().min(1, 'El apellido es obligatorio'),
+  dni:      z
+    .string()
+    .min(1, 'El DNI es obligatorio')
+    .regex(SOLO_NUMEROS, 'Solo se permiten números')
+    .refine(val => val.length >= 7 && val.length <= 8, 'El DNI debe tener entre 7 y 8 dígitos'),
   cuil:     z.string().regex(CUIL_REGEX, 'Formato inválido. Usá XX-XXXXXXXX-X'),
-  mail:     z.string().min(1, 'El email es obligatorio').regex(EMAIL_REGEX, 'Email inválido'),
+  email:    z.string().min(1, 'El email es obligatorio').regex(EMAIL_REGEX, 'Email inválido'),
   telefono: z.string().min(1, 'El teléfono es obligatorio'),
 });
 export type EstadoEstudiante = z.infer<typeof estadoEstudianteSchema>;
@@ -28,6 +33,10 @@ export const estudianteSchema = z.object({
     .min(1, 'El DNI es obligatorio')
     .regex(SOLO_NUMEROS, 'Solo se permiten números')
     .refine(val => val.length >= 7 && val.length <= 8, 'El DNI debe tener entre 7 y 8 dígitos'),
+
+  cuil: z
+    .string()
+    .regex(CUIL_REGEX, 'Formato inválido. Usá XX-XXXXXXXX-X'),
 
   email: z
     .string()

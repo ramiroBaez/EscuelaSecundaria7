@@ -65,8 +65,9 @@ function DetalleEstudiante() {
             apellido:        form.apellido,
             nombre:          form.nombre,
             dni:             Number(form.dni),
+            cuil:            form.cuil,
             email:           form.email,
-            telefono:        Number(form.telefono),
+            telefono:        form.telefono,
             fechaNacimiento: form.fechaNacimiento,
             folio:           Number(form.folio),
             legajo:          nuevoLegajo,
@@ -81,7 +82,7 @@ function DetalleEstudiante() {
       const proximoId = restantes.length > 0 ? Math.max(...restantes.map(c => c.id)) + 1 : 1;
       return [
         ...restantes,
-        ...form.contactos.map((c, idx) => ({ id: proximoId + idx, legajoEstudiante: nuevoLegajo, ...c })),
+        ...form.contactos.map((c, idx) => ({ id: proximoId + idx, legajoEstudiante: nuevoLegajo, activo: true, ...c, dni: Number(c.dni) })),
       ];
     });
 
@@ -173,6 +174,7 @@ function DetalleEstudiante() {
           <CampoDetalle label="Apellido"            value={estudiante.apellido} />
           <CampoDetalle label="Nombre"              value={estudiante.nombre} />
           <CampoDetalle label="DNI"                 value={estudiante.dni} />
+          <CampoDetalle label="CUIL"                value={estudiante.cuil} />
           <CampoDetalle label="Email"               value={estudiante.email} />
           <CampoDetalle label="Teléfono"            value={estudiante.telefono} />
           <CampoDetalle label="Fecha de Nacimiento" value={estudiante.fechaNacimiento} />
@@ -221,8 +223,9 @@ function DetalleEstudiante() {
               )}
               <CampoDetalle label="Nombre"   value={contacto.nombre} />
               <CampoDetalle label="Apellido" value={contacto.apellido} />
+              <CampoDetalle label="DNI"      value={contacto.dni} />
               <CampoDetalle label="CUIL"     value={contacto.cuil} />
-              <CampoDetalle label="Email"    value={contacto.mail} />
+              <CampoDetalle label="Email"    value={contacto.email} />
               <CampoDetalle label="Teléfono" value={contacto.telefono} />
             </div>
           ))}

@@ -139,6 +139,22 @@ function UsuarioModal({ modoEdicion, form, errores, roles, onClose, onGuardar, o
             </div>
           </div>
 
+          {/* CUIL */}
+          <div className="flex flex-col gap-1.5">
+            <label className="font-label text-label-md text-on-surface-variant">CUIL</label>
+            <input
+              type="text"
+              inputMode="numeric"
+              maxLength={13}
+              value={form.cuil}
+              onChange={e => onChange('cuil', e.target.value)}
+              placeholder="Ej: 27-12345678-9"
+              style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
+              className={`w-full px-3 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${errores.cuil ? 'border-error' : 'border-outline-variant'}`}
+            />
+            {errores.cuil && <p className="font-body text-xs text-error">{errores.cuil}</p>}
+          </div>
+
           {/* Rol — dropdown con animaciones del sidebar (en flujo normal, no absolute) */}
           <div className="flex flex-col gap-1.5">
             <label className="font-label text-label-md text-on-surface-variant">Rol</label>

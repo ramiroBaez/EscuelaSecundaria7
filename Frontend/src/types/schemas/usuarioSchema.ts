@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { SOLO_LETRAS, EMAIL_REGEX, SOLO_NUMEROS } from '../../constants/regexPatterns';
+import { SOLO_LETRAS, EMAIL_REGEX, SOLO_NUMEROS, CUIL_REGEX } from '../../constants/regexPatterns';
 
 export const usuarioSchema = z.object({
   apellido: z
@@ -22,6 +22,10 @@ export const usuarioSchema = z.object({
     .min(1, 'El DNI es obligatorio')
     .regex(SOLO_NUMEROS, 'Solo se permiten números')
     .refine(val => val.length >= 7 && val.length <= 8, 'El DNI debe tener entre 7 y 8 dígitos'),
+
+  cuil: z
+    .string()
+    .regex(CUIL_REGEX, 'Formato inválido. Usá XX-XXXXXXXX-X'),
 
   telefono: z
     .string()

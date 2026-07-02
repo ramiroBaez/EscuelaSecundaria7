@@ -107,7 +107,8 @@ function RolesYUsuarios() {
       nombre:   formUsuario.nombre,
       email:    formUsuario.email,
       dni:      Number(formUsuario.dni),
-      telefono: Number(formUsuario.telefono),
+      cuil:     formUsuario.cuil,
+      telefono: formUsuario.telefono,
     };
 
     if (usuarioEditando) {
