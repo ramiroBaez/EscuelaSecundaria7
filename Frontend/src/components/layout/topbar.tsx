@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useTema } from '../../hooks/useTema';
+import LogoEscuela from '../elements/LogoEscuela';
+import CheIcon from '../elements/CheIcon';
 
 export interface TopbarProps {
     nombreEscuela: string;
@@ -8,7 +10,7 @@ export interface TopbarProps {
     onLogout: () => void;
 }
 
-function Topbar({ nombreEscuela, usuario, onToggleMenu, onLogout }: TopbarProps) {
+function Topbar({ usuario, onToggleMenu, onLogout }: TopbarProps) {
     const [menuAbierto, setMenuAbierto] = useState<boolean>(false);
 
     // Lee el tema actual y la función para cambiarlo desde el contexto global.
@@ -28,9 +30,19 @@ function Topbar({ nombreEscuela, usuario, onToggleMenu, onLogout }: TopbarProps)
                     <span className="material-symbols-outlined text-[1.75rem]">menu</span>
                 </button>
 
-                <h1 className="font-headline text-lg sm:text-2xl font-bold text-primary truncate m-0 p-0">
-                    {nombreEscuela}
-                </h1>
+                <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                    <LogoEscuela className="h-8 w-8 sm:h-10 sm:w-10 text-primary shrink-0" />
+                    <h1 className="flex flex-col justify-center text-primary min-w-0 m-0 p-0">
+                        <span className="font-headline leading-none text-[0.7rem] sm:text-sm truncate">
+                            Esc. de Educ. Secundaria N°7
+                        </span>
+                        <span className="font-headline font-extrabold leading-none text-base sm:text-xl flex items-center gap-0.5 truncate">
+                            Ernesto
+                            <CheIcon className="h-[1.25em] w-auto shrink-0 -translate-y-[0.1em]" />
+                            Guevara
+                        </span>
+                    </h1>
+                </div>
             </div>
 
             <div className="flex items-center gap-3 sm:gap-4 shrink-0">

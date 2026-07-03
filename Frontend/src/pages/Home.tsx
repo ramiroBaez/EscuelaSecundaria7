@@ -27,7 +27,7 @@ function Home() {
 
             <div>
                 <h1 className="font-headline text-headline-md font-bold text-on-surface">
-                    Bienvenido al Sistema de Gestión Institucional - EES 7
+                    Bienvenido al Sistema de Gestión Institucional - EES N°7
                 </h1>
                 <p className="font-body text-body-sm text-on-surface-variant mt-1">
                     Ciclo Lectivo 2026. Resumen general del estado de la institución.

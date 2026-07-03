@@ -2,7 +2,11 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { loginSchema, type LoginFormData } from '../types/schemas/loginSchema';
-import { useNavigate } from 'react-router-dom'; 
+import { useNavigate } from 'react-router-dom';
+import LogoEscuela from '../components/elements/LogoEscuela';
+import CheIcon from '../components/elements/CheIcon';
+import { useFetch } from '../hooks/useFetch';
+import { cicloLectivoActual, nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
 
 
 function Login({onLogin}: {onLogin:()=>void}) {
@@ -10,6 +14,10 @@ function Login({onLogin}: {onLogin:()=>void}) {
     const navigate = useNavigate();
     const [mostrarPassword, setMostrarPassword] = useState(false);
     const [errorServidor, setErrorServidor] = useState<string | null>(null);
+
+    const { data: ciclosData } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
+    const cicloActual = cicloLectivoActual(ciclosData ?? []);
+    const nombreCicloActual = cicloActual ? nombreCicloLectivo(cicloActual) : '';
 
     const { register, handleSubmit, formState: { errors, isSubmitting },} = useForm({ resolver: zodResolver(loginSchema),
         defaultValues: { email: '', password: '', recordarme: false } satisfies LoginFormData,
@@ -28,26 +36,31 @@ function Login({onLogin}: {onLogin:()=>void}) {
     };
 
     return (
-        <div className="min-h-screen bg-background flex items-center justify-center p-4 sm:p-6" >
-            <div className="w-full max-w-4xl bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-md overflow-hidden grid grid-cols-1 lg:grid-cols-2">
+        <div className="min-h-screen bg-surface-container flex items-center justify-center p-4 sm:p-6" >
+            <div className="w-full max-w-4xl bg-background rounded-2xl border border-outline-variant shadow-md overflow-hidden grid grid-cols-1 lg:grid-cols-2">
 
                 {/* Panel institucional */}
-                <div className="hidden lg:flex flex-col justify-between bg-login-hero text-on-login-hero p-10">
-                    <div className="flex items-center gap-3">
-                        <span className="material-symbols-outlined !text-[2rem] bg-on-login-hero/15 p-2 rounded-xl">
-                            school
-                        </span>
-                        <h2 className="font-headline text-xl font-bold whitespace-nowrap">
-                            Escuela Secundaria N°7
-                        </h2>
+                <div className="hidden lg:flex flex-col bg-login-hero text-on-login-hero p-10">
+                    <div className="flex items-center gap-3 mb-8">
+                        <LogoEscuela className="h-10 w-10 text-on-login-hero shrink-0" />
+                        <div className="flex flex-col justify-center min-w-0">
+                            <span className="font-headline leading-none text-xs truncate">
+                                Esc. de Educ. Secundaria N°7
+                            </span>
+                            <span className="font-headline font-extrabold leading-none text-xl flex items-center gap-0.5 truncate">
+                                Ernesto
+                                <CheIcon className="h-[1.25em] w-auto shrink-0 -translate-y-[0.1em]" />
+                                Guevara
+                            </span>
+                        </div>
                     </div>
 
-                    <div className="space-y-3">
-                        <h1 className="font-headline text-headline-md font-bold leading-tight">
+                    <div className="flex flex-col gap-2">
+                        <h1 className="font-headline text-headline-sm font-bold leading-tight">
                             Sistema de Gestión Institucional <br/>EES N°7 "Che Guevara"
                         </h1>
                         <p className="font-body text-body-sm text-on-login-hero/80">
-                            EES N°7 · Ciclo Lectivo 2026. Accedé con tu cuenta institucional para gestionar trayectorias, recursos humanos, estructura institucional y reportes.
+                            Ciclo Lectivo {nombreCicloActual}. <br/>Accedé con tu cuenta institucional.
                         </p>                    </div>
 
                     <p className="font-body text-body-sm text-on-login-hero/60">
@@ -60,14 +73,24 @@ function Login({onLogin}: {onLogin:()=>void}) {
 
                     {/* Encabezado mobile */}
                     <div className="flex flex-col items-center gap-1 lg:hidden text-center">
-                        <span className="material-symbols-outlined text-primary !text-[2.25rem] bg-surface-container-high p-2 rounded-xl mb-2">
-                            school
-                        </span>
+                        <div className="flex items-center gap-2 mb-2">
+                            <LogoEscuela className="h-8 w-8 text-primary shrink-0" />
+                            <div className="flex flex-col justify-center text-primary min-w-0">
+                                <span className="font-headline leading-none text-[0.7rem] truncate">
+                                    Esc. de Educ. Secundaria N°7
+                                </span>
+                                <span className="font-headline font-extrabold leading-none text-base flex items-center gap-0.5 truncate">
+                                    Ernesto
+                                    <CheIcon className="h-[1.25em] w-auto shrink-0 -translate-y-[0.1em]" />
+                                    Guevara
+                                </span>
+                            </div>
+                        </div>
                         <h1 className="font-headline text-headline-md font-bold text-on-surface">
                             Iniciar Sesión
                         </h1>
                         <p className="font-body text-body-sm text-on-surface-variant">
-                            EES N°7 · Ciclo Lectivo 2026
+                            EES N°7 · Ciclo Lectivo {nombreCicloActual}
                         </p>
                     </div>
 
@@ -88,7 +111,7 @@ function Login({onLogin}: {onLogin:()=>void}) {
                         </div>
                     )}
 
-                    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5" noValidate>
+                    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5 mb-6" noValidate>
 
                         {/* Email */}
                         <div className="flex flex-col gap-1.5">
@@ -189,13 +212,6 @@ function Login({onLogin}: {onLogin:()=>void}) {
                             )}
                         </button>
                     </form>
-
-                    <p className="font-body text-body-sm text-on-surface-variant text-center">
-                        ¿Problemas para acceder?{' '}
-                        <a href="#" className="text-primary font-medium hover:underline">
-                            Contactá a soporte
-                        </a>
-                    </p>
                 </div>
             </div>
         </div>
