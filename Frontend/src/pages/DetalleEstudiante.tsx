@@ -187,24 +187,25 @@ function DetalleEstudiante() {
         </div>
       </SeccionInfo>
 
-      {/* Datos de legajo */}
-      <SeccionInfo icono="folder_open" titulo="Datos del legajo">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-          <CampoDetalle label="Folio"  value={estudiante.folio} />
-          <CampoDetalle label="Legajo" value={estudiante.legajo} />
-          <CampoDetalle label="Libro"  value={estudiante.libro} />
-        </div>
-      </SeccionInfo>
-
-      {/* Domicilio */}
-      {domicilioDelEstudiante && (
-        <SeccionInfo icono="home" titulo="Domicilio">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <CampoDetalle label="Calle"  value={domicilioDelEstudiante.calle} />
-            <CampoDetalle label="Número" value={domicilioDelEstudiante.numero} />
+      {/* Datos de legajo y domicilio */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+        <SeccionInfo icono="folder_open" titulo="Datos del legajo">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+            <CampoDetalle label="Folio"  value={estudiante.folio} />
+            <CampoDetalle label="Legajo" value={estudiante.legajo} />
+            <CampoDetalle label="Libro"  value={estudiante.libro} />
           </div>
         </SeccionInfo>
-      )}
+
+        {domicilioDelEstudiante && (
+          <SeccionInfo icono="home" titulo="Domicilio">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <CampoDetalle label="Calle"  value={domicilioDelEstudiante.calle} />
+              <CampoDetalle label="Número" value={domicilioDelEstudiante.numero} />
+            </div>
+          </SeccionInfo>
+        )}
+      </div>
 
       {/* Contactos de emergencia */}
       <SeccionInfo icono="emergency" titulo={`Contactos de emergencia (${contactosDelEstudiante.length})`}>

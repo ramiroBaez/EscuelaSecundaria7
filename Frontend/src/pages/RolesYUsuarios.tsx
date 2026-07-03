@@ -141,7 +141,7 @@ function RolesYUsuarios() {
               className="py-3 px-4 font-label text-label-md transition-colors duration-200 border-b-2 cursor-pointer border-transparent text-on-surface-variant hover:text-on-surface data-[active=true]:border-primary data-[active=true]:text-primary whitespace-nowrap"
               data-active={activeTab === tab}
             >
-              {tab === 'usuarios' ? 'Usuarios' : 'Permisos y Accesos'}
+              {tab === 'usuarios' ? 'Usuarios' : 'Roles y Permisos'}
             </button>
           ))}
         </div>
