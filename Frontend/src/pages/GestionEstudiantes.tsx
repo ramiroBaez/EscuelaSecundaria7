@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useFetch } from '../hooks/useFetch';
 import { useEstudianteModal } from '../hooks/useEstudianteModal';
 import { useBusqueda } from '../hooks/useBusqueda';
@@ -28,6 +28,7 @@ const calcularEdad = (fechaNacimiento: string): number => {
 
 function GestionEstudiantes() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const { data: estudiantesData, setData: setEstudiantes, loading, error } = useFetch<EstudianteListado[]>('/data/estudiantes_listado.json');
   const { data: estudiantesCompletosData, setData: setEstudiantesCompletos } = useFetch<Estudiante[]>('/data/estudiantes.json');
@@ -40,8 +41,25 @@ function GestionEstudiantes() {
 
   const [estudianteAEliminar, setEstudianteAEliminar] = useState<number | null>(null);
 
-  const { busqueda, setBusqueda, filtroEstado, setFiltroEstado } = useBusqueda();
+  const { busqueda, setBusqueda } = useBusqueda();
   const { mostrarToast } = useToast();
+
+  // El filtro por estado es una acción puntual disparada por navegación (p.ej.
+  // "Revisar" desde Alertas de Regularidad), no una búsqueda persistente como
+  // `busqueda`: viaja como state de la navegación y sólo vive mientras dura
+  // esta visita a la página, así que no queda pegado si se vuelve a entrar
+  // por otro lado (ej. sidebar).
+  const [filtroEstado, setFiltroEstado] = useState<string>(
+    () => (location.state as { filtroEstado?: string } | null)?.filtroEstado ?? ''
+  );
+
+  // Se limpia el state de navegación una vez consumido, para que volver atrás
+  // con el botón del navegador no vuelva a aplicar el filtro.
+  useEffect(() => {
+    if (location.state) {
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [location.state, location.pathname, navigate]);
 
   const {
     modalAbierto, modoEdicion, legajoEditando,

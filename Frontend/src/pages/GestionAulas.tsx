@@ -110,7 +110,7 @@ function GestionAulas() {
                 {aulas.map(aula => (
                   <tr key={aula.id} className="hover:bg-surface-container-high transition-colors duration-150">
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{aula.nombre}</td>
-                    <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{aula.capacidad} alumnos</td>
+                    <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{aula.capacidad} estudiantes</td>
                     <td></td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-xs">
@@ -151,7 +151,7 @@ function GestionAulas() {
               >
                 <div className="flex items-center gap-2 flex-wrap">
                   <p className="font-body text-body-sm text-on-surface font-medium">{aula.nombre}</p>
-                  <span className="font-body text-xs text-on-surface-variant">{aula.capacidad} alumnos</span>
+                  <span className="font-body text-xs text-on-surface-variant">{aula.capacidad} estudiantes</span>
                 </div>
                 <div className="flex items-center gap-xs flex-wrap shrink-0">
                   <button

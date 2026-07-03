@@ -28,7 +28,6 @@ import { BusquedaContext } from '../hooks/useBusqueda';
 export function BusquedaProvider({ children }: { children: ReactNode }) {
   const [busqueda,          setBusqueda]          = useState<string>('');
   const [busquedaUsuarios,  setBusquedaUsuarios]  = useState<string>('');
-  const [filtroEstado,      setFiltroEstado]      = useState<string>('');
   const [busquedaPersonal,  setBusquedaPersonal]  = useState<string>('');
   const [filtroDocencia,    setFiltroDocencia]    = useState<string>('');
 
@@ -37,7 +36,6 @@ export function BusquedaProvider({ children }: { children: ReactNode }) {
     <BusquedaContext.Provider value={{
       busqueda, setBusqueda,
       busquedaUsuarios, setBusquedaUsuarios,
-      filtroEstado, setFiltroEstado,
       busquedaPersonal, setBusquedaPersonal,
       filtroDocencia, setFiltroDocencia,
     }}>

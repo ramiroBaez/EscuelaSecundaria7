@@ -21,7 +21,7 @@ export const periodosData: Periodo[] = [
 export const metricasData: Metrica[] = [
   {
     id: 1,
-    titulo: "Total Alumnos",
+    titulo: "Total Estudiantes",
     valor: "1.245",
     icono: "school",
     claseFondo: "bg-primary",
@@ -64,7 +64,7 @@ export const seccionesData: Seccion[] = [
   {
     id: 2,
     titulo: "Trayectorias Estudiantiles",
-    descripcion: "Inscripciones, legajos, estados de alumnos (Regular, Libre) y egresos.",
+    descripcion: "Inscripciones, legajos, estados de estudiantes (Regular, Libre) y egresos.",
     icono: "groups"
     ,url: "/trayectorias-estudiantiles"
   },
@@ -85,7 +85,7 @@ export const seccionesData: Seccion[] = [
   {
     id: 5,
     titulo: "Reportes y Estadísticas",
-    descripcion: "Emisión de boletines, certificados de alumno regular y métricas de rendimiento.",
+    descripcion: "Emisión de boletines, certificados de estudiante regular y métricas de rendimiento.",
     icono: "bar_chart"
     ,url: "/reportes-estadisticas"
   },

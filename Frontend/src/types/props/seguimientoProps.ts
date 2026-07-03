@@ -5,7 +5,7 @@ export const seguimientoData: Module[] = [
         id: 1,
         icono: "assignment", 
         titulo: "Calificaciones",
-        descripcion: "Seguimiento del rendimiento académico de alumnos",
+        descripcion: "Seguimiento del rendimiento académico de estudiantes",
         url: "/seguimiento-evaluacion/calificaciones"
     },
 

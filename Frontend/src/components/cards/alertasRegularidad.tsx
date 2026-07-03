@@ -1,15 +1,13 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useBusqueda } from '../../hooks/useBusqueda';
 
 interface RegularidadProps {
-    mas_12_faltas: number;
+    casosLibres: number;
 }
 
-function AlertasRegularidad({ mas_12_faltas }: RegularidadProps) {
+function AlertasRegularidad({ casosLibres }: RegularidadProps) {
     const [expandido, setExpandido] = useState(true);
     const navigate = useNavigate();
-    const { setFiltroEstado } = useBusqueda();
 
     return (
         <div className="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-sm overflow-hidden flex flex-col">
@@ -39,11 +37,11 @@ function AlertasRegularidad({ mas_12_faltas }: RegularidadProps) {
                 <ul className="divide-y divide-outline-variant bg-surface-container-lowest overflow-hidden">
                     <li className="p-md flex flex-col sm:flex-row justify-between items-start sm:items-center hover:bg-surface-bright transition-colors gap-3 sm:gap-0">
                         <div>
-                            <p className="font-label-md text-label-md text-on-surface">Alumnos cerca del límite de inasistencias</p>
-                            <p className="font-body-sm text-body-sm text-on-surface-variant">Revisar legajos con más de 12 faltas.</p>
+                            <p className="font-label-md text-label-md text-on-surface">Estudiantes en situación de libre</p>
+                            <p className="font-body-sm text-body-sm text-on-surface-variant">Revisar legajos en condición de libre.</p>
                         </div>
                         <span className="px-sm py-xs bg-secondary-container text-on-secondary-container rounded-full font-bold text-sm whitespace-nowrap shrink-0">
-                            {`${mas_12_faltas > 0 ? mas_12_faltas : "Sin"} ${mas_12_faltas === 1 ? "Caso" : "Casos"}`}
+                            {`${casosLibres > 0 ? casosLibres : "Sin"} ${casosLibres === 1 ? "Caso" : "Casos"}`}
                         </span>
                     </li>
                 </ul>
@@ -52,8 +50,7 @@ function AlertasRegularidad({ mas_12_faltas }: RegularidadProps) {
             <div className="px-md py-sm bg-surface-container border-t border-outline-variant flex justify-center">
                 <button
                     onClick={() => {
-                        setFiltroEstado('Libre');
-                        navigate('/trayectorias-estudiantiles/estudiantes');
+                        navigate('/trayectorias-estudiantiles/estudiantes', { state: { filtroEstado: 'Libre' } });
                     }}
                     className="cursor-pointer flex items-center gap-xs px-3 py-1.5 text-on-surface-variant font-label text-label-md rounded-lg hover:bg-surface-container-high transition-colors duration-150"
                 >

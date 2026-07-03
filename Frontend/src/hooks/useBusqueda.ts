@@ -5,8 +5,6 @@ export interface BusquedaContextType {
   setBusqueda: (valor: string) => void;
   busquedaUsuarios: string;
   setBusquedaUsuarios: (valor: string) => void;
-  filtroEstado: string;
-  setFiltroEstado: (valor: string) => void;
   busquedaPersonal: string;
   setBusquedaPersonal: (valor: string) => void;
   filtroDocencia: string;

@@ -7,20 +7,27 @@ import { useFetch } from '../hooks/useFetch';
 import { periodosData, metricasData, seccionesData } from '../types/props/homeProps';
 import type { EstudianteListado } from '../types/EstudianteListado';
 import type { Personal } from '../types/Personal';
+import type { Curso } from '../types/Curso';
 
 function Home() {
     const { data: estudiantes } = useFetch<EstudianteListado[]>('/data/estudiantes_listado.json');
     const { data: personal } = useFetch<Personal[]>('/data/personal.json');
+    const { data: cursos } = useFetch<Curso[]>('/data/cursos.json');
 
     const metricas = metricasData.map(m => {
-        if (m.titulo === 'Total Alumnos') {
+        if (m.titulo === 'Total Estudiantes') {
             return { ...m, valor: estudiantes ? estudiantes.length.toString() : '...' };
         }
         if (m.titulo === 'Personal Activo') {
             return { ...m, valor: personal ? personal.filter(p => p.activo).length : '...' };
         }
+        if (m.titulo === 'Cursos Activos') {
+            return { ...m, valor: cursos ? cursos.filter(c => c.activo).length : '...' };
+        }
         return m;
     });
+
+    const casosLibres = estudiantes ? estudiantes.filter(e => e.estado === 'Libre').length : 0;
 
     return (
         <div className="flex flex-col gap-8">
@@ -44,7 +51,7 @@ function Home() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-                <AlertasRegularidad mas_12_faltas={4} />
+                <AlertasRegularidad casosLibres={casosLibres} />
                 <PeriodosCarga periodos={periodosData} />
             </div>
             
