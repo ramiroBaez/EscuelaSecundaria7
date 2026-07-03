@@ -44,7 +44,7 @@ function Login({onLogin}: {onLogin:()=>void}) {
                     <div className="flex items-center gap-3 mb-8">
                         <LogoEscuela className="h-10 w-10 text-on-login-hero shrink-0" />
                         <div className="flex flex-col justify-center min-w-0">
-                            <span className="font-headline leading-none text-xs truncate">
+                            <span className="font-headline leading-none text-sm truncate">
                                 Esc. de Educ. Secundaria N°7
                             </span>
                             <span className="font-headline font-extrabold leading-none text-xl flex items-center gap-0.5 truncate">
