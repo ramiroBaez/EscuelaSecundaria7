@@ -7,6 +7,7 @@ import type { Personal } from '../types/Personal';
 import type { AsignacionCargo } from '../types/AsignacionCargo';
 import type { Usuario } from '../types/Usuario';
 import { cargoDeMayorJerarquia, ROL_POR_CARGO } from '../constants/cargoJerarquia';
+import { formatFecha } from '../constants/fechas';
 import SeccionInfo from '../components/elements/SeccionInfo';
 import CampoDetalle from '../components/elements/CampoDetalle';
 import EstadoBadge from '../components/elements/EstadoBadge';
@@ -149,7 +150,7 @@ function DetallePersonal() {
           <CampoDetalle label="CUIL"               value={personal.cuil} />
           <CampoDetalle label="Email"             value={personal.email} />
           <CampoDetalle label="Teléfono"          value={personal.telefono} />
-          <CampoDetalle label="Fecha de ingreso"  value={personal.fechaIngreso} />
+          <CampoDetalle label="Fecha de ingreso"  value={formatFecha(personal.fechaIngreso)} />
         </div>
       </SeccionInfo>
 
@@ -194,8 +195,8 @@ function DetallePersonal() {
                   </span>
                 </div>
                 <CampoDetalle label="Situación de revista" value={cargo.situacionRevista} />
-                <CampoDetalle label="Fecha de inicio"       value={cargo.fechaIni} />
-                <CampoDetalle label="Fecha de fin"          value={cargo.fechaFin || 'Vigente'} />
+                <CampoDetalle label="Fecha de inicio"       value={formatFecha(cargo.fechaIni)} />
+                <CampoDetalle label="Fecha de fin"          value={formatFecha(cargo.fechaFin) || 'Vigente'} />
               </div>
             ))}
           </div>

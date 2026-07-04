@@ -12,6 +12,7 @@ import PersonalModal from '../components/modals/PersonalModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
+import { formatFecha } from '../constants/fechas';
 
 const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
@@ -280,7 +281,7 @@ function GestionPersonal() {
                             )}
                           </div>
                         </td>
-                        <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{p.fechaIngreso}</td>
+                        <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{formatFecha(p.fechaIngreso)}</td>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-xs">
                             <button
@@ -383,7 +384,7 @@ function GestionPersonal() {
                       )}
                     </div>
                     <p className="font-body text-xs text-on-surface-variant whitespace-nowrap">
-                      Ingreso: {p.fechaIngreso}
+                      Ingreso: {formatFecha(p.fechaIngreso)}
                     </p>
                   </div>
                 </div>

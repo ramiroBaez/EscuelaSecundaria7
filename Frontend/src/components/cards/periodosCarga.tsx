@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom';
 import type { PeriodoCarga } from '../../types/PeriodoCarga';
+import { diasHasta, textoCantidadDias } from '../../constants/fechas';
 
 export interface PeriodosCargaProps {
   periodos: PeriodoCarga[];
@@ -45,7 +46,9 @@ function PeriodosCarga({ periodos, titulo = "Períodos de Carga Activos" }: Peri
               No hay períodos de carga activos actualmente.
             </li>
           ) : (
-            periodos.map(periodo => (
+            periodos.map(periodo => {
+              const dias = diasHasta(periodo.fechaFin);
+              return (
               <li
                 key={periodo.id}
                 className="p-md flex justify-between items-center hover:bg-surface-container transition-colors gap-sm"
@@ -59,16 +62,17 @@ function PeriodosCarga({ periodos, titulo = "Períodos de Carga Activos" }: Peri
                   </p>
                 </div>
 
-                <div className="text-right shrink-0 ml-4">
+                <div className="flex flex-col items-end gap-1 shrink-0 ml-4">
                   <p className="font-body text-body-sm text-on-surface">
-                    Cierra el
+                    Cierra en
                   </p>
-                  <p className="font-label text-label-md text-primary">
-                    {periodo.fechaFin}
-                  </p>
+                  <span className="inline-flex items-center px-3.5 py-1.5 rounded-full font-label text-body-sm font-semibold bg-secondary-container text-on-secondary-container">
+                    {dias === 0 ? 'Hoy' : textoCantidadDias(dias)}
+                  </span>
                 </div>
               </li>
-            ))
+              );
+            })
           )}
         </ul>
       </div>

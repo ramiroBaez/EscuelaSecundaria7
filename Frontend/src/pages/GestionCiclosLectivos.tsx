@@ -8,6 +8,7 @@ import CicloLectivoModal from '../components/modals/CicloLectivoModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
+import { formatFecha } from '../constants/fechas';
 
 function GestionCiclosLectivos() {
   const { data: ciclosData, setData: setCiclos, loading, error } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
@@ -173,11 +174,11 @@ function GestionCiclosLectivos() {
               <div className="flex flex-col gap-2 font-body text-body-sm text-on-surface-variant border-t border-outline-variant pt-4">
                 <div className="flex items-center justify-between">
                   <span>Fecha de inicio</span>
-                  <span className="font-label text-label-md text-on-surface">{ciclo.fechaIni}</span>
+                  <span className="font-label text-label-md text-on-surface">{formatFecha(ciclo.fechaIni)}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span>Fecha de fin</span>
-                  <span className="font-label text-label-md text-on-surface">{ciclo.fechaFin}</span>
+                  <span className="font-label text-label-md text-on-surface">{formatFecha(ciclo.fechaFin)}</span>
                 </div>
               </div>
             </div>

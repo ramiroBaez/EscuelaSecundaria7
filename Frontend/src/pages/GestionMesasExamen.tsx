@@ -13,6 +13,7 @@ import MesaExamenModal from '../components/modals/MesaExamenModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
+import { formatFecha } from '../constants/fechas';
 
 function GestionMesasExamen() {
   const navigate = useNavigate();
@@ -186,7 +187,7 @@ function GestionMesasExamen() {
                   return (
                     <tr key={mesa.id} className="hover:bg-surface-container-high transition-colors duration-150">
                       <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{nombreMateria(mesa.materiaId)}</td>
-                      <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{mesa.fecha}</td>
+                      <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{formatFecha(mesa.fecha)}</td>
                       <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{mesa.hora}</td>
                       <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{nombreDocente(mesa.personalId)}</td>
                       <td className="px-4 py-3 whitespace-nowrap">
@@ -295,7 +296,7 @@ function GestionMesasExamen() {
                   <div className="flex flex-col gap-2 font-body text-body-sm text-on-surface-variant border-t border-outline-variant pt-4">
                     <div className="flex items-center justify-between">
                       <span>Fecha</span>
-                      <span className="font-label text-label-md text-on-surface">{mesa.fecha}</span>
+                      <span className="font-label text-label-md text-on-surface">{formatFecha(mesa.fecha)}</span>
                     </div>
                     <div className="flex items-center justify-between">
                       <span>Hora</span>

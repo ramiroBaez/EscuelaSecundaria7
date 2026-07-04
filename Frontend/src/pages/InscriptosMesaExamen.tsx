@@ -13,6 +13,7 @@ import InscripcionMesaModal from '../components/modals/InscripcionMesaModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
+import { formatFecha } from '../constants/fechas';
 
 function InscriptosMesaExamen() {
   const { id } = useParams<{ id: string }>();
@@ -148,7 +149,7 @@ function InscriptosMesaExamen() {
               Inscriptos — Mesa de {nombreMateria(mesa.materiaId)}
             </h1>
             <p className="font-body text-body-sm text-on-surface-variant mt-1">
-              {mesa.fecha} a las {mesa.hora} · Docente a cargo: {nombreDocente(mesa.personalId)}
+              {formatFecha(mesa.fecha)} a las {mesa.hora} · Docente a cargo: {nombreDocente(mesa.personalId)}
             </p>
           </div>
           <button
@@ -211,7 +212,7 @@ function InscriptosMesaExamen() {
                         {estudiante ? `${estudiante.apellido}, ${estudiante.nombre}` : '—'}
                       </td>
                       <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{inscripcion.legajoEstudiante}</td>
-                      <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{inscripcion.fechaInscripcion}</td>
+                      <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{formatFecha(inscripcion.fechaInscripcion)}</td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         {inscripcion.nota !== null ? (
                           <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container text-on-secondary-container ${
@@ -294,7 +295,7 @@ function InscriptosMesaExamen() {
                     </div>
                   </div>
                   <div className="flex items-center justify-between gap-3 flex-wrap border-t border-outline-variant pt-3 font-body text-xs text-on-surface-variant">
-                    <span>Inscripto el {inscripcion.fechaInscripcion}</span>
+                    <span>Inscripto el {formatFecha(inscripcion.fechaInscripcion)}</span>
                     {inscripcion.nota !== null ? (
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container text-on-secondary-container ${
                         inscripcion.nota < 4 ? 'opacity-50' : ''

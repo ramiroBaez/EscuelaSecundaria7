@@ -9,6 +9,7 @@ import PeriodoIntensificacionModal from '../components/modals/PeriodoIntensifica
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
+import { formatFecha } from '../constants/fechas';
 
 function GestionPeriodosIntensificacion() {
   const { data: periodosData, setData: setPeriodos, loading: loadingPeriodos, error: errorPeriodos } = useFetch<PeriodoIntensificacion[]>('/data/periodosIntensificacion.json');
@@ -157,8 +158,8 @@ function GestionPeriodosIntensificacion() {
               <tbody className="divide-y divide-outline-variant">
                 {periodosOrdenados.map(periodo => (
                   <tr key={periodo.id} className="hover:bg-surface-container-high transition-colors duration-150">
-                    <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{periodo.fechaIni}</td>
-                    <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{periodo.fechaFin}</td>
+                    <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{formatFecha(periodo.fechaIni)}</td>
+                    <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{formatFecha(periodo.fechaFin)}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-xs">
                         <button
@@ -220,8 +221,8 @@ function GestionPeriodosIntensificacion() {
                   </div>
                 </div>
                 <div className="flex items-center justify-between gap-3 flex-wrap border-t border-outline-variant pt-3 font-body text-xs text-on-surface-variant">
-                  <span>Inicio: {periodo.fechaIni}</span>
-                  <span>Fin: {periodo.fechaFin}</span>
+                  <span>Inicio: {formatFecha(periodo.fechaIni)}</span>
+                  <span>Fin: {formatFecha(periodo.fechaFin)}</span>
                 </div>
               </div>
             ))}
