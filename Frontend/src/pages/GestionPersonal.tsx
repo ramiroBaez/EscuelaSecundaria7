@@ -13,14 +13,13 @@ import type { Materia } from '../types/Materia';
 import { nombreCurso, type Curso } from '../types/Curso';
 import { nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
 import { nombreBloqueHorario, type BloqueHorario } from '../types/BloqueHorario';
-import { cargoDeMayorJerarquia, ROL_POR_CARGO } from '../constants/cargoJerarquia';
+import { cargoDeMayorJerarquia, ROL_POR_CARGO, tieneCargoConAsignacionHoraria } from '../constants/cargoJerarquia';
 import PersonalModal from '../components/modals/PersonalModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
 import { formatFecha } from '../constants/fechas';
-
-const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
 
 function GestionPersonal() {
   const navigate = useNavigate();
@@ -94,10 +93,10 @@ function GestionPersonal() {
 
     const tipoPrincipal = cargoDeMayorJerarquia(form.cargos.map(c => ({ tipo: c.tipo as AsignacionCargo['tipo'] })))!.tipo;
     const rolAsignado = ROL_POR_CARGO[tipoPrincipal];
-    // Las asignaciones horarias solo tienen sentido para docentes; si el
-    // cargo Profesor se sacó del formulario, no se persisten.
-    const esDocenteEnForm = form.cargos.some(c => c.tipo === 'Profesor');
-    const horariosAPersistir = esDocenteEnForm ? form.horarios : [];
+    // Las asignaciones horarias solo tienen sentido para Profesor/Preceptor; si esos
+    // cargos se sacaron del formulario, no se persisten.
+    const tieneHorarioEnForm = tieneCargoConAsignacionHoraria(form.cargos);
+    const horariosAPersistir = tieneHorarioEnForm ? form.horarios : [];
 
     if (modoEdicion && personalIdEditando) {
       setPersonal(prev => (prev ?? []).map(p => p.id === personalIdEditando ? { ...p, ...datosPersonal } : p));
@@ -108,7 +107,6 @@ function GestionPersonal() {
           id: `ac-${personalIdEditando}-${idx}-${Date.now()}`,
           personalId: personalIdEditando,
           tipo: c.tipo as AsignacionCargo['tipo'],
-          situacionRevista: c.situacionRevista as AsignacionCargo['situacionRevista'],
           fechaIni: c.fechaIni,
           fechaFin: c.fechaFin,
         })),
@@ -121,6 +119,7 @@ function GestionPersonal() {
           id: baseIdHorarioEdicion + idx,
           personalId: personalIdEditando,
           bloqueHorarioId: Number(h.bloqueHorarioId),
+          situacionRevista: h.situacionRevista as AsignacionHoraria['situacionRevista'],
           fechaIni: h.fechaIni,
           fechaFin: h.fechaFin,
         })),
@@ -146,7 +145,6 @@ function GestionPersonal() {
           id: `ac-${nuevoPersonalId}-${idx}`,
           personalId: nuevoPersonalId,
           tipo: c.tipo as AsignacionCargo['tipo'],
-          situacionRevista: c.situacionRevista as AsignacionCargo['situacionRevista'],
           fechaIni: c.fechaIni,
           fechaFin: c.fechaFin,
         })),
@@ -159,6 +157,7 @@ function GestionPersonal() {
           id: baseIdHorarioNuevo + idx,
           personalId: nuevoPersonalId,
           bloqueHorarioId: Number(h.bloqueHorarioId),
+          situacionRevista: h.situacionRevista as AsignacionHoraria['situacionRevista'],
           fechaIni: h.fechaIni,
           fechaFin: h.fechaFin,
         })),

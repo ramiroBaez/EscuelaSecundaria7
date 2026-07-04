@@ -37,7 +37,7 @@ function GestionLicencias() {
     const p = personal.find(p => p.id === c.personalId);
     return {
       id: c.id,
-      label: p ? `${p.apellido}, ${p.nombre} — ${c.tipo} (${c.situacionRevista})` : `${c.tipo} (${c.situacionRevista})`,
+      label: p ? `${p.apellido}, ${p.nombre} — ${c.tipo}` : c.tipo,
     };
   });
 

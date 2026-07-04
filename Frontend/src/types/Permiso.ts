@@ -1,4 +1,4 @@
-export type NivelPermiso = 'Lectura' | 'Modificacion' | 'Eliminacion';
+export type NivelPermiso = 'Creacion' | 'Lectura' | 'Modificacion' | 'Eliminacion';
 
 export interface Permiso {
   id: string;

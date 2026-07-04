@@ -13,6 +13,7 @@ import type {
 } from '../types/formTypes/personalFormTypes';
 import { cargoVacio, horarioVacio, formVacioPersonal } from '../constants/personalForm';
 import { formatCuil } from '../types/formTypes/estudianteFormTypes';
+import { tieneCargoConAsignacionHoraria } from '../constants/cargoJerarquia';
 
 export function usePersonalModal() {
   const [modalAbierto, setModalAbierto]       = useState(false);
@@ -35,10 +36,11 @@ export function usePersonalModal() {
 
   const abrirModalEdicion = (personal: Personal, cargosExistentes: AsignacionCargo[], horariosExistentes: AsignacionHoraria[] = []) => {
     const cargos = cargosExistentes.length > 0
-      ? cargosExistentes.map(c => ({ tipo: c.tipo, situacionRevista: c.situacionRevista, fechaIni: c.fechaIni, fechaFin: c.fechaFin }))
+      ? cargosExistentes.map(c => ({ tipo: c.tipo, fechaIni: c.fechaIni, fechaFin: c.fechaFin }))
       : [{ ...cargoVacio }];
     const horarios = horariosExistentes.map(h => ({
       bloqueHorarioId: String(h.bloqueHorarioId),
+      situacionRevista: h.situacionRevista,
       fechaIni: h.fechaIni,
       fechaFin: h.fechaFin,
     }));
@@ -150,10 +152,10 @@ export function usePersonalModal() {
 
     const hayErroresCargos = nuevosErroresCargos.some(e => Object.keys(e).length > 0);
 
-    // Las asignaciones horarias solo se validan si la persona es docente
-    // (solo entonces se muestra la sección en el modal).
-    const esDocente = cargos.some(c => c.tipo === 'Profesor');
-    const nuevosErroresHorarios: ErroresHorario[] = esDocente
+    // Las asignaciones horarias solo se validan si la persona tiene un cargo que
+    // se vincula a cursadas (Profesor o Preceptor); solo entonces se muestra la sección en el modal.
+    const tieneHorario = tieneCargoConAsignacionHoraria(cargos);
+    const nuevosErroresHorarios: ErroresHorario[] = tieneHorario
       ? horarios.map(h => {
           const res = horarioSchema.safeParse(h);
           if (res.success) return {};

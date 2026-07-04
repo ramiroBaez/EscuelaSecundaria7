@@ -12,8 +12,7 @@ import EstudianteModal from '../components/modals/EstudianteModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
-
-const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
 
 const calcularEdad = (fechaNacimiento: string): number => {
   const nacimiento = new Date(fechaNacimiento + 'T00:00:00');

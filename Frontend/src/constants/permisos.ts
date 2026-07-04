@@ -16,4 +16,9 @@ export const PERMISOS: Permiso[] = [
   { id: 'p13', modulo: 'Recursos Humanos',         nivel: 'Lectura'      },
   { id: 'p14', modulo: 'Recursos Humanos',         nivel: 'Modificacion' },
   { id: 'p15', modulo: 'Recursos Humanos',         nivel: 'Eliminacion'  },
+  { id: 'p16', modulo: 'Trayectorias Educativas',  nivel: 'Creacion'     },
+  { id: 'p17', modulo: 'Seguimiento y Evaluación', nivel: 'Creacion'     },
+  { id: 'p18', modulo: 'Roles y Usuarios',         nivel: 'Creacion'     },
+  { id: 'p19', modulo: 'Estructura Institucional', nivel: 'Creacion'     },
+  { id: 'p20', modulo: 'Recursos Humanos',         nivel: 'Creacion'     },
 ];

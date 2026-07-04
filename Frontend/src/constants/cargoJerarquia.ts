@@ -30,3 +30,9 @@ export const cargoDeMayorJerarquia = <T extends { tipo: TipoCargo }>(cargos: T[]
     if (!mayor) return actual;
     return JERARQUIA_CARGOS.indexOf(actual.tipo) < JERARQUIA_CARGOS.indexOf(mayor.tipo) ? actual : mayor;
   }, undefined);
+
+/** Cargos cuyo personal se vincula a cursadas mediante asignaciones horarias. */
+const CARGOS_CON_ASIGNACION_HORARIA: readonly string[] = ['Profesor', 'Preceptor'];
+
+export const tieneCargoConAsignacionHoraria = (cargos: { tipo: string }[]): boolean =>
+  cargos.some(c => CARGOS_CON_ASIGNACION_HORARIA.includes(c.tipo));

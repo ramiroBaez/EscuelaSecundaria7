@@ -13,8 +13,7 @@ import PanelRoles from '../components/cards/PanelRoles';
 import PanelPermisos from '../components/cards/PanelPermisos';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import { TOAST } from '../constants/toastMessages';
-
-const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
 
 function RolesYUsuarios() {
   const { data: rolesData,    setData: setRoles,    loading: loadingRoles,    error: errorRoles    } = useFetch<Rol[]>('/data/roles.json');
@@ -63,6 +62,21 @@ function RolesYUsuarios() {
       (prev ?? []).map(rol =>
         rol.id === rolId
           ? { ...rol, permisos: rol.permisos.includes(permisoId) ? rol.permisos.filter(id => id !== permisoId) : [...rol.permisos, permisoId] }
+          : rol
+      )
+    );
+  };
+
+  const handleToggleModuloPermisos = (rolId: string, permisoIds: string[], marcar: boolean) => {
+    setRoles(prev =>
+      (prev ?? []).map(rol =>
+        rol.id === rolId
+          ? {
+              ...rol,
+              permisos: marcar
+                ? Array.from(new Set([...rol.permisos, ...permisoIds]))
+                : rol.permisos.filter(id => !permisoIds.includes(id)),
+            }
           : rol
       )
     );
@@ -320,6 +334,7 @@ function RolesYUsuarios() {
                 rol={currentRol}
                 permisos={PERMISOS}
                 onToggle={handleTogglePermiso}
+                onToggleModulo={handleToggleModuloPermisos}
               />
             )}
           </div>

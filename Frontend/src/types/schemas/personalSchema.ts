@@ -36,7 +36,6 @@ export const personalSchema = z.object({
 export const cargoSchema = z
   .object({
     tipo: z.string().min(1, 'El tipo de cargo es obligatorio'),
-    situacionRevista: z.string().min(1, 'La situación de revista es obligatoria'),
     fechaIni: z.string().min(1, 'La fecha de inicio es obligatoria'),
     fechaFin: z.string(),
   })
@@ -48,6 +47,7 @@ export const cargoSchema = z
 export const horarioSchema = z
   .object({
     bloqueHorarioId: z.string().min(1, 'El bloque horario es obligatorio'),
+    situacionRevista: z.string().min(1, 'La situación de revista es obligatoria'),
     fechaIni: z.string().min(1, 'La fecha de inicio es obligatoria'),
     fechaFin: z.string(),
   })

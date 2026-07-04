@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useFetch } from '../hooks/useFetch';
 import { useCicloLectivo } from '../hooks/useCicloLectivo';
-import { useBloqueHorarioModal } from '../hooks/useBloqueHorarioModal';
+import { useCursadaModal } from '../hooks/useCursadaModal';
 import { useToast } from '../hooks/useToast';
 import { nombreCurso, type Curso } from '../types/Curso';
 import type { Cursada } from '../types/Cursada';
@@ -13,7 +13,7 @@ import { nombreBloqueHorario, type BloqueHorario } from '../types/BloqueHorario'
 import type { AsignacionHoraria } from '../types/AsignacionHoraria';
 import { DIAS_SEMANA_OPCIONES } from '../constants/bloqueHorarioForm';
 import { TOAST } from '../constants/toastMessages';
-import BloqueHorarioModal from '../components/modals/BloqueHorarioModal';
+import CursadaModal from '../components/modals/CursadaModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import EstadoCarga from '../components/elements/EstadoCarga';
 
@@ -22,7 +22,7 @@ function CursadasCurso() {
   const navigate = useNavigate();
 
   const { data: cursosData, loading: loadingCursos, error: errorCursos } = useFetch<Curso[]>('/data/cursos.json');
-  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useFetch<Cursada[]>('/data/cursadas.json');
+  const { data: cursadasData, setData: setCursadas, loading: loadingCursadas, error: errorCursadas } = useFetch<Cursada[]>('/data/cursadas.json');
   const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useFetch<Materia[]>('/data/materias.json');
   const { data: aulasData, loading: loadingAulas, error: errorAulas } = useFetch<Aula[]>('/data/aulas.json');
   const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
@@ -56,56 +56,92 @@ function CursadasCurso() {
         return diffDia !== 0 ? diffDia : a.horaIni.localeCompare(b.horaIni);
       });
 
-  const [bloqueAEliminar, setBloqueAEliminar] = useState<number | null>(null);
-  const [cursadaIdNuevoBloque, setCursadaIdNuevoBloque] = useState<number | null>(null);
+  // Las materias ofrecidas son las del nivel del curso (una materia se cursa en el nivel al que pertenece).
+  const materiaOpciones = materias.filter(m => m.activo && m.nivel === curso?.nivel).map(m => ({ id: m.id, label: m.nombre }));
+  const aulaOpciones = aulas.filter(a => a.activo).map(a => ({ id: a.id, label: a.nombre }));
+
+  const [cursadaAEliminar, setCursadaAEliminar] = useState<number | null>(null);
   const { mostrarToast } = useToast();
 
   const {
-    modalAbierto: modalBloqueAbierto, modoEdicion: modoEdicionBloque, idEditando: idEditandoBloque,
-    form: formBloque, errores: erroresBloque,
-    abrirModalNuevo: abrirModalNuevoBloque, abrirModalEdicion: abrirModalEdicionBloque, cerrarModal: cerrarModalBloque,
-    handleChange: handleChangeBloque, validarForm: validarFormBloque,
-  } = useBloqueHorarioModal();
+    modalAbierto: modalCursadaAbierto, modoEdicion: modoEdicionCursada, idEditando: idEditandoCursada,
+    form: formCursada, errores: erroresCursada, erroresBloques, errorSinBloques,
+    abrirModalNuevo: abrirModalNuevoCursada, abrirModalEdicion: abrirModalEdicionCursada, cerrarModal: cerrarModalCursada,
+    handleChange: handleChangeCursada, handleBloqueChange, agregarBloque, eliminarBloque, validarForm: validarFormCursada,
+  } = useCursadaModal();
 
-  const handleAbrirModalNuevoBloque = (cursadaId: number) => {
-    setCursadaIdNuevoBloque(cursadaId);
-    abrirModalNuevoBloque();
-  };
+  // ── Guardar cursada (y sus bloques horarios: los existentes se reutilizan, los que no
+  // tienen id se crean junto con la cursada, y los que se quitaron del form se eliminan) ──
 
-  // ── Guardar bloque horario ───────────────────────────────────────────────
+  const handleGuardarCursada = () => {
+    if (!validarFormCursada() || !curso || !cicloActivo) return;
 
-  const handleGuardarBloque = () => {
-    if (!validarFormBloque()) return;
+    const cursadaId = modoEdicionCursada && idEditandoCursada !== null
+      ? idEditandoCursada
+      : ((cursadasData ?? []).length > 0 ? Math.max(...(cursadasData ?? []).map(c => c.id)) + 1 : 1);
 
-    if (modoEdicionBloque && idEditandoBloque !== null) {
-      setBloques(prev =>
-        (prev ?? []).map(b =>
-          b.id === idEditandoBloque
-            ? { ...b, dia: formBloque.dia as BloqueHorario['dia'], horaIni: formBloque.horaIni, horaFin: formBloque.horaFin }
-            : b
+    const idsBloquesForm = formCursada.bloques.filter(b => b.id !== undefined).map(b => b.id as number);
+    const bloquesExistentesDeCursada = bloques.filter(b => b.cursadaId === cursadaId);
+    const bloquesAEliminar = bloquesExistentesDeCursada.filter(b => !idsBloquesForm.includes(b.id)).map(b => b.id);
+
+    let proximoIdBloque = (bloquesData ?? []).length > 0 ? Math.max(...(bloquesData ?? []).map(b => b.id)) + 1 : 1;
+
+    const bloquesFinal = [
+      ...bloques
+        .filter(b => !bloquesAEliminar.includes(b.id))
+        .map(b => {
+          if (b.cursadaId !== cursadaId) return b;
+          const enForm = formCursada.bloques.find(f => f.id === b.id);
+          return enForm ? { ...b, dia: enForm.dia as BloqueHorario['dia'], horaIni: enForm.horaIni, horaFin: enForm.horaFin } : b;
+        }),
+      ...formCursada.bloques
+        .filter(b => b.id === undefined)
+        .map(b => ({ id: proximoIdBloque++, cursadaId, dia: b.dia as BloqueHorario['dia'], horaIni: b.horaIni, horaFin: b.horaFin })),
+    ];
+
+    setBloques(bloquesFinal);
+    if (bloquesAEliminar.length > 0) {
+      setHorarios(prev => (prev ?? []).filter(h => !bloquesAEliminar.includes(h.bloqueHorarioId)));
+    }
+
+    if (modoEdicionCursada && idEditandoCursada !== null) {
+      setCursadas(prev =>
+        (prev ?? []).map(c =>
+          c.id === idEditandoCursada
+            ? { ...c, materiaId: Number(formCursada.materiaId), aulaId: Number(formCursada.aulaId), tipo: formCursada.tipo as Cursada['tipo'], cantidadClases: Number(formCursada.cantidadClases) }
+            : c
         )
       );
-      cerrarModalBloque();
-      mostrarToast(TOAST.BLOQUE_HORARIO_MODIFICADO);
-    } else if (cursadaIdNuevoBloque !== null) {
-      const nuevoId = (bloquesData ?? []).length > 0 ? Math.max(...(bloquesData ?? []).map(b => b.id)) + 1 : 1;
-      setBloques(prev => [
+      cerrarModalCursada();
+      mostrarToast(TOAST.CURSADA_MODIFICADA);
+    } else {
+      setCursadas(prev => [
         ...(prev ?? []),
-        { id: nuevoId, cursadaId: cursadaIdNuevoBloque, dia: formBloque.dia as BloqueHorario['dia'], horaIni: formBloque.horaIni, horaFin: formBloque.horaFin },
+        {
+          id: cursadaId,
+          cursoId: curso.id,
+          cicloLectivoId: cicloActivo.id,
+          materiaId: Number(formCursada.materiaId),
+          aulaId: Number(formCursada.aulaId),
+          tipo: formCursada.tipo as Cursada['tipo'],
+          cantidadClases: Number(formCursada.cantidadClases),
+        },
       ]);
-      cerrarModalBloque();
-      mostrarToast(TOAST.BLOQUE_HORARIO_CREADO);
+      cerrarModalCursada();
+      mostrarToast(TOAST.CURSADA_CREADA);
     }
   };
 
-  // ── Eliminar bloque horario (también elimina las asignaciones horarias asociadas) ──
+  // ── Eliminar cursada (también elimina los bloques horarios y asignaciones horarias asociadas) ──
 
-  const handleEliminarBloque = () => {
-    if (bloqueAEliminar === null) return;
-    setBloques(prev => (prev ?? []).filter(b => b.id !== bloqueAEliminar));
-    setHorarios(prev => (prev ?? []).filter(h => h.bloqueHorarioId !== bloqueAEliminar));
-    setBloqueAEliminar(null);
-    mostrarToast(TOAST.BLOQUE_HORARIO_ELIMINADO);
+  const handleEliminarCursada = () => {
+    if (cursadaAEliminar === null) return;
+    const bloquesAEliminar = bloques.filter(b => b.cursadaId === cursadaAEliminar).map(b => b.id);
+    setCursadas(prev => (prev ?? []).filter(c => c.id !== cursadaAEliminar));
+    setBloques(prev => (prev ?? []).filter(b => b.cursadaId !== cursadaAEliminar));
+    setHorarios(prev => (prev ?? []).filter(h => !bloquesAEliminar.includes(h.bloqueHorarioId)));
+    setCursadaAEliminar(null);
+    mostrarToast(TOAST.CURSADA_ELIMINADA);
   };
 
   // ── Estados de carga ──────────────────────────────────────────────────────
@@ -149,15 +185,26 @@ function CursadasCurso() {
           Volver
         </button>
 
-        <div>
-          <h1 className="font-headline text-headline-md font-bold text-on-surface">
-            Cursadas de {nombreCurso(curso)}
-          </h1>
-          <p className="font-body text-body-sm text-on-surface-variant mt-1">
-            {cicloActivo
-              ? `Materias que se cursan en este curso durante el ciclo lectivo ${nombreCicloLectivo(cicloActivo)}${esCicloActual ? ' (actual)' : ''}.`
-              : 'No hay un ciclo lectivo activo configurado.'}
-          </p>
+        <div className="flex items-start justify-between gap-4 flex-wrap">
+          <div>
+            <h1 className="font-headline text-headline-md font-bold text-on-surface">
+              Cursadas de {nombreCurso(curso)}
+            </h1>
+            <p className="font-body text-body-sm text-on-surface-variant mt-1">
+              {cicloActivo
+                ? `Materias que se cursan en este curso durante el ciclo lectivo ${nombreCicloLectivo(cicloActivo)}${esCicloActual ? ' (actual)' : ''}.`
+                : 'No hay un ciclo lectivo activo configurado.'}
+            </p>
+          </div>
+          {cicloActivo && esCicloActual && (
+            <button
+              onClick={abrirModalNuevoCursada}
+              className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
+            >
+              <span className="material-symbols-outlined text-[1.25rem]">add</span>
+              Nueva Cursada
+            </button>
+          )}
         </div>
       </div>
 
@@ -165,7 +212,7 @@ function CursadasCurso() {
       {cicloActivo && !esCicloActual && (
         <div className="flex items-start gap-2 px-4 py-3 rounded-xl border border-outline-variant bg-surface-container font-body text-body-sm text-on-surface-variant">
           <span className="material-symbols-outlined text-[1.25rem] shrink-0">lock</span>
-          Estás viendo un ciclo lectivo histórico. No se pueden agregar, editar ni eliminar bloques horarios para preservar el historial.
+          Estás viendo un ciclo lectivo histórico. No se pueden agregar, editar ni eliminar cursadas ni bloques horarios para preservar el historial.
         </div>
       )}
 
@@ -197,6 +244,7 @@ function CursadasCurso() {
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Tipo</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Cant. de clases</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Bloques Horarios</th>
+                  <th className="w-24 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant">
@@ -213,39 +261,37 @@ function CursadasCurso() {
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{cursada.cantidadClases}</td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        {bloquesDeCursada(cursada.id).map(bloque => (
-                          <span
-                            key={bloque.id}
-                            className="inline-flex items-center gap-1 pl-2.5 pr-1 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-xs font-medium"
-                          >
-                            <button
-                              type="button"
-                              onClick={() => esCicloActual && abrirModalEdicionBloque(bloque)}
-                              disabled={!esCicloActual}
-                              title={esCicloActual ? 'Editar bloque horario' : 'No se puede editar: ciclo lectivo histórico'}
-                              className="cursor-pointer disabled:cursor-not-allowed hover:underline"
+                        {bloquesDeCursada(cursada.id).length === 0 ? (
+                          <span className="font-body text-xs text-on-surface-variant">Sin bloques</span>
+                        ) : (
+                          bloquesDeCursada(cursada.id).map(bloque => (
+                            <span
+                              key={bloque.id}
+                              className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-secondary-container/50 text-on-secondary-container font-label text-xs font-medium"
                             >
                               {nombreBloqueHorario(bloque)}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setBloqueAEliminar(bloque.id)}
-                              disabled={!esCicloActual}
-                              title={esCicloActual ? 'Eliminar bloque horario' : 'No se puede eliminar: ciclo lectivo histórico'}
-                              className="cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 rounded-full hover:bg-black/10 p-0.5 leading-none"
-                            >
-                              <span className="material-symbols-outlined text-[0.9rem] leading-none block">close</span>
-                            </button>
-                          </span>
-                        ))}
+                            </span>
+                          ))
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-xs">
                         <button
-                          type="button"
-                          onClick={() => handleAbrirModalNuevoBloque(cursada.id)}
+                          onClick={() => esCicloActual && abrirModalEdicionCursada(cursada, bloquesDeCursada(cursada.id))}
                           disabled={!esCicloActual}
-                          title={esCicloActual ? 'Agregar bloque horario' : 'No se puede agregar: ciclo lectivo histórico'}
-                          className="cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 p-1 rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                          className="cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                          title={esCicloActual ? 'Editar cursada' : 'No se puede editar: ciclo lectivo histórico'}
                         >
-                          <span className="material-symbols-outlined text-[1.1rem] leading-none block">add_circle</span>
+                          <span className="material-symbols-outlined text-[1.25rem]">edit</span>
+                        </button>
+                        <button
+                          onClick={() => setCursadaAEliminar(cursada.id)}
+                          disabled={!esCicloActual}
+                          className="cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
+                          title={esCicloActual ? 'Eliminar cursada' : 'No se puede eliminar: ciclo lectivo histórico'}
+                        >
+                          <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                         </button>
                       </div>
                     </td>
@@ -270,9 +316,29 @@ function CursadasCurso() {
               >
                 <div className="flex items-start justify-between gap-3 flex-wrap">
                   <p className="font-body text-body-sm text-on-surface font-medium">{nombreMateria(cursada.materiaId)}</p>
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container text-on-secondary-container">
-                    {cursada.tipo}
-                  </span>
+                  <div className="flex items-center gap-2 flex-wrap shrink-0">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container text-on-secondary-container">
+                      {cursada.tipo}
+                    </span>
+                    <div className="flex items-center gap-xs">
+                      <button
+                        onClick={() => esCicloActual && abrirModalEdicionCursada(cursada, bloquesDeCursada(cursada.id))}
+                        disabled={!esCicloActual}
+                        className="cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                        title={esCicloActual ? 'Editar cursada' : 'No se puede editar: ciclo lectivo histórico'}
+                      >
+                        <span className="material-symbols-outlined text-[1.25rem]">edit</span>
+                      </button>
+                      <button
+                        onClick={() => setCursadaAEliminar(cursada.id)}
+                        disabled={!esCicloActual}
+                        className="cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
+                        title={esCicloActual ? 'Eliminar cursada' : 'No se puede eliminar: ciclo lectivo histórico'}
+                      >
+                        <span className="material-symbols-outlined text-[1.25rem]">delete</span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
                 <div className="flex items-center justify-between gap-3 flex-wrap border-t border-outline-variant pt-3 font-body text-xs text-on-surface-variant">
                   <span>Aula: {nombreAula(cursada.aulaId)}</span>
@@ -280,40 +346,18 @@ function CursadasCurso() {
                   <span>{cursada.cantidadClases} clases</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 border-t border-outline-variant pt-3">
-                  {bloquesDeCursada(cursada.id).map(bloque => (
-                    <span
-                      key={bloque.id}
-                      className="inline-flex items-center gap-1 pl-2.5 pr-1 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-xs font-medium"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => esCicloActual && abrirModalEdicionBloque(bloque)}
-                        disabled={!esCicloActual}
-                        title={esCicloActual ? 'Editar bloque horario' : 'No se puede editar: ciclo lectivo histórico'}
-                        className="cursor-pointer disabled:cursor-not-allowed hover:underline"
+                  {bloquesDeCursada(cursada.id).length === 0 ? (
+                    <span className="font-body text-xs text-on-surface-variant">Sin bloques horarios</span>
+                  ) : (
+                    bloquesDeCursada(cursada.id).map(bloque => (
+                      <span
+                        key={bloque.id}
+                        className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-secondary-container/50 text-on-secondary-container font-label text-xs font-medium"
                       >
                         {nombreBloqueHorario(bloque)}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setBloqueAEliminar(bloque.id)}
-                        disabled={!esCicloActual}
-                        title={esCicloActual ? 'Eliminar bloque horario' : 'No se puede eliminar: ciclo lectivo histórico'}
-                        className="cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 rounded-full hover:bg-black/10 p-0.5 leading-none"
-                      >
-                        <span className="material-symbols-outlined text-[0.9rem] leading-none block">close</span>
-                      </button>
-                    </span>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => handleAbrirModalNuevoBloque(cursada.id)}
-                    disabled={!esCicloActual}
-                    title={esCicloActual ? 'Agregar bloque horario' : 'No se puede agregar: ciclo lectivo histórico'}
-                    className="cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 p-1 rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
-                  >
-                    <span className="material-symbols-outlined text-[1.1rem] leading-none block">add_circle</span>
-                  </button>
+                      </span>
+                    ))
+                  )}
                 </div>
               </div>
             ))}
@@ -321,25 +365,32 @@ function CursadasCurso() {
         </>
       )}
 
-      {/* Modal nuevo / edición de bloque horario */}
-      {modalBloqueAbierto && (
-        <BloqueHorarioModal
-          modoEdicion={modoEdicionBloque}
-          form={formBloque}
-          errores={erroresBloque}
-          onClose={cerrarModalBloque}
-          onGuardar={handleGuardarBloque}
-          onChange={handleChangeBloque}
+      {/* Modal nuevo / edición de cursada (incluye la gestión de sus bloques horarios) */}
+      {modalCursadaAbierto && (
+        <CursadaModal
+          modoEdicion={modoEdicionCursada}
+          form={formCursada}
+          errores={erroresCursada}
+          erroresBloques={erroresBloques}
+          errorBloques={errorSinBloques}
+          materiaOpciones={materiaOpciones}
+          aulaOpciones={aulaOpciones}
+          onClose={cerrarModalCursada}
+          onGuardar={handleGuardarCursada}
+          onChange={handleChangeCursada}
+          onBloqueChange={handleBloqueChange}
+          onAgregarBloque={agregarBloque}
+          onEliminarBloque={eliminarBloque}
         />
       )}
 
-      {/* Modal confirmación de eliminación de bloque horario */}
-      {bloqueAEliminar !== null && (
+      {/* Modal confirmación de eliminación de cursada */}
+      {cursadaAEliminar !== null && (
         <ConfirmEliminar
-          titulo="Eliminar Bloque Horario"
-          mensaje="¿Estás seguro de que querés eliminar este bloque horario? Esta acción no se puede deshacer, y se eliminarán también las asignaciones horarias asociadas."
-          onConfirmar={handleEliminarBloque}
-          onCancelar={() => setBloqueAEliminar(null)}
+          titulo="Eliminar Cursada"
+          mensaje="¿Estás seguro de que querés eliminar esta cursada? Esta acción no se puede deshacer, y se eliminarán también sus bloques horarios y asignaciones horarias asociadas."
+          onConfirmar={handleEliminarCursada}
+          onCancelar={() => setCursadaAEliminar(null)}
         />
       )}
 

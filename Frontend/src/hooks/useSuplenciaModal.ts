@@ -46,7 +46,7 @@ export function useSuplenciaModal() {
     }
   };
 
-  const validarForm = (): boolean => {
+  const validarForm = (suplenciasExistentes: Suplencia[] = []): boolean => {
     const resultado = suplenciaSchema.safeParse(form);
     if (!resultado.success) {
       const errs: ErroresSuplencia = {};
@@ -57,6 +57,19 @@ export function useSuplenciaModal() {
       setErrores(errs);
       return false;
     }
+
+    // Dos suplencias de una misma asignación horaria no pueden cubrir fechas superpuestas.
+    const seSuperpone = suplenciasExistentes.some(s =>
+      s.id !== idEditando &&
+      String(s.asignacionHorariaId) === form.asignacionHorariaId &&
+      form.fechaIni <= s.fechaFin && s.fechaIni <= form.fechaFin
+    );
+
+    if (seSuperpone) {
+      setErrores({ fechaIni: 'Se superpone con otra suplencia existente para la misma asignación horaria' });
+      return false;
+    }
+
     setErrores({});
     return true;
   };

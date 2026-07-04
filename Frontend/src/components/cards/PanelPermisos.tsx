@@ -6,15 +6,17 @@ interface PanelPermisosProps {
   rol: Rol;
   permisos: Permiso[];
   onToggle: (rolId: string, permisoId: string) => void;
+  onToggleModulo: (rolId: string, permisoIds: string[], marcar: boolean) => void;
 }
 
 const NIVELES: { nivel: NivelPermiso; etiqueta: string }[] = [
+  { nivel: 'Creacion', etiqueta: 'Creación' },
   { nivel: 'Lectura', etiqueta: 'Consulta' },
   { nivel: 'Modificacion', etiqueta: 'Edición' },
   { nivel: 'Eliminacion', etiqueta: 'Eliminación' },
 ];
 
-function PanelPermisos({ rol, permisos, onToggle }: PanelPermisosProps) {
+function PanelPermisos({ rol, permisos, onToggle, onToggleModulo }: PanelPermisosProps) {
   const [moduloAbierto, setModuloAbierto] = useState<string | null>(null);
 
   const modulos = Array.from(new Set(permisos.map(p => p.modulo)));
@@ -30,18 +32,39 @@ function PanelPermisos({ rol, permisos, onToggle }: PanelPermisosProps) {
         {modulos.map(modulo => {
           const permisosDelModulo = permisos.filter(p => p.modulo === modulo);
           const activosDelModulo = permisosDelModulo.filter(p => rol.permisos.includes(p.id)).length;
+          const todosActivos = activosDelModulo === permisosDelModulo.length;
           const abierto = moduloAbierto === modulo;
 
           return (
             <div key={modulo} className="border border-outline-variant rounded-xl overflow-hidden shrink-0">
-              <button
-                type="button"
-                onClick={() => setModuloAbierto(prev => (prev === modulo ? null : modulo))}
-                className="w-full p-3.5 flex items-center justify-between gap-4 cursor-pointer bg-surface-container-high hover:opacity-90 transition-opacity"
-                aria-expanded={abierto}
-              >
-                <span className="font-label text-body-sm text-on-surface font-medium">{modulo}</span>
-                <div className="flex items-center gap-2 shrink-0">
+              <div className="w-full flex items-center justify-between gap-4 bg-surface-container-high">
+                <button
+                  type="button"
+                  onClick={() => setModuloAbierto(prev => (prev === modulo ? null : modulo))}
+                  className="flex-1 min-w-0 p-3.5 flex items-center cursor-pointer hover:opacity-90 transition-opacity text-left"
+                  aria-expanded={abierto}
+                >
+                  <span className="font-label text-body-sm text-on-surface font-medium truncate">{modulo}</span>
+                </button>
+
+                <label
+                  className="flex items-center gap-1.5 pr-1 cursor-pointer select-none shrink-0"
+                  title={`Marcar todos los permisos de ${modulo}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={todosActivos}
+                    onChange={() => onToggleModulo(rol.id, permisosDelModulo.map(p => p.id), !todosActivos)}
+                    className="w-4 h-4 accent-primary cursor-pointer rounded border-outline-variant"
+                  />
+                </label>
+
+                <button
+                  type="button"
+                  onClick={() => setModuloAbierto(prev => (prev === modulo ? null : modulo))}
+                  className="p-3.5 flex items-center gap-2 shrink-0 cursor-pointer hover:opacity-90 transition-opacity"
+                  aria-expanded={abierto}
+                >
                   <span className="font-body text-xs text-on-surface-variant">
                     {activosDelModulo}/{permisosDelModulo.length}
                   </span>
@@ -52,8 +75,8 @@ function PanelPermisos({ rol, permisos, onToggle }: PanelPermisosProps) {
                   >
                     expand_more
                   </span>
-                </div>
-              </button>
+                </button>
+              </div>
 
               <div className={`grid transition-all duration-200 ease-in-out ${abierto ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
                 <div className="overflow-hidden">
