@@ -23,6 +23,8 @@ import GestionMesasExamen from './pages/GestionMesasExamen';
 import InscriptosMesaExamen from './pages/InscriptosMesaExamen';
 import GestionPeriodosCarga from './pages/GestionPeriodosCarga';
 import GestionPeriodosIntensificacion from './pages/GestionPeriodosIntensificacion';
+import GestionLicencias from './pages/GestionLicencias';
+import SuplenciasLicencia from './pages/SuplenciasLicencia';
 import Login from './pages/Login.tsx';
 import { TemaProvider } from './context/TemaContext';
 import { BusquedaProvider } from './context/BusquedaContext';
@@ -63,6 +65,8 @@ function App() {
               <Route path="/recursos-humanos" element={<RecursosHumanos />} />
               <Route path="/recursos-humanos/personal" element={<GestionPersonal />} />
               <Route path="/recursos-humanos/personal/:id" element={<DetallePersonal />} />
+              <Route path="/recursos-humanos/licencias" element={<GestionLicencias />} />
+              <Route path="/recursos-humanos/licencias/:id/suplencias" element={<SuplenciasLicencia />} />
               <Route path="/estructura-institucional" element={<EstructuraInstitucional />} />
               <Route path="/trayectorias-estudiantiles/estudiantes" element={<GestionEstudiantes />} />
               <Route path="/trayectorias-estudiantiles/estudiantes/:legajo" element={<DetalleEstudiante />} />

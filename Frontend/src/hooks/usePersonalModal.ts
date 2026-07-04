@@ -1,14 +1,17 @@
 import { useState } from 'react';
 import type { Personal } from '../types/Personal';
 import type { AsignacionCargo } from '../types/AsignacionCargo';
-import { personalSchema, cargoSchema } from '../types/schemas/personalSchema';
+import type { AsignacionHoraria } from '../types/AsignacionHoraria';
+import { personalSchema, cargoSchema, horarioSchema } from '../types/schemas/personalSchema';
 import type {
   FormPersonal,
   ErroresPrincipalesPersonal,
   ErroresCargo,
   CargoForm,
+  ErroresHorario,
+  HorarioForm,
 } from '../types/formTypes/personalFormTypes';
-import { cargoVacio, formVacioPersonal } from '../constants/personalForm';
+import { cargoVacio, horarioVacio, formVacioPersonal } from '../constants/personalForm';
 import { formatCuil } from '../types/formTypes/estudianteFormTypes';
 
 export function usePersonalModal() {
@@ -18,20 +21,27 @@ export function usePersonalModal() {
   const [form, setForm]                       = useState<FormPersonal>({ ...formVacioPersonal, cargos: [{ ...cargoVacio }] });
   const [errores, setErrores]                 = useState<ErroresPrincipalesPersonal>({});
   const [erroresCargos, setErroresCargos]     = useState<ErroresCargo[]>([{}]);
+  const [erroresHorarios, setErroresHorarios] = useState<ErroresHorario[]>([]);
 
   const abrirModalNuevo = () => {
-    setForm({ ...formVacioPersonal, cargos: [{ ...cargoVacio }] });
+    setForm({ ...formVacioPersonal, cargos: [{ ...cargoVacio }], horarios: [] });
     setErrores({});
     setErroresCargos([{}]);
+    setErroresHorarios([]);
     setModoEdicion(false);
     setPersonalIdEditando(null);
     setModalAbierto(true);
   };
 
-  const abrirModalEdicion = (personal: Personal, cargosExistentes: AsignacionCargo[]) => {
+  const abrirModalEdicion = (personal: Personal, cargosExistentes: AsignacionCargo[], horariosExistentes: AsignacionHoraria[] = []) => {
     const cargos = cargosExistentes.length > 0
       ? cargosExistentes.map(c => ({ tipo: c.tipo, situacionRevista: c.situacionRevista, fechaIni: c.fechaIni, fechaFin: c.fechaFin }))
       : [{ ...cargoVacio }];
+    const horarios = horariosExistentes.map(h => ({
+      bloqueHorarioId: String(h.bloqueHorarioId),
+      fechaIni: h.fechaIni,
+      fechaFin: h.fechaFin,
+    }));
     setForm({
       apellido: personal.apellido,
       nombre:   personal.nombre,
@@ -40,9 +50,11 @@ export function usePersonalModal() {
       cuil:     personal.cuil,
       telefono: personal.telefono,
       cargos,
+      horarios,
     });
     setErrores({});
     setErroresCargos(cargos.map(() => ({})));
+    setErroresHorarios(horarios.map(() => ({})));
     setModoEdicion(true);
     setPersonalIdEditando(personal.id);
     setModalAbierto(true);
@@ -50,12 +62,13 @@ export function usePersonalModal() {
 
   const cerrarModal = () => {
     setModalAbierto(false);
-    setForm({ ...formVacioPersonal, cargos: [{ ...cargoVacio }] });
+    setForm({ ...formVacioPersonal, cargos: [{ ...cargoVacio }], horarios: [] });
     setErrores({});
     setErroresCargos([{}]);
+    setErroresHorarios([]);
   };
 
-  const handleChange = (campo: keyof Omit<FormPersonal, 'cargos'>, valor: string) => {
+  const handleChange = (campo: keyof Omit<FormPersonal, 'cargos' | 'horarios'>, valor: string) => {
     const formatted = campo === 'cuil' ? formatCuil(valor) : valor;
     setForm(prev => ({ ...prev, [campo]: formatted }));
     if (errores[campo]) {
@@ -86,8 +99,31 @@ export function usePersonalModal() {
     setErroresCargos(prev => prev.filter((_, i) => i !== idx));
   };
 
+  const handleHorarioChange = (idx: number, campo: keyof HorarioForm, valor: string) => {
+    setForm(prev => {
+      const horarios = [...prev.horarios];
+      horarios[idx] = { ...horarios[idx], [campo]: valor };
+      return { ...prev, horarios };
+    });
+    setErroresHorarios(prev => {
+      const next = [...prev];
+      next[idx] = { ...next[idx], [campo]: undefined };
+      return next;
+    });
+  };
+
+  const agregarHorario = () => {
+    setForm(prev => ({ ...prev, horarios: [...prev.horarios, { ...horarioVacio }] }));
+    setErroresHorarios(prev => [...prev, {}]);
+  };
+
+  const eliminarHorario = (idx: number) => {
+    setForm(prev => ({ ...prev, horarios: prev.horarios.filter((_, i) => i !== idx) }));
+    setErroresHorarios(prev => prev.filter((_, i) => i !== idx));
+  };
+
   const validarForm = (): boolean => {
-    const { cargos, ...camposPrincipales } = form;
+    const { cargos, horarios, ...camposPrincipales } = form;
     const resultadoPrincipal = personalSchema.safeParse(camposPrincipales);
 
     const nuevosErroresCargos: ErroresCargo[] = cargos.map(c => {
@@ -114,7 +150,25 @@ export function usePersonalModal() {
 
     const hayErroresCargos = nuevosErroresCargos.some(e => Object.keys(e).length > 0);
 
-    if (!resultadoPrincipal.success || hayErroresCargos) {
+    // Las asignaciones horarias solo se validan si la persona es docente
+    // (solo entonces se muestra la sección en el modal).
+    const esDocente = cargos.some(c => c.tipo === 'Profesor');
+    const nuevosErroresHorarios: ErroresHorario[] = esDocente
+      ? horarios.map(h => {
+          const res = horarioSchema.safeParse(h);
+          if (res.success) return {};
+          const errs: ErroresHorario = {};
+          res.error.issues.forEach(issue => {
+            const f = String(issue.path[0]) as keyof HorarioForm;
+            if (!errs[f]) errs[f] = issue.message;
+          });
+          return errs;
+        })
+      : horarios.map(() => ({}));
+
+    const hayErroresHorarios = nuevosErroresHorarios.some(e => Object.keys(e).length > 0);
+
+    if (!resultadoPrincipal.success || hayErroresCargos || hayErroresHorarios) {
       if (!resultadoPrincipal.success) {
         const errs: ErroresPrincipalesPersonal = {};
         resultadoPrincipal.error.issues.forEach(issue => {
@@ -124,11 +178,13 @@ export function usePersonalModal() {
         setErrores(errs);
       }
       setErroresCargos(nuevosErroresCargos);
+      setErroresHorarios(nuevosErroresHorarios);
       return false;
     }
 
     setErrores({});
     setErroresCargos(cargos.map(() => ({})));
+    setErroresHorarios(horarios.map(() => ({})));
     return true;
   };
 
@@ -139,6 +195,7 @@ export function usePersonalModal() {
     form,
     errores,
     erroresCargos,
+    erroresHorarios,
     abrirModalNuevo,
     abrirModalEdicion,
     cerrarModal,
@@ -146,6 +203,9 @@ export function usePersonalModal() {
     handleCargoChange,
     agregarCargo,
     eliminarCargo,
+    handleHorarioChange,
+    agregarHorario,
+    eliminarHorario,
     validarForm,
   };
 }

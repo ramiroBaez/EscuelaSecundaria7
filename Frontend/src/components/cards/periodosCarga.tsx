@@ -62,7 +62,7 @@ function PeriodosCarga({ periodos, titulo = "Períodos de Carga Activos" }: Peri
                   </p>
                 </div>
 
-                <div className="flex flex-col items-end gap-1 shrink-0 ml-4">
+                <div className="flex flex-col items-center gap-1 shrink-0 ml-4">
                   <p className="font-body text-body-sm text-on-surface">
                     Cierra en
                   </p>

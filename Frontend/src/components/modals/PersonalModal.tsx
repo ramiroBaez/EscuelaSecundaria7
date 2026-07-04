@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { useToast } from '../../hooks/useToast';
 import { TOAST } from '../../constants/toastMessages';
-import type { FormPersonal, ErroresPrincipalesPersonal, ErroresCargo, CargoForm } from '../../types/formTypes/personalFormTypes';
+import type { FormPersonal, ErroresPrincipalesPersonal, ErroresCargo, CargoForm, ErroresHorario, HorarioForm } from '../../types/formTypes/personalFormTypes';
+import type { OpcionConLabel } from '../../types/OpcionConLabel';
 import { TIPO_CARGO_OPCIONES } from '../../constants/cargoJerarquia';
 import { SITUACION_REVISTA_OPCIONES } from '../../constants/personalForm';
 
@@ -10,12 +11,17 @@ interface PersonalModalProps {
   form: FormPersonal;
   errores: ErroresPrincipalesPersonal;
   erroresCargos: ErroresCargo[];
+  erroresHorarios: ErroresHorario[];
+  bloqueOpciones: OpcionConLabel[];
   onClose: () => void;
   onGuardar: () => void;
-  onChange: (campo: keyof Omit<FormPersonal, 'cargos'>, valor: string) => void;
+  onChange: (campo: keyof Omit<FormPersonal, 'cargos' | 'horarios'>, valor: string) => void;
   onCargoChange: (idx: number, campo: keyof CargoForm, valor: string) => void;
   onAgregarCargo: () => void;
   onEliminarCargo: (idx: number) => void;
+  onHorarioChange: (idx: number, campo: keyof HorarioForm, valor: string) => void;
+  onAgregarHorario: () => void;
+  onEliminarHorario: (idx: number) => void;
 }
 
 interface DropdownCampoProps {
@@ -84,20 +90,102 @@ function DropdownCampo({ label, valor, opciones, placeholder, error, onSelect }:
   );
 }
 
+interface DropdownCampoOpcionesProps {
+  label: string;
+  valor: string;
+  opciones: OpcionConLabel[];
+  placeholder: string;
+  error?: string;
+  onSelect: (valor: string) => void;
+}
+
+function DropdownCampoOpciones({ label, valor, opciones, placeholder, error, onSelect }: DropdownCampoOpcionesProps) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const actual = opciones.find(o => String(o.id) === valor);
+
+  return (
+    <div className="flex flex-col gap-1.5 sm:col-span-2">
+      <label className="font-label text-label-md text-on-surface-variant">{label}</label>
+      <div ref={ref} className="relative">
+        <button
+          type="button"
+          onClick={() => setOpen(prev => !prev)}
+          style={{ backgroundColor: 'var(--background)' }}
+          className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border font-body text-body-sm text-left focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 cursor-pointer ${
+            error ? 'border-error' : 'border-outline-variant'
+          }`}
+        >
+          <span style={{ color: actual ? 'var(--on-surface)' : 'var(--on-surface-variant)' }}>
+            {actual ? actual.label : placeholder}
+          </span>
+          <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none transition-transform duration-200 ${open ? 'rotate-180' : ''}`}>
+            expand_more
+          </span>
+        </button>
+
+        <div
+          className={`absolute z-20 left-0 right-0 mt-1 bg-background border border-outline-variant rounded-lg shadow-md transition-opacity duration-150 ease-in-out ${
+            open ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'
+          }`}
+        >
+          <ul className="overflow-hidden max-h-48 overflow-y-auto scrollbar-custom">
+            {opciones.length === 0 ? (
+              <li className="px-3 py-2 font-body text-body-sm text-on-surface-variant">No hay bloques horarios disponibles</li>
+            ) : (
+              opciones.map(o => (
+                <li key={o.id}>
+                  <button
+                    type="button"
+                    onClick={() => { onSelect(String(o.id)); setOpen(false); }}
+                    className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
+                      valor === String(o.id) ? 'bg-secondary-container text-on-secondary-container font-semibold' : 'text-on-surface hover:bg-surface-container-high'
+                    }`}
+                  >
+                    {o.label}
+                  </button>
+                </li>
+              ))
+            )}
+          </ul>
+        </div>
+      </div>
+      {error && <p className="font-body text-xs text-error">{error}</p>}
+    </div>
+  );
+}
+
 function PersonalModal({
   modoEdicion,
   form,
   errores,
   erroresCargos,
+  erroresHorarios,
+  bloqueOpciones,
   onClose,
   onGuardar,
   onChange,
   onCargoChange,
   onAgregarCargo,
   onEliminarCargo,
+  onHorarioChange,
+  onAgregarHorario,
+  onEliminarHorario,
 }: PersonalModalProps) {
   const [cargoAConfirmar, setCargoAConfirmar] = useState<number | null>(null);
+  const [horarioAConfirmar, setHorarioAConfirmar] = useState<number | null>(null);
   const { mostrarToast } = useToast();
+
+  const esDocente = form.cargos.some(c => c.tipo === 'Profesor');
 
   const handleCancelar = () => {
     mostrarToast(modoEdicion ? TOAST.CANCELANDO_EDICION : TOAST.CANCELANDO_CARGA);
@@ -321,6 +409,112 @@ function PersonalModal({
               </div>
             ))}
           </div>
+
+          {/* Asignaciones horarias — solo para docentes (cargo tipo Profesor) */}
+          {esDocente && (
+            <div className="flex flex-col gap-4 border-t border-outline-variant pt-5">
+              <div className="flex items-center justify-between">
+                <h4 className="font-label text-label-md font-bold text-on-surface">
+                  Asignaciones Horarias
+                </h4>
+                <button
+                  type="button"
+                  onClick={onAgregarHorario}
+                  className="cursor-pointer flex items-center gap-xs px-3 py-1.5 rounded-lg font-label text-label-md text-primary hover:bg-surface-container-high transition-colors duration-150"
+                >
+                  <span className="material-symbols-outlined text-[1.1rem]">add</span>
+                  Agregar asignación horaria
+                </button>
+              </div>
+
+              {form.horarios.length === 0 ? (
+                <p className="font-body text-body-sm text-on-surface-variant">
+                  Esta persona todavía no tiene asignaciones horarias.
+                </p>
+              ) : (
+                form.horarios.map((horario, idx) => (
+                  <div key={idx} className="bg-surface-container rounded-xl p-4 flex flex-col gap-3">
+                    <div className="flex items-center justify-between">
+                      <span className="font-label text-xs text-on-surface-variant uppercase tracking-wide">
+                        Asignación {idx + 1}
+                      </span>
+                      <div className="flex items-center h-8">
+                        {horarioAConfirmar === idx ? (
+                          <div className="flex items-center gap-2">
+                            <span className="font-label text-xs text-on-surface-variant">¿Eliminar?</span>
+                            <button
+                              type="button"
+                              onClick={() => { onEliminarHorario(idx); setHorarioAConfirmar(null); }}
+                              className="cursor-pointer px-2.5 py-1 rounded-lg bg-error-container text-error font-label text-xs font-medium hover:opacity-80 transition-opacity"
+                            >
+                              Sí
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setHorarioAConfirmar(null)}
+                              className="cursor-pointer px-2.5 py-1 rounded-lg border border-outline-variant text-on-surface-variant font-label text-xs hover:bg-surface-container-high transition-colors"
+                            >
+                              No
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setHorarioAConfirmar(idx)}
+                            className="cursor-pointer p-1 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
+                            title="Eliminar asignación horaria"
+                          >
+                            <span className="material-symbols-outlined text-[1.1rem] leading-none">delete</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
+                      <DropdownCampoOpciones
+                        label="Bloque horario (cursada)"
+                        valor={horario.bloqueHorarioId}
+                        opciones={bloqueOpciones}
+                        placeholder="Seleccioná un bloque horario"
+                        error={erroresHorarios[idx]?.bloqueHorarioId}
+                        onSelect={v => onHorarioChange(idx, 'bloqueHorarioId', v)}
+                      />
+
+                      <div className="flex flex-col gap-1.5">
+                        <label className="font-label text-label-md text-on-surface-variant">Fecha de inicio</label>
+                        <input
+                          type="date"
+                          value={horario.fechaIni}
+                          onChange={e => onHorarioChange(idx, 'fechaIni', e.target.value)}
+                          style={{
+                            color: !horario.fechaIni ? 'color-mix(in srgb, var(--on-surface) 38%, transparent)' : 'var(--on-surface)',
+                            backgroundColor: 'var(--background)',
+                          }}
+                          className={`w-full px-3 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${erroresHorarios[idx]?.fechaIni ? 'border-error' : 'border-outline-variant'}`}
+                        />
+                        {erroresHorarios[idx]?.fechaIni && <p className="font-body text-xs text-error">{erroresHorarios[idx].fechaIni}</p>}
+                      </div>
+
+                      <div className="flex flex-col gap-1.5">
+                        <label className="font-label text-label-md text-on-surface-variant">Fecha de fin (opcional)</label>
+                        <input
+                          type="date"
+                          value={horario.fechaFin}
+                          onChange={e => onHorarioChange(idx, 'fechaFin', e.target.value)}
+                          style={{
+                            color: !horario.fechaFin ? 'color-mix(in srgb, var(--on-surface) 38%, transparent)' : 'var(--on-surface)',
+                            backgroundColor: 'var(--background)',
+                          }}
+                          className={`w-full px-3 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${erroresHorarios[idx]?.fechaFin ? 'border-error' : 'border-outline-variant'}`}
+                        />
+                        {erroresHorarios[idx]?.fechaFin && <p className="font-body text-xs text-error">{erroresHorarios[idx].fechaFin}</p>}
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
 
         </div>
 
