@@ -8,7 +8,7 @@ import type { MesasDeExamen } from '../types/MesasDeExamen';
 import type { InscripcionMesa } from '../types/InscripcionMesa';
 import type { Materia } from '../types/Materia';
 import type { Personal } from '../types/Personal';
-import { nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
+import { cicloLectivoActual, nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
 import MesaExamenModal from '../components/modals/MesaExamenModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import EstadoCarga from '../components/elements/EstadoCarga';
@@ -31,6 +31,11 @@ function GestionMesasExamen() {
   const { cicloLectivoActivoId } = useCicloLectivo();
   const cicloActivo = ciclos.find(c => c.id === cicloLectivoActivoId);
   const mesas = (mesasData ?? []).filter(m => m.cicloLectivoId === cicloActivo?.id);
+
+  // Si el ciclo que se está viendo no es el ciclo lectivo actual (por fecha),
+  // se trata de un ciclo histórico: no se puede crear, editar ni eliminar
+  // nada que pertenezca a él, para no alterar el historial.
+  const esCicloActualEfectivo = cicloActivo !== undefined && cicloActivo.id === cicloLectivoActual(ciclos)?.id;
 
   // La mesa más próxima va primero.
   const mesasOrdenadas = [...mesas].sort((a, b) => `${a.fecha}${a.hora}`.localeCompare(`${b.fecha}${b.hora}`));
@@ -55,7 +60,7 @@ function GestionMesasExamen() {
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = () => {
-    if (!validarForm() || !cicloActivo) return;
+    if (!validarForm() || !cicloActivo || !esCicloActualEfectivo) return;
 
     if (modoEdicion && idEditando !== null) {
       setMesas(prev =>
@@ -89,7 +94,7 @@ function GestionMesasExamen() {
   // ── Eliminar (también elimina las inscripciones asociadas) ─────────────────
 
   const handleEliminar = () => {
-    if (mesaAEliminar === null) return;
+    if (mesaAEliminar === null || !esCicloActualEfectivo) return;
     setMesas(prev => (prev ?? []).filter(m => m.id !== mesaAEliminar));
     setInscripciones(prev => (prev ?? []).filter(i => i.mesaId !== mesaAEliminar));
     setMesaAEliminar(null);
@@ -121,14 +126,28 @@ function GestionMesasExamen() {
         </div>
         <button
           onClick={abrirModalNuevo}
-          disabled={!cicloActivo}
-          title={!cicloActivo ? 'Marcá un ciclo lectivo como activo para crear mesas de examen' : undefined}
+          disabled={!cicloActivo || !esCicloActualEfectivo}
+          title={
+            !cicloActivo
+              ? 'Marcá un ciclo lectivo como activo para crear mesas de examen'
+              : !esCicloActualEfectivo
+              ? 'No se pueden crear mesas de examen en un ciclo lectivo que no es el actual'
+              : undefined
+          }
           className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:opacity-50"
         >
           <span className="material-symbols-outlined text-[1.25rem]">add</span>
           Nueva Mesa de Examen
         </button>
       </div>
+
+      {/* Aviso de ciclo histórico */}
+      {cicloActivo && !esCicloActualEfectivo && (
+        <div className="flex items-start gap-2 -mt-4 px-4 py-3 rounded-xl border border-outline-variant bg-surface-container font-body text-body-sm text-on-surface-variant">
+          <span className="material-symbols-outlined text-[1.25rem] shrink-0">lock</span>
+          Estás viendo un ciclo lectivo histórico. No se pueden crear, editar ni eliminar mesas de examen para preservar el historial.
+        </div>
+      )}
 
       {/* Contador */}
       <p className="font-body text-body-sm text-on-surface-variant -mt-4">
@@ -188,15 +207,17 @@ function GestionMesasExamen() {
                           </button>
                           <button
                             onClick={() => abrirModalEdicion(mesa)}
-                            className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
-                            title="Editar"
+                            disabled={!esCicloActualEfectivo}
+                            title={esCicloActualEfectivo ? 'Editar' : 'No se puede editar: ciclo lectivo histórico'}
+                            className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
                           >
                             <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                           </button>
                           <button
                             onClick={() => setMesaAEliminar(mesa.id)}
-                            className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
-                            title="Eliminar"
+                            disabled={!esCicloActualEfectivo}
+                            title={esCicloActualEfectivo ? 'Eliminar' : 'No se puede eliminar: ciclo lectivo histórico'}
+                            className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
                           >
                             <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                           </button>
@@ -254,15 +275,17 @@ function GestionMesasExamen() {
                       </button>
                       <button
                         onClick={() => abrirModalEdicion(mesa)}
-                        className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
-                        title="Editar"
+                        disabled={!esCicloActualEfectivo}
+                        title={esCicloActualEfectivo ? 'Editar' : 'No se puede editar: ciclo lectivo histórico'}
+                        className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
                       >
                         <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                       </button>
                       <button
                         onClick={() => setMesaAEliminar(mesa.id)}
-                        className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
-                        title="Eliminar"
+                        disabled={!esCicloActualEfectivo}
+                        title={esCicloActualEfectivo ? 'Eliminar' : 'No se puede eliminar: ciclo lectivo histórico'}
+                        className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
                       >
                         <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                       </button>

@@ -8,6 +8,7 @@ import type { InscripcionMesa } from '../types/InscripcionMesa';
 import type { Materia } from '../types/Materia';
 import type { Personal } from '../types/Personal';
 import type { EstudianteListado } from '../types/EstudianteListado';
+import { cicloLectivoActual, type CicloLectivo } from '../types/CicloLectivo';
 import InscripcionMesaModal from '../components/modals/InscripcionMesaModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import EstadoCarga from '../components/elements/EstadoCarga';
@@ -22,15 +23,21 @@ function InscriptosMesaExamen() {
   const { data: personalData, loading: loadingPersonal, error: errorPersonal } = useFetch<Personal[]>('/data/personal.json');
   const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useFetch<EstudianteListado[]>('/data/estudiantes_listado.json');
   const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useFetch<InscripcionMesa[]>('/data/inscripcionesMesa.json');
+  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
 
   const mesas = mesasData ?? [];
   const materias = materiasData ?? [];
   const personal = personalData ?? [];
   const estudiantes = estudiantesData ?? [];
   const inscripciones = inscripcionesData ?? [];
+  const ciclos = ciclosData ?? [];
 
   const mesa = mesas.find(m => String(m.id) === id);
   const inscriptosMesa = inscripciones.filter(i => mesa !== undefined && i.mesaId === mesa.id);
+
+  // Si la mesa pertenece a un ciclo lectivo que no es el actual (por fecha),
+  // es historial: no se puede inscribir, cargar nota ni eliminar inscripciones.
+  const esCicloActualEfectivo = mesa !== undefined && mesa.cicloLectivoId === cicloLectivoActual(ciclos)?.id;
 
   const egresados = estudiantes.filter(e => e.estado === 'Egresado');
   const egresadosDisponibles = egresados.filter(e => !inscriptosMesa.some(i => i.legajoEstudiante === e.legajo));
@@ -58,7 +65,7 @@ function InscriptosMesaExamen() {
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = () => {
-    if (!validarForm() || !mesa) return;
+    if (!validarForm() || !mesa || !esCicloActualEfectivo) return;
 
     if (modoEdicion && idEditando !== null) {
       setInscripciones(prev =>
@@ -86,7 +93,7 @@ function InscriptosMesaExamen() {
   // ── Eliminar ─────────────────────────────────────────────────────────────
 
   const handleEliminar = () => {
-    if (inscripcionAEliminar === null) return;
+    if (inscripcionAEliminar === null || !esCicloActualEfectivo) return;
     setInscripciones(prev => (prev ?? []).filter(i => i.id !== inscripcionAEliminar));
     setInscripcionAEliminar(null);
     mostrarToast(TOAST.INSCRIPCION_MESA_ELIMINADA);
@@ -94,8 +101,8 @@ function InscriptosMesaExamen() {
 
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  const loading = loadingMesas || loadingMaterias || loadingPersonal || loadingEstudiantes || loadingInscripciones;
-  const error   = errorMesas   || errorMaterias   || errorPersonal   || errorEstudiantes   || errorInscripciones;
+  const loading = loadingMesas || loadingMaterias || loadingPersonal || loadingEstudiantes || loadingInscripciones || loadingCiclos;
+  const error   = errorMesas   || errorMaterias   || errorPersonal   || errorEstudiantes   || errorInscripciones   || errorCiclos;
   if (loading || error) return <EstadoCarga loading={loading} error={error} />;
 
   if (!mesa) {
@@ -146,8 +153,14 @@ function InscriptosMesaExamen() {
           </div>
           <button
             onClick={abrirModalNuevo}
-            disabled={cupoLleno}
-            title={cupoLleno ? 'El cupo de la mesa está completo' : undefined}
+            disabled={cupoLleno || !esCicloActualEfectivo}
+            title={
+              !esCicloActualEfectivo
+                ? 'No se pueden inscribir egresados en un ciclo lectivo que no es el actual'
+                : cupoLleno
+                ? 'El cupo de la mesa está completo'
+                : undefined
+            }
             className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:opacity-50"
           >
             <span className="material-symbols-outlined text-[1.25rem]">person_add</span>
@@ -155,6 +168,14 @@ function InscriptosMesaExamen() {
           </button>
         </div>
       </div>
+
+      {/* Aviso de ciclo histórico */}
+      {!esCicloActualEfectivo && (
+        <div className="flex items-start gap-2 px-4 py-3 rounded-xl border border-outline-variant bg-surface-container font-body text-body-sm text-on-surface-variant">
+          <span className="material-symbols-outlined text-[1.25rem] shrink-0">lock</span>
+          Estás viendo un ciclo lectivo histórico. No se pueden inscribir egresados, cargar notas ni eliminar inscripciones para preservar el historial.
+        </div>
+      )}
 
       {/* Contador */}
       <p className="font-body text-body-sm text-on-surface-variant -mt-4">
@@ -208,15 +229,17 @@ function InscriptosMesaExamen() {
                         <div className="flex items-center gap-xs">
                           <button
                             onClick={() => abrirModalEdicion(inscripcion)}
-                            className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
-                            title="Cargar nota"
+                            disabled={!esCicloActualEfectivo}
+                            title={esCicloActualEfectivo ? 'Cargar nota' : 'No se puede editar: ciclo lectivo histórico'}
+                            className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
                           >
                             <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                           </button>
                           <button
                             onClick={() => setInscripcionAEliminar(inscripcion.id)}
-                            className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
-                            title="Eliminar inscripción"
+                            disabled={!esCicloActualEfectivo}
+                            title={esCicloActualEfectivo ? 'Eliminar inscripción' : 'No se puede eliminar: ciclo lectivo histórico'}
+                            className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
                           >
                             <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                           </button>
@@ -254,15 +277,17 @@ function InscriptosMesaExamen() {
                     <div className="flex items-center gap-xs flex-wrap shrink-0">
                       <button
                         onClick={() => abrirModalEdicion(inscripcion)}
-                        className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
-                        title="Cargar nota"
+                        disabled={!esCicloActualEfectivo}
+                        title={esCicloActualEfectivo ? 'Cargar nota' : 'No se puede editar: ciclo lectivo histórico'}
+                        className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
                       >
                         <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                       </button>
                       <button
                         onClick={() => setInscripcionAEliminar(inscripcion.id)}
-                        className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
-                        title="Eliminar inscripción"
+                        disabled={!esCicloActualEfectivo}
+                        title={esCicloActualEfectivo ? 'Eliminar inscripción' : 'No se puede eliminar: ciclo lectivo histórico'}
+                        className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
                       >
                         <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                       </button>
