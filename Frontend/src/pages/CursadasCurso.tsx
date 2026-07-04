@@ -23,11 +23,9 @@ function CursadasCurso() {
   const aulas = aulasData ?? [];
   const ciclos = ciclosData ?? [];
 
-  // El ciclo activo de esta sesión (o, si todavía no se eligió ninguno, el
-  // marcado `activo` en los datos como semilla). Ver CicloLectivoContext.
+  // El ciclo activo de esta sesión (ver CicloLectivoContext).
   const { cicloLectivoActivoId } = useCicloLectivo();
-  const cicloActivoId = cicloLectivoActivoId ?? ciclos.find(c => c.activo)?.id;
-  const cicloActivo = ciclos.find(c => c.id === cicloActivoId);
+  const cicloActivo = ciclos.find(c => c.id === cicloLectivoActivoId);
   const esCicloActual = cicloActivo !== undefined && cicloActivo.id === cicloLectivoActual(ciclos)?.id;
   const cursadas = (cursadasData ?? []).filter(c => String(c.cursoId) === id && c.cicloLectivoId === cicloActivo?.id);
 

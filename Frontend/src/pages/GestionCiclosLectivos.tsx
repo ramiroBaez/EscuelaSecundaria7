@@ -19,11 +19,9 @@ function GestionCiclosLectivos() {
   const [cicloAEliminar, setCicloAEliminar] = useState<number | null>(null);
   const { mostrarToast } = useToast();
 
-  // El ciclo "activo" para esta sesión: lo que eligió este usuario en su
-  // sesión de navegador, o si todavía no eligió nada, el que viene marcado
-  // `activo` en los datos (semilla). Nunca se escribe de vuelta en los datos.
+  // El ciclo "activo" para esta sesión (ver CicloLectivoContext: arranca en
+  // el ciclo actual y nunca se escribe de vuelta en los datos).
   const { cicloLectivoActivoId, seleccionarCicloLectivoActivo } = useCicloLectivo();
-  const cicloActivoId = cicloLectivoActivoId ?? ciclos.find(c => c.activo)?.id;
 
   const {
     modalAbierto, modoEdicion, idEditando,
@@ -112,7 +110,7 @@ function GestionCiclosLectivos() {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-md">
           {ciclosOrdenados.map(ciclo => {
-            const esActivo = ciclo.id === cicloActivoId;
+            const esActivo = ciclo.id === cicloLectivoActivoId;
             return (
             <div
               key={ciclo.id}

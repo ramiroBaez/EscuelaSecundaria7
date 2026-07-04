@@ -27,11 +27,9 @@ function GestionMesasExamen() {
   const inscripciones = inscripcionesData ?? [];
   const ciclos = ciclosData ?? [];
 
-  // El ciclo activo de esta sesión (o, si todavía no se eligió ninguno, el
-  // marcado `activo` en los datos como semilla). Ver CicloLectivoContext.
+  // El ciclo activo de esta sesión (ver CicloLectivoContext).
   const { cicloLectivoActivoId } = useCicloLectivo();
-  const cicloActivoId = cicloLectivoActivoId ?? ciclos.find(c => c.activo)?.id;
-  const cicloActivo = ciclos.find(c => c.id === cicloActivoId);
+  const cicloActivo = ciclos.find(c => c.id === cicloLectivoActivoId);
   const mesas = (mesasData ?? []).filter(m => m.cicloLectivoId === cicloActivo?.id);
 
   // La mesa más próxima va primero.
