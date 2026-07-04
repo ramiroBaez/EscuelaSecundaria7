@@ -61,6 +61,11 @@ export const TOAST = {
   PERIODO_CARGA_MODIFICADO: 'Período de carga modificado con éxito',
   PERIODO_CARGA_ELIMINADO:  'Período de carga eliminado con éxito',
 
+  // Períodos de Intensificación
+  PERIODO_INTENSIFICACION_CREADO:     'Período de intensificación creado con éxito',
+  PERIODO_INTENSIFICACION_MODIFICADO: 'Período de intensificación modificado con éxito',
+  PERIODO_INTENSIFICACION_ELIMINADO:  'Período de intensificación eliminado con éxito',
+
   // Cancelaciones
   CANCELANDO_EDICION:      'Cancelando edición...',
   CANCELANDO_CARGA:        'Cancelando carga...',

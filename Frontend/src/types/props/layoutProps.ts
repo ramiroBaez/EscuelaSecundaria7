@@ -13,6 +13,7 @@ export const menuData: MenuItem[] = [
       { name: 'Especialidades', href: '/estructura-institucional/especialidades' },
       { name: 'Aulas', href: '/estructura-institucional/aulas' },
       { name: 'Ciclos Lectivos', href: '/estructura-institucional/ciclos-lectivos' },
+      { name: 'Períodos de Intensificación', href: '/estructura-institucional/periodos-intensificacion' },
     ],
     href: '/estructura-institucional'
   },
