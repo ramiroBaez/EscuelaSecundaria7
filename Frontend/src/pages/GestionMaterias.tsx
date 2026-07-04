@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useFetch } from '../hooks/useFetch';
 import { useMateriaModal } from '../hooks/useMateriaModal';
 import { useToast } from '../hooks/useToast';
 import type { Materia } from '../types/Materia';
+import { NIVELES_OPCIONES } from '../constants/materiaForm';
 import MateriaModal from '../components/modals/MateriaModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import EstadoCarga from '../components/elements/EstadoCarga';
@@ -13,7 +14,25 @@ function GestionMaterias() {
   const materias = (materiasData ?? []).filter(m => m.activo);
 
   const [materiaAEliminar, setMateriaAEliminar] = useState<number | null>(null);
+  const [filtroNivel, setFiltroNivel] = useState<number | ''>('');
+  const [filtroNivelOpen, setFiltroNivelOpen] = useState(false);
+  const filtroNivelRef = useRef<HTMLDivElement>(null);
   const { mostrarToast } = useToast();
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (filtroNivelRef.current && !filtroNivelRef.current.contains(e.target as Node)) setFiltroNivelOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const seleccionarFiltroNivel = (valor: number | '') => {
+    setFiltroNivel(valor);
+    setFiltroNivelOpen(false);
+  };
+
+  const materiasFiltradas = materias.filter(m => filtroNivel === '' || m.nivel === filtroNivel);
 
   const {
     modalAbierto, modoEdicion, idEditando,
@@ -84,15 +103,73 @@ function GestionMaterias() {
         </button>
       </div>
 
+      {/* Filtro por nivel — dropdown estilo MateriaModal */}
+      <div className="-mt-4">
+        <div ref={filtroNivelRef} className="relative inline-block w-full max-w-55">
+          <button
+            type="button"
+            onClick={() => setFiltroNivelOpen(prev => !prev)}
+            style={{ backgroundColor: 'var(--background)' }}
+            className="w-full flex items-center justify-between px-3 py-2 rounded-lg border border-outline-variant font-body text-body-sm text-left focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 cursor-pointer"
+          >
+            <span style={{ color: filtroNivel !== '' ? 'var(--on-surface)' : 'var(--on-surface-variant)' }}>
+              {filtroNivel !== '' ? `${filtroNivel}° nivel` : 'Todos los niveles'}
+            </span>
+            <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none transition-transform duration-200 ${filtroNivelOpen ? 'rotate-180' : ''}`}>
+              expand_more
+            </span>
+          </button>
+
+          <div
+            className={`absolute z-10 w-full mt-1 bg-background border border-outline-variant rounded-lg shadow-md grid transition-all duration-300 ease-in-out ${filtroNivelOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+          >
+            <ul className="overflow-hidden">
+              <li>
+                <button
+                  type="button"
+                  onClick={() => seleccionarFiltroNivel('')}
+                  className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
+                    filtroNivel === ''
+                      ? 'bg-secondary-container text-on-secondary-container font-semibold'
+                      : 'text-on-surface hover:bg-surface-container-high'
+                  }`}
+                >
+                  Todos los niveles
+                </button>
+              </li>
+              {NIVELES_OPCIONES.map(n => (
+                <li key={n}>
+                  <button
+                    type="button"
+                    onClick={() => seleccionarFiltroNivel(n)}
+                    className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
+                      filtroNivel === n
+                        ? 'bg-secondary-container text-on-secondary-container font-semibold'
+                        : 'text-on-surface hover:bg-surface-container-high'
+                    }`}
+                  >
+                    {n}° nivel
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+
       {/* Contador */}
       <p className="font-body text-body-sm text-on-surface-variant -mt-4">
-        {materias.length} {materias.length === 1 ? 'materia' : 'materias'} en total
+        {filtroNivel !== ''
+          ? `${materiasFiltradas.length} de ${materias.length} ${materias.length === 1 ? 'materia' : 'materias'} encontrada${materiasFiltradas.length !== 1 ? 's' : ''}`
+          : `${materias.length} ${materias.length === 1 ? 'materia' : 'materias'} en total`}
       </p>
 
       {/* Listado */}
-      {materias.length === 0 ? (
+      {materiasFiltradas.length === 0 ? (
         <div className="bg-background rounded-xl border border-outline-variant shadow-sm px-4 py-10 text-center font-body text-body-sm text-on-surface-variant">
-          No hay materias registradas.
+          {filtroNivel !== ''
+            ? 'No se encontraron materias para el nivel seleccionado.'
+            : 'No hay materias registradas.'}
         </div>
       ) : (
         <>
@@ -108,7 +185,7 @@ function GestionMaterias() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant">
-                {materias.map(mat => (
+                {materiasFiltradas.map(mat => (
                   <tr key={mat.id} className="hover:bg-surface-container-high transition-colors duration-150">
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface">{mat.nivel}°</td>
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface">{mat.nombre}</td>
@@ -137,14 +214,14 @@ function GestionMaterias() {
             </div>
             <div className="px-md py-sm bg-surface-container border-t border-outline-variant">
               <p className="font-body text-body-sm text-on-surface-variant">
-                {materias.length} {materias.length === 1 ? 'materia' : 'materias'}
+                {materiasFiltradas.length} {materiasFiltradas.length === 1 ? 'materia' : 'materias'}
               </p>
             </div>
           </div>
 
           {/* Vista mobile/tablet: cards */}
           <div className="lg:hidden flex flex-col gap-3">
-            {materias.map(mat => (
+            {materiasFiltradas.map(mat => (
               <div
                 key={mat.id}
                 className="bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex items-center justify-between gap-3 flex-wrap"
