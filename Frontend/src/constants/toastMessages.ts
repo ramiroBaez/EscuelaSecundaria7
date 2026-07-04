@@ -46,6 +46,16 @@ export const TOAST = {
   PERSONAL_MODIFICADO:     'Personal modificado con éxito',
   PERSONAL_ELIMINADO:      'Personal eliminado con éxito',
 
+  // Mesas de Examen
+  MESA_EXAMEN_CREADA:      'Mesa de examen creada con éxito',
+  MESA_EXAMEN_MODIFICADA:  'Mesa de examen modificada con éxito',
+  MESA_EXAMEN_ELIMINADA:   'Mesa de examen eliminada con éxito',
+
+  // Inscripciones a Mesas de Examen
+  INSCRIPCION_MESA_CREADA:     'Egresado inscripto con éxito',
+  INSCRIPCION_MESA_MODIFICADA: 'Nota cargada con éxito',
+  INSCRIPCION_MESA_ELIMINADA:  'Inscripción eliminada con éxito',
+
   // Cancelaciones
   CANCELANDO_EDICION:      'Cancelando edición...',
   CANCELANDO_CARGA:        'Cancelando carga...',

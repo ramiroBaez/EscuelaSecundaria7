@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useFetch } from '../hooks/useFetch';
 import { useCicloLectivoModal } from '../hooks/useCicloLectivoModal';
 import { useToast } from '../hooks/useToast';
+import { useCicloLectivo } from '../hooks/useCicloLectivo';
 import { cicloLectivoActual, nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
 import CicloLectivoModal from '../components/modals/CicloLectivoModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
@@ -17,6 +18,12 @@ function GestionCiclosLectivos() {
 
   const [cicloAEliminar, setCicloAEliminar] = useState<number | null>(null);
   const { mostrarToast } = useToast();
+
+  // El ciclo "activo" para esta sesión: lo que eligió este usuario en su
+  // sesión de navegador, o si todavía no eligió nada, el que viene marcado
+  // `activo` en los datos (semilla). Nunca se escribe de vuelta en los datos.
+  const { cicloLectivoActivoId, seleccionarCicloLectivoActivo } = useCicloLectivo();
+  const cicloActivoId = cicloLectivoActivoId ?? ciclos.find(c => c.activo)?.id;
 
   const {
     modalAbierto, modoEdicion, idEditando,
@@ -48,10 +55,10 @@ function GestionCiclosLectivos() {
     }
   };
 
-  // ── Marcar como ciclo lectivo activo (uno solo puede estarlo) ───────────────
+  // ── Marcar como ciclo lectivo activo (solo para esta sesión) ────────────────
 
   const handleMarcarActivo = (id: number) => {
-    setCiclos(prev => (prev ?? []).map(c => ({ ...c, activo: c.id === id })));
+    seleccionarCicloLectivoActivo(id);
     mostrarToast(TOAST.CICLO_LECTIVO_MARCADO_ACTIVO);
   };
 
@@ -104,11 +111,13 @@ function GestionCiclosLectivos() {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-md">
-          {ciclosOrdenados.map(ciclo => (
+          {ciclosOrdenados.map(ciclo => {
+            const esActivo = ciclo.id === cicloActivoId;
+            return (
             <div
               key={ciclo.id}
               className={`bg-background rounded-xl border shadow-sm hover:shadow-md transition-all duration-300 p-6 flex flex-col gap-4 ${
-                ciclo.activo ? 'border-primary ring-1 ring-primary/30' : 'border-outline-variant opacity-70'
+                esActivo ? 'border-primary ring-1 ring-primary/30' : 'border-outline-variant opacity-70'
               }`}
             >
               <div className="flex items-start justify-between gap-3">
@@ -126,7 +135,7 @@ function GestionCiclosLectivos() {
                           Ciclo actual
                         </span>
                       )}
-                      {ciclo.activo && (
+                      {esActivo && (
                         <span className="inline-flex items-center w-fit px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container text-on-secondary-container">
                           Activo
                         </span>
@@ -135,7 +144,7 @@ function GestionCiclosLectivos() {
                   </div>
                 </div>
                 <div className="flex items-center gap-xs shrink-0">
-                  {!ciclo.activo && (
+                  {!esActivo && (
                     <button
                       onClick={() => handleMarcarActivo(ciclo.id)}
                       className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
@@ -151,7 +160,7 @@ function GestionCiclosLectivos() {
                   >
                     <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                   </button>
-                  {ciclo.id !== cicloActualId && (
+                  {ciclo.id !== cicloActualId && !esActivo && (
                     <button
                       onClick={() => setCicloAEliminar(ciclo.id)}
                       className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
@@ -174,7 +183,8 @@ function GestionCiclosLectivos() {
                 </div>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 

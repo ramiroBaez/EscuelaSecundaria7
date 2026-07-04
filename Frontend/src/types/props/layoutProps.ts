@@ -23,7 +23,7 @@ export const menuData: MenuItem[] = [
     subItems: [
       { name: 'Inscripciones', href: '/trayectorias-estudiantiles/inscripciones' },
       { name: 'Estudiantes', href: '/trayectorias-estudiantiles/estudiantes' },
-      { name: 'Egresados', href: '/trayectorias-estudiantiles/egresados' },
+      { name: 'Mesas de Examen', href: '/trayectorias-estudiantiles/mesas-examen' },
     ],
     href: '/trayectorias-estudiantiles'
   },

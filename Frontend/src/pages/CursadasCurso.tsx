@@ -1,5 +1,6 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useFetch } from '../hooks/useFetch';
+import { useCicloLectivo } from '../hooks/useCicloLectivo';
 import { nombreCurso, type Curso } from '../types/Curso';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
@@ -22,7 +23,11 @@ function CursadasCurso() {
   const aulas = aulasData ?? [];
   const ciclos = ciclosData ?? [];
 
-  const cicloActivo = ciclos.find(c => c.activo);
+  // El ciclo activo de esta sesión (o, si todavía no se eligió ninguno, el
+  // marcado `activo` en los datos como semilla). Ver CicloLectivoContext.
+  const { cicloLectivoActivoId } = useCicloLectivo();
+  const cicloActivoId = cicloLectivoActivoId ?? ciclos.find(c => c.activo)?.id;
+  const cicloActivo = ciclos.find(c => c.id === cicloActivoId);
   const esCicloActual = cicloActivo !== undefined && cicloActivo.id === cicloLectivoActual(ciclos)?.id;
   const cursadas = (cursadasData ?? []).filter(c => String(c.cursoId) === id && c.cicloLectivoId === cicloActivo?.id);
 
