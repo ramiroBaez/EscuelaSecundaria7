@@ -109,13 +109,19 @@ function GestionCursos() {
           <button
             type="button"
             onClick={() => setFiltroNivelOpen(prev => !prev)}
-            style={{ backgroundColor: 'var(--background)' }}
-            className="w-full flex items-center justify-between px-3 py-2 rounded-lg border border-outline-variant font-body text-body-sm text-left focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 cursor-pointer"
+            style={filtroNivel === '' ? { backgroundColor: 'var(--background)' } : undefined}
+            className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border font-body text-body-sm text-left focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 cursor-pointer ${
+              filtroNivel !== ''
+                ? 'bg-secondary-container/80 text-on-secondary-container font-semibold border-transparent'
+                : 'border-outline-variant'
+            }`}
           >
-            <span style={{ color: filtroNivel !== '' ? 'var(--on-surface)' : 'var(--on-surface-variant)' }}>
+            <span style={filtroNivel === '' ? { color: 'var(--on-surface-variant)' } : undefined}>
               {filtroNivel !== '' ? `${filtroNivel}° nivel` : 'Todos los niveles'}
             </span>
-            <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none transition-transform duration-200 ${filtroNivelOpen ? 'rotate-180' : ''}`}>
+            <span className={`material-symbols-outlined text-[1.1rem] leading-none transition-transform duration-200 ${
+              filtroNivel !== '' ? 'text-on-secondary-container' : 'text-on-surface-variant'
+            } ${filtroNivelOpen ? 'rotate-180' : ''}`}>
               expand_more
             </span>
           </button>
