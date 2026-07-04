@@ -19,8 +19,8 @@ export const modulesData: Module[] = [
     {
         id: 3,
         icono: "workspace_premium",
-        titulo: "Egresados",
-        descripcion: "Pestaña de gestión de los egresados",
-        url: "/trayectorias-estudiantiles/egresados"
+        titulo: "Mesas de Examen",
+        descripcion: "Pestaña de gestión de las mesas de examen de los egresados",
+        url: "/trayectorias-estudiantiles/mesas-examen"
     }
 ];

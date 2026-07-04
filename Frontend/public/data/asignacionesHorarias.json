@@ -1,0 +1,6 @@
+[
+  { "id": 1, "personalId": "per4",  "bloqueHorarioId": 1, "fechaIni": "2026-03-02", "fechaFin": "" },
+  { "id": 2, "personalId": "per6",  "bloqueHorarioId": 3, "fechaIni": "2026-03-02", "fechaFin": "" },
+  { "id": 3, "personalId": "per7",  "bloqueHorarioId": 4, "fechaIni": "2026-03-02", "fechaFin": "" },
+  { "id": 4, "personalId": "per11", "bloqueHorarioId": 5, "fechaIni": "2026-03-02", "fechaFin": "" }
+]

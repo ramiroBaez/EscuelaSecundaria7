@@ -1,0 +1,5 @@
+[
+  { "id": 1, "mesaId": 1, "legajoEstudiante": 153506, "fechaInscripcion": "2026-06-20", "nota": 8    },
+  { "id": 2, "mesaId": 1, "legajoEstudiante": 197504, "fechaInscripcion": "2026-06-21", "nota": null },
+  { "id": 3, "mesaId": 2, "legajoEstudiante": 166482, "fechaInscripcion": "2026-06-22", "nota": 6    }
+]

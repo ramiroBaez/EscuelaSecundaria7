@@ -1,0 +1,8 @@
+[
+  { "id": 1, "cursadaId": 1,  "dia": "Lunes",     "horaIni": "08:00", "horaFin": "09:30" },
+  { "id": 2, "cursadaId": 2,  "dia": "Lunes",     "horaIni": "09:30", "horaFin": "11:00" },
+  { "id": 3, "cursadaId": 9,  "dia": "Martes",    "horaIni": "08:00", "horaFin": "09:30" },
+  { "id": 4, "cursadaId": 7,  "dia": "Miercoles", "horaIni": "10:00", "horaFin": "11:30" },
+  { "id": 5, "cursadaId": 13, "dia": "Jueves",    "horaIni": "14:00", "horaFin": "15:30" },
+  { "id": 6, "cursadaId": 3,  "dia": "Viernes",   "horaIni": "08:00", "horaFin": "09:30" }
+]

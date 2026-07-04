@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import LogoEscuela from '../components/elements/LogoEscuela';
 import CheIcon from '../components/elements/CheIcon';
 import { useFetch } from '../hooks/useFetch';
+import { useCicloLectivo } from '../hooks/useCicloLectivo';
 import { cicloLectivoActual, nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
 
 
@@ -18,6 +19,7 @@ function Login({onLogin}: {onLogin:()=>void}) {
     const { data: ciclosData } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
     const cicloActual = cicloLectivoActual(ciclosData ?? []);
     const nombreCicloActual = cicloActual ? nombreCicloLectivo(cicloActual) : '';
+    const { reiniciarCicloLectivoActivo } = useCicloLectivo();
 
     const { register, handleSubmit, formState: { errors, isSubmitting },} = useForm({ resolver: zodResolver(loginSchema),
         defaultValues: { email: '', password: '', recordarme: false } satisfies LoginFormData,
@@ -28,6 +30,7 @@ function Login({onLogin}: {onLogin:()=>void}) {
         try {
             await new Promise((resolve) => setTimeout(resolve, 1000));
             console.log('Login data:', data);
+            reiniciarCicloLectivoActivo();
             onLogin();
             navigate('/', {replace: true})
         } catch {

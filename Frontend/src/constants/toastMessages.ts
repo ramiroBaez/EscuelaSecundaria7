@@ -46,6 +46,41 @@ export const TOAST = {
   PERSONAL_MODIFICADO:     'Personal modificado con éxito',
   PERSONAL_ELIMINADO:      'Personal eliminado con éxito',
 
+  // Mesas de Examen
+  MESA_EXAMEN_CREADA:      'Mesa de examen creada con éxito',
+  MESA_EXAMEN_MODIFICADA:  'Mesa de examen modificada con éxito',
+  MESA_EXAMEN_ELIMINADA:   'Mesa de examen eliminada con éxito',
+
+  // Inscripciones a Mesas de Examen
+  INSCRIPCION_MESA_CREADA:     'Egresado inscripto con éxito',
+  INSCRIPCION_MESA_MODIFICADA: 'Nota cargada con éxito',
+  INSCRIPCION_MESA_ELIMINADA:  'Inscripción eliminada con éxito',
+
+  // Períodos de Carga
+  PERIODO_CARGA_CREADO:     'Período de carga creado con éxito',
+  PERIODO_CARGA_MODIFICADO: 'Período de carga modificado con éxito',
+  PERIODO_CARGA_ELIMINADO:  'Período de carga eliminado con éxito',
+
+  // Períodos de Intensificación
+  PERIODO_INTENSIFICACION_CREADO:     'Período de intensificación creado con éxito',
+  PERIODO_INTENSIFICACION_MODIFICADO: 'Período de intensificación modificado con éxito',
+  PERIODO_INTENSIFICACION_ELIMINADO:  'Período de intensificación eliminado con éxito',
+
+  // Bloques Horarios
+  BLOQUE_HORARIO_CREADO:     'Bloque horario creado con éxito',
+  BLOQUE_HORARIO_MODIFICADO: 'Bloque horario modificado con éxito',
+  BLOQUE_HORARIO_ELIMINADO:  'Bloque horario eliminado con éxito',
+
+  // Licencias
+  LICENCIA_CREADA:     'Licencia creada con éxito',
+  LICENCIA_MODIFICADA: 'Licencia modificada con éxito',
+  LICENCIA_ELIMINADA:  'Licencia eliminada con éxito',
+
+  // Suplencias
+  SUPLENCIA_CREADA:     'Suplencia creada con éxito',
+  SUPLENCIA_MODIFICADA: 'Suplencia modificada con éxito',
+  SUPLENCIA_ELIMINADA:  'Suplencia eliminada con éxito',
+
   // Cancelaciones
   CANCELANDO_EDICION:      'Cancelando edición...',
   CANCELANDO_CARGA:        'Cancelando carga...',

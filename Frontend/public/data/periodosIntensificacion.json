@@ -1,0 +1,5 @@
+[
+  { "id": 1, "cicloLectivoId": 3, "fechaIni": "2026-07-13", "fechaFin": "2026-07-24" },
+  { "id": 2, "cicloLectivoId": 3, "fechaIni": "2026-12-07", "fechaFin": "2026-12-18" },
+  { "id": 3, "cicloLectivoId": 2, "fechaIni": "2025-12-08", "fechaFin": "2025-12-19" }
+]

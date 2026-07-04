@@ -1,0 +1,4 @@
+[
+  { "id": 1, "asignacionCargoId": "ac5", "estado": "Activa",     "motivo": "Licencia por enfermedad",  "fechaIni": "2026-06-15", "fechaFin": "2026-07-15" },
+  { "id": 2, "asignacionCargoId": "ac7", "estado": "Finalizada", "motivo": "Licencia por maternidad",  "fechaIni": "2025-11-01", "fechaFin": "2026-02-01" }
+]

@@ -19,10 +19,17 @@ import GestionAulas from './pages/GestionAulas';
 import GestionCiclosLectivos from './pages/GestionCiclosLectivos';
 import GestionPersonal from './pages/GestionPersonal';
 import DetallePersonal from './pages/DetallePersonal';
+import GestionMesasExamen from './pages/GestionMesasExamen';
+import InscriptosMesaExamen from './pages/InscriptosMesaExamen';
+import GestionPeriodosCarga from './pages/GestionPeriodosCarga';
+import GestionPeriodosIntensificacion from './pages/GestionPeriodosIntensificacion';
+import GestionLicencias from './pages/GestionLicencias';
+import SuplenciasLicencia from './pages/SuplenciasLicencia';
 import Login from './pages/Login.tsx';
 import { TemaProvider } from './context/TemaContext';
 import { BusquedaProvider } from './context/BusquedaContext';
 import { ToastProvider } from './context/ToastContext';
+import { CicloLectivoProvider } from './context/CicloLectivoContext';
 
 function App() {
   const [authed, setAuthed] = useState(false);
@@ -34,6 +41,7 @@ function App() {
     <TemaProvider>
     <ToastProvider>
     <BusquedaProvider>
+    <CicloLectivoProvider>
     <Routes>
       <Route 
         path="/login" 
@@ -57,21 +65,28 @@ function App() {
               <Route path="/recursos-humanos" element={<RecursosHumanos />} />
               <Route path="/recursos-humanos/personal" element={<GestionPersonal />} />
               <Route path="/recursos-humanos/personal/:id" element={<DetallePersonal />} />
+              <Route path="/recursos-humanos/licencias" element={<GestionLicencias />} />
+              <Route path="/recursos-humanos/licencias/:id/suplencias" element={<SuplenciasLicencia />} />
               <Route path="/estructura-institucional" element={<EstructuraInstitucional />} />
               <Route path="/trayectorias-estudiantiles/estudiantes" element={<GestionEstudiantes />} />
               <Route path="/trayectorias-estudiantiles/estudiantes/:legajo" element={<DetalleEstudiante />} />
+              <Route path="/trayectorias-estudiantiles/mesas-examen" element={<GestionMesasExamen />} />
+              <Route path="/trayectorias-estudiantiles/mesas-examen/:id" element={<InscriptosMesaExamen />} />
               <Route path="/estructura-institucional/especialidades" element={<GestionEspecialidades />} />
               <Route path="/estructura-institucional/materias" element={<GestionMaterias />} />
               <Route path="/estructura-institucional/cursos" element={<GestionCursos />} />
               <Route path="/estructura-institucional/cursos/:id/cursadas" element={<CursadasCurso />} />
               <Route path="/estructura-institucional/aulas" element={<GestionAulas />} />
               <Route path="/estructura-institucional/ciclos-lectivos" element={<GestionCiclosLectivos />} />
+              <Route path="/estructura-institucional/periodos-intensificacion" element={<GestionPeriodosIntensificacion />} />
+              <Route path="/seguimiento-evaluacion/periodos-carga" element={<GestionPeriodosCarga />} />
             </Routes>
           </Layout>
           ): <Navigate to="/login" replace/>
         }
       />
     </Routes>
+    </CicloLectivoProvider>
     </BusquedaProvider>
     </ToastProvider>
     </TemaProvider>

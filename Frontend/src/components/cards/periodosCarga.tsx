@@ -1,15 +1,10 @@
 import { useState } from 'react'
-
-export interface Periodo {
-  id: number;
-  nombre: string;
-  descripcion: string;
-  tipo: 'cierre' | 'abierto';
-  fechaCierre?: string;
-}
+import { Link } from 'react-router-dom';
+import type { PeriodoCarga } from '../../types/PeriodoCarga';
+import { diasHasta, textoCantidadDias } from '../../constants/fechas';
 
 export interface PeriodosCargaProps {
-  periodos: Periodo[];
+  periodos: PeriodoCarga[];
   titulo?: string;
 }
 
@@ -46,45 +41,49 @@ function PeriodosCarga({ periodos, titulo = "Períodos de Carga Activos" }: Peri
         }`}
       >
         <ul className="divide-y divide-outline-variant bg-background overflow-hidden">
-          {periodos.map(periodo => (
-            <li
-              key={periodo.id}
-              className="p-md flex justify-between items-center hover:bg-surface-container transition-colors"
-            >
-              <div>
-                <p className="font-label text-label-md text-on-surface">
-                  {periodo.nombre}
-                </p>
-                <p className="font-body text-body-sm text-on-surface-variant">
-                  {periodo.descripcion}
-                </p>
-              </div>
-
-              <div className="text-right shrink-0 ml-4">
-                {periodo.tipo === 'cierre' ? (
-                  <>
-                    <p className="font-body text-body-sm text-on-surface">
-                      Cierra el
-                    </p>
-                    <p className="font-label text-label-md text-primary">
-                      {periodo.fechaCierre}
-                    </p>
-                  </>
-                ) : (
-                  <p className="font-label text-label-md text-primary">
-                    Abierto
-                  </p>
-                )}
-              </div>
+          {periodos.length === 0 ? (
+            <li className="p-md font-body text-body-sm text-on-surface-variant text-center">
+              No hay períodos de carga activos actualmente.
             </li>
-          ))}
+          ) : (
+            periodos.map(periodo => {
+              const dias = diasHasta(periodo.fechaFin);
+              return (
+              <li
+                key={periodo.id}
+                className="p-md flex justify-between items-center hover:bg-surface-container transition-colors gap-sm"
+              >
+                <div>
+                  <p className="font-label text-label-md text-on-surface">
+                    {periodo.descripcion}
+                  </p>
+                  <p className="font-body text-body-sm text-on-surface-variant">
+                    Calificación {periodo.tipo}
+                  </p>
+                </div>
+
+                <div className="flex flex-col items-center gap-1 shrink-0 ml-4">
+                  <p className="font-body text-body-sm text-on-surface">
+                    Cierra en
+                  </p>
+                  <span className="inline-flex items-center px-3.5 py-1.5 rounded-full font-label text-body-sm font-semibold bg-secondary-container text-on-secondary-container">
+                    {dias === 0 ? 'Hoy' : textoCantidadDias(dias)}
+                  </span>
+                </div>
+              </li>
+              );
+            })
+          )}
         </ul>
       </div>
 
       <div className="px-md py-sm bg-surface-container border-t border-outline-variant flex justify-center">
-        <button className="cursor-pointer flex items-center gap-xs px-3 py-1.5 text-on-surface-variant font-label text-label-md rounded-lg hover:bg-surface-container-high transition-colors duration-150">
+        <Link
+          to="/seguimiento-evaluacion/periodos-carga"
+          className="cursor-pointer flex items-center gap-xs px-3 py-1.5 text-on-surface-variant font-label text-label-md rounded-lg hover:bg-surface-container-high transition-colors duration-150"
+        >
           Gestionar períodos
-        </button>
+        </Link>
       </div>
 
     </div>

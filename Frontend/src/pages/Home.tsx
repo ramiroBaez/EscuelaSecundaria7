@@ -4,15 +4,26 @@ import SeccionCard from '../components/cards/seccionCard';
 import AlertasRegularidad from '../components/cards/alertasRegularidad';
 import { useFetch } from '../hooks/useFetch';
 
-import { periodosData, metricasData, seccionesData } from '../types/props/homeProps';
+import { metricasData, seccionesData } from '../types/props/homeProps';
 import type { EstudianteListado } from '../types/EstudianteListado';
 import type { Personal } from '../types/Personal';
 import type { Curso } from '../types/Curso';
+import type { PeriodoCarga } from '../types/PeriodoCarga';
 
 function Home() {
     const { data: estudiantes } = useFetch<EstudianteListado[]>('/data/estudiantes_listado.json');
     const { data: personal } = useFetch<Personal[]>('/data/personal.json');
     const { data: cursos } = useFetch<Curso[]>('/data/cursos.json');
+    const { data: periodosCargaData } = useFetch<PeriodoCarga[]>('/data/periodosCarga.json');
+
+    // Un período de carga está activo cuando la fecha de hoy cae dentro de su rango.
+    // Si hay varios activos a la vez, se muestra solo el que cierra primero
+    // (el más urgente para el usuario).
+    const hoy = new Date().toISOString().slice(0, 10);
+    const periodoActivo = (periodosCargaData ?? [])
+        .filter(p => hoy >= p.fechaIni && hoy <= p.fechaFin)
+        .sort((a, b) => a.fechaFin.localeCompare(b.fechaFin))[0];
+    const periodosActivos = periodoActivo ? [periodoActivo] : [];
 
     const metricas = metricasData.map(m => {
         if (m.titulo === 'Total Estudiantes') {
@@ -52,7 +63,7 @@ function Home() {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
                 <AlertasRegularidad casosLibres={casosLibres} />
-                <PeriodosCarga periodos={periodosData} />
+                <PeriodosCarga periodos={periodosActivos} />
             </div>
             
         </div>

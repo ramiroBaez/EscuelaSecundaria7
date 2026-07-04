@@ -13,6 +13,7 @@ import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { useToast } from '../hooks/useToast';
 import { TOAST } from '../constants/toastMessages';
+import { formatFecha } from '../constants/fechas';
 
 function DetalleEstudiante() {
   const { legajo } = useParams<{ legajo: string }>();
@@ -177,7 +178,7 @@ function DetalleEstudiante() {
           <CampoDetalle label="CUIL"                value={estudiante.cuil} />
           <CampoDetalle label="Email"               value={estudiante.email} />
           <CampoDetalle label="Teléfono"            value={estudiante.telefono} />
-          <CampoDetalle label="Fecha de Nacimiento" value={estudiante.fechaNacimiento} />
+          <CampoDetalle label="Fecha de Nacimiento" value={formatFecha(estudiante.fechaNacimiento)} />
           <CampoDetalle label="Nacionalidad"        value={estudiante.nacionalidad} />
           <CampoDetalle label="Edad"                value={`${estudiante.edad} años`} />
           <div className="flex flex-col gap-1">

@@ -13,6 +13,7 @@ export const menuData: MenuItem[] = [
       { name: 'Especialidades', href: '/estructura-institucional/especialidades' },
       { name: 'Aulas', href: '/estructura-institucional/aulas' },
       { name: 'Ciclos Lectivos', href: '/estructura-institucional/ciclos-lectivos' },
+      { name: 'Períodos de Intensificación', href: '/estructura-institucional/periodos-intensificacion' },
     ],
     href: '/estructura-institucional'
   },
@@ -23,7 +24,7 @@ export const menuData: MenuItem[] = [
     subItems: [
       { name: 'Inscripciones', href: '/trayectorias-estudiantiles/inscripciones' },
       { name: 'Estudiantes', href: '/trayectorias-estudiantiles/estudiantes' },
-      { name: 'Egresados', href: '/trayectorias-estudiantiles/egresados' },
+      { name: 'Mesas de Examen', href: '/trayectorias-estudiantiles/mesas-examen' },
     ],
     href: '/trayectorias-estudiantiles'
   },

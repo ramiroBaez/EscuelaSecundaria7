@@ -1,8 +1,10 @@
 const ESTADO_CLASES: Record<string, string> = {
-  Regular:  'bg-secondary-container text-on-secondary-container',
-  Egresado: 'bg-surface-container-high text-on-surface',
-  Libre:    'bg-surface-variant text-on-surface-variant',
-  Desertor: 'bg-error-container text-error',
+  Regular:    'bg-secondary-container text-on-secondary-container',
+  Egresado:   'bg-surface-container-high text-on-surface',
+  Libre:      'bg-surface-variant text-on-surface-variant',
+  Desertor:   'bg-error-container text-error',
+  Activa:     'bg-primary text-background',
+  Finalizada: 'bg-surface-variant text-on-surface-variant',
 };
 
 export function estadoClase(estado: string) {
