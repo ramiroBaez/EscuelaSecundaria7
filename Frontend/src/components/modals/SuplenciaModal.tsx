@@ -3,6 +3,7 @@ import { useToast } from '../../hooks/useToast';
 import { TOAST } from '../../constants/toastMessages';
 import type { FormSuplencia, ErroresSuplencia } from '../../types/formTypes/suplenciaFormTypes';
 import type { OpcionConLabel } from '../../types/OpcionConLabel';
+import { normalizarBusqueda as norm } from '../../constants/normalizarTexto';
 
 interface SuplenciaModalProps {
   modoEdicion: boolean;
@@ -31,14 +32,24 @@ function SuplenciaModal({
   const asignacionRef = useRef<HTMLDivElement>(null);
   const suplenteRef = useRef<HTMLDivElement>(null);
 
+  const suplenteActual = personalSuplenteOpciones.find(o => String(o.id) === form.personalSuplenteId);
+  const [suplenteQuery, setSuplenteQuery] = useState(() => suplenteActual?.label ?? '');
+
+  const cerrarSuplenteDropdown = () => {
+    setSuplenteOpen(false);
+    const actual = personalSuplenteOpciones.find(o => String(o.id) === form.personalSuplenteId);
+    setSuplenteQuery(actual ? actual.label : '');
+  };
+
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (asignacionRef.current && !asignacionRef.current.contains(e.target as Node)) setAsignacionOpen(false);
-      if (suplenteRef.current && !suplenteRef.current.contains(e.target as Node)) setSuplenteOpen(false);
+      if (suplenteRef.current && !suplenteRef.current.contains(e.target as Node)) cerrarSuplenteDropdown();
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [personalSuplenteOpciones, form.personalSuplenteId]);
 
   const handleCancelar = () => {
     mostrarToast(modoEdicion ? TOAST.CANCELANDO_EDICION : TOAST.CANCELANDO_CARGA);
@@ -50,13 +61,14 @@ function SuplenciaModal({
     setAsignacionOpen(false);
   };
 
-  const seleccionarSuplente = (valor: string) => {
-    onChange({ target: { name: 'personalSuplenteId', value: valor } } as React.ChangeEvent<HTMLInputElement>);
+  const seleccionarSuplente = (o: OpcionConLabel) => {
+    onChange({ target: { name: 'personalSuplenteId', value: String(o.id) } } as React.ChangeEvent<HTMLInputElement>);
+    setSuplenteQuery(o.label);
     setSuplenteOpen(false);
   };
 
   const asignacionActual = asignacionHorariaOpciones.find(o => String(o.id) === form.asignacionHorariaId);
-  const suplenteActual = personalSuplenteOpciones.find(o => String(o.id) === form.personalSuplenteId);
+  const personalSuplenteFiltrado = personalSuplenteOpciones.filter(o => norm(o.label).includes(norm(suplenteQuery)));
 
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 cursor-not-allowed">
@@ -131,40 +143,41 @@ function SuplenciaModal({
             )}
           </div>
 
-          {/* Docente suplente */}
+          {/* Docente suplente — combobox con búsqueda en tiempo real, igual que en MesaExamenModal */}
           <div className="flex flex-col gap-1.5 sm:col-span-2">
-            <label className="font-label text-label-md text-on-surface-variant">Docente suplente</label>
+            <label htmlFor="personalSuplenteId" className="font-label text-label-md text-on-surface-variant">Docente suplente</label>
             <div ref={suplenteRef} className="relative">
-              <button
-                type="button"
-                onClick={() => setSuplenteOpen(prev => !prev)}
-                style={{ backgroundColor: 'var(--background)' }}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border font-body text-body-sm text-left focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 cursor-pointer ${
+              <input
+                id="personalSuplenteId"
+                type="text"
+                value={suplenteQuery}
+                onChange={e => { setSuplenteQuery(e.target.value); setSuplenteOpen(true); }}
+                onFocus={() => setSuplenteOpen(true)}
+                placeholder="Buscá por apellido o nombre"
+                autoComplete="off"
+                style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
+                className={`w-full pl-3 pr-9 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${
                   errores.personalSuplenteId ? 'border-error' : 'border-outline-variant'
                 }`}
-              >
-                <span style={{ color: suplenteActual ? 'var(--on-surface)' : 'var(--on-surface-variant)' }}>
-                  {suplenteActual ? suplenteActual.label : 'Seleccioná un docente suplente'}
-                </span>
-                <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none transition-transform duration-200 ${suplenteOpen ? 'rotate-180' : ''}`}>
-                  expand_more
-                </span>
-              </button>
+              />
+              <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none transition-transform duration-200 ${suplenteOpen ? 'rotate-180' : ''}`}>
+                expand_more
+              </span>
 
               <div
                 className={`absolute z-20 left-0 right-0 mt-1 bg-background border border-outline-variant rounded-lg shadow-md transition-opacity duration-150 ease-in-out ${
                   suplenteOpen ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'
                 }`}
               >
-                <ul className="overflow-hidden max-h-48 overflow-y-auto scrollbar-custom">
-                  {personalSuplenteOpciones.length === 0 ? (
-                    <li className="px-3 py-2 font-body text-body-sm text-on-surface-variant">No hay personal disponible</li>
+                <ul className="max-h-48 overflow-y-auto scrollbar-custom">
+                  {personalSuplenteFiltrado.length === 0 ? (
+                    <li className="px-3 py-2 font-body text-body-sm text-on-surface-variant">No se encontraron docentes</li>
                   ) : (
-                    personalSuplenteOpciones.map(o => (
+                    personalSuplenteFiltrado.map(o => (
                       <li key={o.id}>
                         <button
                           type="button"
-                          onClick={() => seleccionarSuplente(String(o.id))}
+                          onClick={() => seleccionarSuplente(o)}
                           className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
                             form.personalSuplenteId === String(o.id)
                               ? 'bg-secondary-container text-on-secondary-container font-semibold'

@@ -100,19 +100,9 @@ function EstudianteModal({
 
           {/* Contactos de emergencia */}
           <div className="flex flex-col gap-4 border-t border-outline-variant pt-5">
-            <div className="flex items-center justify-between">
-              <h3 className="font-label text-label-md font-bold text-on-surface">
-                Contactos de emergencia
-              </h3>
-              <button
-                type="button"
-                onClick={onAgregarContacto}
-                className="cursor-pointer flex items-center gap-xs px-3 py-1.5 rounded-lg font-label text-label-md text-primary hover:bg-surface-container-high transition-colors duration-150"
-              >
-                <span className="material-symbols-outlined text-[1.1rem]">add</span>
-                Agregar contacto
-              </button>
-            </div>
+            <h3 className="font-label text-label-md font-bold text-on-surface">
+              Contactos de emergencia
+            </h3>
 
             {form.contactos.map((contacto, idx) => (
               <div key={idx} className="bg-surface-container rounded-xl p-4 flex flex-col gap-3">
@@ -180,6 +170,15 @@ function EstudianteModal({
                 </div>
               </div>
             ))}
+
+            <button
+              type="button"
+              onClick={onAgregarContacto}
+              className="cursor-pointer self-start flex items-center gap-xs px-3 py-1.5 rounded-lg font-label text-label-md text-primary hover:bg-surface-container-high transition-colors duration-150"
+            >
+              <span className="material-symbols-outlined text-[1.1rem]">add</span>
+              Agregar contacto
+            </button>
           </div>
 
         </div>

@@ -4,6 +4,7 @@ import { TOAST } from '../../constants/toastMessages';
 import type { FormMesaExamen, ErroresMesaExamen } from '../../types/formTypes/mesaExamenFormTypes';
 import type { Materia } from '../../types/Materia';
 import type { Personal } from '../../types/Personal';
+import { normalizarBusqueda as norm } from '../../constants/normalizarTexto';
 
 interface MesaExamenModalProps {
   modoEdicion: boolean;
@@ -69,8 +70,6 @@ function MesaExamenModal({
     setPersonalQuery(nombrePersonal(p));
     setPersonalOpen(false);
   };
-
-  const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
   const personalFiltrado = personal.filter(p => norm(nombrePersonal(p)).includes(norm(personalQuery)));
 

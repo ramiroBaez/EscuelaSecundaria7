@@ -66,10 +66,10 @@ export const TOAST = {
   PERIODO_INTENSIFICACION_MODIFICADO: 'Período de intensificación modificado con éxito',
   PERIODO_INTENSIFICACION_ELIMINADO:  'Período de intensificación eliminado con éxito',
 
-  // Bloques Horarios
-  BLOQUE_HORARIO_CREADO:     'Bloque horario creado con éxito',
-  BLOQUE_HORARIO_MODIFICADO: 'Bloque horario modificado con éxito',
-  BLOQUE_HORARIO_ELIMINADO:  'Bloque horario eliminado con éxito',
+  // Cursadas
+  CURSADA_CREADA:     'Cursada creada con éxito',
+  CURSADA_MODIFICADA: 'Cursada modificada con éxito',
+  CURSADA_ELIMINADA:  'Cursada eliminada con éxito',
 
   // Licencias
   LICENCIA_CREADA:     'Licencia creada con éxito',

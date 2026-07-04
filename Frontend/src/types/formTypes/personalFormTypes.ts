@@ -1,12 +1,12 @@
 export type CargoForm = {
   tipo: string;
-  situacionRevista: string;
   fechaIni: string;
   fechaFin: string;
 };
 
 export type HorarioForm = {
   bloqueHorarioId: string;
+  situacionRevista: string;
   fechaIni: string;
   fechaFin: string;
 };

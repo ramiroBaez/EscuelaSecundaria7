@@ -69,6 +69,24 @@ function SuplenciasLicencia() {
     return bloque ? `${labelCursada(bloque.cursadaId)} · ${labelBloque(asignacion.bloqueHorarioId)}` : '—';
   };
 
+  // Para el listado de suplencias: línea principal "Materia Curso · Bloque Horario" y,
+  // debajo, el ciclo lectivo como leyenda secundaria.
+  const datosAsignacionHorariaCubierta = (asignacionHorariaId: number): { principal: string; ciclo: string } => {
+    const asignacion = horarios.find(h => h.id === asignacionHorariaId);
+    const bloque = asignacion ? bloques.find(b => b.id === asignacion.bloqueHorarioId) : undefined;
+    const cursada = bloque ? cursadas.find(c => c.id === bloque.cursadaId) : undefined;
+    if (!bloque || !cursada) return { principal: '—', ciclo: '' };
+
+    const materia = materias.find(m => m.id === cursada.materiaId)?.nombre ?? '—';
+    const curso = cursosLista.find(c => c.id === cursada.cursoId);
+    const ciclo = ciclos.find(c => c.id === cursada.cicloLectivoId);
+
+    return {
+      principal: `${materia} ${curso ? nombreCurso(curso) : '—'} · ${nombreBloqueHorario(bloque)}`,
+      ciclo: ciclo ? nombreCicloLectivo(ciclo) : '—',
+    };
+  };
+
   const nombrePersonal = (personalId: string): string => {
     const p = personal.find(p => p.id === personalId);
     return p ? `${p.apellido}, ${p.nombre}` : '—';
@@ -100,7 +118,7 @@ function SuplenciasLicencia() {
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = () => {
-    if (!validarForm() || !licencia) return;
+    if (!validarForm(suplencias) || !licencia) return;
 
     if (modoEdicion && idEditando !== null) {
       setSuplencias(prev =>
@@ -229,9 +247,14 @@ function SuplenciasLicencia() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant">
-                {suplenciasLicencia.map(suplencia => (
+                {suplenciasLicencia.map(suplencia => {
+                  const datosAsignacion = datosAsignacionHorariaCubierta(suplencia.asignacionHorariaId);
+                  return (
                   <tr key={suplencia.id} className="hover:bg-surface-container-high transition-colors duration-150">
-                    <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{labelAsignacionHoraria(suplencia.asignacionHorariaId)}</td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      <p className="font-body text-body-sm text-on-surface font-medium">{datosAsignacion.principal}</p>
+                      <p className="font-body text-xs text-on-surface-variant mt-0.5">{datosAsignacion.ciclo}</p>
+                    </td>
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{nombrePersonal(suplencia.personalSuplenteId)}</td>
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{formatFecha(suplencia.fechaIni)}</td>
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{formatFecha(suplencia.fechaFin)}</td>
@@ -254,7 +277,8 @@ function SuplenciasLicencia() {
                       </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
             </div>
@@ -267,7 +291,9 @@ function SuplenciasLicencia() {
 
           {/* Vista mobile/tablet: cards */}
           <div className="lg:hidden flex flex-col gap-3">
-            {suplenciasLicencia.map(suplencia => (
+            {suplenciasLicencia.map(suplencia => {
+              const datosAsignacion = datosAsignacionHorariaCubierta(suplencia.asignacionHorariaId);
+              return (
               <div
                 key={suplencia.id}
                 className="bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex flex-col gap-3"
@@ -275,7 +301,8 @@ function SuplenciasLicencia() {
                 <div className="flex items-start justify-between gap-3 flex-wrap">
                   <div>
                     <p className="font-body text-body-sm text-on-surface font-medium">{nombrePersonal(suplencia.personalSuplenteId)}</p>
-                    <p className="font-body text-xs text-on-surface-variant mt-0.5">{labelAsignacionHoraria(suplencia.asignacionHorariaId)}</p>
+                    <p className="font-body text-xs text-on-surface-variant mt-0.5">{datosAsignacion.principal}</p>
+                    <p className="font-body text-xs text-on-surface-variant/70 mt-0.5">{datosAsignacion.ciclo}</p>
                   </div>
                   <div className="flex items-center gap-xs flex-wrap shrink-0">
                     <button
@@ -298,7 +325,8 @@ function SuplenciasLicencia() {
                   <span>{formatFecha(suplencia.fechaIni)} – {formatFecha(suplencia.fechaFin)}</span>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </>
       )}

@@ -1,15 +1,15 @@
 import type { CargoForm, HorarioForm, FormPersonal } from '../types/formTypes/personalFormTypes';
-import type { SituacionRevista } from '../types/AsignacionCargo';
+import type { SituacionRevista } from '../types/AsignacionHoraria';
 
 export const cargoVacio: CargoForm = {
   tipo: '',
-  situacionRevista: '',
   fechaIni: '',
   fechaFin: '',
 };
 
 export const horarioVacio: HorarioForm = {
   bloqueHorarioId: '',
+  situacionRevista: '',
   fechaIni: '',
   fechaFin: '',
 };
