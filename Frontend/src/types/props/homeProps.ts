@@ -1,22 +1,5 @@
-import type {Periodo} from '../../components/cards/periodosCarga';
 import type {Metrica} from '../../components/cards/metricaCard';
 import type {Seccion} from '../../components/cards/seccionCard';
-
-export const periodosData: Periodo[] = [
-  {
-    id: 1,
-    nombre: "Carga de Calificaciones - 1er Trimestre",
-    descripcion: "Habilitado para todos los docentes.",
-    tipo: "cierre",
-    fechaCierre: "30 de Mayo"
-  },
-  {
-    id: 2,
-    nombre: "Asistencia Diaria",
-    descripcion: "Carga de inasistencias en curso.",
-    tipo: "abierto"
-  }
-];
 
 export const metricasData: Metrica[] = [
   {

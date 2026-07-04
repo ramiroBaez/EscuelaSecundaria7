@@ -56,6 +56,11 @@ export const TOAST = {
   INSCRIPCION_MESA_MODIFICADA: 'Nota cargada con éxito',
   INSCRIPCION_MESA_ELIMINADA:  'Inscripción eliminada con éxito',
 
+  // Períodos de Carga
+  PERIODO_CARGA_CREADO:     'Período de carga creado con éxito',
+  PERIODO_CARGA_MODIFICADO: 'Período de carga modificado con éxito',
+  PERIODO_CARGA_ELIMINADO:  'Período de carga eliminado con éxito',
+
   // Cancelaciones
   CANCELANDO_EDICION:      'Cancelando edición...',
   CANCELANDO_CARGA:        'Cancelando carga...',

@@ -21,6 +21,7 @@ import GestionPersonal from './pages/GestionPersonal';
 import DetallePersonal from './pages/DetallePersonal';
 import GestionMesasExamen from './pages/GestionMesasExamen';
 import InscriptosMesaExamen from './pages/InscriptosMesaExamen';
+import GestionPeriodosCarga from './pages/GestionPeriodosCarga';
 import Login from './pages/Login.tsx';
 import { TemaProvider } from './context/TemaContext';
 import { BusquedaProvider } from './context/BusquedaContext';
@@ -72,6 +73,7 @@ function App() {
               <Route path="/estructura-institucional/cursos/:id/cursadas" element={<CursadasCurso />} />
               <Route path="/estructura-institucional/aulas" element={<GestionAulas />} />
               <Route path="/estructura-institucional/ciclos-lectivos" element={<GestionCiclosLectivos />} />
+              <Route path="/seguimiento-evaluacion/periodos-carga" element={<GestionPeriodosCarga />} />
             </Routes>
           </Layout>
           ): <Navigate to="/login" replace/>
