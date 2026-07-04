@@ -1,4 +1,4 @@
-export type CamposSuplencia = 'asignacionHorariaId' | 'personalSuplenteId' | 'fechaIni' | 'fechaFin';
+export type CamposSuplencia = 'personalSuplenteId' | 'fechaIni' | 'fechaFin';
 
 export type FormSuplencia = Record<CamposSuplencia, string>;
 

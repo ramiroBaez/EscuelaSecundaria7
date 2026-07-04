@@ -1,5 +1,5 @@
-// La situación de revista se define por asignación horaria (no por cargo): un mismo
-// profesor puede ser, por ejemplo, titular en una cursada y suplente en otra a la vez.
+// La situación de revista y el tipo de cargo se definen por asignación horaria (no por un cargo
+// aparte): un mismo profesor puede ser, por ejemplo, titular en una cursada y suplente en otra a la vez.
 export type SituacionRevista =
   | 'Titular'
   | 'Provisional'
@@ -7,12 +7,27 @@ export type SituacionRevista =
   | 'Titular Interino'
   | 'Servicio Provisorio';
 
+export type TipoCargo =
+  | 'Directivo'
+  | 'EMATP'
+  | 'Preceptor'
+  | 'Profesor'
+  | 'Prosecretario'
+  | 'Secretario'
+  | 'Vicedirectivo';
+
 export interface AsignacionHoraria {
   id: number;
   personalId: string;
   bloqueHorarioId: number;
+  tipoCargo: TipoCargo;
   situacionRevista: SituacionRevista;
   fechaIni: string;
   /** Vacío mientras la asignación sigue vigente. */
   fechaFin: string;
+  /**
+   * Presente cuando esta asignación es una suplencia: referencia a la AsignacionHoraria
+   * titular que está cubriendo (mismo bloque horario, otra persona, durante una licencia).
+   */
+  asignacionHorariaCubiertaId?: number;
 }

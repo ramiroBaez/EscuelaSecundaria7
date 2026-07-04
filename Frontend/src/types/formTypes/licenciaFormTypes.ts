@@ -1,4 +1,4 @@
-export type CamposLicencia = 'asignacionCargoId' | 'estado' | 'motivo' | 'fechaIni' | 'fechaFin';
+export type CamposLicencia = 'asignacionHorariaId' | 'estado' | 'motivo' | 'fechaIni' | 'fechaFin';
 
 export type FormLicencia = Record<CamposLicencia, string>;
 

@@ -33,19 +33,11 @@ export const personalSchema = z.object({
     .regex(SOLO_NUMEROS, 'Solo se permiten números'),
 });
 
-export const cargoSchema = z
-  .object({
-    tipo: z.string().min(1, 'El tipo de cargo es obligatorio'),
-    fechaIni: z.string().min(1, 'La fecha de inicio es obligatoria'),
-    fechaFin: z.string(),
-  })
-  .refine(data => !data.fechaFin || data.fechaFin > data.fechaIni, {
-    message: 'La fecha de fin debe ser posterior a la fecha de inicio',
-    path: ['fechaFin'],
-  });
-
+// Cada asignación horaria lleva su propio tipo de cargo y situación de revista: una misma
+// persona puede tener varias (ej. Profesor titular en una cursada y Preceptor en otra).
 export const horarioSchema = z
   .object({
+    tipoCargo: z.string().min(1, 'El tipo de cargo es obligatorio'),
     bloqueHorarioId: z.string().min(1, 'El bloque horario es obligatorio'),
     situacionRevista: z.string().min(1, 'La situación de revista es obligatoria'),
     fechaIni: z.string().min(1, 'La fecha de inicio es obligatoria'),
@@ -57,5 +49,4 @@ export const horarioSchema = z
   });
 
 export type PersonalFormData = z.infer<typeof personalSchema>;
-export type CargoFormData = z.infer<typeof cargoSchema>;
 export type HorarioFormData = z.infer<typeof horarioSchema>;

@@ -1,9 +1,12 @@
 import { useState } from 'react';
-import type { Suplencia } from '../types/Suplencia';
+import type { AsignacionHoraria } from '../types/AsignacionHoraria';
 import { suplenciaSchema } from '../types/schemas/suplenciaSchema';
 import type { FormSuplencia, ErroresSuplencia } from '../types/formTypes/suplenciaFormTypes';
 import { formVacioSuplencia } from '../constants/suplenciaForm';
 
+// Una "suplencia" es una AsignacionHoraria cuyo asignacionHorariaCubiertaId apunta a la
+// asignación titular que está cubriendo; esta última es implícita (la de la licencia) y no
+// forma parte del formulario.
 export function useSuplenciaModal() {
   const [modalAbierto, setModalAbierto] = useState(false);
   const [modoEdicion, setModoEdicion]   = useState(false);
@@ -19,16 +22,15 @@ export function useSuplenciaModal() {
     setModalAbierto(true);
   };
 
-  const abrirModalEdicion = (suplencia: Suplencia) => {
+  const abrirModalEdicion = (cobertura: AsignacionHoraria) => {
     setForm({
-      asignacionHorariaId: String(suplencia.asignacionHorariaId),
-      personalSuplenteId:  suplencia.personalSuplenteId,
-      fechaIni:            suplencia.fechaIni,
-      fechaFin:            suplencia.fechaFin,
+      personalSuplenteId: cobertura.personalId,
+      fechaIni:           cobertura.fechaIni,
+      fechaFin:           cobertura.fechaFin,
     });
     setErrores({});
     setModoEdicion(true);
-    setIdEditando(suplencia.id);
+    setIdEditando(cobertura.id);
     setModalAbierto(true);
   };
 
@@ -46,7 +48,7 @@ export function useSuplenciaModal() {
     }
   };
 
-  const validarForm = (suplenciasExistentes: Suplencia[] = []): boolean => {
+  const validarForm = (coberturasExistentes: AsignacionHoraria[] = []): boolean => {
     const resultado = suplenciaSchema.safeParse(form);
     if (!resultado.success) {
       const errs: ErroresSuplencia = {};
@@ -58,15 +60,14 @@ export function useSuplenciaModal() {
       return false;
     }
 
-    // Dos suplencias de una misma asignación horaria no pueden cubrir fechas superpuestas.
-    const seSuperpone = suplenciasExistentes.some(s =>
-      s.id !== idEditando &&
-      String(s.asignacionHorariaId) === form.asignacionHorariaId &&
-      form.fechaIni <= s.fechaFin && s.fechaIni <= form.fechaFin
+    // Dos suplencias de una misma asignación cubierta no pueden tener fechas superpuestas.
+    const seSuperpone = coberturasExistentes.some(c =>
+      c.id !== idEditando &&
+      form.fechaIni <= c.fechaFin && c.fechaIni <= form.fechaFin
     );
 
     if (seSuperpone) {
-      setErrores({ fechaIni: 'Se superpone con otra suplencia existente para la misma asignación horaria' });
+      setErrores({ fechaIni: 'Se superpone con otra suplencia existente para la misma asignación' });
       return false;
     }
 

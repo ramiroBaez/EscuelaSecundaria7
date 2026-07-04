@@ -9,7 +9,7 @@ interface LicenciaModalProps {
   modoEdicion: boolean;
   form: FormLicencia;
   errores: ErroresLicencia;
-  cargoOpciones: OpcionConLabel[];
+  asignacionOpciones: OpcionConLabel[];
   onClose: () => void;
   onGuardar: () => void;
   onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
@@ -19,7 +19,7 @@ function LicenciaModal({
   modoEdicion,
   form,
   errores,
-  cargoOpciones,
+  asignacionOpciones,
   onClose,
   onGuardar,
   onChange,
@@ -45,7 +45,7 @@ function LicenciaModal({
   };
 
   const seleccionarCargo = (valor: string) => {
-    onChange({ target: { name: 'asignacionCargoId', value: valor } } as React.ChangeEvent<HTMLInputElement>);
+    onChange({ target: { name: 'asignacionHorariaId', value: valor } } as React.ChangeEvent<HTMLInputElement>);
     setCargoOpen(false);
   };
 
@@ -54,7 +54,7 @@ function LicenciaModal({
     setEstadoOpen(false);
   };
 
-  const cargoActual = cargoOpciones.find(o => String(o.id) === form.asignacionCargoId);
+  const cargoActual = asignacionOpciones.find(o => String(o.id) === form.asignacionHorariaId);
 
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 cursor-not-allowed">
@@ -76,20 +76,20 @@ function LicenciaModal({
         {/* Body */}
         <div className="px-6 py-5 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
 
-          {/* Personal / Cargo */}
+          {/* Personal / Asignación */}
           <div className="flex flex-col gap-1.5 sm:col-span-2">
-            <label className="font-label text-label-md text-on-surface-variant">Personal / Cargo</label>
+            <label className="font-label text-label-md text-on-surface-variant">Personal / Asignación</label>
             <div ref={cargoRef} className="relative">
               <button
                 type="button"
                 onClick={() => setCargoOpen(prev => !prev)}
                 style={{ backgroundColor: 'var(--background)' }}
                 className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border font-body text-body-sm text-left focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 cursor-pointer ${
-                  errores.asignacionCargoId ? 'border-error' : 'border-outline-variant'
+                  errores.asignacionHorariaId ? 'border-error' : 'border-outline-variant'
                 }`}
               >
                 <span style={{ color: cargoActual ? 'var(--on-surface)' : 'var(--on-surface-variant)' }}>
-                  {cargoActual ? cargoActual.label : 'Seleccioná una persona y su cargo'}
+                  {cargoActual ? cargoActual.label : 'Seleccioná una persona y su asignación'}
                 </span>
                 <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none transition-transform duration-200 ${cargoOpen ? 'rotate-180' : ''}`}>
                   expand_more
@@ -102,16 +102,16 @@ function LicenciaModal({
                 }`}
               >
                 <ul className="overflow-hidden max-h-48 overflow-y-auto scrollbar-custom">
-                  {cargoOpciones.length === 0 ? (
-                    <li className="px-3 py-2 font-body text-body-sm text-on-surface-variant">No hay cargos disponibles</li>
+                  {asignacionOpciones.length === 0 ? (
+                    <li className="px-3 py-2 font-body text-body-sm text-on-surface-variant">No hay asignaciones disponibles</li>
                   ) : (
-                    cargoOpciones.map(o => (
+                    asignacionOpciones.map(o => (
                       <li key={o.id}>
                         <button
                           type="button"
                           onClick={() => seleccionarCargo(String(o.id))}
                           className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
-                            form.asignacionCargoId === String(o.id)
+                            form.asignacionHorariaId === String(o.id)
                               ? 'bg-secondary-container text-on-secondary-container font-semibold'
                               : 'text-on-surface hover:bg-surface-container-high'
                           }`}
@@ -124,8 +124,8 @@ function LicenciaModal({
                 </ul>
               </div>
             </div>
-            {errores.asignacionCargoId && (
-              <p className="font-body text-xs text-error">{errores.asignacionCargoId}</p>
+            {errores.asignacionHorariaId && (
+              <p className="font-body text-xs text-error">{errores.asignacionHorariaId}</p>
             )}
           </div>
 

@@ -9,7 +9,7 @@ interface SuplenciaModalProps {
   modoEdicion: boolean;
   form: FormSuplencia;
   errores: ErroresSuplencia;
-  asignacionHorariaOpciones: OpcionConLabel[];
+  asignacionCubiertaLabel: string;
   personalSuplenteOpciones: OpcionConLabel[];
   onClose: () => void;
   onGuardar: () => void;
@@ -20,16 +20,14 @@ function SuplenciaModal({
   modoEdicion,
   form,
   errores,
-  asignacionHorariaOpciones,
+  asignacionCubiertaLabel,
   personalSuplenteOpciones,
   onClose,
   onGuardar,
   onChange,
 }: SuplenciaModalProps) {
   const { mostrarToast } = useToast();
-  const [asignacionOpen, setAsignacionOpen] = useState(false);
   const [suplenteOpen, setSuplenteOpen] = useState(false);
-  const asignacionRef = useRef<HTMLDivElement>(null);
   const suplenteRef = useRef<HTMLDivElement>(null);
 
   const suplenteActual = personalSuplenteOpciones.find(o => String(o.id) === form.personalSuplenteId);
@@ -43,7 +41,6 @@ function SuplenciaModal({
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (asignacionRef.current && !asignacionRef.current.contains(e.target as Node)) setAsignacionOpen(false);
       if (suplenteRef.current && !suplenteRef.current.contains(e.target as Node)) cerrarSuplenteDropdown();
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -56,18 +53,12 @@ function SuplenciaModal({
     onClose();
   };
 
-  const seleccionarAsignacion = (valor: string) => {
-    onChange({ target: { name: 'asignacionHorariaId', value: valor } } as React.ChangeEvent<HTMLInputElement>);
-    setAsignacionOpen(false);
-  };
-
   const seleccionarSuplente = (o: OpcionConLabel) => {
     onChange({ target: { name: 'personalSuplenteId', value: String(o.id) } } as React.ChangeEvent<HTMLInputElement>);
     setSuplenteQuery(o.label);
     setSuplenteOpen(false);
   };
 
-  const asignacionActual = asignacionHorariaOpciones.find(o => String(o.id) === form.asignacionHorariaId);
   const personalSuplenteFiltrado = personalSuplenteOpciones.filter(o => norm(o.label).includes(norm(suplenteQuery)));
 
   return (
@@ -90,57 +81,15 @@ function SuplenciaModal({
         {/* Body */}
         <div className="px-6 py-5 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
 
-          {/* Asignación horaria a cubrir */}
+          {/* Asignación a cubrir — implícita (la de la licencia), solo se muestra a modo informativo */}
           <div className="flex flex-col gap-1.5 sm:col-span-2">
-            <label className="font-label text-label-md text-on-surface-variant">Asignación horaria a cubrir</label>
-            <div ref={asignacionRef} className="relative">
-              <button
-                type="button"
-                onClick={() => setAsignacionOpen(prev => !prev)}
-                style={{ backgroundColor: 'var(--background)' }}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border font-body text-body-sm text-left focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 cursor-pointer ${
-                  errores.asignacionHorariaId ? 'border-error' : 'border-outline-variant'
-                }`}
-              >
-                <span style={{ color: asignacionActual ? 'var(--on-surface)' : 'var(--on-surface-variant)' }}>
-                  {asignacionActual ? asignacionActual.label : 'Seleccioná una asignación horaria'}
-                </span>
-                <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none transition-transform duration-200 ${asignacionOpen ? 'rotate-180' : ''}`}>
-                  expand_more
-                </span>
-              </button>
-
-              <div
-                className={`absolute z-20 left-0 right-0 mt-1 bg-background border border-outline-variant rounded-lg shadow-md transition-opacity duration-150 ease-in-out ${
-                  asignacionOpen ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'
-                }`}
-              >
-                <ul className="overflow-hidden max-h-48 overflow-y-auto scrollbar-custom">
-                  {asignacionHorariaOpciones.length === 0 ? (
-                    <li className="px-3 py-2 font-body text-body-sm text-on-surface-variant">Esta persona no tiene asignaciones horarias</li>
-                  ) : (
-                    asignacionHorariaOpciones.map(o => (
-                      <li key={o.id}>
-                        <button
-                          type="button"
-                          onClick={() => seleccionarAsignacion(String(o.id))}
-                          className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
-                            form.asignacionHorariaId === String(o.id)
-                              ? 'bg-secondary-container text-on-secondary-container font-semibold'
-                              : 'text-on-surface hover:bg-surface-container-high'
-                          }`}
-                        >
-                          {o.label}
-                        </button>
-                      </li>
-                    ))
-                  )}
-                </ul>
-              </div>
-            </div>
-            {errores.asignacionHorariaId && (
-              <p className="font-body text-xs text-error">{errores.asignacionHorariaId}</p>
-            )}
+            <label className="font-label text-label-md text-on-surface-variant">Asignación a cubrir</label>
+            <p
+              style={{ backgroundColor: 'var(--surface-container)' }}
+              className="w-full px-3 py-2 rounded-lg border border-outline-variant font-body text-body-sm text-on-surface"
+            >
+              {asignacionCubiertaLabel}
+            </p>
           </div>
 
           {/* Docente suplente — combobox con búsqueda en tiempo real, igual que en MesaExamenModal */}

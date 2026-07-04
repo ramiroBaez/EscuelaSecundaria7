@@ -4,8 +4,6 @@ import { useFetch } from '../hooks/useFetch';
 import { useSuplenciaModal } from '../hooks/useSuplenciaModal';
 import { useToast } from '../hooks/useToast';
 import type { Licencia } from '../types/Licencia';
-import type { Suplencia } from '../types/Suplencia';
-import type { AsignacionCargo } from '../types/AsignacionCargo';
 import type { AsignacionHoraria } from '../types/AsignacionHoraria';
 import type { Personal } from '../types/Personal';
 import type { Cursada } from '../types/Cursada';
@@ -24,17 +22,14 @@ function SuplenciasLicencia() {
   const navigate = useNavigate();
 
   const { data: licenciasData, loading: loadingLicencias, error: errorLicencias } = useFetch<Licencia[]>('/data/licencias.json');
-  const { data: cargosData, loading: loadingCargos, error: errorCargos } = useFetch<AsignacionCargo[]>('/data/asignacionesCargo.json');
   const { data: personalData, loading: loadingPersonal, error: errorPersonal } = useFetch<Personal[]>('/data/personal.json');
-  const { data: horariosData, loading: loadingHorarios, error: errorHorarios } = useFetch<AsignacionHoraria[]>('/data/asignacionesHorarias.json');
+  const { data: horariosData, setData: setHorarios, loading: loadingHorarios, error: errorHorarios } = useFetch<AsignacionHoraria[]>('/data/asignacionesHorarias.json');
   const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useFetch<Cursada[]>('/data/cursadas.json');
   const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useFetch<Materia[]>('/data/materias.json');
   const { data: cursosData, loading: loadingCursos, error: errorCursos } = useFetch<Curso[]>('/data/cursos.json');
   const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
   const { data: bloquesData, loading: loadingBloques, error: errorBloques } = useFetch<BloqueHorario[]>('/data/bloquesHorarios.json');
-  const { data: suplenciasData, setData: setSuplencias, loading: loadingSuplencias, error: errorSuplencias } = useFetch<Suplencia[]>('/data/suplencias.json');
 
-  const cargos = cargosData ?? [];
   const personal = personalData ?? [];
   const horarios = horariosData ?? [];
   const cursadas = cursadasData ?? [];
@@ -42,68 +37,46 @@ function SuplenciasLicencia() {
   const cursosLista = cursosData ?? [];
   const ciclos = ciclosData ?? [];
   const bloques = bloquesData ?? [];
-  const suplencias = suplenciasData ?? [];
 
   const licencia = (licenciasData ?? []).find(l => String(l.id) === id);
-  const cargo = licencia ? cargos.find(c => c.id === licencia.asignacionCargoId) : undefined;
-  const personalEnLicencia = cargo ? personal.find(p => p.id === cargo.personalId) : undefined;
-
-  const labelCursada = (cursadaId: number): string => {
-    const cursada = cursadas.find(c => c.id === cursadaId);
-    if (!cursada) return '—';
-    const materia = materias.find(m => m.id === cursada.materiaId)?.nombre ?? '—';
-    const curso = cursosLista.find(c => c.id === cursada.cursoId);
-    const ciclo = ciclos.find(c => c.id === cursada.cicloLectivoId);
-    return `${materia} — ${curso ? nombreCurso(curso) : '—'} (${ciclo ? nombreCicloLectivo(ciclo) : '—'})`;
-  };
-
-  const labelBloque = (bloqueHorarioId: number): string => {
-    const bloque = bloques.find(b => b.id === bloqueHorarioId);
-    return bloque ? nombreBloqueHorario(bloque) : '—';
-  };
-
-  const labelAsignacionHoraria = (asignacionHorariaId: number): string => {
-    const asignacion = horarios.find(h => h.id === asignacionHorariaId);
-    if (!asignacion) return '—';
-    const bloque = bloques.find(b => b.id === asignacion.bloqueHorarioId);
-    return bloque ? `${labelCursada(bloque.cursadaId)} · ${labelBloque(asignacion.bloqueHorarioId)}` : '—';
-  };
-
-  // Para el listado de suplencias: línea principal "Materia Curso · Bloque Horario" y,
-  // debajo, el ciclo lectivo como leyenda secundaria.
-  const datosAsignacionHorariaCubierta = (asignacionHorariaId: number): { principal: string; ciclo: string } => {
-    const asignacion = horarios.find(h => h.id === asignacionHorariaId);
-    const bloque = asignacion ? bloques.find(b => b.id === asignacion.bloqueHorarioId) : undefined;
-    const cursada = bloque ? cursadas.find(c => c.id === bloque.cursadaId) : undefined;
-    if (!bloque || !cursada) return { principal: '—', ciclo: '' };
-
-    const materia = materias.find(m => m.id === cursada.materiaId)?.nombre ?? '—';
-    const curso = cursosLista.find(c => c.id === cursada.cursoId);
-    const ciclo = ciclos.find(c => c.id === cursada.cicloLectivoId);
-
-    return {
-      principal: `${materia} ${curso ? nombreCurso(curso) : '—'} · ${nombreBloqueHorario(bloque)}`,
-      ciclo: ciclo ? nombreCicloLectivo(ciclo) : '—',
-    };
-  };
+  // La asignación cubierta por la licencia (la del titular que está de licencia).
+  const asignacionCubierta = licencia ? horarios.find(h => h.id === licencia.asignacionHorariaId) : undefined;
+  const personalEnLicencia = asignacionCubierta ? personal.find(p => p.id === asignacionCubierta.personalId) : undefined;
 
   const nombrePersonal = (personalId: string): string => {
     const p = personal.find(p => p.id === personalId);
     return p ? `${p.apellido}, ${p.nombre}` : '—';
   };
 
-  // Solo se pueden cubrir asignaciones horarias de la persona que está de licencia.
-  const asignacionHorariaOpciones = personalEnLicencia
-    ? horarios.filter(h => h.personalId === personalEnLicencia.id).map(h => ({ id: h.id, label: labelAsignacionHoraria(h.id) }))
-    : [];
+  // Línea principal "Materia Curso · Bloque Horario" (o "Horario laboral · Bloque" si no es de cursada)
+  // y, debajo, el ciclo lectivo como leyenda secundaria.
+  const datosAsignacionCubierta = (asignacion?: AsignacionHoraria): { principal: string; ciclo: string } => {
+    const bloque = asignacion ? bloques.find(b => b.id === asignacion.bloqueHorarioId) : undefined;
+    if (!bloque) return { principal: '—', ciclo: '' };
+    if (bloque.cursadaId === undefined) {
+      return { principal: `Horario laboral · ${nombreBloqueHorario(bloque)}`, ciclo: '' };
+    }
+    const cursada = cursadas.find(c => c.id === bloque.cursadaId);
+    const materia = cursada ? materias.find(m => m.id === cursada.materiaId)?.nombre ?? '—' : '—';
+    const curso = cursada ? cursosLista.find(c => c.id === cursada.cursoId) : undefined;
+    const ciclo = cursada ? ciclos.find(c => c.id === cursada.cicloLectivoId) : undefined;
+    return {
+      principal: `${materia} ${curso ? nombreCurso(curso) : '—'} · ${nombreBloqueHorario(bloque)}`,
+      ciclo: ciclo ? nombreCicloLectivo(ciclo) : '—',
+    };
+  };
+
+  const datosAsignacion = datosAsignacionCubierta(asignacionCubierta);
 
   // El suplente no puede ser la misma persona que está de licencia.
   const personalSuplenteOpciones = personal
     .filter(p => p.activo && p.id !== personalEnLicencia?.id)
     .map(p => ({ id: p.id, label: `${p.apellido}, ${p.nombre}` }));
 
-  const suplenciasLicencia = suplencias.filter(s => licencia !== undefined && s.licenciaId === licencia.id)
-    .sort((a, b) => b.fechaIni.localeCompare(a.fechaIni));
+  // Las suplencias son otras AsignacionHoraria que referencian (cubren) la asignación titular.
+  const suplenciasLicencia = asignacionCubierta
+    ? horarios.filter(h => h.asignacionHorariaCubiertaId === asignacionCubierta.id).sort((a, b) => b.fechaIni.localeCompare(a.fechaIni))
+    : [];
 
   const [suplenciaAEliminar, setSuplenciaAEliminar] = useState<number | null>(null);
   const { mostrarToast } = useToast();
@@ -118,29 +91,31 @@ function SuplenciasLicencia() {
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = () => {
-    if (!validarForm(suplencias) || !licencia) return;
+    if (!validarForm(suplenciasLicencia) || !asignacionCubierta) return;
 
     if (modoEdicion && idEditando !== null) {
-      setSuplencias(prev =>
-        (prev ?? []).map(s =>
-          s.id === idEditando
-            ? { ...s, asignacionHorariaId: Number(form.asignacionHorariaId), personalSuplenteId: form.personalSuplenteId, fechaIni: form.fechaIni, fechaFin: form.fechaFin }
-            : s
+      setHorarios(prev =>
+        (prev ?? []).map(h =>
+          h.id === idEditando
+            ? { ...h, personalId: form.personalSuplenteId, fechaIni: form.fechaIni, fechaFin: form.fechaFin }
+            : h
         )
       );
       cerrarModal();
       mostrarToast(TOAST.SUPLENCIA_MODIFICADA);
     } else {
-      const nuevoId = (suplenciasData ?? []).length > 0 ? Math.max(...(suplenciasData ?? []).map(s => s.id)) + 1 : 1;
-      setSuplencias(prev => [
+      const nuevoId = (horariosData ?? []).length > 0 ? Math.max(...(horariosData ?? []).map(h => h.id)) + 1 : 1;
+      setHorarios(prev => [
         ...(prev ?? []),
         {
           id: nuevoId,
-          licenciaId: licencia.id,
-          asignacionHorariaId: Number(form.asignacionHorariaId),
-          personalSuplenteId: form.personalSuplenteId,
+          personalId: form.personalSuplenteId,
+          bloqueHorarioId: asignacionCubierta.bloqueHorarioId,
+          tipoCargo: asignacionCubierta.tipoCargo,
+          situacionRevista: 'Suplente',
           fechaIni: form.fechaIni,
           fechaFin: form.fechaFin,
+          asignacionHorariaCubiertaId: asignacionCubierta.id,
         },
       ]);
       cerrarModal();
@@ -152,17 +127,17 @@ function SuplenciasLicencia() {
 
   const handleEliminar = () => {
     if (suplenciaAEliminar === null) return;
-    setSuplencias(prev => (prev ?? []).filter(s => s.id !== suplenciaAEliminar));
+    setHorarios(prev => (prev ?? []).filter(h => h.id !== suplenciaAEliminar));
     setSuplenciaAEliminar(null);
     mostrarToast(TOAST.SUPLENCIA_ELIMINADA);
   };
 
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  const loading = loadingLicencias || loadingCargos || loadingPersonal || loadingHorarios || loadingCursadas
-    || loadingMaterias || loadingCursos || loadingCiclos || loadingBloques || loadingSuplencias;
-  const error = errorLicencias || errorCargos || errorPersonal || errorHorarios || errorCursadas
-    || errorMaterias || errorCursos || errorCiclos || errorBloques || errorSuplencias;
+  const loading = loadingLicencias || loadingPersonal || loadingHorarios || loadingCursadas
+    || loadingMaterias || loadingCursos || loadingCiclos || loadingBloques;
+  const error = errorLicencias || errorPersonal || errorHorarios || errorCursadas
+    || errorMaterias || errorCursos || errorCiclos || errorBloques;
   if (loading || error) return <EstadoCarga loading={loading} error={error} />;
 
   if (!licencia) {
@@ -208,11 +183,14 @@ function SuplenciasLicencia() {
             <p className="font-body text-body-sm text-on-surface-variant mt-1">
               {licencia.motivo} · {formatFecha(licencia.fechaIni)} a {formatFecha(licencia.fechaFin)}
             </p>
+            <p className="font-body text-xs text-on-surface-variant mt-1">
+              Cubre: {datosAsignacion.principal}{datosAsignacion.ciclo && ` · ${datosAsignacion.ciclo}`}
+            </p>
           </div>
           <button
             onClick={abrirModalNuevo}
-            disabled={asignacionHorariaOpciones.length === 0}
-            title={asignacionHorariaOpciones.length === 0 ? 'Esta persona no tiene asignaciones horarias para cubrir' : undefined}
+            disabled={!asignacionCubierta}
+            title={!asignacionCubierta ? 'No se encontró la asignación horaria de esta licencia' : undefined}
             className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:opacity-50"
           >
             <span className="material-symbols-outlined text-[1.25rem]">person_add</span>
@@ -239,7 +217,6 @@ function SuplenciasLicencia() {
             <table className="w-full">
               <thead>
                 <tr className="bg-surface-container border-b border-outline-variant">
-                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Asignación horaria cubierta</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Docente suplente</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Fecha de inicio</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Fecha de fin</th>
@@ -247,15 +224,9 @@ function SuplenciasLicencia() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant">
-                {suplenciasLicencia.map(suplencia => {
-                  const datosAsignacion = datosAsignacionHorariaCubierta(suplencia.asignacionHorariaId);
-                  return (
+                {suplenciasLicencia.map(suplencia => (
                   <tr key={suplencia.id} className="hover:bg-surface-container-high transition-colors duration-150">
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <p className="font-body text-body-sm text-on-surface font-medium">{datosAsignacion.principal}</p>
-                      <p className="font-body text-xs text-on-surface-variant mt-0.5">{datosAsignacion.ciclo}</p>
-                    </td>
-                    <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{nombrePersonal(suplencia.personalSuplenteId)}</td>
+                    <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{nombrePersonal(suplencia.personalId)}</td>
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{formatFecha(suplencia.fechaIni)}</td>
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{formatFecha(suplencia.fechaFin)}</td>
                     <td className="px-4 py-3">
@@ -277,8 +248,7 @@ function SuplenciasLicencia() {
                       </div>
                     </td>
                   </tr>
-                  );
-                })}
+                ))}
               </tbody>
             </table>
             </div>
@@ -291,19 +261,13 @@ function SuplenciasLicencia() {
 
           {/* Vista mobile/tablet: cards */}
           <div className="lg:hidden flex flex-col gap-3">
-            {suplenciasLicencia.map(suplencia => {
-              const datosAsignacion = datosAsignacionHorariaCubierta(suplencia.asignacionHorariaId);
-              return (
+            {suplenciasLicencia.map(suplencia => (
               <div
                 key={suplencia.id}
                 className="bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex flex-col gap-3"
               >
                 <div className="flex items-start justify-between gap-3 flex-wrap">
-                  <div>
-                    <p className="font-body text-body-sm text-on-surface font-medium">{nombrePersonal(suplencia.personalSuplenteId)}</p>
-                    <p className="font-body text-xs text-on-surface-variant mt-0.5">{datosAsignacion.principal}</p>
-                    <p className="font-body text-xs text-on-surface-variant/70 mt-0.5">{datosAsignacion.ciclo}</p>
-                  </div>
+                  <p className="font-body text-body-sm text-on-surface font-medium">{nombrePersonal(suplencia.personalId)}</p>
                   <div className="flex items-center gap-xs flex-wrap shrink-0">
                     <button
                       onClick={() => abrirModalEdicion(suplencia)}
@@ -325,8 +289,7 @@ function SuplenciasLicencia() {
                   <span>{formatFecha(suplencia.fechaIni)} – {formatFecha(suplencia.fechaFin)}</span>
                 </div>
               </div>
-              );
-            })}
+            ))}
           </div>
         </>
       )}
@@ -337,7 +300,7 @@ function SuplenciasLicencia() {
           modoEdicion={modoEdicion}
           form={form}
           errores={errores}
-          asignacionHorariaOpciones={asignacionHorariaOpciones}
+          asignacionCubiertaLabel={`${datosAsignacion.principal}${datosAsignacion.ciclo ? ` · ${datosAsignacion.ciclo}` : ''}`}
           personalSuplenteOpciones={personalSuplenteOpciones}
           onClose={cerrarModal}
           onGuardar={handleGuardar}

@@ -1,8 +1,19 @@
 [
-  { "id": 1, "cursadaId": 1,  "dia": "Lunes",     "horaIni": "08:00", "horaFin": "09:30" },
-  { "id": 2, "cursadaId": 2,  "dia": "Lunes",     "horaIni": "09:30", "horaFin": "11:00" },
-  { "id": 3, "cursadaId": 9,  "dia": "Martes",    "horaIni": "08:00", "horaFin": "09:30" },
-  { "id": 4, "cursadaId": 7,  "dia": "Miercoles", "horaIni": "10:00", "horaFin": "11:30" },
-  { "id": 5, "cursadaId": 13, "dia": "Jueves",    "horaIni": "14:00", "horaFin": "15:30" },
-  { "id": 6, "cursadaId": 3,  "dia": "Viernes",   "horaIni": "08:00", "horaFin": "09:30" }
+  { "id": 1,  "cursadaId": 1,  "dia": "Lunes",     "horaIni": "08:00", "horaFin": "09:30" },
+  { "id": 2,  "cursadaId": 2,  "dia": "Lunes",     "horaIni": "09:30", "horaFin": "11:00" },
+  { "id": 3,  "cursadaId": 9,  "dia": "Martes",    "horaIni": "08:00", "horaFin": "09:30" },
+  { "id": 4,  "cursadaId": 7,  "dia": "Miercoles", "horaIni": "10:00", "horaFin": "11:30" },
+  { "id": 5,  "cursadaId": 13, "dia": "Jueves",    "horaIni": "14:00", "horaFin": "15:30" },
+  { "id": 6,  "cursadaId": 3,  "dia": "Viernes",   "horaIni": "08:00", "horaFin": "09:30" },
+
+  { "id": 7,  "dia": "Lunes",     "horaIni": "08:00", "horaFin": "14:00" },
+  { "id": 8,  "dia": "Lunes",     "horaIni": "07:30", "horaFin": "13:00" },
+  { "id": 9,  "dia": "Martes",    "horaIni": "08:00", "horaFin": "14:00" },
+  { "id": 10, "dia": "Miercoles", "horaIni": "08:00", "horaFin": "12:00" },
+  { "id": 11, "dia": "Jueves",    "horaIni": "07:30", "horaFin": "13:00" },
+  { "id": 12, "dia": "Viernes",   "horaIni": "08:00", "horaFin": "12:00" },
+  { "id": 13, "dia": "Lunes",     "horaIni": "14:00", "horaFin": "18:00" },
+  { "id": 14, "dia": "Martes",    "horaIni": "14:00", "horaFin": "18:00" },
+  { "id": 15, "dia": "Viernes",   "horaIni": "13:00", "horaFin": "18:00" },
+  { "id": 16, "dia": "Miercoles", "horaIni": "08:00", "horaFin": "12:00" }
 ]

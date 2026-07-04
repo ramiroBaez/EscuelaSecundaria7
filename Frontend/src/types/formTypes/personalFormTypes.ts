@@ -1,10 +1,5 @@
-export type CargoForm = {
-  tipo: string;
-  fechaIni: string;
-  fechaFin: string;
-};
-
 export type HorarioForm = {
+  tipoCargo: string;
   bloqueHorarioId: string;
   situacionRevista: string;
   fechaIni: string;
@@ -14,10 +9,8 @@ export type HorarioForm = {
 export type CamposPrincipalesPersonal = 'apellido' | 'nombre' | 'email' | 'dni' | 'cuil' | 'telefono';
 
 export type FormPersonal = Record<CamposPrincipalesPersonal, string> & {
-  cargos: CargoForm[];
   horarios: HorarioForm[];
 };
 
 export type ErroresPrincipalesPersonal = Partial<Record<CamposPrincipalesPersonal, string>>;
-export type ErroresCargo = Partial<Record<keyof CargoForm, string>>;
 export type ErroresHorario = Partial<Record<keyof HorarioForm, string>>;

@@ -2,7 +2,7 @@ export type EstadoLicencia = 'Activa' | 'Finalizada';
 
 export interface Licencia {
   id: number;
-  asignacionCargoId: string;
+  asignacionHorariaId: number;
   estado: EstadoLicencia;
   motivo: string;
   fechaIni: string;
