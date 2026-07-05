@@ -122,6 +122,15 @@ export function useEstudianteModal() {
       );
       if (cuilDuplicado) errs.cuil = 'Ya existe un estudiante con este CUIL';
     }
+    if (!errs.folio && !errs.libro) {
+      const folioLibroDuplicado = estudiantesExistentes.some(est =>
+        est.legajo !== legajoEditando && est.folio === Number(form.folio) && est.libro === Number(form.libro)
+      );
+      if (folioLibroDuplicado) {
+        errs.folio = 'Ya existe un estudiante con esta combinación de folio y libro';
+        errs.libro = 'Ya existe un estudiante con esta combinación de folio y libro';
+      }
+    }
 
     const nuevosErroresContactos: ErroresContacto[] = contactos.map(c => {
       const res = contactoEmergenciaSchema.safeParse(c);

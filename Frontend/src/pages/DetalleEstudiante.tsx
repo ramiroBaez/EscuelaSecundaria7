@@ -2,14 +2,19 @@ import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useFetch } from '../hooks/useFetch';
 import { useEstudianteModal } from '../hooks/useEstudianteModal';
+import { useMatriculaModal } from '../hooks/useMatriculaModal';
 import type { Estudiante } from '../types/Estudiante';
 import type { ContactoEmergencia } from '../types/ContactoEmergencia';
 import type { Domicilio } from '../types/Domicilio';
+import type { Matricula } from '../types/Matricula';
+import { nombreCurso, type Curso } from '../types/Curso';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import SeccionInfo from '../components/elements/SeccionInfo';
 import CampoDetalle from '../components/elements/CampoDetalle';
 import EstudianteModal from '../components/modals/EstudianteModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
+import CertificadoModal, { type TipoCertificado } from '../components/modals/CertificadoModal';
+import MatriculaModal from '../components/modals/MatriculaModal';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { useToast } from '../hooks/useToast';
 import { TOAST } from '../constants/toastMessages';
@@ -21,13 +26,18 @@ function DetalleEstudiante() {
   const { data, loading, error } = useFetch<Estudiante[]>('/data/estudiantes.json');
   const { data: contactosData, setData: setContactos, loading: loadingContactos, error: errorContactos } = useFetch<ContactoEmergencia[]>('/data/contactosEmergencia.json');
   const { data: domiciliosData, setData: setDomicilios, loading: loadingDomicilios, error: errorDomicilios } = useFetch<Domicilio[]>('/data/domicilios.json');
+  const { data: cursosData, loading: loadingCursos, error: errorCursos } = useFetch<Curso[]>('/data/cursos.json');
+  const { setData: setMatriculas, loading: loadingMatriculas, error: errorMatriculas } = useFetch<Matricula[]>('/data/matriculas.json');
 
   const [estudiante, setEstudiante]           = useState<Estudiante | null>(null);
   const [legajoSincronizado, setLegajoSincronizado] = useState<string | undefined>(undefined);
   const [confirmEliminar, setConfirmEliminar] = useState(false);
+  const [certificadoAbierto, setCertificadoAbierto] = useState<TipoCertificado | null>(null);
 
   const contactos  = contactosData  ?? [];
   const domicilios = domiciliosData ?? [];
+  const cursos     = (cursosData ?? []).filter(c => c.activo);
+  const cursoOpciones = cursos.map(c => ({ id: c.id, label: nombreCurso(c) }));
 
   const { mostrarToast } = useToast();
 
@@ -38,6 +48,16 @@ function DetalleEstudiante() {
     agregarContacto, eliminarContacto,
     validarForm,
   } = useEstudianteModal();
+
+  const {
+    modalAbierto: modalMatriculaAbierto,
+    form: formMatricula,
+    errores: erroresMatricula,
+    abrirModal: abrirModalMatricula,
+    cerrarModal: cerrarModalMatricula,
+    handleChange: handleChangeMatricula,
+    validarForm: validarFormMatricula,
+  } = useMatriculaModal();
 
   // Ajuste de estado durante el render (no en un efecto): sincroniza `estudiante`
   // con el registro fetcheado solo cuando cambia el legajo de la URL, ya que
@@ -95,10 +115,27 @@ function DetalleEstudiante() {
     mostrarToast(TOAST.ESTUDIANTE_MODIFICADO);
   };
 
+  // ── Matricular ────────────────────────────────────────────────────────────
+
+  const handleGuardarMatricula = () => {
+    if (!validarFormMatricula() || !estudiante) return;
+
+    setMatriculas(prev => {
+      const proximoId = (prev ?? []).length > 0 ? Math.max(...(prev ?? []).map(m => m.id)) + 1 : 1;
+      return [
+        ...(prev ?? []),
+        { id: proximoId, legajoEstudiante: estudiante.legajo, cursoId: Number(formMatricula.cursoId), fecha: formMatricula.fecha },
+      ];
+    });
+
+    cerrarModalMatricula();
+    mostrarToast(TOAST.MATRICULA_CREADA);
+  };
+
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  const cargando   = loading || loadingContactos || loadingDomicilios;
-  const conError   = error   || errorContactos   || errorDomicilios;
+  const cargando   = loading || loadingContactos || loadingDomicilios || loadingCursos || loadingMatriculas;
+  const conError   = error   || errorContactos   || errorDomicilios   || errorCursos   || errorMatriculas;
   if (cargando || conError) return <EstadoCarga loading={cargando} error={conError} />;
 
   if (!estudiante) {
@@ -159,9 +196,18 @@ function DetalleEstudiante() {
 
         {/* Nombre y subtítulo */}
         <div>
-          <h1 className="font-headline text-headline-md font-bold text-on-surface">
-            {estudiante.apellido}, {estudiante.nombre}
-          </h1>
+          <div className="flex items-center gap-sm flex-wrap">
+            <h1 className="font-headline text-headline-md font-bold text-on-surface">
+              {estudiante.apellido}, {estudiante.nombre}
+            </h1>
+            <button
+              onClick={abrirModalMatricula}
+              className="cursor-pointer flex items-center gap-xs px-3 py-1.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shadow-sm shrink-0"
+            >
+              <span className="material-symbols-outlined text-[1.25rem]">how_to_reg</span>
+              Matricular
+            </button>
+          </div>
           <p className="font-body text-body-sm text-on-surface-variant mt-1">
             Legajo #{estudiante.legajo} · Ficha completa del estudiante
           </p>
@@ -185,6 +231,26 @@ function DetalleEstudiante() {
             <span className="font-label text-label-md text-on-surface-variant">Estado</span>
             <EstadoBadge estado={estudiante.estado} />
           </div>
+        </div>
+      </SeccionInfo>
+
+      {/* Certificados y constancias */}
+      <SeccionInfo icono="description" titulo="Certificados y Constancias">
+        <div className="flex flex-wrap gap-3">
+          <button
+            onClick={() => setCertificadoAbierto('regular')}
+            className="cursor-pointer flex items-center gap-xs px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shadow-sm"
+          >
+            <span className="material-symbols-outlined text-[1.25rem]">verified</span>
+            Generar certificado de alumno regular
+          </button>
+          <button
+            onClick={() => setCertificadoAbierto('analitico')}
+            className="cursor-pointer flex items-center gap-xs px-4 py-2.5 border border-outline-variant text-on-surface-variant font-label text-label-md rounded-xl hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+          >
+            <span className="material-symbols-outlined text-[1.25rem]">pending_actions</span>
+            Generar constancia de analítico en trámite
+          </button>
         </div>
       </SeccionInfo>
 
@@ -250,6 +316,18 @@ function DetalleEstudiante() {
         />
       )}
 
+      {/* Modal de matriculación */}
+      {modalMatriculaAbierto && (
+        <MatriculaModal
+          form={formMatricula}
+          errores={erroresMatricula}
+          cursoOpciones={cursoOpciones}
+          onClose={cerrarModalMatricula}
+          onGuardar={handleGuardarMatricula}
+          onChange={handleChangeMatricula}
+        />
+      )}
+
       {/* Confirmación de eliminación (baja lógica) */}
       {confirmEliminar && (
         <ConfirmEliminar
@@ -260,6 +338,15 @@ function DetalleEstudiante() {
             navigate(-1);
           }}
           onCancelar={() => setConfirmEliminar(false)}
+        />
+      )}
+
+      {/* Certificado / constancia a imprimir */}
+      {certificadoAbierto && (
+        <CertificadoModal
+          tipo={certificadoAbierto}
+          estudiante={estudiante}
+          onClose={() => setCertificadoAbierto(null)}
         />
       )}
 

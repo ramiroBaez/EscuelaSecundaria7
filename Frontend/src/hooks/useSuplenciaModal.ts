@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { AsignacionHoraria } from '../types/AsignacionHoraria';
 import type { Personal } from '../types/Personal';
+import type { Licencia } from '../types/Licencia';
 import { crearSuplenciaSchema, suplenciaFechasSchema } from '../types/schemas/suplenciaSchema';
 import { personalSchema } from '../types/schemas/personalSchema';
 import type { FormSuplencia, ErroresSuplencia } from '../types/formTypes/suplenciaFormTypes';
@@ -102,10 +103,24 @@ export function useSuplenciaModal() {
       c.id !== idEditando && form.fechaIni <= c.fechaFin && c.fechaIni <= form.fechaFin
     );
 
+  // La suplencia no puede extenderse por fuera del rango de fechas de la licencia que cubre.
+  const erroresFueraDeRangoLicencia = (licencia?: Licencia): ErroresSuplencia => {
+    if (!licencia) return {};
+    const errs: ErroresSuplencia = {};
+    if (form.fechaIni < licencia.fechaIni || form.fechaIni > licencia.fechaFin) {
+      errs.fechaIni = 'Debe estar dentro del rango de fechas de la licencia que cubre';
+    }
+    if (form.fechaFin < licencia.fechaIni || form.fechaFin > licencia.fechaFin) {
+      errs.fechaFin = 'Debe estar dentro del rango de fechas de la licencia que cubre';
+    }
+    return errs;
+  };
+
   const validarForm = (
     coberturasExistentes: AsignacionHoraria[] = [],
     personalExistente: Personal[] = [],
-    tipoCargo?: string
+    tipoCargo?: string,
+    licencia?: Licencia
   ): boolean => {
     if (modoPersonal === 'nuevo') {
       const resultadoFechas = suplenciaFechasSchema.safeParse({ fechaIni: form.fechaIni, fechaFin: form.fechaFin });
@@ -120,6 +135,11 @@ export function useSuplenciaModal() {
       }
       if (!errs.fechaIni && !errs.fechaFin && seSuperponeConOtra(coberturasExistentes)) {
         errs.fechaIni = 'Se superpone con otra suplencia existente para la misma asignación';
+      }
+      if (!errs.fechaIni && !errs.fechaFin) {
+        const erroresRango = erroresFueraDeRangoLicencia(licencia);
+        if (erroresRango.fechaIni) errs.fechaIni = erroresRango.fechaIni;
+        if (erroresRango.fechaFin) errs.fechaFin = erroresRango.fechaFin;
       }
 
       const errsPersonal: ErroresPrincipalesPersonal = {};
@@ -153,6 +173,12 @@ export function useSuplenciaModal() {
 
     if (seSuperponeConOtra(coberturasExistentes)) {
       setErrores({ fechaIni: 'Se superpone con otra suplencia existente para la misma asignación' });
+      return false;
+    }
+
+    const erroresRango = erroresFueraDeRangoLicencia(licencia);
+    if (erroresRango.fechaIni || erroresRango.fechaFin) {
+      setErrores(erroresRango);
       return false;
     }
 

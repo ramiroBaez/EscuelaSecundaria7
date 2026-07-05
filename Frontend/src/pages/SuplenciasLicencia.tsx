@@ -70,11 +70,11 @@ function SuplenciasLicencia() {
   const datosAsignacionLineas = lineasAsignacionCubierta(asignacionCubierta);
   const datosAsignacion = datosAsignacionLineas.join(' · ');
 
-  // El suplente no puede ser la misma persona que está de licencia, y debe tener asignado
-  // el mismo tipo de cargo que la asignación que va a cubrir.
+  // El suplente no puede ser la misma persona que está de licencia. Puede elegirse cualquier
+  // personal activo, tenga o no ya asignado ese tipo de cargo (ver handleGuardar: si no lo
+  // tiene, se le crea la asignación horaria correspondiente además de la suplencia).
   const personalSuplenteOpciones = personal
     .filter(p => p.activo && p.id !== personalEnLicencia?.id)
-    .filter(p => !asignacionCubierta || horarios.some(h => h.personalId === p.id && h.tipoCargo === asignacionCubierta.tipoCargo))
     .map(p => ({ id: p.id, label: `${p.apellido}, ${p.nombre}` }));
 
   // Las suplencias son otras AsignacionHoraria que referencian (cubren) la asignación titular.
@@ -97,7 +97,7 @@ function SuplenciasLicencia() {
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = () => {
-    if (!validarForm(suplenciasLicencia, personal, asignacionCubierta?.tipoCargo) || !asignacionCubierta) return;
+    if (!validarForm(suplenciasLicencia, personal, asignacionCubierta?.tipoCargo, licencia) || !asignacionCubierta) return;
 
     if (modoEdicion && idEditando !== null) {
       setHorarios(prev =>
@@ -111,8 +111,6 @@ function SuplenciasLicencia() {
       mostrarToast(TOAST.SUPLENCIA_MODIFICADA);
       return;
     }
-
-    const nuevoId = (horariosData ?? []).length > 0 ? Math.max(...(horariosData ?? []).map(h => h.id)) + 1 : 1;
 
     // El suplente es un docente nuevo: se lo crea (y su usuario, si el cargo le corresponde uno)
     // antes de registrar la suplencia, reutilizando la misma lógica que "Nuevo personal".
@@ -144,6 +142,10 @@ function SuplenciasLicencia() {
         }]);
       }
     }
+
+    // Toda suplencia es en sí misma una nueva AsignacionHoraria: mismo tipo de cargo y mismo
+    // bloque horario que la asignación cubierta, con sus propias fechas de inicio y fin.
+    const nuevoId = (horariosData ?? []).length > 0 ? Math.max(...(horariosData ?? []).map(h => h.id)) + 1 : 1;
 
     setHorarios(prev => [
       ...(prev ?? []),

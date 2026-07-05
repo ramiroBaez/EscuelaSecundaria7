@@ -84,6 +84,9 @@ export const TOAST = {
   SUPLENCIA_MODIFICADA: 'Suplencia modificada con éxito',
   SUPLENCIA_ELIMINADA:  'Suplencia eliminada con éxito',
 
+  // Matrículas
+  MATRICULA_CREADA:     'Estudiante matriculado con éxito',
+
   // Cancelaciones
   CANCELANDO_EDICION:      'Cancelando edición...',
   CANCELANDO_CARGA:        'Cancelando carga...',

@@ -11,7 +11,7 @@ import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
 import type { Licencia } from '../types/Licencia';
 import { nombreCurso, type Curso } from '../types/Curso';
-import { cicloLectivoActual, nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
+import { cicloLectivoActual, type CicloLectivo } from '../types/CicloLectivo';
 import type { BloqueHorario } from '../types/BloqueHorario';
 import type { HorarioForm } from '../types/formTypes/personalFormTypes';
 import { cargoDeMayorJerarquia, ROL_POR_CARGO } from '../constants/cargoJerarquia';
@@ -54,8 +54,7 @@ function GestionPersonal() {
     if (!cursada) return '—';
     const materia = materias.find(m => m.id === cursada.materiaId)?.nombre ?? '—';
     const curso = cursosLista.find(c => c.id === cursada.cursoId);
-    const ciclo = ciclos.find(c => c.id === cursada.cicloLectivoId);
-    return `${materia} — ${curso ? nombreCurso(curso) : '—'} (${ciclo ? nombreCicloLectivo(ciclo) : '—'})`;
+    return `${materia} — ${curso ? nombreCurso(curso) : '—'}`;
   };
 
   const [personalAEliminar, setPersonalAEliminar] = useState<string | null>(null);
@@ -81,10 +80,16 @@ function GestionPersonal() {
 
   // Profesor: elige una cursada (ocupa todos sus bloques) del ciclo lectivo actual que no esté
   // cubierta por otro profesor vigente, salvo que sea una suplencia sobre un titular de licencia.
-  const cursadaOpciones = (horario: HorarioForm) =>
-    cursadasDisponiblesParaHorario(
+  const cursadaOpciones = (horario: HorarioForm) => {
+    const disponibles = cursadasDisponiblesParaHorario(
       horario.situacionRevista, cursadas, cicloActualId, horarios, bloques, licencias, personalIdEditando ?? undefined
-    ).map(c => ({ id: c.id, label: labelCursada(c.id) }));
+    );
+    // La cursada ya asignada a este horario debe seguir apareciendo aunque esté temporalmente
+    // cubierta por una suplencia (ej. el titular editando su propia cursada mientras está de licencia).
+    const actual = horario.cursadaId ? cursadas.find(c => c.id === Number(horario.cursadaId)) : undefined;
+    const opciones = actual && !disponibles.some(c => c.id === actual.id) ? [...disponibles, actual] : disponibles;
+    return opciones.map(c => ({ id: c.id, label: labelCursada(c.id) }));
+  };
 
   // Si el horario es una suplencia sobre una cursada cuyo titular está de licencia, esa licencia
   // acota el rango de fechas válido para la nueva asignación.
