@@ -8,4 +8,4 @@ export const formVacioPeriodoCarga: FormPeriodoCarga = {
   fechaFin:    '',
 };
 
-export const TIPOS_PERIODO_CARGA_OPCIONES: TipoCalificacion[] = ['Numérica', 'Conceptual'];
+export const TIPOS_PERIODO_CARGA_OPCIONES: TipoCalificacion[] = ['Numérica', 'Valorativa'];

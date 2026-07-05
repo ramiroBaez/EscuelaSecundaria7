@@ -290,6 +290,13 @@ function CursadasCurso() {
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-xs">
                         <button
+                          onClick={() => navigate(`/estructura-institucional/cursos/${curso.id}/cursadas/${cursada.id}/inscripciones`)}
+                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                          title="Ver inscripciones"
+                        >
+                          <span className="material-symbols-outlined text-[1.25rem]">how_to_reg</span>
+                        </button>
+                        <button
                           onClick={() => esCicloActual && abrirModalEdicionCursada(cursada, bloquesDeCursada(cursada.id))}
                           disabled={!esCicloActual}
                           className="cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
@@ -333,6 +340,13 @@ function CursadasCurso() {
                       {cursada.tipo}
                     </span>
                     <div className="flex items-center gap-xs">
+                      <button
+                        onClick={() => navigate(`/estructura-institucional/cursos/${curso.id}/cursadas/${cursada.id}/inscripciones`)}
+                        className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                        title="Ver inscripciones"
+                      >
+                        <span className="material-symbols-outlined text-[1.25rem]">how_to_reg</span>
+                      </button>
                       <button
                         onClick={() => esCicloActual && abrirModalEdicionCursada(cursada, bloquesDeCursada(cursada.id))}
                         disabled={!esCicloActual}

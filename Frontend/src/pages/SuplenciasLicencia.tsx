@@ -10,7 +10,7 @@ import type { Usuario } from '../types/Usuario';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
 import { nombreCurso, type Curso } from '../types/Curso';
-import { nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
+import { cicloLectivoActual, type CicloLectivo } from '../types/CicloLectivo';
 import { nombreBloqueHorario, type BloqueHorario } from '../types/BloqueHorario';
 import { ROL_POR_CARGO } from '../constants/cargoJerarquia';
 import { formatFecha } from '../constants/fechas';
@@ -30,18 +30,23 @@ function SuplenciasLicencia() {
   const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useFetch<Cursada[]>('/data/cursadas.json');
   const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useFetch<Materia[]>('/data/materias.json');
   const { data: cursosData, loading: loadingCursos, error: errorCursos } = useFetch<Curso[]>('/data/cursos.json');
-  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
   const { data: bloquesData, loading: loadingBloques, error: errorBloques } = useFetch<BloqueHorario[]>('/data/bloquesHorarios.json');
+  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
 
   const personal = personalData ?? [];
   const horarios = horariosData ?? [];
   const cursadas = cursadasData ?? [];
   const materias = materiasData ?? [];
   const cursosLista = cursosData ?? [];
-  const ciclos = ciclosData ?? [];
   const bloques = bloquesData ?? [];
+  const ciclos = ciclosData ?? [];
 
   const licencia = (licenciasData ?? []).find(l => String(l.id) === id);
+  // Si la fecha de inicio de la licencia no cae dentro del ciclo lectivo actual (por fecha),
+  // es una licencia de un ciclo histórico.
+  const cicloActual = cicloLectivoActual(ciclos);
+  const esLicenciaDelCicloActual = licencia !== undefined && cicloActual !== undefined
+    && licencia.fechaIni >= cicloActual.fechaIni && licencia.fechaIni <= cicloActual.fechaFin;
   // La asignación cubierta por la licencia (la del titular que está de licencia).
   const asignacionCubierta = licencia ? horarios.find(h => h.id === licencia.asignacionHorariaId) : undefined;
   const personalEnLicencia = asignacionCubierta ? personal.find(p => p.id === asignacionCubierta.personalId) : undefined;
@@ -52,7 +57,8 @@ function SuplenciasLicencia() {
   };
 
   // La asignación cubierta puede ocupar varios bloques (ej. un Directivo con un horario
-  // distinto cada día); se listan todos, uno por bloque.
+  // distinto cada día); se listan todos, uno por bloque. No se muestra el ciclo lectivo:
+  // la licencia siempre es sobre el ciclo actual, así que queda implícito.
   const lineasAsignacionCubierta = (asignacion?: AsignacionHoraria): string[] => {
     if (!asignacion) return ['—'];
     return asignacion.bloqueHorarioIds.map(bloqueHorarioId => {
@@ -62,19 +68,17 @@ function SuplenciasLicencia() {
       const cursada = cursadas.find(c => c.id === bloque.cursadaId);
       const materia = cursada ? materias.find(m => m.id === cursada.materiaId)?.nombre ?? '—' : '—';
       const curso = cursada ? cursosLista.find(c => c.id === cursada.cursoId) : undefined;
-      const ciclo = cursada ? ciclos.find(c => c.id === cursada.cicloLectivoId) : undefined;
-      return `${materia} ${curso ? nombreCurso(curso) : '—'} · ${nombreBloqueHorario(bloque)}${ciclo ? ` (${nombreCicloLectivo(ciclo)})` : ''}`;
+      return `${materia} ${curso ? nombreCurso(curso) : '—'} · ${nombreBloqueHorario(bloque)}`;
     });
   };
 
   const datosAsignacionLineas = lineasAsignacionCubierta(asignacionCubierta);
-  const datosAsignacion = datosAsignacionLineas.join(' · ');
 
-  // El suplente no puede ser la misma persona que está de licencia, y debe tener asignado
-  // el mismo tipo de cargo que la asignación que va a cubrir.
+  // El suplente no puede ser la misma persona que está de licencia. Puede elegirse cualquier
+  // personal activo, tenga o no ya asignado ese tipo de cargo (ver handleGuardar: si no lo
+  // tiene, se le crea la asignación horaria correspondiente además de la suplencia).
   const personalSuplenteOpciones = personal
     .filter(p => p.activo && p.id !== personalEnLicencia?.id)
-    .filter(p => !asignacionCubierta || horarios.some(h => h.personalId === p.id && h.tipoCargo === asignacionCubierta.tipoCargo))
     .map(p => ({ id: p.id, label: `${p.apellido}, ${p.nombre}` }));
 
   // Las suplencias son otras AsignacionHoraria que referencian (cubren) la asignación titular.
@@ -97,7 +101,7 @@ function SuplenciasLicencia() {
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = () => {
-    if (!validarForm(suplenciasLicencia, personal, asignacionCubierta?.tipoCargo) || !asignacionCubierta) return;
+    if (!validarForm(suplenciasLicencia, personal, asignacionCubierta?.tipoCargo, licencia) || !asignacionCubierta || !esLicenciaDelCicloActual) return;
 
     if (modoEdicion && idEditando !== null) {
       setHorarios(prev =>
@@ -111,8 +115,6 @@ function SuplenciasLicencia() {
       mostrarToast(TOAST.SUPLENCIA_MODIFICADA);
       return;
     }
-
-    const nuevoId = (horariosData ?? []).length > 0 ? Math.max(...(horariosData ?? []).map(h => h.id)) + 1 : 1;
 
     // El suplente es un docente nuevo: se lo crea (y su usuario, si el cargo le corresponde uno)
     // antes de registrar la suplencia, reutilizando la misma lógica que "Nuevo personal".
@@ -145,6 +147,10 @@ function SuplenciasLicencia() {
       }
     }
 
+    // Toda suplencia es en sí misma una nueva AsignacionHoraria: mismo tipo de cargo y mismo
+    // bloque horario que la asignación cubierta, con sus propias fechas de inicio y fin.
+    const nuevoId = (horariosData ?? []).length > 0 ? Math.max(...(horariosData ?? []).map(h => h.id)) + 1 : 1;
+
     setHorarios(prev => [
       ...(prev ?? []),
       {
@@ -165,7 +171,7 @@ function SuplenciasLicencia() {
   // ── Eliminar ─────────────────────────────────────────────────────────────
 
   const handleEliminar = () => {
-    if (suplenciaAEliminar === null) return;
+    if (suplenciaAEliminar === null || !esLicenciaDelCicloActual) return;
     setHorarios(prev => (prev ?? []).filter(h => h.id !== suplenciaAEliminar));
     setSuplenciaAEliminar(null);
     mostrarToast(TOAST.SUPLENCIA_ELIMINADA);
@@ -174,9 +180,9 @@ function SuplenciasLicencia() {
   // ── Estados de carga ──────────────────────────────────────────────────────
 
   const loading = loadingLicencias || loadingPersonal || loadingUsuarios || loadingHorarios || loadingCursadas
-    || loadingMaterias || loadingCursos || loadingCiclos || loadingBloques;
+    || loadingMaterias || loadingCursos || loadingBloques || loadingCiclos;
   const error = errorLicencias || errorPersonal || errorUsuarios || errorHorarios || errorCursadas
-    || errorMaterias || errorCursos || errorCiclos || errorBloques;
+    || errorMaterias || errorCursos || errorBloques || errorCiclos;
   if (loading || error) return <EstadoCarga loading={loading} error={error} />;
 
   if (!licencia) {
@@ -222,14 +228,17 @@ function SuplenciasLicencia() {
             <p className="font-body text-body-sm text-on-surface-variant mt-1">
               {licencia.motivo} · {formatFecha(licencia.fechaIni)} a {formatFecha(licencia.fechaFin)}
             </p>
-            <p className="font-body text-xs text-on-surface-variant mt-1">
-              Cubre: {datosAsignacion}
-            </p>
           </div>
           <button
             onClick={abrirModalNuevo}
-            disabled={!asignacionCubierta}
-            title={!asignacionCubierta ? 'No se encontró la asignación horaria de esta licencia' : undefined}
+            disabled={!asignacionCubierta || !esLicenciaDelCicloActual}
+            title={
+              !asignacionCubierta
+                ? 'No se encontró la asignación horaria de esta licencia'
+                : !esLicenciaDelCicloActual
+                ? 'No se pueden crear suplencias para una licencia de un ciclo lectivo que no es el actual'
+                : undefined
+            }
             className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:opacity-50"
           >
             <span className="material-symbols-outlined text-[1.25rem]">person_add</span>
@@ -237,6 +246,23 @@ function SuplenciasLicencia() {
           </button>
         </div>
       </div>
+
+      {/* Asignación cubierta — bien visible, ya que es lo que define quién puede suplirla */}
+      <div className="flex flex-col gap-0.5 -mt-4">
+        {datosAsignacionLineas.map((linea, idx) => (
+          <span key={idx} className="font-body text-body-md text-on-surface font-medium">
+            {linea}
+          </span>
+        ))}
+      </div>
+
+      {/* Aviso de ciclo histórico */}
+      {!esLicenciaDelCicloActual && (
+        <div className="flex items-start gap-2 px-4 py-3 rounded-xl border border-outline-variant bg-surface-container font-body text-body-sm text-on-surface-variant">
+          <span className="material-symbols-outlined text-[1.25rem] shrink-0">lock</span>
+          Esta licencia es de un ciclo lectivo histórico. No se pueden crear, editar ni eliminar suplencias para preservar el historial.
+        </div>
+      )}
 
       {/* Contador */}
       <p className="font-body text-body-sm text-on-surface-variant -mt-4">
@@ -246,7 +272,9 @@ function SuplenciasLicencia() {
       {/* Listado */}
       {suplenciasLicencia.length === 0 ? (
         <div className="bg-background rounded-xl border border-outline-variant shadow-sm px-4 py-10 text-center font-body text-body-sm text-on-surface-variant">
-          Todavía no hay suplencias registradas para esta licencia.
+          {esLicenciaDelCicloActual
+            ? 'Todavía no hay suplencias registradas para esta licencia.'
+            : 'Esta licencia no tuvo suplencias registradas.'}
         </div>
       ) : (
         <>
@@ -272,15 +300,17 @@ function SuplenciasLicencia() {
                       <div className="flex items-center gap-xs">
                         <button
                           onClick={() => abrirModalEdicion(suplencia)}
-                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
-                          title="Editar"
+                          disabled={!esLicenciaDelCicloActual}
+                          title={esLicenciaDelCicloActual ? 'Editar' : 'No se puede editar: ciclo lectivo histórico'}
+                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                         </button>
                         <button
                           onClick={() => setSuplenciaAEliminar(suplencia.id)}
-                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
-                          title="Eliminar"
+                          disabled={!esLicenciaDelCicloActual}
+                          title={esLicenciaDelCicloActual ? 'Eliminar' : 'No se puede eliminar: ciclo lectivo histórico'}
+                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                         </button>
@@ -310,15 +340,17 @@ function SuplenciasLicencia() {
                   <div className="flex items-center gap-xs flex-wrap shrink-0">
                     <button
                       onClick={() => abrirModalEdicion(suplencia)}
-                      className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
-                      title="Editar"
+                      disabled={!esLicenciaDelCicloActual}
+                      title={esLicenciaDelCicloActual ? 'Editar' : 'No se puede editar: ciclo lectivo histórico'}
+                      className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
                     >
                       <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                     </button>
                     <button
                       onClick={() => setSuplenciaAEliminar(suplencia.id)}
-                      className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
-                      title="Eliminar"
+                      disabled={!esLicenciaDelCicloActual}
+                      title={esLicenciaDelCicloActual ? 'Eliminar' : 'No se puede eliminar: ciclo lectivo histórico'}
+                      className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
                     >
                       <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                     </button>

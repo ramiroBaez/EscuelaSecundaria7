@@ -16,6 +16,7 @@ import GestionMaterias from './pages/GestionMaterias';
 import GestionCursos from './pages/GestionCursos';
 import CursadasCurso from './pages/CursadasCurso';
 import GestionCursadas from './pages/GestionCursadas';
+import GestionInscripcionesCursada from './pages/GestionInscripcionesCursada';
 import GestionAulas from './pages/GestionAulas';
 import GestionCiclosLectivos from './pages/GestionCiclosLectivos';
 import GestionPersonal from './pages/GestionPersonal';
@@ -79,6 +80,7 @@ function App() {
               <Route path="/estructura-institucional/materias" element={<GestionMaterias />} />
               <Route path="/estructura-institucional/cursos" element={<GestionCursos />} />
               <Route path="/estructura-institucional/cursos/:id/cursadas" element={<CursadasCurso />} />
+              <Route path="/estructura-institucional/cursos/:cursoId/cursadas/:cursadaId/inscripciones" element={<GestionInscripcionesCursada />} />
               <Route path="/estructura-institucional/aulas" element={<GestionAulas />} />
               <Route path="/estructura-institucional/ciclos-lectivos" element={<GestionCiclosLectivos />} />
               <Route path="/estructura-institucional/periodos-intensificacion" element={<GestionPeriodosIntensificacion />} />
