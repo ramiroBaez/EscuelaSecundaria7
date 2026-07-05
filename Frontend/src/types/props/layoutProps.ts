@@ -22,7 +22,6 @@ export const menuData: MenuItem[] = [
     label: 'Trayectorias Estudiantiles',
     icon: 'groups',
     subItems: [
-      { name: 'Inscripciones', href: '/trayectorias-estudiantiles/inscripciones' },
       { name: 'Estudiantes', href: '/trayectorias-estudiantiles/estudiantes' },
       { name: 'Mesas de Examen', href: '/trayectorias-estudiantiles/mesas-examen' },
     ],
@@ -48,7 +47,7 @@ export const menuData: MenuItem[] = [
     ],
     href: '/recursos-humanos'
   },
-  {
+  /*{
     id: 'reportes',
     label: 'Reportes y Estadísticas',
     icon: 'bar_chart',
@@ -58,7 +57,7 @@ export const menuData: MenuItem[] = [
       { name: 'Métricas', href: '/reportes-estadisticas/metricas' },
     ],
     href: '/reportes-estadisticas'
-  },
+  },*/
   {
     id: 'configuracion',
     label: 'Roles y Usuarios',

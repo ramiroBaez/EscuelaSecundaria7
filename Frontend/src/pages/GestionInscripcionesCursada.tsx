@@ -1,19 +1,17 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useFetch } from '../hooks/useFetch';
-import { useInscripcionModal } from '../hooks/useInscripcionModal';
 import { useToast } from '../hooks/useToast';
 import { nombreCurso, type Curso } from '../types/Curso';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
 import type { EstudianteListado } from '../types/EstudianteListado';
 import type { Matricula } from '../types/Matricula';
-import type { Inscripcion } from '../types/Inscripcion';
+import type { Inscripcion, TipoInscripcion } from '../types/Inscripcion';
 import type { BloqueHorario } from '../types/BloqueHorario';
 import { cicloLectivoActual, type CicloLectivo } from '../types/CicloLectivo';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import SeleccionEstudianteInscripcionModal from '../components/modals/SeleccionEstudianteInscripcionModal';
-import InscripcionModal from '../components/modals/InscripcionModal';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
 import { formatFecha } from '../constants/fechas';
@@ -30,7 +28,7 @@ function GestionInscripcionesCursada() {
   const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useFetch<Cursada[]>('/data/cursadas.json');
   const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useFetch<Materia[]>('/data/materias.json');
   const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useFetch<EstudianteListado[]>('/data/estudiantes_listado.json');
-  const { data: matriculasData, loading: loadingMatriculas, error: errorMatriculas } = useFetch<Matricula[]>('/data/matriculas.json');
+  const { setData: setMatriculas, loading: loadingMatriculas, error: errorMatriculas } = useFetch<Matricula[]>('/data/matriculas.json');
   const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useFetch<Inscripcion[]>('/data/inscripciones.json');
   const { data: bloquesData, loading: loadingBloques, error: errorBloques } = useFetch<BloqueHorario[]>('/data/bloquesHorarios.json');
   const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
@@ -39,7 +37,6 @@ function GestionInscripcionesCursada() {
   const cursadas = cursadasData ?? [];
   const materias = materiasData ?? [];
   const estudiantes = estudiantesData ?? [];
-  const matriculas = matriculasData ?? [];
   const inscripciones = inscripcionesData ?? [];
   const bloques = bloquesData ?? [];
   const ciclos = ciclosData ?? [];
@@ -56,17 +53,16 @@ function GestionInscripcionesCursada() {
   const bloquesDeCursada = cursada ? bloques.filter(b => b.cursadaId === cursada.id) : [];
 
   // ── Estudiantes elegibles para inscribirse a esta cursada ──────────────────
+  // La matriculación ya no es un requisito previo: se deriva automáticamente
+  // de las inscripciones del estudiante (ver handleInscribirSeleccionados), así
+  // que acá solo se validan las dos reglas de compatibilidad con sus demás inscripciones.
   const estudiantesElegibles: EstudianteListado[] = !cursada ? [] : estudiantes.filter(est => {
     // Ya inscripto en esta cursada.
     if (inscripcionesDeCursada.some(i => i.legajoEstudiante === est.legajo)) return false;
 
-    // 1. Debe estar matriculado en el curso al que pertenece la cursada.
-    const matriculado = matriculas.some(m => m.legajoEstudiante === est.legajo && m.cursoId === cursada.cursoId);
-    if (!matriculado) return false;
-
     const inscripcionesDelEstudiante = inscripciones.filter(i => i.legajoEstudiante === est.legajo);
 
-    // 2. No debe tener la materia de esta cursada aprobada en otra inscripción.
+    // 1. No debe tener la materia de esta cursada aprobada en otra inscripción.
     const materiaYaAprobada = inscripcionesDelEstudiante.some(i => {
       if (i.estado !== 'Aprobada') return false;
       const cursadaDeEsaInscripcion = cursadas.find(c => c.id === i.cursadaId);
@@ -74,7 +70,7 @@ function GestionInscripcionesCursada() {
     });
     if (materiaYaAprobada) return false;
 
-    // 3. No debe tener, en inscripciones regulares, un bloque horario solapado con el de esta cursada.
+    // 2. No debe tener, en inscripciones regulares, un bloque horario solapado con el de esta cursada.
     const tieneSuperposicionHoraria = inscripcionesDelEstudiante.some(i => {
       if (i.estado !== 'Regular') return false;
       const bloquesDeEsaInscripcion = bloques.filter(b => b.cursadaId === i.cursadaId);
@@ -86,45 +82,57 @@ function GestionInscripcionesCursada() {
   });
 
   const [seleccionAbierta, setSeleccionAbierta] = useState(false);
-  const [estudianteAInscribir, setEstudianteAInscribir] = useState<EstudianteListado | null>(null);
   const { mostrarToast } = useToast();
 
-  const {
-    modalAbierto, form, errores,
-    abrirModal, cerrarModal,
-    handleChange, validarForm,
-  } = useInscripcionModal();
+  // Curso más alto entre un conjunto de inscripciones (según el nivel del curso de su cursada).
+  const cursoMasAltoDe = (inscripcionesDelEstudiante: Inscripcion[]): Curso | undefined =>
+    inscripcionesDelEstudiante
+      .map(i => cursadas.find(c => c.id === i.cursadaId))
+      .map(c => (c ? cursos.find(cur => cur.id === c.cursoId) : undefined))
+      .reduce<Curso | undefined>((max, c) => (c && (!max || c.nivel > max.nivel) ? c : max), undefined);
 
-  const handleElegirEstudiante = (estudiante: EstudianteListado) => {
-    setEstudianteAInscribir(estudiante);
+  // ── Inscribir seleccionados ─────────────────────────────────────────────────
+
+  const handleInscribirSeleccionados = (seleccion: { legajo: number; tipo: TipoInscripcion }[]) => {
+    if (!cursada || seleccion.length === 0 || !esCicloActualEfectivo) return;
+
+    const hoy = new Date().toISOString().slice(0, 10);
+    let proximoId = (inscripcionesData ?? []).length > 0 ? Math.max(...(inscripcionesData ?? []).map(i => i.id)) + 1 : 1;
+    const nuevasInscripciones: Inscripcion[] = seleccion.map(({ legajo, tipo }) => ({
+      id: proximoId++,
+      legajoEstudiante: legajo,
+      cursadaId: cursada.id,
+      tipo,
+      estado: 'Regular',
+      fecha: hoy,
+      notaFinal: null,
+    }));
+    setInscripciones(prev => [...(prev ?? []), ...nuevasInscripciones]);
+
+    // La matriculación de cada estudiante se deriva del curso más alto entre las
+    // cursadas a las que quede inscripto (incluyendo esta nueva inscripción). Solo
+    // se actualiza la fecha de matriculación si ese curso más alto cambia.
+    setMatriculas(prevMatriculas => {
+      let resultado = prevMatriculas ?? [];
+      for (const nuevaInscripcion of nuevasInscripciones) {
+        const inscripcionesDelEstudiante = [
+          ...inscripciones.filter(i => i.legajoEstudiante === nuevaInscripcion.legajoEstudiante),
+          nuevaInscripcion,
+        ];
+        const cursoMasAlto = cursoMasAltoDe(inscripcionesDelEstudiante);
+        if (!cursoMasAlto) continue;
+
+        const matriculaActual = resultado.find(m => m.legajoEstudiante === nuevaInscripcion.legajoEstudiante);
+        if (!matriculaActual || matriculaActual.cursoId !== cursoMasAlto.id) {
+          const restantes = resultado.filter(m => m.legajoEstudiante !== nuevaInscripcion.legajoEstudiante);
+          const proximoIdMatricula = restantes.length > 0 ? Math.max(...restantes.map(m => m.id)) + 1 : 1;
+          resultado = [...restantes, { id: proximoIdMatricula, legajoEstudiante: nuevaInscripcion.legajoEstudiante, cursoId: cursoMasAlto.id, fecha: hoy }];
+        }
+      }
+      return resultado;
+    });
+
     setSeleccionAbierta(false);
-    abrirModal();
-  };
-
-  const handleCerrarInscripcion = () => {
-    cerrarModal();
-    setEstudianteAInscribir(null);
-  };
-
-  // ── Guardar ───────────────────────────────────────────────────────────────
-
-  const handleGuardar = () => {
-    if (!validarForm() || !cursada || !estudianteAInscribir || !esCicloActualEfectivo) return;
-
-    const nuevoId = (inscripcionesData ?? []).length > 0 ? Math.max(...(inscripcionesData ?? []).map(i => i.id)) + 1 : 1;
-    setInscripciones(prev => [
-      ...(prev ?? []),
-      {
-        id: nuevoId,
-        legajoEstudiante: estudianteAInscribir.legajo,
-        cursadaId: cursada.id,
-        tipo: form.tipo as Inscripcion['tipo'],
-        estado: 'Regular',
-        fecha: new Date().toISOString().slice(0, 10),
-        notaFinal: null,
-      },
-    ]);
-    handleCerrarInscripcion();
     mostrarToast(TOAST.INSCRIPCION_CREADA);
   };
 
@@ -290,24 +298,12 @@ function GestionInscripcionesCursada() {
         </>
       )}
 
-      {/* Modal de selección de estudiante */}
+      {/* Modal de selección de estudiantes */}
       {seleccionAbierta && (
         <SeleccionEstudianteInscripcionModal
           estudiantes={estudiantesElegibles}
           onClose={() => setSeleccionAbierta(false)}
-          onInscribir={handleElegirEstudiante}
-        />
-      )}
-
-      {/* Modal de nueva inscripción */}
-      {modalAbierto && estudianteAInscribir && (
-        <InscripcionModal
-          estudiante={estudianteAInscribir}
-          form={form}
-          errores={errores}
-          onClose={handleCerrarInscripcion}
-          onGuardar={handleGuardar}
-          onChange={handleChange}
+          onInscribirSeleccionados={handleInscribirSeleccionados}
         />
       )}
 

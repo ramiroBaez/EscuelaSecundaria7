@@ -1,7 +1,6 @@
 export type BloqueLibreForm = {
-  // Presente si reutiliza un bloque laboral existente; ausente si es nuevo (se crea al guardar).
-  id?: number;
-  dia: string;
+  // Uno o más días (ej. "Todos los días" o un rango como Lunes a Viernes), todos a la misma hora.
+  dias: string[];
   horaIni: string;
   horaFin: string;
 };
@@ -33,4 +32,4 @@ export type ErroresHorario = Partial<Record<
   string
 >>;
 
-export type ErroresBloqueLibre = Partial<Record<'dia' | 'horaIni' | 'horaFin', string>>;
+export type ErroresBloqueLibre = Partial<Record<'dias' | 'horaIni' | 'horaFin', string>>;

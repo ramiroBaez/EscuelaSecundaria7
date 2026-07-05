@@ -10,6 +10,7 @@ import type { Usuario } from '../types/Usuario';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
 import { nombreCurso, type Curso } from '../types/Curso';
+import { cicloLectivoActual, type CicloLectivo } from '../types/CicloLectivo';
 import { nombreBloqueHorario, type BloqueHorario } from '../types/BloqueHorario';
 import { ROL_POR_CARGO } from '../constants/cargoJerarquia';
 import { formatFecha } from '../constants/fechas';
@@ -30,6 +31,7 @@ function SuplenciasLicencia() {
   const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useFetch<Materia[]>('/data/materias.json');
   const { data: cursosData, loading: loadingCursos, error: errorCursos } = useFetch<Curso[]>('/data/cursos.json');
   const { data: bloquesData, loading: loadingBloques, error: errorBloques } = useFetch<BloqueHorario[]>('/data/bloquesHorarios.json');
+  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
 
   const personal = personalData ?? [];
   const horarios = horariosData ?? [];
@@ -37,8 +39,14 @@ function SuplenciasLicencia() {
   const materias = materiasData ?? [];
   const cursosLista = cursosData ?? [];
   const bloques = bloquesData ?? [];
+  const ciclos = ciclosData ?? [];
 
   const licencia = (licenciasData ?? []).find(l => String(l.id) === id);
+  // Si la fecha de inicio de la licencia no cae dentro del ciclo lectivo actual (por fecha),
+  // es una licencia de un ciclo histórico.
+  const cicloActual = cicloLectivoActual(ciclos);
+  const esLicenciaDelCicloActual = licencia !== undefined && cicloActual !== undefined
+    && licencia.fechaIni >= cicloActual.fechaIni && licencia.fechaIni <= cicloActual.fechaFin;
   // La asignación cubierta por la licencia (la del titular que está de licencia).
   const asignacionCubierta = licencia ? horarios.find(h => h.id === licencia.asignacionHorariaId) : undefined;
   const personalEnLicencia = asignacionCubierta ? personal.find(p => p.id === asignacionCubierta.personalId) : undefined;
@@ -93,7 +101,7 @@ function SuplenciasLicencia() {
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = () => {
-    if (!validarForm(suplenciasLicencia, personal, asignacionCubierta?.tipoCargo, licencia) || !asignacionCubierta) return;
+    if (!validarForm(suplenciasLicencia, personal, asignacionCubierta?.tipoCargo, licencia) || !asignacionCubierta || !esLicenciaDelCicloActual) return;
 
     if (modoEdicion && idEditando !== null) {
       setHorarios(prev =>
@@ -163,7 +171,7 @@ function SuplenciasLicencia() {
   // ── Eliminar ─────────────────────────────────────────────────────────────
 
   const handleEliminar = () => {
-    if (suplenciaAEliminar === null) return;
+    if (suplenciaAEliminar === null || !esLicenciaDelCicloActual) return;
     setHorarios(prev => (prev ?? []).filter(h => h.id !== suplenciaAEliminar));
     setSuplenciaAEliminar(null);
     mostrarToast(TOAST.SUPLENCIA_ELIMINADA);
@@ -172,9 +180,9 @@ function SuplenciasLicencia() {
   // ── Estados de carga ──────────────────────────────────────────────────────
 
   const loading = loadingLicencias || loadingPersonal || loadingUsuarios || loadingHorarios || loadingCursadas
-    || loadingMaterias || loadingCursos || loadingBloques;
+    || loadingMaterias || loadingCursos || loadingBloques || loadingCiclos;
   const error = errorLicencias || errorPersonal || errorUsuarios || errorHorarios || errorCursadas
-    || errorMaterias || errorCursos || errorBloques;
+    || errorMaterias || errorCursos || errorBloques || errorCiclos;
   if (loading || error) return <EstadoCarga loading={loading} error={error} />;
 
   if (!licencia) {
@@ -223,8 +231,14 @@ function SuplenciasLicencia() {
           </div>
           <button
             onClick={abrirModalNuevo}
-            disabled={!asignacionCubierta}
-            title={!asignacionCubierta ? 'No se encontró la asignación horaria de esta licencia' : undefined}
+            disabled={!asignacionCubierta || !esLicenciaDelCicloActual}
+            title={
+              !asignacionCubierta
+                ? 'No se encontró la asignación horaria de esta licencia'
+                : !esLicenciaDelCicloActual
+                ? 'No se pueden crear suplencias para una licencia de un ciclo lectivo que no es el actual'
+                : undefined
+            }
             className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:opacity-50"
           >
             <span className="material-symbols-outlined text-[1.25rem]">person_add</span>
@@ -242,6 +256,14 @@ function SuplenciasLicencia() {
         ))}
       </div>
 
+      {/* Aviso de ciclo histórico */}
+      {!esLicenciaDelCicloActual && (
+        <div className="flex items-start gap-2 px-4 py-3 rounded-xl border border-outline-variant bg-surface-container font-body text-body-sm text-on-surface-variant">
+          <span className="material-symbols-outlined text-[1.25rem] shrink-0">lock</span>
+          Esta licencia es de un ciclo lectivo histórico. No se pueden crear, editar ni eliminar suplencias para preservar el historial.
+        </div>
+      )}
+
       {/* Contador */}
       <p className="font-body text-body-sm text-on-surface-variant -mt-4">
         {suplenciasLicencia.length} {suplenciasLicencia.length === 1 ? 'suplencia' : 'suplencias'} en total
@@ -250,7 +272,9 @@ function SuplenciasLicencia() {
       {/* Listado */}
       {suplenciasLicencia.length === 0 ? (
         <div className="bg-background rounded-xl border border-outline-variant shadow-sm px-4 py-10 text-center font-body text-body-sm text-on-surface-variant">
-          Todavía no hay suplencias registradas para esta licencia.
+          {esLicenciaDelCicloActual
+            ? 'Todavía no hay suplencias registradas para esta licencia.'
+            : 'Esta licencia no tuvo suplencias registradas.'}
         </div>
       ) : (
         <>
@@ -276,15 +300,17 @@ function SuplenciasLicencia() {
                       <div className="flex items-center gap-xs">
                         <button
                           onClick={() => abrirModalEdicion(suplencia)}
-                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
-                          title="Editar"
+                          disabled={!esLicenciaDelCicloActual}
+                          title={esLicenciaDelCicloActual ? 'Editar' : 'No se puede editar: ciclo lectivo histórico'}
+                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                         </button>
                         <button
                           onClick={() => setSuplenciaAEliminar(suplencia.id)}
-                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
-                          title="Eliminar"
+                          disabled={!esLicenciaDelCicloActual}
+                          title={esLicenciaDelCicloActual ? 'Eliminar' : 'No se puede eliminar: ciclo lectivo histórico'}
+                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                         </button>
@@ -314,15 +340,17 @@ function SuplenciasLicencia() {
                   <div className="flex items-center gap-xs flex-wrap shrink-0">
                     <button
                       onClick={() => abrirModalEdicion(suplencia)}
-                      className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
-                      title="Editar"
+                      disabled={!esLicenciaDelCicloActual}
+                      title={esLicenciaDelCicloActual ? 'Editar' : 'No se puede editar: ciclo lectivo histórico'}
+                      className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
                     >
                       <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                     </button>
                     <button
                       onClick={() => setSuplenciaAEliminar(suplencia.id)}
-                      className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
-                      title="Eliminar"
+                      disabled={!esLicenciaDelCicloActual}
+                      title={esLicenciaDelCicloActual ? 'Eliminar' : 'No se puede eliminar: ciclo lectivo histórico'}
+                      className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
                     >
                       <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                     </button>

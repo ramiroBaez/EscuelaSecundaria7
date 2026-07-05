@@ -1,1 +1,158 @@
-[]
+[
+  {
+    "id": 1,
+    "legajoEstudiante": 103586,
+    "cursoId": 1,
+    "fecha": "2026-03-10"
+  },
+  {
+    "id": 2,
+    "legajoEstudiante": 107306,
+    "cursoId": 1,
+    "fecha": "2024-11-22"
+  },
+  {
+    "id": 3,
+    "legajoEstudiante": 107604,
+    "cursoId": 3,
+    "fecha": "2025-11-10"
+  },
+  {
+    "id": 4,
+    "legajoEstudiante": 110477,
+    "cursoId": 3,
+    "fecha": "2026-03-14"
+  },
+  {
+    "id": 5,
+    "legajoEstudiante": 115422,
+    "cursoId": 2,
+    "fecha": "2025-11-01"
+  },
+  {
+    "id": 6,
+    "legajoEstudiante": 116013,
+    "cursoId": 1,
+    "fecha": "2026-03-10"
+  },
+  {
+    "id": 7,
+    "legajoEstudiante": 130584,
+    "cursoId": 2,
+    "fecha": "2026-03-12"
+  },
+  {
+    "id": 8,
+    "legajoEstudiante": 138780,
+    "cursoId": 2,
+    "fecha": "2025-05-05"
+  },
+  {
+    "id": 9,
+    "legajoEstudiante": 146939,
+    "cursoId": 8,
+    "fecha": "2026-03-19"
+  },
+  {
+    "id": 10,
+    "legajoEstudiante": 149301,
+    "cursoId": 1,
+    "fecha": "2025-06-10"
+  },
+  {
+    "id": 11,
+    "legajoEstudiante": 152750,
+    "cursoId": 3,
+    "fecha": "2026-03-14"
+  },
+  {
+    "id": 12,
+    "legajoEstudiante": 155541,
+    "cursoId": 2,
+    "fecha": "2026-03-13"
+  },
+  {
+    "id": 13,
+    "legajoEstudiante": 156565,
+    "cursoId": 6,
+    "fecha": "2026-03-18"
+  },
+  {
+    "id": 14,
+    "legajoEstudiante": 159741,
+    "cursoId": 5,
+    "fecha": "2026-03-18"
+  },
+  {
+    "id": 15,
+    "legajoEstudiante": 160462,
+    "cursoId": 4,
+    "fecha": "2026-03-15"
+  },
+  {
+    "id": 16,
+    "legajoEstudiante": 165107,
+    "cursoId": 1,
+    "fecha": "2026-03-11"
+  },
+  {
+    "id": 17,
+    "legajoEstudiante": 166782,
+    "cursoId": 4,
+    "fecha": "2026-03-16"
+  },
+  {
+    "id": 18,
+    "legajoEstudiante": 167874,
+    "cursoId": 2,
+    "fecha": "2026-03-12"
+  },
+  {
+    "id": 19,
+    "legajoEstudiante": 177454,
+    "cursoId": 4,
+    "fecha": "2026-03-16"
+  },
+  {
+    "id": 20,
+    "legajoEstudiante": 178239,
+    "cursoId": 1,
+    "fecha": "2024-11-20"
+  },
+  {
+    "id": 21,
+    "legajoEstudiante": 181313,
+    "cursoId": 5,
+    "fecha": "2026-03-17"
+  },
+  {
+    "id": 22,
+    "legajoEstudiante": 185496,
+    "cursoId": 7,
+    "fecha": "2026-03-19"
+  },
+  {
+    "id": 23,
+    "legajoEstudiante": 187417,
+    "cursoId": 3,
+    "fecha": "2024-11-25"
+  },
+  {
+    "id": 24,
+    "legajoEstudiante": 197169,
+    "cursoId": 5,
+    "fecha": "2026-03-17"
+  },
+  {
+    "id": 25,
+    "legajoEstudiante": 197560,
+    "cursoId": 1,
+    "fecha": "2026-03-11"
+  },
+  {
+    "id": 26,
+    "legajoEstudiante": 199137,
+    "cursoId": 3,
+    "fecha": "2026-03-15"
+  }
+]

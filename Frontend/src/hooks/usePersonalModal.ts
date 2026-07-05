@@ -4,7 +4,7 @@ import type { AsignacionHoraria } from '../types/AsignacionHoraria';
 import type { BloqueHorario } from '../types/BloqueHorario';
 import type { Licencia } from '../types/Licencia';
 import { personalSchema, horarioSchema } from '../types/schemas/personalSchema';
-import { bloqueHorarioSchema } from '../types/schemas/bloqueHorarioSchema';
+import { bloqueLibreSchema } from '../types/schemas/bloqueHorarioSchema';
 import type {
   BloqueLibreForm,
   ErroresBloqueLibre,
@@ -65,7 +65,7 @@ export function usePersonalModal() {
           }
 
           const bloquesLibres: BloqueLibreForm[] = bloquesDeH.length > 0
-            ? bloquesDeH.map(b => ({ id: b.id, dia: b.dia, horaIni: b.horaIni, horaFin: b.horaFin }))
+            ? bloquesDeH.map(b => ({ dias: [b.dia], horaIni: b.horaIni, horaFin: b.horaFin }))
             : [{ ...bloqueLibreVacio }];
           return {
             tipoCargo: h.tipoCargo,
@@ -179,7 +179,7 @@ export function usePersonalModal() {
 
   // ── Bloques propios (cargos que no son Profesor ni Preceptor) ───────────────────────────
 
-  const handleBloqueLibreChange = (horarioIdx: number, bloqueIdx: number, campo: keyof Omit<BloqueLibreForm, 'id'>, valor: string) => {
+  const handleBloqueLibreChange = (horarioIdx: number, bloqueIdx: number, campo: 'horaIni' | 'horaFin', valor: string) => {
     setForm(prev => {
       const horarios = [...prev.horarios];
       const bloquesLibres = [...horarios[horarioIdx].bloquesLibres];
@@ -191,6 +191,24 @@ export function usePersonalModal() {
       const next = prev.map(arr => [...arr]);
       next[horarioIdx] = next[horarioIdx] ?? [];
       next[horarioIdx][bloqueIdx] = { ...next[horarioIdx][bloqueIdx], [campo]: undefined };
+      return next;
+    });
+  };
+
+  // Los días de un bloque libre se reemplazan como conjunto (selección individual, "Todos los
+  // días" o un rango), no campo por campo como el resto de los valores del bloque.
+  const handleDiasBloqueLibreChange = (horarioIdx: number, bloqueIdx: number, dias: string[]) => {
+    setForm(prev => {
+      const horarios = [...prev.horarios];
+      const bloquesLibres = [...horarios[horarioIdx].bloquesLibres];
+      bloquesLibres[bloqueIdx] = { ...bloquesLibres[bloqueIdx], dias };
+      horarios[horarioIdx] = { ...horarios[horarioIdx], bloquesLibres };
+      return { ...prev, horarios };
+    });
+    setErroresBloquesLibres(prev => {
+      const next = prev.map(arr => [...arr]);
+      next[horarioIdx] = next[horarioIdx] ?? [];
+      next[horarioIdx][bloqueIdx] = { ...next[horarioIdx][bloqueIdx], dias: undefined };
       return next;
     });
   };
@@ -287,7 +305,7 @@ export function usePersonalModal() {
       // Resto de los cargos (incluido Preceptor): bloques horarios propios (se reutilizan o se crean al guardar).
       const bloques = h.bloquesLibres;
       const erroresBloques: ErroresBloqueLibre[] = bloques.map(b => {
-        const res = bloqueHorarioSchema.safeParse(b);
+        const res = bloqueLibreSchema.safeParse(b);
         if (res.success) return {};
         const errs: ErroresBloqueLibre = {};
         res.error.issues.forEach(issue => {
@@ -297,15 +315,15 @@ export function usePersonalModal() {
         return errs;
       });
 
-      // Los bloques de un mismo día no pueden superponerse en su franja horaria.
+      // Dos bloques que comparten al menos un día no pueden superponerse en su franja horaria.
       bloques.forEach((b, i) => {
         if (Object.keys(erroresBloques[i]).length > 0) return;
         bloques.forEach((otro, j) => {
           if (i === j || Object.keys(erroresBloques[j]).length > 0) return;
-          if (b.dia !== otro.dia) return;
+          if (!b.dias.some(dia => otro.dias.includes(dia))) return;
           const seSuperponen = b.horaIni < otro.horaFin && otro.horaIni < b.horaFin;
           if (seSuperponen) {
-            erroresBloques[i] = { ...erroresBloques[i], horaIni: 'Se superpone con otro bloque horario del mismo día' };
+            erroresBloques[i] = { ...erroresBloques[i], horaIni: 'Se superpone con otro bloque horario en algún día en común' };
           }
         });
       });
@@ -358,6 +376,7 @@ export function usePersonalModal() {
     agregarHorario,
     eliminarHorario,
     handleBloqueLibreChange,
+    handleDiasBloqueLibreChange,
     agregarBloqueLibre,
     eliminarBloqueLibre,
     validarForm,

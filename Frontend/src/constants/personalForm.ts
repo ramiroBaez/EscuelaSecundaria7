@@ -3,7 +3,7 @@ import type { SituacionRevista } from '../types/AsignacionHoraria';
 import type { Personal } from '../types/Personal';
 
 export const bloqueLibreVacio: BloqueLibreForm = {
-  dia: '',
+  dias: [],
   horaIni: '',
   horaFin: '',
 };

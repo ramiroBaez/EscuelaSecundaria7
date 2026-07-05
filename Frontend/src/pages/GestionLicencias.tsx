@@ -3,12 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { useFetch } from '../hooks/useFetch';
 import { useLicenciaModal } from '../hooks/useLicenciaModal';
 import { useToast } from '../hooks/useToast';
+import { useCicloLectivo } from '../hooks/useCicloLectivo';
 import type { Licencia } from '../types/Licencia';
 import type { AsignacionHoraria } from '../types/AsignacionHoraria';
 import type { Personal } from '../types/Personal';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
 import { nombreCurso, type Curso } from '../types/Curso';
+import { cicloLectivoActual, nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
 import { nombreBloqueHorario, type BloqueHorario } from '../types/BloqueHorario';
 import { formatFecha } from '../constants/fechas';
 import LicenciaModal from '../components/modals/LicenciaModal';
@@ -26,6 +28,7 @@ function GestionLicencias() {
   const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useFetch<Materia[]>('/data/materias.json');
   const { data: cursosData,   loading: loadingCursos,   error: errorCursos   } = useFetch<Curso[]>('/data/cursos.json');
   const { data: bloquesData,  loading: loadingBloques,  error: errorBloques  } = useFetch<BloqueHorario[]>('/data/bloquesHorarios.json');
+  const { data: ciclosData,   loading: loadingCiclos,   error: errorCiclos   } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
 
   const horarios = horariosData ?? [];
   const personal = personalData ?? [];
@@ -33,8 +36,22 @@ function GestionLicencias() {
   const materias = materiasData ?? [];
   const cursosLista = cursosData ?? [];
   const bloques = bloquesData ?? [];
+  const ciclos = ciclosData ?? [];
+
+  // El ciclo activo de esta sesión (ver CicloLectivoContext).
+  const { cicloLectivoActivoId } = useCicloLectivo();
+  const cicloActivo = ciclos.find(c => c.id === cicloLectivoActivoId);
+
+  // Si el ciclo que se está viendo no es el ciclo lectivo actual (por fecha), es un ciclo
+  // histórico: no se puede crear, editar ni eliminar licencias para no alterar el historial.
+  const esCicloActualEfectivo = cicloActivo !== undefined && cicloActivo.id === cicloLectivoActual(ciclos)?.id;
+
+  // Una licencia se contempla en el ciclo lectivo cuya fecha de inicio incluye la de la licencia.
+  const licenciaEsDelCiclo = (licencia: Licencia): boolean =>
+    cicloActivo !== undefined && licencia.fechaIni >= cicloActivo.fechaIni && licencia.fechaIni <= cicloActivo.fechaFin;
+
   // La licencia más reciente va primero.
-  const licencias = [...(licenciasData ?? [])].sort((a, b) => b.fechaIni.localeCompare(a.fechaIni));
+  const licencias = [...(licenciasData ?? [])].filter(licenciaEsDelCiclo).sort((a, b) => b.fechaIni.localeCompare(a.fechaIni));
 
   const nombrePersonalDeAsignacion = (asignacionHorariaId: number): string => {
     const asignacion = horarios.find(h => h.id === asignacionHorariaId);
@@ -96,7 +113,7 @@ function GestionLicencias() {
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = () => {
-    if (!validarForm()) return;
+    if (!validarForm() || !esCicloActualEfectivo) return;
 
     if (modoEdicion && idEditando !== null) {
       setLicencias(prev =>
@@ -129,7 +146,7 @@ function GestionLicencias() {
   // ── Eliminar (también elimina las suplencias asociadas: asignaciones horarias que la cubrían) ──
 
   const handleEliminar = () => {
-    if (licenciaAEliminar === null) return;
+    if (licenciaAEliminar === null || !esCicloActualEfectivo) return;
     const licencia = (licenciasData ?? []).find(l => l.id === licenciaAEliminar);
     setLicencias(prev => (prev ?? []).filter(l => l.id !== licenciaAEliminar));
     if (licencia) {
@@ -141,8 +158,8 @@ function GestionLicencias() {
 
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  const loading = loadingLicencias || loadingHorarios || loadingPersonal || loadingCursadas || loadingMaterias || loadingCursos || loadingBloques;
-  const error   = errorLicencias   || errorHorarios   || errorPersonal   || errorCursadas   || errorMaterias   || errorCursos   || errorBloques;
+  const loading = loadingLicencias || loadingHorarios || loadingPersonal || loadingCursadas || loadingMaterias || loadingCursos || loadingBloques || loadingCiclos;
+  const error   = errorLicencias   || errorHorarios   || errorPersonal   || errorCursadas   || errorMaterias   || errorCursos   || errorBloques   || errorCiclos;
   if (loading || error) return <EstadoCarga loading={loading} error={error} />;
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -157,17 +174,35 @@ function GestionLicencias() {
             Gestión de Licencias
           </h1>
           <p className="font-body text-body-sm text-on-surface-variant mt-1">
-            Registro y seguimiento de licencias del personal.
+            {cicloActivo
+              ? `Registro y seguimiento de licencias del personal del ciclo lectivo ${nombreCicloLectivo(cicloActivo)}.`
+              : 'Registro y seguimiento de licencias del personal.'}
           </p>
         </div>
         <button
           onClick={abrirModalNuevo}
-          className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
+          disabled={!cicloActivo || !esCicloActualEfectivo}
+          title={
+            !cicloActivo
+              ? 'Marcá un ciclo lectivo como activo para crear licencias'
+              : !esCicloActualEfectivo
+              ? 'No se pueden crear licencias en un ciclo lectivo que no es el actual'
+              : undefined
+          }
+          className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:opacity-50"
         >
           <span className="material-symbols-outlined text-[1.25rem]">add</span>
           Nueva Licencia
         </button>
       </div>
+
+      {/* Aviso de ciclo histórico */}
+      {cicloActivo && !esCicloActualEfectivo && (
+        <div className="flex items-start gap-2 -mt-4 px-4 py-3 rounded-xl border border-outline-variant bg-surface-container font-body text-body-sm text-on-surface-variant">
+          <span className="material-symbols-outlined text-[1.25rem] shrink-0">lock</span>
+          Estás viendo un ciclo lectivo histórico. No se pueden crear, editar ni eliminar licencias para preservar el historial.
+        </div>
+      )}
 
       {/* Contador */}
       <p className="font-body text-body-sm text-on-surface-variant -mt-4">
@@ -175,9 +210,13 @@ function GestionLicencias() {
       </p>
 
       {/* Listado */}
-      {licencias.length === 0 ? (
+      {!cicloActivo ? (
         <div className="bg-background rounded-xl border border-outline-variant shadow-sm px-4 py-10 text-center font-body text-body-sm text-on-surface-variant">
-          No hay licencias registradas.
+          Marcá un ciclo lectivo como activo para ver sus licencias.
+        </div>
+      ) : licencias.length === 0 ? (
+        <div className="bg-background rounded-xl border border-outline-variant shadow-sm px-4 py-10 text-center font-body text-body-sm text-on-surface-variant">
+          No hay licencias registradas para el ciclo lectivo {nombreCicloLectivo(cicloActivo)}.
         </div>
       ) : (
         <>
@@ -198,9 +237,8 @@ function GestionLicencias() {
               </thead>
               <tbody className="divide-y divide-outline-variant">
                 {licencias.map(licencia => {
-                  const atenuada = licencia.estado === 'Finalizada';
                   return (
-                  <tr key={licencia.id} className={`hover:bg-surface-container-high transition-opacity duration-150 ${atenuada ? 'opacity-40' : ''}`}>
+                  <tr key={licencia.id} className="hover:bg-surface-container-high transition-colors duration-150">
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{nombrePersonalDeAsignacion(licencia.asignacionHorariaId)}</td>
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{tipoDeAsignacion(licencia.asignacionHorariaId)}</td>
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface">
@@ -226,15 +264,17 @@ function GestionLicencias() {
                         </button>
                         <button
                           onClick={() => abrirModalEdicion(licencia)}
-                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
-                          title="Editar"
+                          disabled={!esCicloActualEfectivo}
+                          title={esCicloActualEfectivo ? 'Editar' : 'No se puede editar: ciclo lectivo histórico'}
+                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                         </button>
                         <button
                           onClick={() => setLicenciaAEliminar(licencia.id)}
-                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
-                          title="Eliminar"
+                          disabled={!esCicloActualEfectivo}
+                          title={esCicloActualEfectivo ? 'Eliminar' : 'No se puede eliminar: ciclo lectivo histórico'}
+                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                         </button>
@@ -256,11 +296,10 @@ function GestionLicencias() {
           {/* Vista mobile/tablet: cards */}
           <div className="lg:hidden flex flex-col gap-3">
             {licencias.map(licencia => {
-              const atenuada = licencia.estado === 'Finalizada';
               return (
               <div
                 key={licencia.id}
-                className={`bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex flex-col gap-3 ${atenuada ? 'opacity-40' : ''}`}
+                className="bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex flex-col gap-3"
               >
                 <div className="flex items-start justify-between gap-3 flex-wrap">
                   <div>
@@ -286,15 +325,17 @@ function GestionLicencias() {
                     </button>
                     <button
                       onClick={() => abrirModalEdicion(licencia)}
-                      className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
-                      title="Editar"
+                      disabled={!esCicloActualEfectivo}
+                      title={esCicloActualEfectivo ? 'Editar' : 'No se puede editar: ciclo lectivo histórico'}
+                      className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
                     >
                       <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                     </button>
                     <button
                       onClick={() => setLicenciaAEliminar(licencia.id)}
-                      className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
-                      title="Eliminar"
+                      disabled={!esCicloActualEfectivo}
+                      title={esCicloActualEfectivo ? 'Eliminar' : 'No se puede eliminar: ciclo lectivo histórico'}
+                      className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
                     >
                       <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                     </button>
