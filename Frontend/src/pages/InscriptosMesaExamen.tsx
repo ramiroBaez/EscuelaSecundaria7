@@ -57,7 +57,7 @@ function InscriptosMesaExamen() {
     modalAbierto, modoEdicion, idEditando,
     form, errores,
     abrirModalNuevo, abrirModalEdicion, cerrarModal,
-    handleChange, validarForm,
+    handleChange, handleToggleAsistio, validarForm,
   } = useInscripcionMesaModal();
 
   const inscripcionEditando = inscriptosMesa.find(i => i.id === idEditando);
@@ -70,7 +70,7 @@ function InscriptosMesaExamen() {
 
     if (modoEdicion && idEditando !== null) {
       setInscripciones(prev =>
-        (prev ?? []).map(i => (i.id === idEditando ? { ...i, nota: Number(form.nota) } : i))
+        (prev ?? []).map(i => (i.id === idEditando ? { ...i, nota: Number(form.nota), asistio: form.asistio } : i))
       );
       cerrarModal();
       mostrarToast(TOAST.INSCRIPCION_MESA_MODIFICADA);
@@ -84,6 +84,7 @@ function InscriptosMesaExamen() {
           legajoEstudiante: Number(form.legajoEstudiante),
           fechaInscripcion: new Date().toISOString().slice(0, 10),
           nota: null,
+          asistio: false,
         },
       ]);
       cerrarModal();
@@ -199,6 +200,7 @@ function InscriptosMesaExamen() {
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Egresado</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Legajo</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Fecha de inscripción</th>
+                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Asistió</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Nota</th>
                   <th className="w-24 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
                 </tr>
@@ -213,6 +215,13 @@ function InscriptosMesaExamen() {
                       </td>
                       <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{inscripcion.legajoEstudiante}</td>
                       <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{formatFecha(inscripcion.fechaInscripcion)}</td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium ${
+                          inscripcion.asistio ? 'bg-secondary-container text-on-secondary-container' : 'bg-surface-variant text-on-surface-variant'
+                        }`}>
+                          {inscripcion.asistio ? 'Sí' : 'No'}
+                        </span>
+                      </td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         {inscripcion.nota !== null ? (
                           <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container text-on-secondary-container ${
@@ -296,6 +305,11 @@ function InscriptosMesaExamen() {
                   </div>
                   <div className="flex items-center justify-between gap-3 flex-wrap border-t border-outline-variant pt-3 font-body text-xs text-on-surface-variant">
                     <span>Inscripto el {formatFecha(inscripcion.fechaInscripcion)}</span>
+                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium ${
+                      inscripcion.asistio ? 'bg-secondary-container text-on-secondary-container' : 'bg-surface-variant text-on-surface-variant'
+                    }`}>
+                      Asistió: {inscripcion.asistio ? 'Sí' : 'No'}
+                    </span>
                     {inscripcion.nota !== null ? (
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container text-on-secondary-container ${
                         inscripcion.nota < 4 ? 'opacity-50' : ''
@@ -326,6 +340,7 @@ function InscriptosMesaExamen() {
           onClose={cerrarModal}
           onGuardar={handleGuardar}
           onChange={handleChange}
+          onToggleAsistio={handleToggleAsistio}
         />
       )}
 

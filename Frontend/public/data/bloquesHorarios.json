@@ -20,5 +20,14 @@
   { "id": 17, "dia": "Martes",    "horaIni": "09:00", "horaFin": "13:00" },
   { "id": 18, "dia": "Miercoles", "horaIni": "10:00", "horaFin": "16:00" },
   { "id": 19, "dia": "Jueves",    "horaIni": "08:00", "horaFin": "12:00" },
-  { "id": 20, "dia": "Viernes",   "horaIni": "09:00", "horaFin": "15:00" }
+  { "id": 20, "dia": "Viernes",   "horaIni": "09:00", "horaFin": "15:00" },
+
+  { "id": 21, "cursadaId": 22, "dia": "Martes",    "horaIni": "10:00", "horaFin": "11:30" },
+  { "id": 22, "cursadaId": 23, "dia": "Jueves",    "horaIni": "08:00", "horaFin": "09:30" },
+  { "id": 23, "cursadaId": 24, "dia": "Lunes",     "horaIni": "11:00", "horaFin": "12:30" },
+  { "id": 24, "cursadaId": 25, "dia": "Miercoles", "horaIni": "09:00", "horaFin": "10:30" },
+  { "id": 25, "cursadaId": 26, "dia": "Viernes",   "horaIni": "10:00", "horaFin": "11:30" },
+
+  { "id": 26, "dia": "Lunes",     "horaIni": "08:00", "horaFin": "12:00" },
+  { "id": 27, "dia": "Miercoles", "horaIni": "08:00", "horaFin": "12:00" }
 ]

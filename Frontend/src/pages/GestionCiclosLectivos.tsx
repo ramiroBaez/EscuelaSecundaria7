@@ -34,7 +34,7 @@ function GestionCiclosLectivos() {
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = () => {
-    if (!validarForm()) return;
+    if (!validarForm(ciclos)) return;
 
     if (modoEdicion && idEditando !== null) {
       setCiclos(prev =>

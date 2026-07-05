@@ -1,4 +1,7 @@
 [
-  { "id": 1, "asignacionHorariaId": 1, "estado": "Activa",     "motivo": "Licencia por enfermedad",  "fechaIni": "2026-06-15", "fechaFin": "2026-07-15" },
-  { "id": 2, "asignacionHorariaId": 2, "estado": "Finalizada", "motivo": "Licencia por paternidad",  "fechaIni": "2025-11-01", "fechaFin": "2026-02-01" }
+  { "id": 1, "asignacionHorariaId": 1,  "estado": "Activa",     "motivo": "Licencia por enfermedad",  "fechaIni": "2026-06-15", "fechaFin": "2026-07-15" },
+  { "id": 2, "asignacionHorariaId": 2,  "estado": "Finalizada", "motivo": "Licencia por paternidad",  "fechaIni": "2025-11-01", "fechaFin": "2026-02-01" },
+  { "id": 3, "asignacionHorariaId": 17, "estado": "Activa",     "motivo": "Licencia por enfermedad",  "fechaIni": "2026-06-20", "fechaFin": "2026-08-20" },
+  { "id": 4, "asignacionHorariaId": 19, "estado": "Finalizada", "motivo": "Licencia por estudio",     "fechaIni": "2026-04-01", "fechaFin": "2026-04-20" },
+  { "id": 5, "asignacionHorariaId": 21, "estado": "Activa",     "motivo": "Licencia por enfermedad",  "fechaIni": "2026-07-01", "fechaFin": "2026-07-31" }
 ]

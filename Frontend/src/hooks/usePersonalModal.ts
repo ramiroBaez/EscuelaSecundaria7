@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Personal } from '../types/Personal';
 import type { AsignacionHoraria } from '../types/AsignacionHoraria';
 import type { BloqueHorario } from '../types/BloqueHorario';
+import type { Licencia } from '../types/Licencia';
 import { personalSchema, horarioSchema } from '../types/schemas/personalSchema';
 import { bloqueHorarioSchema } from '../types/schemas/bloqueHorarioSchema';
 import type {
@@ -205,7 +206,10 @@ export function usePersonalModal() {
     });
   };
 
-  const validarForm = (): boolean => {
+  // licenciasPorHorario[idx]: presente cuando ese horario es una suplencia sobre una cursada
+  // cuyo titular actual está de licencia — en ese caso sus fechas deben caer dentro del rango
+  // de la licencia que está cubriendo.
+  const validarForm = (licenciasPorHorario: (Licencia | undefined)[] = []): boolean => {
     const { horarios, ...camposPrincipales } = form;
     const resultadoPrincipal = personalSchema.safeParse(camposPrincipales);
 
@@ -228,7 +232,22 @@ export function usePersonalModal() {
       if (Object.keys(nuevosErroresHorarios[idx]).length > 0) return;
 
       if (h.tipoCargo === 'Profesor') {
-        if (!h.cursadaId) nuevosErroresHorarios[idx] = { ...nuevosErroresHorarios[idx], cursadaId: 'Seleccioná una cursada' };
+        if (!h.cursadaId) {
+          nuevosErroresHorarios[idx] = { ...nuevosErroresHorarios[idx], cursadaId: 'Seleccioná una cursada' };
+          return;
+        }
+
+        const licencia = licenciasPorHorario[idx];
+        if (licencia) {
+          if (h.fechaIni < licencia.fechaIni || h.fechaIni > licencia.fechaFin) {
+            nuevosErroresHorarios[idx] = { ...nuevosErroresHorarios[idx], fechaIni: 'Debe estar dentro del rango de fechas de la licencia que cubre' };
+          }
+          if (!h.fechaFin) {
+            nuevosErroresHorarios[idx] = { ...nuevosErroresHorarios[idx], fechaFin: 'Es obligatoria para cubrir una licencia' };
+          } else if (h.fechaFin > licencia.fechaFin || h.fechaFin < licencia.fechaIni) {
+            nuevosErroresHorarios[idx] = { ...nuevosErroresHorarios[idx], fechaFin: 'Debe estar dentro del rango de fechas de la licencia que cubre' };
+          }
+        }
         return;
       }
 

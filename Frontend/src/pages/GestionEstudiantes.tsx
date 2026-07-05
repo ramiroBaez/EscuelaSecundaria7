@@ -86,7 +86,7 @@ function GestionEstudiantes() {
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = () => {
-    if (!validarForm()) return;
+    if (!validarForm(estudiantesCompletos)) return;
 
     if (modoEdicion && legajoEditando !== null) {
       setEstudiantes(prev =>

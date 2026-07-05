@@ -13,6 +13,7 @@ interface InscripcionMesaModalProps {
   onClose: () => void;
   onGuardar: () => void;
   onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
+  onToggleAsistio: () => void;
 }
 
 function InscripcionMesaModal({
@@ -24,6 +25,7 @@ function InscripcionMesaModal({
   onClose,
   onGuardar,
   onChange,
+  onToggleAsistio,
 }: InscripcionMesaModalProps) {
   const { mostrarToast } = useToast();
   const [egresadoOpen, setEgresadoOpen] = useState(false);
@@ -98,6 +100,15 @@ function InscripcionMesaModal({
                   <p className="font-body text-xs text-error">{errores.nota}</p>
                 )}
               </div>
+              <label className="flex items-center gap-2 cursor-pointer select-none w-fit">
+                <input
+                  type="checkbox"
+                  checked={form.asistio}
+                  onChange={onToggleAsistio}
+                  className="w-4 h-4 accent-primary cursor-pointer rounded border-outline-variant"
+                />
+                <span className="font-label text-label-md text-on-surface-variant">Asistió</span>
+              </label>
             </>
           ) : (
             <div className="flex flex-col gap-1.5">

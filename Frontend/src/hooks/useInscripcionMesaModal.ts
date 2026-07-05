@@ -23,6 +23,7 @@ export function useInscripcionMesaModal() {
     setForm({
       legajoEstudiante: String(inscripcion.legajoEstudiante),
       nota: inscripcion.nota !== null ? String(inscripcion.nota) : '',
+      asistio: inscripcion.asistio,
     });
     setErrores({});
     setModoEdicion(true);
@@ -42,6 +43,10 @@ export function useInscripcionMesaModal() {
     if (errores[name as keyof ErroresInscripcionMesa]) {
       setErrores(prev => ({ ...prev, [name]: undefined }));
     }
+  };
+
+  const handleToggleAsistio = () => {
+    setForm(prev => ({ ...prev, asistio: !prev.asistio }));
   };
 
   const validarForm = (): boolean => {
@@ -69,6 +74,7 @@ export function useInscripcionMesaModal() {
     abrirModalEdicion,
     cerrarModal,
     handleChange,
+    handleToggleAsistio,
     validarForm,
   };
 }

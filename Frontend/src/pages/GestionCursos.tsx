@@ -46,7 +46,7 @@ function GestionCursos() {
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = () => {
-    if (!validarForm()) return;
+    if (!validarForm(cursos)) return;
 
     if (modoEdicion && idEditando !== null) {
       setCursos(prev =>

@@ -8,6 +8,7 @@ export type SituacionRevista =
   | 'Servicio Provisorio';
 
 export type TipoCargo =
+  | 'Auxiliar'
   | 'Directivo'
   | 'EMATP'
   | 'Preceptor'

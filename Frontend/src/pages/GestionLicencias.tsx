@@ -190,8 +190,10 @@ function GestionLicencias() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant">
-                {licencias.map(licencia => (
-                  <tr key={licencia.id} className="hover:bg-surface-container-high transition-colors duration-150">
+                {licencias.map(licencia => {
+                  const atenuada = licencia.estado === 'Finalizada';
+                  return (
+                  <tr key={licencia.id} className={`hover:bg-surface-container-high transition-opacity duration-150 ${atenuada ? 'opacity-40' : ''}`}>
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{nombrePersonalDeAsignacion(licencia.asignacionHorariaId)}</td>
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{tipoDeAsignacion(licencia.asignacionHorariaId)}</td>
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{licencia.motivo}</td>
@@ -226,7 +228,8 @@ function GestionLicencias() {
                       </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
             </div>
@@ -239,10 +242,12 @@ function GestionLicencias() {
 
           {/* Vista mobile/tablet: cards */}
           <div className="lg:hidden flex flex-col gap-3">
-            {licencias.map(licencia => (
+            {licencias.map(licencia => {
+              const atenuada = licencia.estado === 'Finalizada';
+              return (
               <div
                 key={licencia.id}
-                className="bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex flex-col gap-3"
+                className={`bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex flex-col gap-3 ${atenuada ? 'opacity-40' : ''}`}
               >
                 <div className="flex items-start justify-between gap-3 flex-wrap">
                   <div>
@@ -278,7 +283,8 @@ function GestionLicencias() {
                   </div>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </>
       )}

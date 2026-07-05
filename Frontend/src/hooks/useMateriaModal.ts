@@ -41,7 +41,7 @@ export function useMateriaModal() {
     }
   };
 
-  const validarForm = (): boolean => {
+  const validarForm = (materiasExistentes: Materia[] = []): boolean => {
     const resultado = materiaSchema.safeParse(form);
     if (!resultado.success) {
       const errs: ErroresMateria = {};
@@ -52,6 +52,17 @@ export function useMateriaModal() {
       setErrores(errs);
       return false;
     }
+
+    const yaExiste = materiasExistentes.some(mat =>
+      mat.id !== idEditando &&
+      mat.nombre.trim().toLowerCase() === form.nombre.trim().toLowerCase() &&
+      mat.nivel === Number(form.nivel)
+    );
+    if (yaExiste) {
+      setErrores({ nombre: 'Ya existe una materia con este nombre en este nivel' });
+      return false;
+    }
+
     setErrores({});
     return true;
   };

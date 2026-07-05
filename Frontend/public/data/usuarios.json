@@ -82,5 +82,47 @@
     "rol": "Docente",
     "activo": false,
     "contrasenia": "hash_placeholder_12"
+  },
+  {
+    "id": "13",
+    "personalId": "per13",
+    "rol": "Docente",
+    "activo": true,
+    "contrasenia": "hash_placeholder_13"
+  },
+  {
+    "id": "14",
+    "personalId": "per14",
+    "rol": "Docente",
+    "activo": true,
+    "contrasenia": "hash_placeholder_14"
+  },
+  {
+    "id": "15",
+    "personalId": "per15",
+    "rol": "Docente",
+    "activo": true,
+    "contrasenia": "hash_placeholder_15"
+  },
+  {
+    "id": "16",
+    "personalId": "per16",
+    "rol": "Docente",
+    "activo": true,
+    "contrasenia": "hash_placeholder_16"
+  },
+  {
+    "id": "17",
+    "personalId": "per17",
+    "rol": "Preceptor",
+    "activo": true,
+    "contrasenia": "hash_placeholder_17"
+  },
+  {
+    "id": "18",
+    "personalId": "per18",
+    "rol": "Docente",
+    "activo": true,
+    "contrasenia": "hash_placeholder_18"
   }
 ]
