@@ -116,6 +116,9 @@ function SuplenciasLicencia() {
       return;
     }
 
+    // No se pueden agregar nuevas suplencias a una licencia ya finalizada.
+    if (licencia.estado === 'Finalizada') return;
+
     // El suplente es un docente nuevo: se lo crea (y su usuario, si el cargo le corresponde uno)
     // antes de registrar la suplencia, reutilizando la misma lógica que "Nuevo personal".
     const personalSuplenteId = modoPersonal === 'nuevo'
@@ -231,12 +234,14 @@ function SuplenciasLicencia() {
           </div>
           <button
             onClick={abrirModalNuevo}
-            disabled={!asignacionCubierta || !esLicenciaDelCicloActual}
+            disabled={!asignacionCubierta || !esLicenciaDelCicloActual || licencia.estado === 'Finalizada'}
             title={
               !asignacionCubierta
                 ? 'No se encontró la asignación horaria de esta licencia'
                 : !esLicenciaDelCicloActual
                 ? 'No se pueden crear suplencias para una licencia de un ciclo lectivo que no es el actual'
+                : licencia.estado === 'Finalizada'
+                ? 'No se pueden crear suplencias para una licencia finalizada'
                 : undefined
             }
             className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:opacity-50"

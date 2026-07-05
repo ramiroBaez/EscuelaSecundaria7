@@ -52,13 +52,19 @@ function GestionInscripcionesCursada() {
   const inscripcionesDeCursada = cursada ? inscripciones.filter(i => i.cursadaId === cursada.id) : [];
   const bloquesDeCursada = cursada ? bloques.filter(b => b.cursadaId === cursada.id) : [];
 
-  // ── Estudiantes elegibles para inscribirse a esta cursada ──────────────────
+  // ── Elegibilidad para inscribirse a esta cursada ────────────────────────────
   // La matriculación ya no es un requisito previo: se deriva automáticamente
   // de las inscripciones del estudiante (ver handleInscribirSeleccionados), así
   // que acá solo se validan las dos reglas de compatibilidad con sus demás inscripciones.
-  const estudiantesElegibles: EstudianteListado[] = !cursada ? [] : estudiantes.filter(est => {
-    // Ya inscripto en esta cursada.
-    if (inscripcionesDeCursada.some(i => i.legajoEstudiante === est.legajo)) return false;
+  // Devuelve el motivo por el que un estudiante no puede inscribirse, o undefined si puede
+  // (se usa tanto para filtrar la lista por defecto como para mostrar, cuando se lo busca
+  // puntualmente, por qué no aparece habilitado).
+  const motivoNoElegible = (est: EstudianteListado): string | undefined => {
+    if (!cursada) return undefined;
+
+    if (inscripcionesDeCursada.some(i => i.legajoEstudiante === est.legajo)) {
+      return 'Ya está inscripto en esta cursada';
+    }
 
     const inscripcionesDelEstudiante = inscripciones.filter(i => i.legajoEstudiante === est.legajo);
 
@@ -68,7 +74,7 @@ function GestionInscripcionesCursada() {
       const cursadaDeEsaInscripcion = cursadas.find(c => c.id === i.cursadaId);
       return cursadaDeEsaInscripcion?.materiaId === cursada.materiaId;
     });
-    if (materiaYaAprobada) return false;
+    if (materiaYaAprobada) return 'Ya tiene esta materia aprobada en otra cursada';
 
     // 2. No debe tener, en inscripciones regulares, un bloque horario solapado con el de esta cursada.
     const tieneSuperposicionHoraria = inscripcionesDelEstudiante.some(i => {
@@ -76,10 +82,12 @@ function GestionInscripcionesCursada() {
       const bloquesDeEsaInscripcion = bloques.filter(b => b.cursadaId === i.cursadaId);
       return bloquesDeEsaInscripcion.some(b1 => bloquesDeCursada.some(b2 => seSuperponenBloques(b1, b2)));
     });
-    if (tieneSuperposicionHoraria) return false;
+    if (tieneSuperposicionHoraria) return 'Tiene un horario superpuesto con otra cursada regular';
 
-    return true;
-  });
+    return undefined;
+  };
+
+  const estudiantesConDisponibilidad = !cursada ? [] : estudiantes.map(est => ({ estudiante: est, motivo: motivoNoElegible(est) }));
 
   const [seleccionAbierta, setSeleccionAbierta] = useState(false);
   const { mostrarToast } = useToast();
@@ -301,7 +309,7 @@ function GestionInscripcionesCursada() {
       {/* Modal de selección de estudiantes */}
       {seleccionAbierta && (
         <SeleccionEstudianteInscripcionModal
-          estudiantes={estudiantesElegibles}
+          estudiantes={estudiantesConDisponibilidad}
           onClose={() => setSeleccionAbierta(false)}
           onInscribirSeleccionados={handleInscribirSeleccionados}
         />

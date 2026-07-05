@@ -48,7 +48,7 @@ function DetallePersonal() {
     abrirModalEdicion, cerrarModal,
     handleChange, handleHorarioChange, agregarHorario, eliminarHorario,
     handleCursadaDeHorarioChange, handleToggleCursoHorario,
-    handleBloqueLibreChange, agregarBloqueLibre, eliminarBloqueLibre,
+    handleBloqueLibreChange, handleDiasBloqueLibreChange, agregarBloqueLibre, eliminarBloqueLibre,
     validarForm,
   } = usePersonalModal();
 
@@ -435,6 +435,7 @@ function DetallePersonal() {
           onCursadaDeHorarioChange={handleCursadaDeHorarioChange}
           onToggleCursoHorario={handleToggleCursoHorario}
           onBloqueLibreChange={handleBloqueLibreChange}
+          onDiasBloqueLibreChange={handleDiasBloqueLibreChange}
           onAgregarBloqueLibre={agregarBloqueLibre}
           onEliminarBloqueLibre={eliminarBloqueLibre}
         />

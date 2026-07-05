@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Curso } from '../types/Curso';
 import { cursoSchema } from '../types/schemas/cursoSchema';
 import type { FormCurso, ErroresCurso } from '../types/formTypes/cursoFormTypes';
-import { formVacioCurso } from '../constants/cursoForm';
+import { formVacioCurso, NIVELES_CON_ESPECIALIDAD } from '../constants/cursoForm';
 
 export function useCursoModal() {
   const [modalAbierto, setModalAbierto] = useState(false);
@@ -20,7 +20,12 @@ export function useCursoModal() {
   };
 
   const abrirModalEdicion = (curso: Curso) => {
-    setForm({ nivel: String(curso.nivel), division: curso.division, turno: curso.turno });
+    setForm({
+      nivel: String(curso.nivel),
+      division: curso.division,
+      turno: curso.turno,
+      especialidadId: curso.especialidadId !== undefined ? String(curso.especialidadId) : '',
+    });
     setErrores({});
     setModoEdicion(true);
     setIdEditando(curso.id);
@@ -35,7 +40,14 @@ export function useCursoModal() {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
-    setForm(prev => ({ ...prev, [name]: value }));
+    setForm(prev => {
+      const next = { ...prev, [name]: value };
+      // Si el nivel deja de ser 4to-6to, la especialidad seleccionada deja de aplicar.
+      if (name === 'nivel' && !NIVELES_CON_ESPECIALIDAD.includes(Number(value))) {
+        next.especialidadId = '';
+      }
+      return next;
+    });
     if (errores[name as keyof ErroresCurso]) {
       setErrores(prev => ({ ...prev, [name]: undefined }));
     }
