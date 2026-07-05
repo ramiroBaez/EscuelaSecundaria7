@@ -240,7 +240,16 @@ function MiPerfil() {
       <SeccionInfo icono="account_circle" titulo="Usuario asociado">
         {usuario ? (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-            <CampoDetalle label="Rol" value={usuario.rol} />
+            <div className="flex flex-col gap-1">
+              <span className="font-label text-label-md text-on-surface-variant">Roles</span>
+              <div className="flex flex-wrap gap-1.5">
+                {usuario.roles.map(rol => (
+                  <span key={rol} className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container/50 text-on-secondary-container">
+                    {rol}
+                  </span>
+                ))}
+              </div>
+            </div>
             <div className="flex flex-col gap-1">
               <span className="font-label text-label-md text-on-surface-variant">Estado</span>
               <EstadoBadge estado={usuario.activo ? 'Activo' : 'Inactivo'} />

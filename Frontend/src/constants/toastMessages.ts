@@ -2,10 +2,6 @@ export const TOAST = {
   // Guardado genérico (default del sistema)
   CAMBIOS_GUARDADOS:       'Cambios guardados con éxito',
 
-  // Roles
-  ROL_CREADO:              'Rol creado con éxito',
-  ROL_ELIMINADO:           'Rol eliminado con éxito',
-
   // Usuarios
   USUARIO_MODIFICADO:      'Usuario modificado con éxito',
   USUARIO_ELIMINADO:       'Usuario eliminado con éxito',

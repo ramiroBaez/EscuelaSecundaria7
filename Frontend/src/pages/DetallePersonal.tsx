@@ -13,7 +13,7 @@ import { nombreCurso, type Curso } from '../types/Curso';
 import { cicloLectivoActual, type CicloLectivo } from '../types/CicloLectivo';
 import { nombreBloqueHorario, type BloqueHorario } from '../types/BloqueHorario';
 import type { HorarioForm } from '../types/formTypes/personalFormTypes';
-import { cargoDeMayorJerarquia, ROL_POR_CARGO } from '../constants/cargoJerarquia';
+import { cargoDeMayorJerarquia, rolesDeCargos } from '../constants/cargoJerarquia';
 import { resolverBloquesDeHorario } from '../constants/resolverBloquesAsignacion';
 import { asignacionQueCubreCursada, licenciaActivaDeAsignacion, cursadasDisponiblesParaHorario } from '../constants/cursadasCobertura';
 import { formatFecha } from '../constants/fechas';
@@ -137,8 +137,7 @@ function DetallePersonal() {
   const handleGuardar = () => {
     if (!validarForm(form.horarios.map(licenciaParaHorario), personalData ?? []) || !personal) return;
 
-    const tipoPrincipal = cargoDeMayorJerarquia(form.horarios.map(h => ({ tipo: h.tipoCargo as AsignacionHoraria['tipoCargo'] })))!.tipo;
-    const rolAsignado = ROL_POR_CARGO[tipoPrincipal];
+    const rolesAsignados = rolesDeCargos(form.horarios.map(h => h.tipoCargo as AsignacionHoraria['tipoCargo']));
 
     setPersonalData(prev => (prev ?? []).map(p =>
       p.id === personal.id
@@ -167,16 +166,16 @@ function DetallePersonal() {
     if (bloquesNuevos.length > 0) setBloques(prev => [...(prev ?? []), ...bloquesNuevos]);
     setUsuarios(prev => {
       const lista = prev ?? [];
-      // Auxiliar no tiene usuario asociado: si el cargo cambió a Auxiliar, se elimina su usuario.
-      if (!rolAsignado) return lista.filter(u => u.personalId !== personal.id);
+      // Auxiliar no tiene usuario asociado: si los cargos ya no incluyen ninguno con rol, se elimina su usuario.
+      if (rolesAsignados.length === 0) return lista.filter(u => u.personalId !== personal.id);
       if (lista.some(u => u.personalId === personal.id)) {
-        return lista.map(u => u.personalId === personal.id ? { ...u, rol: rolAsignado } : u);
+        return lista.map(u => u.personalId === personal.id ? { ...u, roles: rolesAsignados } : u);
       }
-      // Antes era Auxiliar (sin usuario) y el nuevo cargo sí requiere uno.
+      // Antes solo tenía cargos sin rol (ej. Auxiliar) y los nuevos cargos sí requieren uno.
       return [...lista, {
         id: `u-${lista.length + 1}`,
         personalId: personal.id,
-        rol: rolAsignado,
+        roles: rolesAsignados,
         activo: true,
         contrasenia: `hash_placeholder_${personal.id}`,
       }];
@@ -273,7 +272,16 @@ function DetallePersonal() {
       <SeccionInfo icono="account_circle" titulo="Usuario asociado">
         {usuario ? (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-            <CampoDetalle label="Rol" value={usuario.rol} />
+            <div className="flex flex-col gap-1">
+              <span className="font-label text-label-md text-on-surface-variant">Roles</span>
+              <div className="flex flex-wrap gap-1.5">
+                {usuario.roles.map(rol => (
+                  <span key={rol} className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container/50 text-on-secondary-container">
+                    {rol}
+                  </span>
+                ))}
+              </div>
+            </div>
             <div className="flex flex-col gap-1">
               <span className="font-label text-label-md text-on-surface-variant">Estado</span>
               <EstadoBadge estado={usuario.activo ? 'Activo' : 'Inactivo'} />

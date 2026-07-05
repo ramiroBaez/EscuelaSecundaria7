@@ -93,13 +93,12 @@ function DetalleMiCurso() {
             </p>
           </div>
           <button
-            onClick={() => !yaPasoListaHoy && navigate(`/seguimiento-evaluacion/mis-cursos/${curso.id}/pasar-lista`)}
-            disabled={yaPasoListaHoy}
-            title={yaPasoListaHoy ? 'Ya se pasó lista hoy en este curso' : undefined}
-            className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            onClick={() => navigate(`/seguimiento-evaluacion/mis-cursos/${curso.id}/pasar-lista`)}
+            title={yaPasoListaHoy ? 'Ya se pasó lista hoy en este curso: podés editarla' : undefined}
+            className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
           >
-            <span className="material-symbols-outlined text-[1.25rem]">{yaPasoListaHoy ? 'check_circle' : 'checklist'}</span>
-            {yaPasoListaHoy ? 'Lista ya pasada hoy' : 'Pasar Lista'}
+            <span className="material-symbols-outlined text-[1.25rem]">{yaPasoListaHoy ? 'edit_calendar' : 'checklist'}</span>
+            {yaPasoListaHoy ? 'Editar Lista de Hoy' : 'Pasar Lista'}
           </button>
         </div>
       </div>

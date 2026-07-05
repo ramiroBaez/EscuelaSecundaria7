@@ -14,7 +14,7 @@ import { nombreCurso, type Curso } from '../types/Curso';
 import { cicloLectivoActual, type CicloLectivo } from '../types/CicloLectivo';
 import type { BloqueHorario } from '../types/BloqueHorario';
 import type { HorarioForm } from '../types/formTypes/personalFormTypes';
-import { cargoDeMayorJerarquia, ROL_POR_CARGO } from '../constants/cargoJerarquia';
+import { cargoDeMayorJerarquia, rolesDeCargos } from '../constants/cargoJerarquia';
 import { resolverBloquesDeHorario } from '../constants/resolverBloquesAsignacion';
 import { asignacionQueCubreCursada, licenciaActivaDeAsignacion, cursadasDisponiblesParaHorario } from '../constants/cursadasCobertura';
 import PersonalModal from '../components/modals/PersonalModal';
@@ -116,8 +116,7 @@ function GestionPersonal() {
       telefono: form.telefono,
     };
 
-    const tipoPrincipal = cargoDeMayorJerarquia(form.horarios.map(h => ({ tipo: h.tipoCargo as AsignacionHoraria['tipoCargo'] })))!.tipo;
-    const rolAsignado = ROL_POR_CARGO[tipoPrincipal];
+    const rolesAsignados = rolesDeCargos(form.horarios.map(h => h.tipoCargo as AsignacionHoraria['tipoCargo']));
 
     const bloquesNuevos: BloqueHorario[] = [];
     const proximoId = { valor: (bloquesData ?? []).length > 0 ? Math.max(...(bloquesData ?? []).map(b => b.id)) + 1 : 1 };
@@ -144,16 +143,16 @@ function GestionPersonal() {
       if (bloquesNuevos.length > 0) setBloques(prev => [...(prev ?? []), ...bloquesNuevos]);
       setUsuarios(prev => {
         const lista = prev ?? [];
-        // Auxiliar no tiene usuario asociado: si el cargo cambió a Auxiliar, se elimina su usuario.
-        if (!rolAsignado) return lista.filter(u => u.personalId !== personalIdEditando);
+        // Auxiliar no tiene usuario asociado: si los cargos ya no incluyen ninguno con rol, se elimina su usuario.
+        if (rolesAsignados.length === 0) return lista.filter(u => u.personalId !== personalIdEditando);
         if (lista.some(u => u.personalId === personalIdEditando)) {
-          return lista.map(u => u.personalId === personalIdEditando ? { ...u, rol: rolAsignado } : u);
+          return lista.map(u => u.personalId === personalIdEditando ? { ...u, roles: rolesAsignados } : u);
         }
-        // Antes era Auxiliar (sin usuario) y el nuevo cargo sí requiere uno.
+        // Antes solo tenía cargos sin rol (ej. Auxiliar) y los nuevos cargos sí requieren uno.
         return [...lista, {
           id: `u-${lista.length + 1}`,
           personalId: personalIdEditando,
-          rol: rolAsignado,
+          roles: rolesAsignados,
           activo: true,
           contrasenia: `hash_placeholder_${personalIdEditando}`,
         }];
@@ -188,11 +187,11 @@ function GestionPersonal() {
 
       if (bloquesNuevos.length > 0) setBloques(prev => [...(prev ?? []), ...bloquesNuevos]);
 
-      if (rolAsignado) {
+      if (rolesAsignados.length > 0) {
         setUsuarios(prev => [...(prev ?? []), {
           id: `u-${(prev ?? []).length + 1}`,
           personalId: nuevoPersonalId,
-          rol: rolAsignado,
+          roles: rolesAsignados,
           activo: true,
           contrasenia: `hash_placeholder_${nuevoPersonalId}`,
         }]);

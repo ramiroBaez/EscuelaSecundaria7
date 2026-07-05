@@ -2,14 +2,6 @@ import type { Module } from "../../components/cards/moduleCard";
 
 export const modulesData: Module[] = [
     {
-        id: 1,
-        icono: "how_to_reg",
-        titulo: "Inscripciones",
-        descripcion: "Pestaña de gestión de las Inscripciones",
-        url: "/trayectorias-estudiantiles/inscripciones"
-
-    },
-    {
         id: 2,
         icono: "school",
         titulo: "Estudiantes",

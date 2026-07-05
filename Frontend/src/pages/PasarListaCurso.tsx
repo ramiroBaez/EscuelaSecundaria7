@@ -91,7 +91,7 @@ function PasarListaCurso() {
   const cantidadAusentes = matriculados.filter(est => presentes[est.legajo] === false).length;
 
   // Ya se pasó lista hoy si al menos uno de los matriculados tiene un registro de hoy:
-  // no se puede volver a cargar, solo consultar lo ya marcado.
+  // se puede seguir editando (guardar vuelve a reemplazar el registro de hoy de cada uno).
   const yaPasoListaHoy = matriculados.length > 0 && matriculados.some(est =>
     (asistenciasData ?? []).some(a => a.legajoEstudiante === est.legajo && a.fecha === hoy)
   );
@@ -99,7 +99,6 @@ function PasarListaCurso() {
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = () => {
-    if (yaPasoListaHoy) return;
     const legajosDeEsteCurso = matriculados.map(est => est.legajo);
     setAsistencias(prev => {
       const actuales = prev ?? [];
@@ -174,8 +173,8 @@ function PasarListaCurso() {
       {/* Aviso de lista ya pasada */}
       {yaPasoListaHoy && (
         <div className="flex items-start gap-2 px-4 py-3 rounded-xl border border-outline-variant bg-surface-container font-body text-body-sm text-on-surface-variant">
-          <span className="material-symbols-outlined text-[1.25rem] shrink-0">lock</span>
-          Ya se pasó lista hoy en este curso. Podés consultar lo cargado, pero no se puede volver a registrar.
+          <span className="material-symbols-outlined text-[1.25rem] shrink-0">edit_calendar</span>
+          Ya se pasó lista hoy en este curso. Estás editando lo ya cargado; al guardar se reemplaza.
         </div>
       )}
 
@@ -210,7 +209,11 @@ function PasarListaCurso() {
                   const presente = presentes[est.legajo] ?? true;
                   const aula = aulaActualDe(est.legajo);
                   return (
-                    <tr key={est.legajo} className="hover:bg-surface-container-high transition-colors duration-150">
+                    <tr
+                      key={est.legajo}
+                      onClick={() => toggleAsistencia(est.legajo)}
+                      className="cursor-pointer transition-colors duration-150 hover:bg-surface-container-high"
+                    >
                       <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{est.apellido}, {est.nombre}</td>
                       <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{est.legajo}</td>
                       <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{aula ?? '—'}</td>
@@ -223,9 +226,9 @@ function PasarListaCurso() {
                         <input
                           type="checkbox"
                           checked={presente}
-                          disabled={yaPasoListaHoy}
                           onChange={() => toggleAsistencia(est.legajo)}
-                          className="w-4 h-4 accent-primary cursor-pointer rounded border-outline-variant disabled:cursor-not-allowed disabled:opacity-50"
+                          onClick={(e) => e.stopPropagation()}
+                          className="w-4 h-4 accent-primary cursor-pointer rounded border-outline-variant"
                         />
                       </td>
                     </tr>
@@ -244,7 +247,7 @@ function PasarListaCurso() {
               return (
                 <label
                   key={est.legajo}
-                  className={`bg-background rounded-xl border border-outline-variant shadow-sm p-4 flex items-center justify-between gap-3 ${yaPasoListaHoy ? '' : 'cursor-pointer'}`}
+                  className="cursor-pointer bg-background rounded-xl border border-outline-variant shadow-sm p-4 flex items-center justify-between gap-3"
                 >
                   <div>
                     <p className="font-body text-body-sm text-on-surface font-medium">{est.apellido}, {est.nombre}</p>
@@ -256,9 +259,8 @@ function PasarListaCurso() {
                   <input
                     type="checkbox"
                     checked={presente}
-                    disabled={yaPasoListaHoy}
                     onChange={() => toggleAsistencia(est.legajo)}
-                    className="w-4 h-4 accent-primary cursor-pointer rounded border-outline-variant shrink-0 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="w-4 h-4 accent-primary cursor-pointer rounded border-outline-variant shrink-0"
                   />
                 </label>
               );
@@ -266,14 +268,12 @@ function PasarListaCurso() {
           </div>
 
           {/* Guardar */}
-          {!yaPasoListaHoy && (
-            <button
-              onClick={handleGuardar}
-              className="cursor-pointer self-end px-4 py-2.5 rounded-xl bg-primary text-background font-label text-label-md hover:opacity-90 transition-all duration-200 shadow-sm"
-            >
-              Guardar Asistencia
-            </button>
-          )}
+          <button
+            onClick={handleGuardar}
+            className="cursor-pointer self-end px-4 py-2.5 rounded-xl bg-primary text-background font-label text-label-md hover:opacity-90 transition-all duration-200 shadow-sm"
+          >
+            {yaPasoListaHoy ? 'Guardar Cambios' : 'Guardar Asistencia'}
+          </button>
         </>
       )}
 

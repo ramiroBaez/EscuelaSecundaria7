@@ -12,7 +12,7 @@ import type { Materia } from '../types/Materia';
 import { nombreCurso, type Curso } from '../types/Curso';
 import { cicloLectivoActual, type CicloLectivo } from '../types/CicloLectivo';
 import { nombreBloqueHorario, type BloqueHorario } from '../types/BloqueHorario';
-import { ROL_POR_CARGO } from '../constants/cargoJerarquia';
+import { rolesDeCargos } from '../constants/cargoJerarquia';
 import { formatFecha } from '../constants/fechas';
 import SuplenciaModal from '../components/modals/SuplenciaModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
@@ -138,12 +138,12 @@ function SuplenciasLicencia() {
         fechaIngreso: new Date().toISOString().slice(0, 10),
       }]);
 
-      const rolAsignado = ROL_POR_CARGO[asignacionCubierta.tipoCargo];
-      if (rolAsignado) {
+      const rolesAsignados = rolesDeCargos([asignacionCubierta.tipoCargo]);
+      if (rolesAsignados.length > 0) {
         setUsuarios(prev => [...(prev ?? []), {
           id: `u-${(prev ?? []).length + 1}`,
           personalId: personalSuplenteId,
-          rol: rolAsignado,
+          roles: rolesAsignados,
           activo: true,
           contrasenia: `hash_placeholder_${personalSuplenteId}`,
         }]);
@@ -292,6 +292,7 @@ function SuplenciasLicencia() {
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Docente suplente</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Fecha de inicio</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Fecha de fin</th>
+                  <th className="w-full"></th>
                   <th className="w-24 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
                 </tr>
               </thead>
@@ -301,6 +302,7 @@ function SuplenciasLicencia() {
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{nombrePersonal(suplencia.personalId)}</td>
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{formatFecha(suplencia.fechaIni)}</td>
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{formatFecha(suplencia.fechaFin)}</td>
+                    <td></td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-xs">
                         <button
