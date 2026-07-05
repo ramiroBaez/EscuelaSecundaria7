@@ -87,6 +87,9 @@ export const TOAST = {
   // Matrículas
   MATRICULA_CREADA:     'Estudiante matriculado con éxito',
 
+  // Inscripciones (a Cursadas)
+  INSCRIPCION_CREADA:   'Estudiante inscripto con éxito',
+
   // Cancelaciones
   CANCELANDO_EDICION:      'Cancelando edición...',
   CANCELANDO_CARGA:        'Cancelando carga...',

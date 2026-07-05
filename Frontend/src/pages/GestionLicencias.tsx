@@ -57,6 +57,13 @@ function GestionLicencias() {
     return `${materia} ${curso ? nombreCurso(curso) : '—'} · ${nombreBloqueHorario(bloque)}`;
   };
 
+  // Bloques horarios que abarca la asignación cubierta por la licencia, uno por línea.
+  const bloquesDeAsignacion = (asignacionHorariaId: number): string[] => {
+    const asignacion = horarios.find(h => h.id === asignacionHorariaId);
+    if (!asignacion) return ['—'];
+    return asignacion.bloqueHorarioIds.map(labelBloque);
+  };
+
   // Los bloques horarios solo se muestran para docentes (Profesor): los no docentes
   // suelen tener muchos bloques (ej. un Directivo con horario distinto cada día) y
   // alcanza con mostrar su cargo.
@@ -182,7 +189,7 @@ function GestionLicencias() {
                 <tr className="bg-surface-container border-b border-outline-variant">
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Personal</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Cargo</th>
-                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Motivo</th>
+                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Bloques horarios</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Fecha de inicio</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Fecha de fin</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estado</th>
@@ -196,7 +203,13 @@ function GestionLicencias() {
                   <tr key={licencia.id} className={`hover:bg-surface-container-high transition-opacity duration-150 ${atenuada ? 'opacity-40' : ''}`}>
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{nombrePersonalDeAsignacion(licencia.asignacionHorariaId)}</td>
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{tipoDeAsignacion(licencia.asignacionHorariaId)}</td>
-                    <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{licencia.motivo}</td>
+                    <td className="px-4 py-3 font-body text-body-sm text-on-surface">
+                      <div className="flex flex-col gap-0.5">
+                        {bloquesDeAsignacion(licencia.asignacionHorariaId).map((linea, i) => (
+                          <span key={i} className="whitespace-nowrap">{linea}</span>
+                        ))}
+                      </div>
+                    </td>
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{formatFecha(licencia.fechaIni)}</td>
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{formatFecha(licencia.fechaFin)}</td>
                     <td className="px-4 py-3 whitespace-nowrap">
@@ -252,9 +265,14 @@ function GestionLicencias() {
                 <div className="flex items-start justify-between gap-3 flex-wrap">
                   <div>
                     <p className="font-body text-body-sm text-on-surface font-medium">{nombrePersonalDeAsignacion(licencia.asignacionHorariaId)}</p>
-                    <p className="font-body text-xs text-on-surface-variant mt-0.5">{tipoDeAsignacion(licencia.asignacionHorariaId)} · {licencia.motivo}</p>
+                    <p className="font-body text-xs text-on-surface-variant mt-0.5">{tipoDeAsignacion(licencia.asignacionHorariaId)}</p>
                   </div>
                   <EstadoBadge estado={licencia.estado} />
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  {bloquesDeAsignacion(licencia.asignacionHorariaId).map((linea, i) => (
+                    <span key={i} className="font-body text-xs text-on-surface">{linea}</span>
+                  ))}
                 </div>
                 <div className="flex items-center justify-between gap-3 flex-wrap border-t border-outline-variant pt-3 font-body text-xs text-on-surface-variant">
                   <span>{formatFecha(licencia.fechaIni)} – {formatFecha(licencia.fechaFin)}</span>

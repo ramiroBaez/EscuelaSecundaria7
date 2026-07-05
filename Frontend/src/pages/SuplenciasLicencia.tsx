@@ -10,7 +10,6 @@ import type { Usuario } from '../types/Usuario';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
 import { nombreCurso, type Curso } from '../types/Curso';
-import { nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
 import { nombreBloqueHorario, type BloqueHorario } from '../types/BloqueHorario';
 import { ROL_POR_CARGO } from '../constants/cargoJerarquia';
 import { formatFecha } from '../constants/fechas';
@@ -30,7 +29,6 @@ function SuplenciasLicencia() {
   const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useFetch<Cursada[]>('/data/cursadas.json');
   const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useFetch<Materia[]>('/data/materias.json');
   const { data: cursosData, loading: loadingCursos, error: errorCursos } = useFetch<Curso[]>('/data/cursos.json');
-  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
   const { data: bloquesData, loading: loadingBloques, error: errorBloques } = useFetch<BloqueHorario[]>('/data/bloquesHorarios.json');
 
   const personal = personalData ?? [];
@@ -38,7 +36,6 @@ function SuplenciasLicencia() {
   const cursadas = cursadasData ?? [];
   const materias = materiasData ?? [];
   const cursosLista = cursosData ?? [];
-  const ciclos = ciclosData ?? [];
   const bloques = bloquesData ?? [];
 
   const licencia = (licenciasData ?? []).find(l => String(l.id) === id);
@@ -52,7 +49,8 @@ function SuplenciasLicencia() {
   };
 
   // La asignación cubierta puede ocupar varios bloques (ej. un Directivo con un horario
-  // distinto cada día); se listan todos, uno por bloque.
+  // distinto cada día); se listan todos, uno por bloque. No se muestra el ciclo lectivo:
+  // la licencia siempre es sobre el ciclo actual, así que queda implícito.
   const lineasAsignacionCubierta = (asignacion?: AsignacionHoraria): string[] => {
     if (!asignacion) return ['—'];
     return asignacion.bloqueHorarioIds.map(bloqueHorarioId => {
@@ -62,13 +60,11 @@ function SuplenciasLicencia() {
       const cursada = cursadas.find(c => c.id === bloque.cursadaId);
       const materia = cursada ? materias.find(m => m.id === cursada.materiaId)?.nombre ?? '—' : '—';
       const curso = cursada ? cursosLista.find(c => c.id === cursada.cursoId) : undefined;
-      const ciclo = cursada ? ciclos.find(c => c.id === cursada.cicloLectivoId) : undefined;
-      return `${materia} ${curso ? nombreCurso(curso) : '—'} · ${nombreBloqueHorario(bloque)}${ciclo ? ` (${nombreCicloLectivo(ciclo)})` : ''}`;
+      return `${materia} ${curso ? nombreCurso(curso) : '—'} · ${nombreBloqueHorario(bloque)}`;
     });
   };
 
   const datosAsignacionLineas = lineasAsignacionCubierta(asignacionCubierta);
-  const datosAsignacion = datosAsignacionLineas.join(' · ');
 
   // El suplente no puede ser la misma persona que está de licencia. Puede elegirse cualquier
   // personal activo, tenga o no ya asignado ese tipo de cargo (ver handleGuardar: si no lo
@@ -176,9 +172,9 @@ function SuplenciasLicencia() {
   // ── Estados de carga ──────────────────────────────────────────────────────
 
   const loading = loadingLicencias || loadingPersonal || loadingUsuarios || loadingHorarios || loadingCursadas
-    || loadingMaterias || loadingCursos || loadingCiclos || loadingBloques;
+    || loadingMaterias || loadingCursos || loadingBloques;
   const error = errorLicencias || errorPersonal || errorUsuarios || errorHorarios || errorCursadas
-    || errorMaterias || errorCursos || errorCiclos || errorBloques;
+    || errorMaterias || errorCursos || errorBloques;
   if (loading || error) return <EstadoCarga loading={loading} error={error} />;
 
   if (!licencia) {
@@ -224,9 +220,6 @@ function SuplenciasLicencia() {
             <p className="font-body text-body-sm text-on-surface-variant mt-1">
               {licencia.motivo} · {formatFecha(licencia.fechaIni)} a {formatFecha(licencia.fechaFin)}
             </p>
-            <p className="font-body text-xs text-on-surface-variant mt-1">
-              Cubre: {datosAsignacion}
-            </p>
           </div>
           <button
             onClick={abrirModalNuevo}
@@ -238,6 +231,15 @@ function SuplenciasLicencia() {
             Nueva Suplencia
           </button>
         </div>
+      </div>
+
+      {/* Asignación cubierta — bien visible, ya que es lo que define quién puede suplirla */}
+      <div className="flex flex-col gap-0.5 -mt-4">
+        {datosAsignacionLineas.map((linea, idx) => (
+          <span key={idx} className="font-body text-body-md text-on-surface font-medium">
+            {linea}
+          </span>
+        ))}
       </div>
 
       {/* Contador */}
