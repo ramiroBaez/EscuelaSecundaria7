@@ -9,6 +9,7 @@ export const JERARQUIA_CARGOS: TipoCargo[] = [
   'EMATP',
   'Preceptor',
   'Profesor',
+  'Auxiliar',
 ];
 
 /** Orden del select de "Tipo de cargo": primero Profesor, luego Preceptor, después el resto. */
@@ -18,8 +19,8 @@ export const TIPO_CARGO_OPCIONES: TipoCargo[] = [
   ...JERARQUIA_CARGOS.filter(cargo => cargo !== 'Profesor' && cargo !== 'Preceptor'),
 ];
 
-/** Rol de sistema que le corresponde a cada cargo al crear su usuario. */
-export const ROL_POR_CARGO: Record<TipoCargo, string> = {
+/** Rol de sistema que le corresponde a cada cargo al crear su usuario. Auxiliar no tiene: no se le crea usuario. */
+export const ROL_POR_CARGO: Partial<Record<TipoCargo, string>> = {
   Directivo: 'Directivo',
   Vicedirectivo: 'Vicedirectivo',
   Secretario: 'Secretario',

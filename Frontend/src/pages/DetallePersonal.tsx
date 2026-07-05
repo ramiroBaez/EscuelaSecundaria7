@@ -10,10 +10,12 @@ import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
 import type { Licencia } from '../types/Licencia';
 import { nombreCurso, type Curso } from '../types/Curso';
-import { nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
+import { cicloLectivoActual, nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
 import { nombreBloqueHorario, type BloqueHorario } from '../types/BloqueHorario';
+import type { HorarioForm } from '../types/formTypes/personalFormTypes';
 import { cargoDeMayorJerarquia, ROL_POR_CARGO } from '../constants/cargoJerarquia';
 import { resolverBloquesDeHorario } from '../constants/resolverBloquesAsignacion';
+import { asignacionQueCubreCursada, licenciaActivaDeAsignacion, cursadasDisponiblesParaHorario } from '../constants/cursadasCobertura';
 import { formatFecha } from '../constants/fechas';
 import SeccionInfo from '../components/elements/SeccionInfo';
 import CampoDetalle from '../components/elements/CampoDetalle';
@@ -58,6 +60,9 @@ function DetallePersonal() {
   const cursosLista = cursosData ?? [];
   const ciclos = ciclosData ?? [];
   const bloques = bloquesData ?? [];
+  const todosLosHorarios = horariosData ?? [];
+  const licenciasTodas = licenciasData ?? [];
+  const cicloActualId = cicloLectivoActual(ciclos)?.id;
   // Vigentes primero (sin fecha de fin) y, dentro de cada grupo, de la más reciente a la más antigua.
   const horarios = (horariosData ?? []).filter(h => h.personalId === id).sort((a, b) => {
     const aVigente = a.fechaFin === '';
@@ -105,14 +110,25 @@ function DetallePersonal() {
     return nombreBloqueHorario(bloque);
   };
 
-  // Profesor: elige una cursada (ocupa todos sus bloques). El resto (incluido Preceptor)
-  // define sus propios bloques horarios libres.
-  const cursadaOpciones = cursadas.map(c => ({ id: c.id, label: labelCursada(c.id) }));
+  // Profesor: elige una cursada (ocupa todos sus bloques) del ciclo lectivo actual que no esté
+  // cubierta por otro profesor vigente, salvo que sea una suplencia sobre un titular de licencia.
+  const cursadaOpciones = (horario: HorarioForm) =>
+    cursadasDisponiblesParaHorario(
+      horario.situacionRevista, cursadas, cicloActualId, todosLosHorarios, bloques, licenciasTodas, personal?.id
+    ).map(c => ({ id: c.id, label: labelCursada(c.id) }));
+
+  // Si el horario es una suplencia sobre una cursada cuyo titular está de licencia, esa licencia
+  // acota el rango de fechas válido para la nueva asignación.
+  const licenciaParaHorario = (h: HorarioForm) => {
+    if (h.tipoCargo !== 'Profesor' || h.situacionRevista !== 'Suplente' || !h.cursadaId) return undefined;
+    const cubridora = asignacionQueCubreCursada(Number(h.cursadaId), todosLosHorarios, bloques, personal?.id);
+    return cubridora ? licenciaActivaDeAsignacion(cubridora.id, licenciasTodas) : undefined;
+  };
 
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = () => {
-    if (!validarForm() || !personal) return;
+    if (!validarForm(form.horarios.map(licenciaParaHorario), personalData ?? []) || !personal) return;
 
     const tipoPrincipal = cargoDeMayorJerarquia(form.horarios.map(h => ({ tipo: h.tipoCargo as AsignacionHoraria['tipoCargo'] })))!.tipo;
     const rolAsignado = ROL_POR_CARGO[tipoPrincipal];
@@ -141,7 +157,22 @@ function DetallePersonal() {
     ]);
 
     if (bloquesNuevos.length > 0) setBloques(prev => [...(prev ?? []), ...bloquesNuevos]);
-    setUsuarios(prev => (prev ?? []).map(u => u.personalId === personal.id ? { ...u, rol: rolAsignado } : u));
+    setUsuarios(prev => {
+      const lista = prev ?? [];
+      // Auxiliar no tiene usuario asociado: si el cargo cambió a Auxiliar, se elimina su usuario.
+      if (!rolAsignado) return lista.filter(u => u.personalId !== personal.id);
+      if (lista.some(u => u.personalId === personal.id)) {
+        return lista.map(u => u.personalId === personal.id ? { ...u, rol: rolAsignado } : u);
+      }
+      // Antes era Auxiliar (sin usuario) y el nuevo cargo sí requiere uno.
+      return [...lista, {
+        id: `u-${lista.length + 1}`,
+        personalId: personal.id,
+        rol: rolAsignado,
+        activo: true,
+        contrasenia: `hash_placeholder_${personal.id}`,
+      }];
+    });
 
     cerrarModal();
     mostrarToast(TOAST.PERSONAL_MODIFICADO);

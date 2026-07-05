@@ -30,8 +30,11 @@ export const diasHasta = (fecha: string): number => {
 export const textoCantidadDias = (dias: number): string =>
   `${dias} ${dias === 1 ? 'día' : 'días'}`;
 
-/** Indica si hoy cae dentro del rango [fechaIni, fechaFin] (ambos ISO yyyy-mm-dd, inclusive). */
+/**
+ * Indica si hoy cae dentro del rango [fechaIni, fechaFin] (ambos ISO yyyy-mm-dd, inclusive).
+ * Una fechaFin vacía representa "sin fecha de fin" (vigente indefinidamente), como en AsignacionHoraria.
+ */
 export const estaVigente = (fechaIni: string, fechaFin: string): boolean => {
   const hoy = hoyISO();
-  return fechaIni <= hoy && hoy <= fechaFin;
+  return fechaIni <= hoy && (fechaFin === '' || hoy <= fechaFin);
 };

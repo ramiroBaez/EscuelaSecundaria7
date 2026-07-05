@@ -19,5 +19,10 @@
   { "id": 18, "cantidadClases": 32, "tipo": "Curricular",      "cursoId": 1, "materiaId": 3,  "aulaId": 4, "cicloLectivoId": 2 },
   { "id": 19, "cantidadClases": 16, "tipo": "Extracurricular", "cursoId": 2, "materiaId": 9,  "aulaId": 6, "cicloLectivoId": 2 },
   { "id": 20, "cantidadClases": 30, "tipo": "Curricular",      "cursoId": 3, "materiaId": 4,  "aulaId": 3, "cicloLectivoId": 1 },
-  { "id": 21, "cantidadClases": 32, "tipo": "Curricular",      "cursoId": 3, "materiaId": 5,  "aulaId": 3, "cicloLectivoId": 2 }
+  { "id": 21, "cantidadClases": 32, "tipo": "Curricular",      "cursoId": 3, "materiaId": 5,  "aulaId": 3, "cicloLectivoId": 2 },
+  { "id": 22, "cantidadClases": 32, "tipo": "Curricular",      "cursoId": 2, "materiaId": 3,  "aulaId": 1, "cicloLectivoId": 3 },
+  { "id": 23, "cantidadClases": 32, "tipo": "Curricular",      "cursoId": 3, "materiaId": 6,  "aulaId": 4, "cicloLectivoId": 3 },
+  { "id": 24, "cantidadClases": 32, "tipo": "Curricular",      "cursoId": 4, "materiaId": 4,  "aulaId": 2, "cicloLectivoId": 3 },
+  { "id": 25, "cantidadClases": 32, "tipo": "Curricular",      "cursoId": 4, "materiaId": 5,  "aulaId": 2, "cicloLectivoId": 3 },
+  { "id": 26, "cantidadClases": 32, "tipo": "Curricular",      "cursoId": 5, "materiaId": 9,  "aulaId": 3, "cicloLectivoId": 3 }
 ]

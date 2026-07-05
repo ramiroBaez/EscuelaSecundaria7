@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { useTema } from '../../hooks/useTema';
 
 export interface SubMenuItem { name: string; href: string; }
 export interface MenuItem { id: string; label: string; icon: string; href: string; subItems?: SubMenuItem[]; }
@@ -8,6 +9,7 @@ export interface SidebarProps { menu: MenuItem[]; rol: string; isOpen: boolean; 
 function Sidebar({ menu, rol, isOpen, onClose }: SidebarProps) {
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const location = useLocation();
+  const { esOscuro, cambiarTema } = useTema();
 
   // Ajuste de estado durante el render (no en un efecto): cada vez que cambia
   // la ruta, si hay un ítem padre cuyo submenú contiene la ruta activa, lo
@@ -151,6 +153,26 @@ function Sidebar({ menu, rol, isOpen, onClose }: SidebarProps) {
             );
           })}
         </ul>
+
+        {/* Switch de tema: en desktop ya está en el Topbar, acá solo se muestra en mobile/tablet. */}
+        <div className="lg:hidden shrink-0 pt-4 mt-4 border-t border-outline-variant pr-4 flex items-center justify-between">
+          <span className="text-sm font-medium text-on-surface-variant">Cambiar tema</span>
+          <label className="theme-toggle-switch" title="Cambiar tema">
+            <input
+              type="checkbox"
+              checked={esOscuro}
+              onChange={cambiarTema}
+            />
+            <span className="theme-toggle-slider">
+              <span className="material-symbols-outlined theme-toggle-icon select-none" style={{ fontSize: '0.875rem', width: '0.875rem', height: '0.875rem', overflow: 'hidden' }}>
+                light_mode
+              </span>
+              <span className="material-symbols-outlined theme-toggle-icon select-none" style={{ fontSize: '0.875rem', width: '0.875rem', height: '0.875rem', overflow: 'hidden' }}>
+                dark_mode
+              </span>
+            </span>
+          </label>
+        </div>
       </nav>
     </>
   );

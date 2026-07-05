@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useToast } from '../../hooks/useToast';
 import { TOAST } from '../../constants/toastMessages';
-import type { BloqueLibreForm, ErroresBloqueLibre, FormPersonal, ErroresPrincipalesPersonal, ErroresHorario } from '../../types/formTypes/personalFormTypes';
+import type { BloqueLibreForm, ErroresBloqueLibre, FormPersonal, ErroresPrincipalesPersonal, ErroresHorario, HorarioForm } from '../../types/formTypes/personalFormTypes';
 import type { OpcionConLabel } from '../../types/OpcionConLabel';
 import { TIPO_CARGO_OPCIONES } from '../../constants/cargoJerarquia';
 import { SITUACION_REVISTA_OPCIONES } from '../../constants/personalForm';
@@ -16,7 +16,7 @@ interface PersonalModalProps {
   errores: ErroresPrincipalesPersonal;
   erroresHorarios: ErroresHorario[];
   erroresBloquesLibres: ErroresBloqueLibre[][];
-  cursadaOpciones: OpcionConLabel[];
+  cursadaOpciones: (horario: HorarioForm) => OpcionConLabel[];
   onClose: () => void;
   onGuardar: () => void;
   onChange: (campo: keyof Omit<FormPersonal, 'horarios'>, valor: string) => void;
@@ -433,7 +433,7 @@ function PersonalModal({
                     <ComboBoxOpciones
                       label="Cursada"
                       valor={horario.cursadaId}
-                      opciones={cursadaOpciones}
+                      opciones={cursadaOpciones(horario)}
                       placeholder="Buscá por materia, curso o ciclo"
                       sinResultadosTexto="No se encontraron cursadas"
                       error={erroresHorarios[idx]?.cursadaId}

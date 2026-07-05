@@ -130,5 +130,71 @@
     "nombre": "Fernando",
     "telefono": "2213456712",
     "fechaIngreso": "2011-04-18"
+  },
+  {
+    "id": "per13",
+    "activo": true,
+    "apellido": "Acosta",
+    "cuil": "27-36789234-5",
+    "dni": 36789234,
+    "email": "lacosta@ees7.edu.ar",
+    "nombre": "Lucía",
+    "telefono": "2213456713",
+    "fechaIngreso": "2026-03-02"
+  },
+  {
+    "id": "per14",
+    "activo": true,
+    "apellido": "Molina",
+    "cuil": "20-25678345-1",
+    "dni": 25678345,
+    "email": "gmolina@ees7.edu.ar",
+    "nombre": "Gustavo",
+    "telefono": "2213456714",
+    "fechaIngreso": "2020-03-01"
+  },
+  {
+    "id": "per15",
+    "activo": true,
+    "apellido": "Benítez",
+    "cuil": "27-37890456-2",
+    "dni": 37890456,
+    "email": "cbenitez@ees7.edu.ar",
+    "nombre": "Camila",
+    "telefono": "2213456715",
+    "fechaIngreso": "2026-06-20"
+  },
+  {
+    "id": "per16",
+    "activo": true,
+    "apellido": "Castro",
+    "cuil": "20-24567891-0",
+    "dni": 24567891,
+    "email": "hcastro@ees7.edu.ar",
+    "nombre": "Hugo",
+    "telefono": "2213456716",
+    "fechaIngreso": "2019-03-01"
+  },
+  {
+    "id": "per17",
+    "activo": true,
+    "apellido": "Vega",
+    "cuil": "27-38901567-8",
+    "dni": 38901567,
+    "email": "nvega@ees7.edu.ar",
+    "nombre": "Natalia",
+    "telefono": "2213456717",
+    "fechaIngreso": "2024-02-01"
+  },
+  {
+    "id": "per18",
+    "activo": true,
+    "apellido": "Herrera",
+    "cuil": "20-23456912-7",
+    "dni": 23456912,
+    "email": "jherrera@ees7.edu.ar",
+    "nombre": "Julián",
+    "telefono": "2213456718",
+    "fechaIngreso": "2022-03-01"
   }
 ]

@@ -1,4 +1,13 @@
 [
-  { "id": 1, "asignacionHorariaId": 1, "estado": "Activa",     "motivo": "Licencia por enfermedad",  "fechaIni": "2026-06-15", "fechaFin": "2026-07-15" },
-  { "id": 2, "asignacionHorariaId": 2, "estado": "Finalizada", "motivo": "Licencia por paternidad",  "fechaIni": "2025-11-01", "fechaFin": "2026-02-01" }
+  { "id": 1, "asignacionHorariaId": 1,  "estado": "Activa",     "motivo": "Licencia por enfermedad",  "fechaIni": "2026-06-15", "fechaFin": "2026-07-15" },
+  { "id": 2, "asignacionHorariaId": 2,  "estado": "Finalizada", "motivo": "Licencia por paternidad",  "fechaIni": "2025-11-01", "fechaFin": "2026-02-01" },
+  { "id": 3, "asignacionHorariaId": 17, "estado": "Activa",     "motivo": "Licencia por enfermedad",  "fechaIni": "2026-06-20", "fechaFin": "2026-08-20" },
+  { "id": 4, "asignacionHorariaId": 19, "estado": "Finalizada", "motivo": "Licencia por estudio",     "fechaIni": "2026-04-01", "fechaFin": "2026-04-20" },
+  { "id": 5, "asignacionHorariaId": 21, "estado": "Activa",     "motivo": "Licencia por enfermedad",  "fechaIni": "2026-07-01", "fechaFin": "2026-07-31" },
+  { "id": 6, "asignacionHorariaId": 5,  "estado": "Activa",     "motivo": "Licencia por enfermedad",  "fechaIni": "2026-06-25", "fechaFin": "2026-07-25" },
+  { "id": 7, "asignacionHorariaId": 6,  "estado": "Finalizada", "motivo": "Licencia por estudio",     "fechaIni": "2026-01-10", "fechaFin": "2026-02-10" },
+  { "id": 8, "asignacionHorariaId": 7,  "estado": "Activa",     "motivo": "Licencia por maternidad",  "fechaIni": "2026-06-10", "fechaFin": "2026-08-10" },
+  { "id": 9, "asignacionHorariaId": 8,  "estado": "Finalizada", "motivo": "Licencia por estudio",     "fechaIni": "2025-09-01", "fechaFin": "2025-09-15" },
+  { "id": 10, "asignacionHorariaId": 11, "estado": "Finalizada", "motivo": "Licencia por duelo",       "fechaIni": "2026-03-01", "fechaFin": "2026-03-10" },
+  { "id": 11, "asignacionHorariaId": 12, "estado": "Activa",     "motivo": "Licencia por enfermedad",  "fechaIni": "2026-06-28", "fechaFin": "2026-07-28" }
 ]

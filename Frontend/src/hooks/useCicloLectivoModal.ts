@@ -41,7 +41,8 @@ export function useCicloLectivoModal() {
     }
   };
 
-  const validarForm = (): boolean => {
+  // Dos ciclos lectivos no pueden coexistir en el tiempo.
+  const validarForm = (ciclosExistentes: CicloLectivo[] = []): boolean => {
     const resultado = cicloLectivoSchema.safeParse(form);
     if (!resultado.success) {
       const errs: ErroresCicloLectivo = {};
@@ -52,6 +53,15 @@ export function useCicloLectivoModal() {
       setErrores(errs);
       return false;
     }
+
+    const seSuperpone = ciclosExistentes.some(c =>
+      c.id !== idEditando && form.fechaIni <= c.fechaFin && c.fechaIni <= form.fechaFin
+    );
+    if (seSuperpone) {
+      setErrores({ fechaIni: 'Se superpone con otro ciclo lectivo existente' });
+      return false;
+    }
+
     setErrores({});
     return true;
   };

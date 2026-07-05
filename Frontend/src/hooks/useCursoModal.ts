@@ -41,7 +41,7 @@ export function useCursoModal() {
     }
   };
 
-  const validarForm = (): boolean => {
+  const validarForm = (cursosExistentes: Curso[] = []): boolean => {
     const resultado = cursoSchema.safeParse(form);
     if (!resultado.success) {
       const errs: ErroresCurso = {};
@@ -52,6 +52,17 @@ export function useCursoModal() {
       setErrores(errs);
       return false;
     }
+
+    const yaExiste = cursosExistentes.some(c =>
+      c.id !== idEditando &&
+      c.nivel === Number(form.nivel) &&
+      c.division.toUpperCase() === form.division.toUpperCase()
+    );
+    if (yaExiste) {
+      setErrores({ division: 'Ya existe un curso con este nivel y división' });
+      return false;
+    }
+
     setErrores({});
     return true;
   };

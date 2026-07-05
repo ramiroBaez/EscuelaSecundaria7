@@ -3,4 +3,5 @@ import type { FormInscripcionMesa } from '../types/formTypes/inscripcionMesaForm
 export const formVacioInscripcionMesa: FormInscripcionMesa = {
   legajoEstudiante: '',
   nota:             '',
+  asistio:          false,
 };

@@ -13,5 +13,11 @@
   { "id": 12, "personalId": "per10", "bloqueHorarioIds": [14],               "tipoCargo": "Prosecretario", "situacionRevista": "Titular",          "fechaIni": "2012-11-03", "fechaFin": "" },
   { "id": 13, "personalId": "per11", "bloqueHorarioIds": [15],               "tipoCargo": "Preceptor",     "situacionRevista": "Suplente",         "fechaIni": "2023-03-01", "fechaFin": "" },
   { "id": 14, "personalId": "per12", "bloqueHorarioIds": [16],               "tipoCargo": "Profesor",      "situacionRevista": "Titular",          "fechaIni": "2011-04-18", "fechaFin": "" },
-  { "id": 15, "personalId": "per8",  "bloqueHorarioIds": [1],                "tipoCargo": "Profesor",      "situacionRevista": "Suplente",         "fechaIni": "2026-06-15", "fechaFin": "2026-07-15", "asignacionHorariaCubiertaId": 1 }
+  { "id": 15, "personalId": "per8",  "bloqueHorarioIds": [1],                "tipoCargo": "Profesor",      "situacionRevista": "Suplente",         "fechaIni": "2026-06-15", "fechaFin": "2026-07-15", "asignacionHorariaCubiertaId": 1 },
+  { "id": 16, "personalId": "per13", "bloqueHorarioIds": [21],               "tipoCargo": "Profesor",      "situacionRevista": "Titular",          "fechaIni": "2026-03-02", "fechaFin": "" },
+  { "id": 17, "personalId": "per14", "bloqueHorarioIds": [23],               "tipoCargo": "Profesor",      "situacionRevista": "Titular",          "fechaIni": "2020-03-01", "fechaFin": "" },
+  { "id": 18, "personalId": "per15", "bloqueHorarioIds": [23],               "tipoCargo": "Profesor",      "situacionRevista": "Suplente",         "fechaIni": "2026-06-20", "fechaFin": "2026-08-20", "asignacionHorariaCubiertaId": 17 },
+  { "id": 19, "personalId": "per16", "bloqueHorarioIds": [24],               "tipoCargo": "Profesor",      "situacionRevista": "Titular",          "fechaIni": "2019-03-01", "fechaFin": "" },
+  { "id": 20, "personalId": "per17", "bloqueHorarioIds": [26, 27],           "tipoCargo": "Preceptor",     "situacionRevista": "Titular",          "fechaIni": "2024-02-01", "fechaFin": "" },
+  { "id": 21, "personalId": "per18", "bloqueHorarioIds": [25],               "tipoCargo": "Profesor",      "situacionRevista": "Titular",          "fechaIni": "2022-03-01", "fechaFin": "" }
 ]

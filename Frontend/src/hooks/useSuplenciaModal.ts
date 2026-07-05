@@ -1,8 +1,26 @@
 import { useState } from 'react';
 import type { AsignacionHoraria } from '../types/AsignacionHoraria';
-import { suplenciaSchema } from '../types/schemas/suplenciaSchema';
+import type { Personal } from '../types/Personal';
+import { crearSuplenciaSchema, suplenciaFechasSchema } from '../types/schemas/suplenciaSchema';
+import { personalSchema } from '../types/schemas/personalSchema';
 import type { FormSuplencia, ErroresSuplencia } from '../types/formTypes/suplenciaFormTypes';
+import type { FormPersonal, ErroresPrincipalesPersonal } from '../types/formTypes/personalFormTypes';
 import { formVacioSuplencia } from '../constants/suplenciaForm';
+import { erroresPersonalDuplicado } from '../constants/personalForm';
+import { formatCuil } from '../types/formTypes/estudianteFormTypes';
+
+export type ModoPersonalSuplente = 'existente' | 'nuevo';
+
+type FormPersonalNuevo = Omit<FormPersonal, 'horarios'>;
+
+const formPersonalNuevoVacio: FormPersonalNuevo = {
+  apellido: '',
+  nombre: '',
+  email: '',
+  dni: '',
+  cuil: '',
+  telefono: '',
+};
 
 // Una "suplencia" es una AsignacionHoraria cuyo asignacionHorariaCubiertaId apunta a la
 // asignación titular que está cubriendo; esta última es implícita (la de la licencia) y no
@@ -14,12 +32,35 @@ export function useSuplenciaModal() {
   const [form, setForm]                 = useState<FormSuplencia>({ ...formVacioSuplencia });
   const [errores, setErrores]           = useState<ErroresSuplencia>({});
 
+  // Al crear una suplencia se puede elegir un docente existente o cargar uno nuevo (reutiliza
+  // la misma validación de datos personales que el modal de Personal).
+  const [modoPersonal, setModoPersonal] = useState<ModoPersonalSuplente>('existente');
+  const [formPersonalNuevo, setFormPersonalNuevo]     = useState<FormPersonalNuevo>({ ...formPersonalNuevoVacio });
+  const [erroresPersonalNuevo, setErroresPersonalNuevo] = useState<ErroresPrincipalesPersonal>({});
+
   const abrirModalNuevo = () => {
     setForm({ ...formVacioSuplencia });
     setErrores({});
+    setModoPersonal('existente');
+    setFormPersonalNuevo({ ...formPersonalNuevoVacio });
+    setErroresPersonalNuevo({});
     setModoEdicion(false);
     setIdEditando(null);
     setModalAbierto(true);
+  };
+
+  const seleccionarModoPersonal = (modo: ModoPersonalSuplente) => {
+    setModoPersonal(modo);
+    setErrores({});
+    setErroresPersonalNuevo({});
+  };
+
+  const handleChangePersonalNuevo = (campo: keyof FormPersonalNuevo, valor: string) => {
+    const formatted = campo === 'cuil' ? formatCuil(valor) : valor;
+    setFormPersonalNuevo(prev => ({ ...prev, [campo]: formatted }));
+    if (erroresPersonalNuevo[campo]) {
+      setErroresPersonalNuevo(prev => ({ ...prev, [campo]: undefined }));
+    }
   };
 
   const abrirModalEdicion = (cobertura: AsignacionHoraria) => {
@@ -29,6 +70,10 @@ export function useSuplenciaModal() {
       fechaFin:           cobertura.fechaFin,
     });
     setErrores({});
+    // Editar una suplencia siempre reasigna entre docentes ya existentes.
+    setModoPersonal('existente');
+    setFormPersonalNuevo({ ...formPersonalNuevoVacio });
+    setErroresPersonalNuevo({});
     setModoEdicion(true);
     setIdEditando(cobertura.id);
     setModalAbierto(true);
@@ -38,6 +83,9 @@ export function useSuplenciaModal() {
     setModalAbierto(false);
     setForm({ ...formVacioSuplencia });
     setErrores({});
+    setModoPersonal('existente');
+    setFormPersonalNuevo({ ...formPersonalNuevoVacio });
+    setErroresPersonalNuevo({});
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -48,8 +96,51 @@ export function useSuplenciaModal() {
     }
   };
 
-  const validarForm = (coberturasExistentes: AsignacionHoraria[] = []): boolean => {
-    const resultado = suplenciaSchema.safeParse(form);
+  // Dos suplencias de una misma asignación cubierta no pueden tener fechas superpuestas.
+  const seSuperponeConOtra = (coberturasExistentes: AsignacionHoraria[]): boolean =>
+    coberturasExistentes.some(c =>
+      c.id !== idEditando && form.fechaIni <= c.fechaFin && c.fechaIni <= form.fechaFin
+    );
+
+  const validarForm = (
+    coberturasExistentes: AsignacionHoraria[] = [],
+    personalExistente: Personal[] = [],
+    tipoCargo?: string
+  ): boolean => {
+    if (modoPersonal === 'nuevo') {
+      const resultadoFechas = suplenciaFechasSchema.safeParse({ fechaIni: form.fechaIni, fechaFin: form.fechaFin });
+      const resultadoPersonal = personalSchema.safeParse(formPersonalNuevo);
+
+      const errs: ErroresSuplencia = {};
+      if (!resultadoFechas.success) {
+        resultadoFechas.error.issues.forEach(issue => {
+          const f = String(issue.path[0]) as keyof ErroresSuplencia;
+          if (!errs[f]) errs[f] = issue.message;
+        });
+      }
+      if (!errs.fechaIni && !errs.fechaFin && seSuperponeConOtra(coberturasExistentes)) {
+        errs.fechaIni = 'Se superpone con otra suplencia existente para la misma asignación';
+      }
+
+      const errsPersonal: ErroresPrincipalesPersonal = {};
+      if (!resultadoPersonal.success) {
+        resultadoPersonal.error.issues.forEach(issue => {
+          const f = String(issue.path[0]) as keyof ErroresPrincipalesPersonal;
+          if (!errsPersonal[f]) errsPersonal[f] = issue.message;
+        });
+      }
+      // Es un docente nuevo: no hay id propio que excluir de la comparación.
+      const erroresDuplicados = erroresPersonalDuplicado(formPersonalNuevo, personalExistente, null);
+      (Object.keys(erroresDuplicados) as (keyof ErroresPrincipalesPersonal)[]).forEach(f => {
+        if (!errsPersonal[f]) errsPersonal[f] = erroresDuplicados[f];
+      });
+
+      setErrores(errs);
+      setErroresPersonalNuevo(errsPersonal);
+      return Object.keys(errs).length === 0 && Object.keys(errsPersonal).length === 0;
+    }
+
+    const resultado = crearSuplenciaSchema(tipoCargo).safeParse(form);
     if (!resultado.success) {
       const errs: ErroresSuplencia = {};
       resultado.error.issues.forEach(issue => {
@@ -60,13 +151,7 @@ export function useSuplenciaModal() {
       return false;
     }
 
-    // Dos suplencias de una misma asignación cubierta no pueden tener fechas superpuestas.
-    const seSuperpone = coberturasExistentes.some(c =>
-      c.id !== idEditando &&
-      form.fechaIni <= c.fechaFin && c.fechaIni <= form.fechaFin
-    );
-
-    if (seSuperpone) {
+    if (seSuperponeConOtra(coberturasExistentes)) {
       setErrores({ fechaIni: 'Se superpone con otra suplencia existente para la misma asignación' });
       return false;
     }
@@ -81,10 +166,15 @@ export function useSuplenciaModal() {
     idEditando,
     form,
     errores,
+    modoPersonal,
+    formPersonalNuevo,
+    erroresPersonalNuevo,
     abrirModalNuevo,
     abrirModalEdicion,
     cerrarModal,
     handleChange,
+    seleccionarModoPersonal,
+    handleChangePersonalNuevo,
     validarForm,
   };
 }

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Personal } from '../types/Personal';
 import type { AsignacionHoraria } from '../types/AsignacionHoraria';
 import type { BloqueHorario } from '../types/BloqueHorario';
+import type { Licencia } from '../types/Licencia';
 import { personalSchema, horarioSchema } from '../types/schemas/personalSchema';
 import { bloqueHorarioSchema } from '../types/schemas/bloqueHorarioSchema';
 import type {
@@ -12,7 +13,7 @@ import type {
   ErroresHorario,
   HorarioForm,
 } from '../types/formTypes/personalFormTypes';
-import { bloqueLibreVacio, horarioVacio, formVacioPersonal } from '../constants/personalForm';
+import { bloqueLibreVacio, horarioVacio, formVacioPersonal, erroresPersonalDuplicado } from '../constants/personalForm';
 import { formatCuil } from '../types/formTypes/estudianteFormTypes';
 
 type CamposEscalaresHorario = 'tipoCargo' | 'situacionRevista' | 'fechaIni' | 'fechaFin';
@@ -205,9 +206,27 @@ export function usePersonalModal() {
     });
   };
 
-  const validarForm = (): boolean => {
+  // licenciasPorHorario[idx]: presente cuando ese horario es una suplencia sobre una cursada
+  // cuyo titular actual está de licencia — en ese caso sus fechas deben caer dentro del rango
+  // de la licencia que está cubriendo.
+  const validarForm = (
+    licenciasPorHorario: (Licencia | undefined)[] = [],
+    personalExistente: Personal[] = []
+  ): boolean => {
     const { horarios, ...camposPrincipales } = form;
     const resultadoPrincipal = personalSchema.safeParse(camposPrincipales);
+
+    const errs: ErroresPrincipalesPersonal = {};
+    if (!resultadoPrincipal.success) {
+      resultadoPrincipal.error.issues.forEach(issue => {
+        const f = String(issue.path[0]) as keyof ErroresPrincipalesPersonal;
+        if (!errs[f]) errs[f] = issue.message;
+      });
+    }
+    const erroresDuplicados = erroresPersonalDuplicado(camposPrincipales, personalExistente, personalIdEditando);
+    (Object.keys(erroresDuplicados) as (keyof ErroresPrincipalesPersonal)[]).forEach(f => {
+      if (!errs[f]) errs[f] = erroresDuplicados[f];
+    });
 
     const sinAsignaciones = horarios.length === 0;
 
@@ -228,7 +247,22 @@ export function usePersonalModal() {
       if (Object.keys(nuevosErroresHorarios[idx]).length > 0) return;
 
       if (h.tipoCargo === 'Profesor') {
-        if (!h.cursadaId) nuevosErroresHorarios[idx] = { ...nuevosErroresHorarios[idx], cursadaId: 'Seleccioná una cursada' };
+        if (!h.cursadaId) {
+          nuevosErroresHorarios[idx] = { ...nuevosErroresHorarios[idx], cursadaId: 'Seleccioná una cursada' };
+          return;
+        }
+
+        const licencia = licenciasPorHorario[idx];
+        if (licencia) {
+          if (h.fechaIni < licencia.fechaIni || h.fechaIni > licencia.fechaFin) {
+            nuevosErroresHorarios[idx] = { ...nuevosErroresHorarios[idx], fechaIni: 'Debe estar dentro del rango de fechas de la licencia que cubre' };
+          }
+          if (!h.fechaFin) {
+            nuevosErroresHorarios[idx] = { ...nuevosErroresHorarios[idx], fechaFin: 'Es obligatoria para cubrir una licencia' };
+          } else if (h.fechaFin > licencia.fechaFin || h.fechaFin < licencia.fechaIni) {
+            nuevosErroresHorarios[idx] = { ...nuevosErroresHorarios[idx], fechaFin: 'Debe estar dentro del rango de fechas de la licencia que cubre' };
+          }
+        }
         return;
       }
 
@@ -268,16 +302,10 @@ export function usePersonalModal() {
     });
 
     const hayErroresHorarios = nuevosErroresHorarios.some(e => Object.keys(e).length > 0);
+    const hayErroresPrincipales = Object.keys(errs).length > 0;
 
-    if (!resultadoPrincipal.success || hayErroresHorarios || sinAsignaciones) {
-      if (!resultadoPrincipal.success) {
-        const errs: ErroresPrincipalesPersonal = {};
-        resultadoPrincipal.error.issues.forEach(issue => {
-          const f = String(issue.path[0]) as keyof ErroresPrincipalesPersonal;
-          if (!errs[f]) errs[f] = issue.message;
-        });
-        setErrores(errs);
-      }
+    if (hayErroresPrincipales || hayErroresHorarios || sinAsignaciones) {
+      setErrores(errs);
       setErroresHorarios(nuevosErroresHorarios);
       setErroresBloquesLibres(nuevosErroresBloquesLibres);
       return false;

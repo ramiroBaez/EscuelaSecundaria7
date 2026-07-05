@@ -4,4 +4,5 @@ export interface InscripcionMesa {
   legajoEstudiante: number;
   fechaInscripcion: string;
   nota: number | null;
+  asistio: boolean;
 }

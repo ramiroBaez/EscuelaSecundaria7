@@ -25,7 +25,7 @@ function GestionAulas() {
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = () => {
-    if (!validarForm()) return;
+    if (!validarForm(aulas)) return;
 
     if (modoEdicion && idEditando !== null) {
       setAulas(prev =>

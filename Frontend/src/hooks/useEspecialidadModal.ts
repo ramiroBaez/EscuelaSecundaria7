@@ -41,7 +41,7 @@ export function useEspecialidadModal() {
     }
   };
 
-  const validarForm = (): boolean => {
+  const validarForm = (especialidadesExistentes: Especialidad[] = []): boolean => {
     const resultado = especialidadSchema.safeParse(form);
     if (!resultado.success) {
       const errs: ErroresEspecialidad = {};
@@ -52,6 +52,15 @@ export function useEspecialidadModal() {
       setErrores(errs);
       return false;
     }
+
+    const yaExiste = especialidadesExistentes.some(esp =>
+      esp.id !== idEditando && esp.nombre.trim().toLowerCase() === form.nombre.trim().toLowerCase()
+    );
+    if (yaExiste) {
+      setErrores({ nombre: 'Ya existe una especialidad con este nombre' });
+      return false;
+    }
+
     setErrores({});
     return true;
   };

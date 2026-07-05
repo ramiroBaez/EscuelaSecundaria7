@@ -46,6 +46,9 @@ export const TOAST = {
   PERSONAL_MODIFICADO:     'Personal modificado con éxito',
   PERSONAL_ELIMINADO:      'Personal eliminado con éxito',
 
+  // Perfil
+  PERFIL_MODIFICADO:       'Perfil modificado con éxito',
+
   // Mesas de Examen
   MESA_EXAMEN_CREADA:      'Mesa de examen creada con éxito',
   MESA_EXAMEN_MODIFICADA:  'Mesa de examen modificada con éxito',

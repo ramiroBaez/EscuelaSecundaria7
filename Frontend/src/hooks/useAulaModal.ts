@@ -41,7 +41,7 @@ export function useAulaModal() {
     }
   };
 
-  const validarForm = (): boolean => {
+  const validarForm = (aulasExistentes: Aula[] = []): boolean => {
     const resultado = aulaSchema.safeParse(form);
     if (!resultado.success) {
       const errs: ErroresAula = {};
@@ -52,6 +52,15 @@ export function useAulaModal() {
       setErrores(errs);
       return false;
     }
+
+    const yaExiste = aulasExistentes.some(a =>
+      a.id !== idEditando && a.nombre.trim().toLowerCase() === form.nombre.trim().toLowerCase()
+    );
+    if (yaExiste) {
+      setErrores({ nombre: 'Ya existe un aula con este nombre' });
+      return false;
+    }
+
     setErrores({});
     return true;
   };

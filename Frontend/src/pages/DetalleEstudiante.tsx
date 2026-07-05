@@ -54,7 +54,7 @@ function DetalleEstudiante() {
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = () => {
-    if (!validarForm() || !estudiante) return;
+    if (!validarForm(data ?? []) || !estudiante) return;
 
     const legajoActual = estudiante.legajo;
     const nuevoLegajo   = Number(form.legajo);

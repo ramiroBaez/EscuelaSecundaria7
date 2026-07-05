@@ -6,11 +6,13 @@ import { useToast } from '../hooks/useToast';
 import type { Licencia } from '../types/Licencia';
 import type { AsignacionHoraria } from '../types/AsignacionHoraria';
 import type { Personal } from '../types/Personal';
+import type { Usuario } from '../types/Usuario';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
 import { nombreCurso, type Curso } from '../types/Curso';
 import { nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
 import { nombreBloqueHorario, type BloqueHorario } from '../types/BloqueHorario';
+import { ROL_POR_CARGO } from '../constants/cargoJerarquia';
 import { formatFecha } from '../constants/fechas';
 import SuplenciaModal from '../components/modals/SuplenciaModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
@@ -22,7 +24,8 @@ function SuplenciasLicencia() {
   const navigate = useNavigate();
 
   const { data: licenciasData, loading: loadingLicencias, error: errorLicencias } = useFetch<Licencia[]>('/data/licencias.json');
-  const { data: personalData, loading: loadingPersonal, error: errorPersonal } = useFetch<Personal[]>('/data/personal.json');
+  const { data: personalData, setData: setPersonal, loading: loadingPersonal, error: errorPersonal } = useFetch<Personal[]>('/data/personal.json');
+  const { setData: setUsuarios, loading: loadingUsuarios, error: errorUsuarios } = useFetch<Usuario[]>('/data/usuarios.json');
   const { data: horariosData, setData: setHorarios, loading: loadingHorarios, error: errorHorarios } = useFetch<AsignacionHoraria[]>('/data/asignacionesHorarias.json');
   const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useFetch<Cursada[]>('/data/cursadas.json');
   const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useFetch<Materia[]>('/data/materias.json');
@@ -49,28 +52,29 @@ function SuplenciasLicencia() {
   };
 
   // La asignación cubierta puede ocupar varios bloques (ej. un Directivo con un horario
-  // distinto cada día); se listan todos separados por punto y coma.
-  const datosAsignacionCubierta = (asignacion?: AsignacionHoraria): string => {
-    if (!asignacion) return '—';
-    return asignacion.bloqueHorarioIds
-      .map(bloqueHorarioId => {
-        const bloque = bloques.find(b => b.id === bloqueHorarioId);
-        if (!bloque) return '—';
-        if (bloque.cursadaId === undefined) return nombreBloqueHorario(bloque);
-        const cursada = cursadas.find(c => c.id === bloque.cursadaId);
-        const materia = cursada ? materias.find(m => m.id === cursada.materiaId)?.nombre ?? '—' : '—';
-        const curso = cursada ? cursosLista.find(c => c.id === cursada.cursoId) : undefined;
-        const ciclo = cursada ? ciclos.find(c => c.id === cursada.cicloLectivoId) : undefined;
-        return `${materia} ${curso ? nombreCurso(curso) : '—'} · ${nombreBloqueHorario(bloque)}${ciclo ? ` (${nombreCicloLectivo(ciclo)})` : ''}`;
-      })
-      .join('; ');
+  // distinto cada día); se listan todos, uno por bloque.
+  const lineasAsignacionCubierta = (asignacion?: AsignacionHoraria): string[] => {
+    if (!asignacion) return ['—'];
+    return asignacion.bloqueHorarioIds.map(bloqueHorarioId => {
+      const bloque = bloques.find(b => b.id === bloqueHorarioId);
+      if (!bloque) return '—';
+      if (bloque.cursadaId === undefined) return nombreBloqueHorario(bloque);
+      const cursada = cursadas.find(c => c.id === bloque.cursadaId);
+      const materia = cursada ? materias.find(m => m.id === cursada.materiaId)?.nombre ?? '—' : '—';
+      const curso = cursada ? cursosLista.find(c => c.id === cursada.cursoId) : undefined;
+      const ciclo = cursada ? ciclos.find(c => c.id === cursada.cicloLectivoId) : undefined;
+      return `${materia} ${curso ? nombreCurso(curso) : '—'} · ${nombreBloqueHorario(bloque)}${ciclo ? ` (${nombreCicloLectivo(ciclo)})` : ''}`;
+    });
   };
 
-  const datosAsignacion = datosAsignacionCubierta(asignacionCubierta);
+  const datosAsignacionLineas = lineasAsignacionCubierta(asignacionCubierta);
+  const datosAsignacion = datosAsignacionLineas.join(' · ');
 
-  // El suplente no puede ser la misma persona que está de licencia.
+  // El suplente no puede ser la misma persona que está de licencia, y debe tener asignado
+  // el mismo tipo de cargo que la asignación que va a cubrir.
   const personalSuplenteOpciones = personal
     .filter(p => p.activo && p.id !== personalEnLicencia?.id)
+    .filter(p => !asignacionCubierta || horarios.some(h => h.personalId === p.id && h.tipoCargo === asignacionCubierta.tipoCargo))
     .map(p => ({ id: p.id, label: `${p.apellido}, ${p.nombre}` }));
 
   // Las suplencias son otras AsignacionHoraria que referencian (cubren) la asignación titular.
@@ -84,14 +88,16 @@ function SuplenciasLicencia() {
   const {
     modalAbierto, modoEdicion, idEditando,
     form, errores,
+    modoPersonal, formPersonalNuevo, erroresPersonalNuevo,
     abrirModalNuevo, abrirModalEdicion, cerrarModal,
-    handleChange, validarForm,
+    handleChange, seleccionarModoPersonal, handleChangePersonalNuevo,
+    validarForm,
   } = useSuplenciaModal();
 
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = () => {
-    if (!validarForm(suplenciasLicencia) || !asignacionCubierta) return;
+    if (!validarForm(suplenciasLicencia, personal, asignacionCubierta?.tipoCargo) || !asignacionCubierta) return;
 
     if (modoEdicion && idEditando !== null) {
       setHorarios(prev =>
@@ -103,24 +109,57 @@ function SuplenciasLicencia() {
       );
       cerrarModal();
       mostrarToast(TOAST.SUPLENCIA_MODIFICADA);
-    } else {
-      const nuevoId = (horariosData ?? []).length > 0 ? Math.max(...(horariosData ?? []).map(h => h.id)) + 1 : 1;
-      setHorarios(prev => [
-        ...(prev ?? []),
-        {
-          id: nuevoId,
-          personalId: form.personalSuplenteId,
-          bloqueHorarioIds: asignacionCubierta.bloqueHorarioIds,
-          tipoCargo: asignacionCubierta.tipoCargo,
-          situacionRevista: 'Suplente',
-          fechaIni: form.fechaIni,
-          fechaFin: form.fechaFin,
-          asignacionHorariaCubiertaId: asignacionCubierta.id,
-        },
-      ]);
-      cerrarModal();
-      mostrarToast(TOAST.SUPLENCIA_CREADA);
+      return;
     }
+
+    const nuevoId = (horariosData ?? []).length > 0 ? Math.max(...(horariosData ?? []).map(h => h.id)) + 1 : 1;
+
+    // El suplente es un docente nuevo: se lo crea (y su usuario, si el cargo le corresponde uno)
+    // antes de registrar la suplencia, reutilizando la misma lógica que "Nuevo personal".
+    const personalSuplenteId = modoPersonal === 'nuevo'
+      ? `per-${(personalData ?? []).length + 1}`
+      : form.personalSuplenteId;
+
+    if (modoPersonal === 'nuevo') {
+      setPersonal(prev => [...(prev ?? []), {
+        id: personalSuplenteId,
+        apellido: formPersonalNuevo.apellido,
+        nombre: formPersonalNuevo.nombre,
+        email: formPersonalNuevo.email,
+        dni: Number(formPersonalNuevo.dni),
+        cuil: formPersonalNuevo.cuil,
+        telefono: formPersonalNuevo.telefono,
+        activo: true,
+        fechaIngreso: new Date().toISOString().slice(0, 10),
+      }]);
+
+      const rolAsignado = ROL_POR_CARGO[asignacionCubierta.tipoCargo];
+      if (rolAsignado) {
+        setUsuarios(prev => [...(prev ?? []), {
+          id: `u-${(prev ?? []).length + 1}`,
+          personalId: personalSuplenteId,
+          rol: rolAsignado,
+          activo: true,
+          contrasenia: `hash_placeholder_${personalSuplenteId}`,
+        }]);
+      }
+    }
+
+    setHorarios(prev => [
+      ...(prev ?? []),
+      {
+        id: nuevoId,
+        personalId: personalSuplenteId,
+        bloqueHorarioIds: asignacionCubierta.bloqueHorarioIds,
+        tipoCargo: asignacionCubierta.tipoCargo,
+        situacionRevista: 'Suplente',
+        fechaIni: form.fechaIni,
+        fechaFin: form.fechaFin,
+        asignacionHorariaCubiertaId: asignacionCubierta.id,
+      },
+    ]);
+    cerrarModal();
+    mostrarToast(TOAST.SUPLENCIA_CREADA);
   };
 
   // ── Eliminar ─────────────────────────────────────────────────────────────
@@ -134,9 +173,9 @@ function SuplenciasLicencia() {
 
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  const loading = loadingLicencias || loadingPersonal || loadingHorarios || loadingCursadas
+  const loading = loadingLicencias || loadingPersonal || loadingUsuarios || loadingHorarios || loadingCursadas
     || loadingMaterias || loadingCursos || loadingCiclos || loadingBloques;
-  const error = errorLicencias || errorPersonal || errorHorarios || errorCursadas
+  const error = errorLicencias || errorPersonal || errorUsuarios || errorHorarios || errorCursadas
     || errorMaterias || errorCursos || errorCiclos || errorBloques;
   if (loading || error) return <EstadoCarga loading={loading} error={error} />;
 
@@ -300,11 +339,17 @@ function SuplenciasLicencia() {
           modoEdicion={modoEdicion}
           form={form}
           errores={errores}
-          asignacionCubiertaLabel={datosAsignacion}
+          asignacionCubiertaLineas={datosAsignacionLineas}
+          tipoCargoCubierto={asignacionCubierta?.tipoCargo}
           personalSuplenteOpciones={personalSuplenteOpciones}
+          modoPersonal={modoPersonal}
+          formPersonalNuevo={formPersonalNuevo}
+          erroresPersonalNuevo={erroresPersonalNuevo}
           onClose={cerrarModal}
           onGuardar={handleGuardar}
           onChange={handleChange}
+          onSeleccionarModoPersonal={seleccionarModoPersonal}
+          onChangePersonalNuevo={handleChangePersonalNuevo}
         />
       )}
 

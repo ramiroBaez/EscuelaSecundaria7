@@ -93,32 +93,72 @@ export function useEstudianteModal() {
     setErroresContactos(prev => prev.filter((_, i) => i !== idx));
   };
 
-  const validarForm = (): boolean => {
+  const validarForm = (estudiantesExistentes: Estudiante[] = []): boolean => {
     const { contactos, ...camposPrincipales } = form;
     const resultadoPrincipal = estudianteSchema.safeParse(camposPrincipales);
 
-    const nuevosErroresContactos: ErroresContacto[] = contactos.map(c => {
-      const res = contactoEmergenciaSchema.safeParse(c);
-      if (res.success) return {};
-      const errs: ErroresContacto = {};
-      res.error.issues.forEach(issue => {
-        const f = String(issue.path[0]) as keyof ContactoForm;
+    const errs: ErroresPrincipales = {};
+    if (!resultadoPrincipal.success) {
+      resultadoPrincipal.error.issues.forEach(issue => {
+        const f = String(issue.path[0]) as keyof ErroresPrincipales;
         if (!errs[f]) errs[f] = issue.message;
       });
-      return errs;
+    }
+    if (!errs.dni) {
+      const dniDuplicado = estudiantesExistentes.some(est =>
+        est.legajo !== legajoEditando && est.dni === Number(form.dni)
+      );
+      if (dniDuplicado) errs.dni = 'Ya existe un estudiante con este DNI';
+    }
+    if (!errs.legajo) {
+      const legajoDuplicado = estudiantesExistentes.some(est =>
+        est.legajo !== legajoEditando && est.legajo === Number(form.legajo)
+      );
+      if (legajoDuplicado) errs.legajo = 'Ya existe un estudiante con este legajo';
+    }
+    if (!errs.cuil) {
+      const cuilDuplicado = estudiantesExistentes.some(est =>
+        est.legajo !== legajoEditando && est.cuil === form.cuil
+      );
+      if (cuilDuplicado) errs.cuil = 'Ya existe un estudiante con este CUIL';
+    }
+
+    const nuevosErroresContactos: ErroresContacto[] = contactos.map(c => {
+      const res = contactoEmergenciaSchema.safeParse(c);
+      const errsContacto: ErroresContacto = {};
+      if (!res.success) {
+        res.error.issues.forEach(issue => {
+          const f = String(issue.path[0]) as keyof ContactoForm;
+          if (!errsContacto[f]) errsContacto[f] = issue.message;
+        });
+      }
+      return errsContacto;
+    });
+
+    // El DNI y el CUIL de un contacto no pueden coincidir con los del estudiante ni con los de otro contacto del mismo estudiante.
+    contactos.forEach((c, idx) => {
+      if (!nuevosErroresContactos[idx].dni && c.dni) {
+        if (c.dni === form.dni) {
+          nuevosErroresContactos[idx].dni = 'El DNI del contacto no puede ser igual al del estudiante';
+        } else if (contactos.some((otro, otroIdx) => otroIdx !== idx && otro.dni === c.dni)) {
+          nuevosErroresContactos[idx].dni = 'Los DNIs de los contactos de emergencia deben ser distintos entre sí';
+        }
+      }
+
+      if (!nuevosErroresContactos[idx].cuil && c.cuil) {
+        if (c.cuil === form.cuil) {
+          nuevosErroresContactos[idx].cuil = 'El CUIL del contacto no puede ser igual al del estudiante';
+        } else if (contactos.some((otro, otroIdx) => otroIdx !== idx && otro.cuil === c.cuil)) {
+          nuevosErroresContactos[idx].cuil = 'Los CUILs de los contactos de emergencia deben ser distintos entre sí';
+        }
+      }
     });
 
     const hayErroresContactos = nuevosErroresContactos.some(e => Object.keys(e).length > 0);
+    const hayErroresPrincipales = Object.keys(errs).length > 0;
 
-    if (!resultadoPrincipal.success || hayErroresContactos) {
-      if (!resultadoPrincipal.success) {
-        const errs: ErroresPrincipales = {};
-        resultadoPrincipal.error.issues.forEach(issue => {
-          const f = String(issue.path[0]) as keyof ErroresPrincipales;
-          if (!errs[f]) errs[f] = issue.message;
-        });
-        setErrores(errs);
-      }
+    if (hayErroresPrincipales || hayErroresContactos) {
+      setErrores(errs);
       setErroresContactos(nuevosErroresContactos);
       return false;
     }

@@ -32,7 +32,9 @@ function GestionMaterias() {
     setFiltroNivelOpen(false);
   };
 
-  const materiasFiltradas = materias.filter(m => filtroNivel === '' || m.nivel === filtroNivel);
+  const materiasFiltradas = materias
+    .filter(m => filtroNivel === '' || m.nivel === filtroNivel)
+    .sort((a, b) => a.nivel - b.nivel);
 
   const {
     modalAbierto, modoEdicion, idEditando,
@@ -44,7 +46,7 @@ function GestionMaterias() {
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = () => {
-    if (!validarForm()) return;
+    if (!validarForm(materias)) return;
 
     if (modoEdicion && idEditando !== null) {
       setMaterias(prev =>

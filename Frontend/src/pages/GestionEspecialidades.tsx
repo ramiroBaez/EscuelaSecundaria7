@@ -25,7 +25,7 @@ function GestionEspecialidades() {
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = () => {
-    if (!validarForm()) return;
+    if (!validarForm(especialidades)) return;
 
     if (modoEdicion && idEditando !== null) {
       setEspecialidades(prev =>
