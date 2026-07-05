@@ -48,22 +48,22 @@ function SuplenciasLicencia() {
     return p ? `${p.apellido}, ${p.nombre}` : '—';
   };
 
-  // Línea principal "Materia Curso · Bloque Horario" (o "Horario laboral · Bloque" si no es de cursada)
-  // y, debajo, el ciclo lectivo como leyenda secundaria.
-  const datosAsignacionCubierta = (asignacion?: AsignacionHoraria): { principal: string; ciclo: string } => {
-    const bloque = asignacion ? bloques.find(b => b.id === asignacion.bloqueHorarioId) : undefined;
-    if (!bloque) return { principal: '—', ciclo: '' };
-    if (bloque.cursadaId === undefined) {
-      return { principal: `Horario laboral · ${nombreBloqueHorario(bloque)}`, ciclo: '' };
-    }
-    const cursada = cursadas.find(c => c.id === bloque.cursadaId);
-    const materia = cursada ? materias.find(m => m.id === cursada.materiaId)?.nombre ?? '—' : '—';
-    const curso = cursada ? cursosLista.find(c => c.id === cursada.cursoId) : undefined;
-    const ciclo = cursada ? ciclos.find(c => c.id === cursada.cicloLectivoId) : undefined;
-    return {
-      principal: `${materia} ${curso ? nombreCurso(curso) : '—'} · ${nombreBloqueHorario(bloque)}`,
-      ciclo: ciclo ? nombreCicloLectivo(ciclo) : '—',
-    };
+  // La asignación cubierta puede ocupar varios bloques (ej. un Directivo con un horario
+  // distinto cada día); se listan todos separados por punto y coma.
+  const datosAsignacionCubierta = (asignacion?: AsignacionHoraria): string => {
+    if (!asignacion) return '—';
+    return asignacion.bloqueHorarioIds
+      .map(bloqueHorarioId => {
+        const bloque = bloques.find(b => b.id === bloqueHorarioId);
+        if (!bloque) return '—';
+        if (bloque.cursadaId === undefined) return nombreBloqueHorario(bloque);
+        const cursada = cursadas.find(c => c.id === bloque.cursadaId);
+        const materia = cursada ? materias.find(m => m.id === cursada.materiaId)?.nombre ?? '—' : '—';
+        const curso = cursada ? cursosLista.find(c => c.id === cursada.cursoId) : undefined;
+        const ciclo = cursada ? ciclos.find(c => c.id === cursada.cicloLectivoId) : undefined;
+        return `${materia} ${curso ? nombreCurso(curso) : '—'} · ${nombreBloqueHorario(bloque)}${ciclo ? ` (${nombreCicloLectivo(ciclo)})` : ''}`;
+      })
+      .join('; ');
   };
 
   const datosAsignacion = datosAsignacionCubierta(asignacionCubierta);
@@ -110,7 +110,7 @@ function SuplenciasLicencia() {
         {
           id: nuevoId,
           personalId: form.personalSuplenteId,
-          bloqueHorarioId: asignacionCubierta.bloqueHorarioId,
+          bloqueHorarioIds: asignacionCubierta.bloqueHorarioIds,
           tipoCargo: asignacionCubierta.tipoCargo,
           situacionRevista: 'Suplente',
           fechaIni: form.fechaIni,
@@ -184,7 +184,7 @@ function SuplenciasLicencia() {
               {licencia.motivo} · {formatFecha(licencia.fechaIni)} a {formatFecha(licencia.fechaFin)}
             </p>
             <p className="font-body text-xs text-on-surface-variant mt-1">
-              Cubre: {datosAsignacion.principal}{datosAsignacion.ciclo && ` · ${datosAsignacion.ciclo}`}
+              Cubre: {datosAsignacion}
             </p>
           </div>
           <button
@@ -300,7 +300,7 @@ function SuplenciasLicencia() {
           modoEdicion={modoEdicion}
           form={form}
           errores={errores}
-          asignacionCubiertaLabel={`${datosAsignacion.principal}${datosAsignacion.ciclo ? ` · ${datosAsignacion.ciclo}` : ''}`}
+          asignacionCubiertaLabel={datosAsignacion}
           personalSuplenteOpciones={personalSuplenteOpciones}
           onClose={cerrarModal}
           onGuardar={handleGuardar}

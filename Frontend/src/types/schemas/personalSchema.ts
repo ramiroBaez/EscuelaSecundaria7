@@ -35,10 +35,11 @@ export const personalSchema = z.object({
 
 // Cada asignación horaria lleva su propio tipo de cargo y situación de revista: una misma
 // persona puede tener varias (ej. Profesor titular en una cursada y Preceptor en otra).
+// Solo se validan acá los campos siempre presentes; la selección de bloques horarios
+// (cursada, curso o bloques propios, según el tipo de cargo) se valida aparte en el hook.
 export const horarioSchema = z
   .object({
     tipoCargo: z.string().min(1, 'El tipo de cargo es obligatorio'),
-    bloqueHorarioId: z.string().min(1, 'El bloque horario es obligatorio'),
     situacionRevista: z.string().min(1, 'La situación de revista es obligatoria'),
     fechaIni: z.string().min(1, 'La fecha de inicio es obligatoria'),
     fechaFin: z.string(),

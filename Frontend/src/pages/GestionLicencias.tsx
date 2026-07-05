@@ -45,11 +45,12 @@ function GestionLicencias() {
   const tipoDeAsignacion = (asignacionHorariaId: number): string =>
     horarios.find(h => h.id === asignacionHorariaId)?.tipoCargo ?? '—';
 
-  // Un bloque sin cursada es un horario laboral (cargos no docentes).
+  // Un bloque sin cursada es propio de un cargo no docente (ej. Directivo con un horario
+  // distinto cada día); se muestra directamente por día y horario, sin cursada asociada.
   const labelBloque = (bloqueHorarioId: number): string => {
     const bloque = bloques.find(b => b.id === bloqueHorarioId);
     if (!bloque) return '—';
-    if (bloque.cursadaId === undefined) return `Horario laboral · ${nombreBloqueHorario(bloque)}`;
+    if (bloque.cursadaId === undefined) return nombreBloqueHorario(bloque);
     const cursada = cursadas.find(c => c.id === bloque.cursadaId);
     const materia = cursada ? materias.find(m => m.id === cursada.materiaId)?.nombre ?? '—' : '—';
     const curso = cursada ? cursosLista.find(c => c.id === cursada.cursoId) : undefined;
@@ -58,9 +59,10 @@ function GestionLicencias() {
 
   const asignacionOpciones = horarios.map(h => {
     const p = personal.find(p => p.id === h.personalId);
+    const bloquesLabel = h.bloqueHorarioIds.map(labelBloque).join(', ');
     return {
       id: h.id,
-      label: p ? `${p.apellido}, ${p.nombre} — ${h.tipoCargo} (${labelBloque(h.bloqueHorarioId)})` : `${h.tipoCargo} (${labelBloque(h.bloqueHorarioId)})`,
+      label: p ? `${p.apellido}, ${p.nombre} — ${h.tipoCargo} (${bloquesLabel})` : `${h.tipoCargo} (${bloquesLabel})`,
     };
   });
 

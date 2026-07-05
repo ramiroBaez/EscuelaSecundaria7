@@ -1,24 +1,32 @@
 import { useState, useRef, useEffect } from 'react';
 import { useToast } from '../../hooks/useToast';
 import { TOAST } from '../../constants/toastMessages';
-import type { FormPersonal, ErroresPrincipalesPersonal, ErroresHorario, HorarioForm } from '../../types/formTypes/personalFormTypes';
+import type { BloqueLibreForm, ErroresBloqueLibre, FormPersonal, ErroresPrincipalesPersonal, ErroresHorario } from '../../types/formTypes/personalFormTypes';
 import type { OpcionConLabel } from '../../types/OpcionConLabel';
 import { TIPO_CARGO_OPCIONES } from '../../constants/cargoJerarquia';
 import { SITUACION_REVISTA_OPCIONES } from '../../constants/personalForm';
+import { DIAS_SEMANA_OPCIONES } from '../../constants/bloqueHorarioForm';
 import { normalizarBusqueda as norm } from '../../constants/normalizarTexto';
+
+type CamposEscalaresHorario = 'tipoCargo' | 'situacionRevista' | 'fechaIni' | 'fechaFin';
 
 interface PersonalModalProps {
   modoEdicion: boolean;
   form: FormPersonal;
   errores: ErroresPrincipalesPersonal;
   erroresHorarios: ErroresHorario[];
-  bloqueOpciones: OpcionConLabel[];
+  erroresBloquesLibres: ErroresBloqueLibre[][];
+  cursadaOpciones: OpcionConLabel[];
   onClose: () => void;
   onGuardar: () => void;
   onChange: (campo: keyof Omit<FormPersonal, 'horarios'>, valor: string) => void;
-  onHorarioChange: (idx: number, campo: keyof HorarioForm, valor: string) => void;
+  onHorarioChange: (idx: number, campo: CamposEscalaresHorario, valor: string) => void;
   onAgregarHorario: () => void;
   onEliminarHorario: (idx: number) => void;
+  onCursadaDeHorarioChange: (idx: number, valor: string) => void;
+  onBloqueLibreChange: (horarioIdx: number, bloqueIdx: number, campo: keyof Omit<BloqueLibreForm, 'id'>, valor: string) => void;
+  onAgregarBloqueLibre: (horarioIdx: number) => void;
+  onEliminarBloqueLibre: (horarioIdx: number, bloqueIdx: number) => void;
 }
 
 interface DropdownCampoProps {
@@ -45,7 +53,7 @@ function DropdownCampo({ label, valor, opciones, placeholder, error, onSelect }:
   return (
     <div className="flex flex-col gap-1.5">
       <label className="font-label text-label-md text-on-surface-variant">{label}</label>
-      <div ref={ref}>
+      <div ref={ref} className="relative">
         <button
           type="button"
           onClick={() => setOpen(prev => !prev)}
@@ -63,9 +71,11 @@ function DropdownCampo({ label, valor, opciones, placeholder, error, onSelect }:
         </button>
 
         <div
-          className={`w-full mt-1 bg-background border border-outline-variant rounded-lg shadow-md grid transition-all duration-300 ease-in-out ${open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+          className={`absolute z-20 left-0 right-0 mt-1 bg-background border border-outline-variant rounded-lg shadow-md transition-opacity duration-150 ease-in-out ${
+            open ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'
+          }`}
         >
-          <ul className="overflow-hidden">
+          <ul className="max-h-48 overflow-y-auto scrollbar-custom">
             {opciones.map(o => (
               <li key={o}>
                 <button
@@ -183,15 +193,21 @@ function PersonalModal({
   form,
   errores,
   erroresHorarios,
-  bloqueOpciones,
+  erroresBloquesLibres,
+  cursadaOpciones,
   onClose,
   onGuardar,
   onChange,
   onHorarioChange,
   onAgregarHorario,
   onEliminarHorario,
+  onCursadaDeHorarioChange,
+  onBloqueLibreChange,
+  onAgregarBloqueLibre,
+  onEliminarBloqueLibre,
 }: PersonalModalProps) {
   const [horarioAConfirmar, setHorarioAConfirmar] = useState<number | null>(null);
+  const [bloqueAConfirmar, setBloqueAConfirmar] = useState<string | null>(null);
   const { mostrarToast } = useToast();
 
   const handleCancelar = () => {
@@ -309,10 +325,10 @@ function PersonalModal({
             </div>
           </div>
 
-          {/* Asignaciones — cargo + situación de revista + bloque horario que ocupa (de cursada o laboral) */}
+          {/* Asignaciones horarias — cargo + situación de revista + bloques horarios que ocupa */}
           <div className="flex flex-col gap-4 border-t border-outline-variant pt-5">
             <h4 className="font-label text-label-md font-bold text-on-surface">
-              Asignaciones
+              Asignaciones Horarias
             </h4>
 
             {form.horarios.map((horario, idx) => (
@@ -374,16 +390,6 @@ function PersonalModal({
                     onSelect={v => onHorarioChange(idx, 'situacionRevista', v)}
                   />
 
-                  <ComboBoxOpciones
-                    label="Bloque horario"
-                    valor={horario.bloqueHorarioId}
-                    opciones={bloqueOpciones}
-                    placeholder="Buscá por materia, curso, día u horario laboral"
-                    sinResultadosTexto="No se encontraron bloques horarios"
-                    error={erroresHorarios[idx]?.bloqueHorarioId}
-                    onSelect={v => onHorarioChange(idx, 'bloqueHorarioId', v)}
-                  />
-
                   <div className="flex flex-col gap-1.5">
                     <label className="font-label text-label-md text-on-surface-variant">Fecha de inicio</label>
                     <input
@@ -413,6 +419,121 @@ function PersonalModal({
                     />
                     {erroresHorarios[idx]?.fechaFin && <p className="font-body text-xs text-error">{erroresHorarios[idx].fechaFin}</p>}
                   </div>
+                </div>
+
+                {/* Bloques horarios — la selección depende del tipo de cargo elegido arriba */}
+                <div className="flex flex-col gap-2 border-t border-outline-variant pt-3">
+                  <span className="font-label text-label-md text-on-surface-variant">Bloques horarios</span>
+
+                  {!horario.tipoCargo ? (
+                    <p className="font-body text-body-sm text-on-surface-variant">
+                      Seleccioná un tipo de cargo para configurar sus bloques horarios.
+                    </p>
+                  ) : horario.tipoCargo === 'Profesor' ? (
+                    <ComboBoxOpciones
+                      label="Cursada"
+                      valor={horario.cursadaId}
+                      opciones={cursadaOpciones}
+                      placeholder="Buscá por materia, curso o ciclo"
+                      sinResultadosTexto="No se encontraron cursadas"
+                      error={erroresHorarios[idx]?.cursadaId}
+                      onSelect={v => onCursadaDeHorarioChange(idx, v)}
+                    />
+                  ) : (
+                    <>
+                      {erroresHorarios[idx]?.bloquesLibres && (
+                        <p className="font-body text-xs text-error">{erroresHorarios[idx].bloquesLibres}</p>
+                      )}
+
+                      {horario.bloquesLibres.map((bloque, bloqueIdx) => {
+                        const claveConfirmar = `${idx}-${bloqueIdx}`;
+                        const erroresBloque = erroresBloquesLibres[idx]?.[bloqueIdx];
+                        return (
+                          <div key={bloqueIdx} className="bg-background rounded-lg border border-outline-variant p-3 flex items-start gap-2">
+                            <div className="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-x-3 gap-y-3">
+                              <DropdownCampo
+                                label="Día"
+                                valor={bloque.dia}
+                                opciones={DIAS_SEMANA_OPCIONES}
+                                placeholder="Seleccioná un día"
+                                error={erroresBloque?.dia}
+                                onSelect={v => onBloqueLibreChange(idx, bloqueIdx, 'dia', v)}
+                              />
+                              <div className="flex flex-col gap-1.5">
+                                <label className="font-label text-label-md text-on-surface-variant">Hora de inicio</label>
+                                <input
+                                  type="time"
+                                  value={bloque.horaIni}
+                                  onChange={e => onBloqueLibreChange(idx, bloqueIdx, 'horaIni', e.target.value)}
+                                  style={{
+                                    color: !bloque.horaIni ? 'color-mix(in srgb, var(--on-surface) 38%, transparent)' : 'var(--on-surface)',
+                                    backgroundColor: 'var(--background)',
+                                  }}
+                                  className={`w-full px-3 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${erroresBloque?.horaIni ? 'border-error' : 'border-outline-variant'}`}
+                                />
+                                {erroresBloque?.horaIni && <p className="font-body text-xs text-error">{erroresBloque.horaIni}</p>}
+                              </div>
+                              <div className="flex flex-col gap-1.5">
+                                <label className="font-label text-label-md text-on-surface-variant">Hora de fin</label>
+                                <input
+                                  type="time"
+                                  value={bloque.horaFin}
+                                  onChange={e => onBloqueLibreChange(idx, bloqueIdx, 'horaFin', e.target.value)}
+                                  style={{
+                                    color: !bloque.horaFin ? 'color-mix(in srgb, var(--on-surface) 38%, transparent)' : 'var(--on-surface)',
+                                    backgroundColor: 'var(--background)',
+                                  }}
+                                  className={`w-full px-3 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${erroresBloque?.horaFin ? 'border-error' : 'border-outline-variant'}`}
+                                />
+                                {erroresBloque?.horaFin && <p className="font-body text-xs text-error">{erroresBloque.horaFin}</p>}
+                              </div>
+                            </div>
+
+                            {horario.bloquesLibres.length > 1 && (
+                              <div className="pt-6">
+                                {bloqueAConfirmar === claveConfirmar ? (
+                                  <div className="flex items-center gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => { onEliminarBloqueLibre(idx, bloqueIdx); setBloqueAConfirmar(null); }}
+                                      className="cursor-pointer px-2.5 py-1 rounded-lg bg-error-container text-error font-label text-xs font-medium hover:opacity-80 transition-opacity"
+                                    >
+                                      Sí
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setBloqueAConfirmar(null)}
+                                      className="cursor-pointer px-2.5 py-1 rounded-lg border border-outline-variant text-on-surface-variant font-label text-xs hover:bg-surface-container-high transition-colors"
+                                    >
+                                      No
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => setBloqueAConfirmar(claveConfirmar)}
+                                    className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
+                                    title="Eliminar bloque horario"
+                                  >
+                                    <span className="material-symbols-outlined text-[1.1rem] leading-none">delete</span>
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+
+                      <button
+                        type="button"
+                        onClick={() => onAgregarBloqueLibre(idx)}
+                        className="cursor-pointer self-start flex items-center gap-xs px-3 py-1.5 rounded-lg font-label text-label-md text-primary hover:bg-surface-container-high transition-colors duration-150"
+                      >
+                        <span className="material-symbols-outlined text-[1.1rem]">add</span>
+                        Agregar bloque horario
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             ))}

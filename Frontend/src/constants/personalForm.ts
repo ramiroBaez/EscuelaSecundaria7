@@ -1,12 +1,19 @@
-import type { HorarioForm, FormPersonal } from '../types/formTypes/personalFormTypes';
+import type { BloqueLibreForm, HorarioForm, FormPersonal } from '../types/formTypes/personalFormTypes';
 import type { SituacionRevista } from '../types/AsignacionHoraria';
+
+export const bloqueLibreVacio: BloqueLibreForm = {
+  dia: '',
+  horaIni: '',
+  horaFin: '',
+};
 
 export const horarioVacio: HorarioForm = {
   tipoCargo: '',
-  bloqueHorarioId: '',
   situacionRevista: '',
   fechaIni: '',
   fechaFin: '',
+  cursadaId: '',
+  bloquesLibres: [{ ...bloqueLibreVacio }],
 };
 
 export const formVacioPersonal: FormPersonal = {

@@ -1,15 +1,21 @@
 import { useState } from 'react';
 import type { Personal } from '../types/Personal';
 import type { AsignacionHoraria } from '../types/AsignacionHoraria';
+import type { BloqueHorario } from '../types/BloqueHorario';
 import { personalSchema, horarioSchema } from '../types/schemas/personalSchema';
+import { bloqueHorarioSchema } from '../types/schemas/bloqueHorarioSchema';
 import type {
+  BloqueLibreForm,
+  ErroresBloqueLibre,
   FormPersonal,
   ErroresPrincipalesPersonal,
   ErroresHorario,
   HorarioForm,
 } from '../types/formTypes/personalFormTypes';
-import { horarioVacio, formVacioPersonal } from '../constants/personalForm';
+import { bloqueLibreVacio, horarioVacio, formVacioPersonal } from '../constants/personalForm';
 import { formatCuil } from '../types/formTypes/estudianteFormTypes';
+
+type CamposEscalaresHorario = 'tipoCargo' | 'situacionRevista' | 'fechaIni' | 'fechaFin';
 
 export function usePersonalModal() {
   const [modalAbierto, setModalAbierto]       = useState(false);
@@ -18,26 +24,58 @@ export function usePersonalModal() {
   const [form, setForm]                       = useState<FormPersonal>({ ...formVacioPersonal, horarios: [{ ...horarioVacio }] });
   const [errores, setErrores]                 = useState<ErroresPrincipalesPersonal>({});
   const [erroresHorarios, setErroresHorarios] = useState<ErroresHorario[]>([{}]);
+  const [erroresBloquesLibres, setErroresBloquesLibres] = useState<ErroresBloqueLibre[][]>([[]]);
 
   const abrirModalNuevo = () => {
     setForm({ ...formVacioPersonal, horarios: [{ ...horarioVacio }] });
     setErrores({});
     setErroresHorarios([{}]);
+    setErroresBloquesLibres([[]]);
     setModoEdicion(false);
     setPersonalIdEditando(null);
     setModalAbierto(true);
   };
 
-  const abrirModalEdicion = (personal: Personal, horariosExistentes: AsignacionHoraria[] = []) => {
-    const horarios = horariosExistentes.length > 0
-      ? horariosExistentes.map(h => ({
-          tipoCargo: h.tipoCargo,
-          bloqueHorarioId: String(h.bloqueHorarioId),
-          situacionRevista: h.situacionRevista,
-          fechaIni: h.fechaIni,
-          fechaFin: h.fechaFin,
-        }))
+  // Reconstruye, a partir de los bloques ya asignados, en qué modo estaba cargada cada
+  // asignación existente: Profesor -> la cursada de sus bloques; el resto (incluido
+  // Preceptor) -> los bloques propios tal cual (con su id, para reutilizarlos).
+  const abrirModalEdicion = (
+    personal: Personal,
+    horariosExistentes: AsignacionHoraria[] = [],
+    bloques: BloqueHorario[] = []
+  ) => {
+    const horarios: HorarioForm[] = horariosExistentes.length > 0
+      ? horariosExistentes.map(h => {
+          const bloquesDeH = h.bloqueHorarioIds
+            .map(id => bloques.find(b => b.id === id))
+            .filter((b): b is BloqueHorario => b !== undefined);
+
+          if (h.tipoCargo === 'Profesor') {
+            const cursadaId = bloquesDeH[0]?.cursadaId;
+            return {
+              tipoCargo: h.tipoCargo,
+              situacionRevista: h.situacionRevista,
+              fechaIni: h.fechaIni,
+              fechaFin: h.fechaFin,
+              cursadaId: cursadaId !== undefined ? String(cursadaId) : '',
+              bloquesLibres: [{ ...bloqueLibreVacio }],
+            };
+          }
+
+          const bloquesLibres: BloqueLibreForm[] = bloquesDeH.length > 0
+            ? bloquesDeH.map(b => ({ id: b.id, dia: b.dia, horaIni: b.horaIni, horaFin: b.horaFin }))
+            : [{ ...bloqueLibreVacio }];
+          return {
+            tipoCargo: h.tipoCargo,
+            situacionRevista: h.situacionRevista,
+            fechaIni: h.fechaIni,
+            fechaFin: h.fechaFin,
+            cursadaId: '',
+            bloquesLibres,
+          };
+        })
       : [{ ...horarioVacio }];
+
     setForm({
       apellido: personal.apellido,
       nombre:   personal.nombre,
@@ -49,6 +87,7 @@ export function usePersonalModal() {
     });
     setErrores({});
     setErroresHorarios(horarios.map(() => ({})));
+    setErroresBloquesLibres(horarios.map(h => h.bloquesLibres.map(() => ({}))));
     setModoEdicion(true);
     setPersonalIdEditando(personal.id);
     setModalAbierto(true);
@@ -59,6 +98,7 @@ export function usePersonalModal() {
     setForm({ ...formVacioPersonal, horarios: [{ ...horarioVacio }] });
     setErrores({});
     setErroresHorarios([{}]);
+    setErroresBloquesLibres([[]]);
   };
 
   const handleChange = (campo: keyof Omit<FormPersonal, 'horarios'>, valor: string) => {
@@ -69,15 +109,39 @@ export function usePersonalModal() {
     }
   };
 
-  const handleHorarioChange = (idx: number, campo: keyof HorarioForm, valor: string) => {
+  // Cambiar el tipo de cargo reinicia el modo de bloques (cursada / bloques propios),
+  // porque cada tipo usa una selección distinta e incompatible con la anterior.
+  const handleHorarioChange = (idx: number, campo: CamposEscalaresHorario, valor: string) => {
     setForm(prev => {
       const horarios = [...prev.horarios];
-      horarios[idx] = { ...horarios[idx], [campo]: valor };
+      horarios[idx] = campo === 'tipoCargo'
+        ? { ...horarios[idx], tipoCargo: valor, cursadaId: '', bloquesLibres: [{ ...bloqueLibreVacio }] }
+        : { ...horarios[idx], [campo]: valor };
       return { ...prev, horarios };
     });
     setErroresHorarios(prev => {
       const next = [...prev];
-      next[idx] = { ...next[idx], [campo]: undefined };
+      next[idx] = campo === 'tipoCargo' ? {} : { ...next[idx], [campo]: undefined };
+      return next;
+    });
+    if (campo === 'tipoCargo') {
+      setErroresBloquesLibres(prev => {
+        const next = [...prev];
+        next[idx] = [{}];
+        return next;
+      });
+    }
+  };
+
+  const handleCursadaDeHorarioChange = (idx: number, valor: string) => {
+    setForm(prev => {
+      const horarios = [...prev.horarios];
+      horarios[idx] = { ...horarios[idx], cursadaId: valor };
+      return { ...prev, horarios };
+    });
+    setErroresHorarios(prev => {
+      const next = [...prev];
+      next[idx] = { ...next[idx], cursadaId: undefined };
       return next;
     });
   };
@@ -85,11 +149,60 @@ export function usePersonalModal() {
   const agregarHorario = () => {
     setForm(prev => ({ ...prev, horarios: [...prev.horarios, { ...horarioVacio }] }));
     setErroresHorarios(prev => [...prev, {}]);
+    setErroresBloquesLibres(prev => [...prev, []]);
   };
 
   const eliminarHorario = (idx: number) => {
     setForm(prev => ({ ...prev, horarios: prev.horarios.filter((_, i) => i !== idx) }));
     setErroresHorarios(prev => prev.filter((_, i) => i !== idx));
+    setErroresBloquesLibres(prev => prev.filter((_, i) => i !== idx));
+  };
+
+  // ── Bloques propios (cargos que no son Profesor ni Preceptor) ───────────────────────────
+
+  const handleBloqueLibreChange = (horarioIdx: number, bloqueIdx: number, campo: keyof Omit<BloqueLibreForm, 'id'>, valor: string) => {
+    setForm(prev => {
+      const horarios = [...prev.horarios];
+      const bloquesLibres = [...horarios[horarioIdx].bloquesLibres];
+      bloquesLibres[bloqueIdx] = { ...bloquesLibres[bloqueIdx], [campo]: valor };
+      horarios[horarioIdx] = { ...horarios[horarioIdx], bloquesLibres };
+      return { ...prev, horarios };
+    });
+    setErroresBloquesLibres(prev => {
+      const next = prev.map(arr => [...arr]);
+      next[horarioIdx] = next[horarioIdx] ?? [];
+      next[horarioIdx][bloqueIdx] = { ...next[horarioIdx][bloqueIdx], [campo]: undefined };
+      return next;
+    });
+  };
+
+  const agregarBloqueLibre = (horarioIdx: number) => {
+    setForm(prev => {
+      const horarios = [...prev.horarios];
+      horarios[horarioIdx] = { ...horarios[horarioIdx], bloquesLibres: [...horarios[horarioIdx].bloquesLibres, { ...bloqueLibreVacio }] };
+      return { ...prev, horarios };
+    });
+    setErroresBloquesLibres(prev => {
+      const next = prev.map(arr => [...arr]);
+      next[horarioIdx] = [...(next[horarioIdx] ?? []), {}];
+      return next;
+    });
+  };
+
+  const eliminarBloqueLibre = (horarioIdx: number, bloqueIdx: number) => {
+    setForm(prev => {
+      const horarios = [...prev.horarios];
+      horarios[horarioIdx] = {
+        ...horarios[horarioIdx],
+        bloquesLibres: horarios[horarioIdx].bloquesLibres.filter((_, i) => i !== bloqueIdx),
+      };
+      return { ...prev, horarios };
+    });
+    setErroresBloquesLibres(prev => {
+      const next = prev.map(arr => [...arr]);
+      next[horarioIdx] = (next[horarioIdx] ?? []).filter((_, i) => i !== bloqueIdx);
+      return next;
+    });
   };
 
   const validarForm = (): boolean => {
@@ -103,10 +216,55 @@ export function usePersonalModal() {
       if (res.success) return {};
       const errs: ErroresHorario = {};
       res.error.issues.forEach(issue => {
-        const f = String(issue.path[0]) as keyof HorarioForm;
+        const f = String(issue.path[0]) as keyof ErroresHorario;
         if (!errs[f]) errs[f] = issue.message;
       });
       return errs;
+    });
+
+    const nuevosErroresBloquesLibres: ErroresBloqueLibre[][] = horarios.map(() => []);
+
+    horarios.forEach((h, idx) => {
+      if (Object.keys(nuevosErroresHorarios[idx]).length > 0) return;
+
+      if (h.tipoCargo === 'Profesor') {
+        if (!h.cursadaId) nuevosErroresHorarios[idx] = { ...nuevosErroresHorarios[idx], cursadaId: 'Seleccioná una cursada' };
+        return;
+      }
+
+      // Resto de los cargos (incluido Preceptor): bloques horarios propios (se reutilizan o se crean al guardar).
+      const bloques = h.bloquesLibres;
+      const erroresBloques: ErroresBloqueLibre[] = bloques.map(b => {
+        const res = bloqueHorarioSchema.safeParse(b);
+        if (res.success) return {};
+        const errs: ErroresBloqueLibre = {};
+        res.error.issues.forEach(issue => {
+          const f = String(issue.path[0]) as keyof ErroresBloqueLibre;
+          if (!errs[f]) errs[f] = issue.message;
+        });
+        return errs;
+      });
+
+      // Los bloques de un mismo día no pueden superponerse en su franja horaria.
+      bloques.forEach((b, i) => {
+        if (Object.keys(erroresBloques[i]).length > 0) return;
+        bloques.forEach((otro, j) => {
+          if (i === j || Object.keys(erroresBloques[j]).length > 0) return;
+          if (b.dia !== otro.dia) return;
+          const seSuperponen = b.horaIni < otro.horaFin && otro.horaIni < b.horaFin;
+          if (seSuperponen) {
+            erroresBloques[i] = { ...erroresBloques[i], horaIni: 'Se superpone con otro bloque horario del mismo día' };
+          }
+        });
+      });
+
+      nuevosErroresBloquesLibres[idx] = erroresBloques;
+
+      if (bloques.length === 0) {
+        nuevosErroresHorarios[idx] = { ...nuevosErroresHorarios[idx], bloquesLibres: 'Debe agregar al menos un bloque horario' };
+      } else if (erroresBloques.some(e => Object.keys(e).length > 0)) {
+        nuevosErroresHorarios[idx] = { ...nuevosErroresHorarios[idx], bloquesLibres: 'Revisá los bloques horarios cargados' };
+      }
     });
 
     const hayErroresHorarios = nuevosErroresHorarios.some(e => Object.keys(e).length > 0);
@@ -121,11 +279,13 @@ export function usePersonalModal() {
         setErrores(errs);
       }
       setErroresHorarios(nuevosErroresHorarios);
+      setErroresBloquesLibres(nuevosErroresBloquesLibres);
       return false;
     }
 
     setErrores({});
     setErroresHorarios(horarios.map(() => ({})));
+    setErroresBloquesLibres(horarios.map(() => []));
     return true;
   };
 
@@ -136,13 +296,18 @@ export function usePersonalModal() {
     form,
     errores,
     erroresHorarios,
+    erroresBloquesLibres,
     abrirModalNuevo,
     abrirModalEdicion,
     cerrarModal,
     handleChange,
     handleHorarioChange,
+    handleCursadaDeHorarioChange,
     agregarHorario,
     eliminarHorario,
+    handleBloqueLibreChange,
+    agregarBloqueLibre,
+    eliminarBloqueLibre,
     validarForm,
   };
 }

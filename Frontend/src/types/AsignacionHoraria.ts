@@ -19,7 +19,8 @@ export type TipoCargo =
 export interface AsignacionHoraria {
   id: number;
   personalId: string;
-  bloqueHorarioId: number;
+  /** Uno o más bloques (ej. un Directivo puede tener un horario distinto cada día). */
+  bloqueHorarioIds: number[];
   tipoCargo: TipoCargo;
   situacionRevista: SituacionRevista;
   fechaIni: string;
