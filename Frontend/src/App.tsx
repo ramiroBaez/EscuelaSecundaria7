@@ -17,6 +17,8 @@ import GestionCursos from './pages/GestionCursos';
 import CursadasCurso from './pages/CursadasCurso';
 import MatriculadosCurso from './pages/MatriculadosCurso';
 import MisCursos from './pages/MisCursos';
+import DetalleMiCurso from './pages/DetalleMiCurso';
+import PasarListaCurso from './pages/PasarListaCurso';
 import GestionCursadas from './pages/GestionCursadas';
 import GestionInscripcionesCursada from './pages/GestionInscripcionesCursada';
 import InscriptosCursada from './pages/InscriptosCursada';
@@ -92,6 +94,8 @@ function App() {
               <Route path="/seguimiento-evaluacion/cursadas/:cursadaId/inscriptos" element={<InscriptosCursada />} />
               <Route path="/seguimiento-evaluacion/periodos-carga" element={<GestionPeriodosCarga />} />
               <Route path="/seguimiento-evaluacion/mis-cursos" element={<MisCursos />} />
+              <Route path="/seguimiento-evaluacion/mis-cursos/:id" element={<DetalleMiCurso />} />
+              <Route path="/seguimiento-evaluacion/mis-cursos/:id/pasar-lista" element={<PasarListaCurso />} />
             </Routes>
           </Layout>
           ): <Navigate to="/login" replace/>

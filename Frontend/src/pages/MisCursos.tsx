@@ -78,7 +78,7 @@ function MisCursos() {
                     <td></td>
                     <td className="px-4 py-3">
                       <button
-                        onClick={() => navigate(`/estructura-institucional/cursos/${curso.id}/matriculados`)}
+                        onClick={() => navigate(`/seguimiento-evaluacion/mis-cursos/${curso.id}`)}
                         title="Ver matriculados"
                         className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                       >
@@ -114,7 +114,7 @@ function MisCursos() {
                   )}
                 </div>
                 <button
-                  onClick={() => navigate(`/estructura-institucional/cursos/${curso.id}/matriculados`)}
+                  onClick={() => navigate(`/seguimiento-evaluacion/mis-cursos/${curso.id}`)}
                   title="Ver matriculados"
                   className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150 shrink-0"
                 >

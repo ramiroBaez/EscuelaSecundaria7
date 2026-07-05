@@ -1,11 +1,12 @@
 import { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useFetch } from '../hooks/useFetch';
 import { useToast } from '../hooks/useToast';
 import type { Curso } from '../types/Curso';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
-import type { EstudianteListado } from '../types/EstudianteListado';
+import type { Estudiante } from '../types/Estudiante';
 import type { Inscripcion } from '../types/Inscripcion';
 import type { PeriodoCarga } from '../types/PeriodoCarga';
 import type { CargaConceptual, NotaConceptual } from '../types/CargaConceptual';
@@ -13,9 +14,11 @@ import type { CargaNumerica } from '../types/CargaNumerica';
 import type { ErroresCarga } from '../types/formTypes/cargaFormTypes';
 import { crearCargaSchema } from '../types/schemas/cargaSchema';
 import { NOTAS_CONCEPTUALES_OPCIONES } from '../constants/cargaForm';
-import { estaVigente } from '../constants/fechas';
+import { estaVigente, diasHasta } from '../constants/fechas';
+import { SOLO_NUMEROS } from '../constants/regexPatterns';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import EstadoCarga from '../components/elements/EstadoCarga';
+import DetalleInscripcionModal, { type PeriodoCargaResumen } from '../components/modals/DetalleInscripcionModal';
 import { TOAST } from '../constants/toastMessages';
 
 // Vista de solo lectura respecto de las inscripciones: no permite agregarlas, editarlas
@@ -29,8 +32,8 @@ function InscriptosCursada() {
   const { data: cursosData, loading: loadingCursos, error: errorCursos } = useFetch<Curso[]>('/data/cursos.json');
   const { data: cursadasData, setData: setCursadas, loading: loadingCursadas, error: errorCursadas } = useFetch<Cursada[]>('/data/cursadas.json');
   const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useFetch<Materia[]>('/data/materias.json');
-  const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useFetch<EstudianteListado[]>('/data/estudiantes_listado.json');
-  const { data: inscripcionesData, loading: loadingInscripciones, error: errorInscripciones } = useFetch<Inscripcion[]>('/data/inscripciones.json');
+  const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useFetch<Estudiante[]>('/data/estudiantes.json');
+  const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useFetch<Inscripcion[]>('/data/inscripciones.json');
   const { data: periodosData, loading: loadingPeriodos, error: errorPeriodos } = useFetch<PeriodoCarga[]>('/data/periodosCarga.json');
   const { data: cargasConceptualesData, setData: setCargasConceptuales, loading: loadingCC, error: errorCC } = useFetch<CargaConceptual[]>('/data/cargasConceptuales.json');
   const { data: cargasNumericasData, setData: setCargasNumericas, loading: loadingCN, error: errorCN } = useFetch<CargaNumerica[]>('/data/cargasNumericas.json');
@@ -58,12 +61,46 @@ function InscriptosCursada() {
 
   const inscripcionesDeCursada = cursada ? inscripciones.filter(i => i.cursadaId === cursada.id) : [];
 
-  const cargaDe = (inscripcionId: number): CargaConceptual | CargaNumerica | undefined => {
-    if (!periodoActivo) return undefined;
-    return periodoActivo.tipo === 'Numérica'
-      ? cargasNumericas.find(c => c.inscripcionId === inscripcionId && c.periodoCargaId === periodoActivo.id)
-      : cargasConceptuales.find(c => c.inscripcionId === inscripcionId && c.periodoCargaId === periodoActivo.id);
+  // Todos los períodos de carga del ciclo lectivo de esta cursada, del más reciente al más antiguo.
+  const periodosDeCiclo = cursada
+    ? [...periodos].filter(p => p.cicloLectivoId === cursada.cicloLectivoId).sort((a, b) => b.fechaIni.localeCompare(a.fechaIni))
+    : [];
+
+  const cargaDeEnPeriodo = (inscripcionId: number, periodo?: PeriodoCarga): CargaConceptual | CargaNumerica | undefined => {
+    if (!periodo) return undefined;
+    return periodo.tipo === 'Numérica'
+      ? cargasNumericas.find(c => c.inscripcionId === inscripcionId && c.periodoCargaId === periodo.id)
+      : cargasConceptuales.find(c => c.inscripcionId === inscripcionId && c.periodoCargaId === periodo.id);
   };
+
+  const cargaDe = (inscripcionId: number): CargaConceptual | CargaNumerica | undefined =>
+    cargaDeEnPeriodo(inscripcionId, periodoActivo);
+
+  // El % de asistencia se calcula con las inasistencias del período de carga más reciente
+  // que tenga datos cargados, sobre el total de clases dictadas en la cursada.
+  const calcularPorcentajeAsistencia = (inscripcionId: number): number | null => {
+    if (!cursada || cursada.cantidadClases <= 0) return null;
+    const ultimaCarga = periodosDeCiclo
+      .map(periodo => cargaDeEnPeriodo(inscripcionId, periodo))
+      .find(carga => carga?.inasistencias != null);
+    if (!ultimaCarga || ultimaCarga.inasistencias == null) return null;
+    const asistencias = cursada.cantidadClases - ultimaCarga.inasistencias;
+    return Math.round((asistencias / cursada.cantidadClases) * 100);
+  };
+
+  // Solo los períodos que ya terminaron (su fecha de fin ya pasó), no el vigente ni futuros.
+  const periodosPreviosDe = (inscripcionId: number): PeriodoCargaResumen[] =>
+    periodosDeCiclo
+      .filter(periodo => diasHasta(periodo.fechaFin) < 0)
+      .map(periodo => {
+        const carga = cargaDeEnPeriodo(inscripcionId, periodo);
+        return {
+          id: periodo.id,
+          descripcion: periodo.descripcion,
+          calificacion: carga?.calificacion ?? null,
+          inasistencias: carga?.inasistencias ?? null,
+        };
+      });
 
   // ── Cantidad de clases dictadas ─────────────────────────────────────────────
 
@@ -98,18 +135,56 @@ function InscriptosCursada() {
 
   // Dropdown de calificación conceptual (TEA/TEP/TED), con el mismo estilo que el
   // resto de los selectores del sistema (botón + lista, en vez de un <select> nativo).
-  const [calificacionAbiertaId, setCalificacionAbiertaId] = useState<string | null>(null);
-  const calificacionRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  // La lista de opciones se renderiza en un portal a document.body, posicionada en
+  // "fixed" según la posición real del botón: al estar dentro de una tabla con
+  // overflow-hidden (necesario para las esquinas redondeadas), si la lista fuera un
+  // hijo normal quedaría recortada por ese contenedor.
+  const [calificacionAbierta, setCalificacionAbierta] = useState<{ clave: string; left: number; width: number; top?: number; bottom?: number } | null>(null);
+  const calificacionTriggerRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const calificacionListaRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (calificacionAbiertaId === null) return;
-      const el = calificacionRefs.current.get(calificacionAbiertaId);
-      if (el && !el.contains(e.target as Node)) setCalificacionAbiertaId(null);
+    if (!calificacionAbierta) return;
+
+    const cerrarSiEsAfuera = (e: MouseEvent) => {
+      const target = e.target as Node;
+      const trigger = calificacionTriggerRefs.current.get(calificacionAbierta.clave);
+      if (trigger?.contains(target) || calificacionListaRef.current?.contains(target)) return;
+      setCalificacionAbierta(null);
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [calificacionAbiertaId]);
+    const cerrar = () => setCalificacionAbierta(null);
+
+    document.addEventListener('mousedown', cerrarSiEsAfuera);
+    window.addEventListener('scroll', cerrar, true);
+    window.addEventListener('resize', cerrar);
+    return () => {
+      document.removeEventListener('mousedown', cerrarSiEsAfuera);
+      window.removeEventListener('scroll', cerrar, true);
+      window.removeEventListener('resize', cerrar);
+    };
+  }, [calificacionAbierta]);
+
+  // Altura aproximada de la lista ("Sin calificar" + TEA/TEP/TED). Si no entra debajo
+  // del botón antes de toparse con el borde inferior de la ventana, se abre hacia arriba
+  // (anclada por "bottom" en vez de "top", para no necesitar la altura real de antemano).
+  const ALTURA_LISTA_ESTIMADA = 170;
+
+  const toggleCalificacionAbierta = (clave: string) => {
+    if (calificacionAbierta?.clave === clave) {
+      setCalificacionAbierta(null);
+      return;
+    }
+    const boton = calificacionTriggerRefs.current.get(clave);
+    if (!boton) return;
+    const rect = boton.getBoundingClientRect();
+    const espacioAbajo = window.innerHeight - rect.bottom;
+
+    setCalificacionAbierta(
+      espacioAbajo >= ALTURA_LISTA_ESTIMADA
+        ? { clave, left: rect.left, width: rect.width, top: rect.bottom + 4 }
+        : { clave, left: rect.left, width: rect.width, bottom: window.innerHeight - rect.top + 4 }
+    );
+  };
 
   const handleGuardarTodo = () => {
     if (!periodoActivo) return;
@@ -168,6 +243,43 @@ function InscriptosCursada() {
     mostrarToast(TOAST.CARGA_GUARDADA);
   };
 
+  // ── Detalle de inscripto (modal de solo lectura, salvo la nota final) ───────
+
+  const [detalleAbierto, setDetalleAbierto] = useState<number | null>(null);
+  const [notaFinalInput, setNotaFinalInput] = useState('');
+  const [errorNotaFinal, setErrorNotaFinal] = useState<string | undefined>(undefined);
+
+  const inscripcionEnDetalle = inscripcionesDeCursada.find(i => i.id === detalleAbierto);
+  const estudianteEnDetalle = inscripcionEnDetalle ? estudianteDe(inscripcionEnDetalle.legajoEstudiante) : undefined;
+
+  const abrirDetalle = (inscripcion: Inscripcion) => {
+    setDetalleAbierto(inscripcion.id);
+    setNotaFinalInput(inscripcion.notaFinal != null ? String(inscripcion.notaFinal) : '');
+    setErrorNotaFinal(undefined);
+  };
+
+  const cerrarDetalle = () => {
+    setDetalleAbierto(null);
+    setNotaFinalInput('');
+    setErrorNotaFinal(undefined);
+  };
+
+  const handleGuardarNotaFinal = () => {
+    if (!inscripcionEnDetalle) return;
+
+    if (notaFinalInput !== '') {
+      if (!SOLO_NUMEROS.test(notaFinalInput) || Number(notaFinalInput) < 1 || Number(notaFinalInput) > 10) {
+        setErrorNotaFinal('La nota debe ser entre 1 y 10');
+        return;
+      }
+    }
+
+    const notaFinal = notaFinalInput === '' ? null : Number(notaFinalInput);
+    setInscripciones(prev => (prev ?? []).map(i => (i.id === inscripcionEnDetalle.id ? { ...i, notaFinal } : i)));
+    mostrarToast(TOAST.NOTA_FINAL_GUARDADA);
+    cerrarDetalle();
+  };
+
   // ── Estados de carga ──────────────────────────────────────────────────────
 
   const loading = loadingCursos || loadingCursadas || loadingMaterias || loadingEstudiantes || loadingInscripciones
@@ -201,21 +313,19 @@ function InscriptosCursada() {
     const clave = `${vista}-${inscripcionId}`;
     const valores = valoresDe(inscripcionId);
     const erroresFila = erroresCarga[inscripcionId] ?? {};
-    const abierta = calificacionAbiertaId === clave;
+    const abierta = calificacionAbierta?.clave === clave;
 
     const seleccionar = (valor: string) => {
       handleChangeCarga(inscripcionId, 'calificacion', valor);
-      setCalificacionAbiertaId(null);
+      setCalificacionAbierta(null);
     };
 
     return (
-      <div
-        ref={el => { if (el) calificacionRefs.current.set(clave, el); }}
-        className="relative w-24"
-      >
+      <div className="relative w-24">
         <button
           type="button"
-          onClick={() => setCalificacionAbiertaId(prev => (prev === clave ? null : clave))}
+          ref={el => { if (el) calificacionTriggerRefs.current.set(clave, el); }}
+          onClick={() => toggleCalificacionAbierta(clave)}
           style={{ backgroundColor: 'var(--background)' }}
           className={`w-full flex items-center justify-between px-2 py-1.5 rounded-lg border font-body text-body-sm text-left focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 cursor-pointer ${
             erroresFila.calificacion ? 'border-error' : 'border-outline-variant'
@@ -229,42 +339,51 @@ function InscriptosCursada() {
           </span>
         </button>
 
-        <div
-          className={`absolute z-20 left-0 right-0 mt-1 bg-background border border-outline-variant rounded-lg shadow-md transition-opacity duration-150 ease-in-out ${
-            abierta ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'
-          }`}
-        >
-          <ul>
-            <li>
-              <button
-                type="button"
-                onClick={() => seleccionar('')}
-                className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
-                  valores.calificacion === ''
-                    ? 'bg-secondary-container text-on-secondary-container font-semibold'
-                    : 'text-on-surface hover:bg-surface-container-high'
-                }`}
-              >
-                Sin calificar
-              </button>
-            </li>
-            {NOTAS_CONCEPTUALES_OPCIONES.map(nota => (
-              <li key={nota}>
+        {abierta && calificacionAbierta && createPortal(
+          <div
+            ref={calificacionListaRef}
+            style={{
+              position: 'fixed',
+              left: calificacionAbierta.left,
+              width: calificacionAbierta.width,
+              top: calificacionAbierta.top,
+              bottom: calificacionAbierta.bottom,
+            }}
+            className="z-50 bg-background border border-outline-variant rounded-lg shadow-md"
+          >
+            <ul>
+              <li>
                 <button
                   type="button"
-                  onClick={() => seleccionar(nota)}
+                  onClick={() => seleccionar('')}
                   className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
-                    valores.calificacion === nota
+                    valores.calificacion === ''
                       ? 'bg-secondary-container text-on-secondary-container font-semibold'
                       : 'text-on-surface hover:bg-surface-container-high'
                   }`}
                 >
-                  {nota}
+                  Sin calificar
                 </button>
               </li>
-            ))}
-          </ul>
-        </div>
+              {NOTAS_CONCEPTUALES_OPCIONES.map(nota => (
+                <li key={nota}>
+                  <button
+                    type="button"
+                    onClick={() => seleccionar(nota)}
+                    className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
+                      valores.calificacion === nota
+                        ? 'bg-secondary-container text-on-secondary-container font-semibold'
+                        : 'text-on-surface hover:bg-surface-container-high'
+                    }`}
+                  >
+                    {nota}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>,
+          document.body
+        )}
       </div>
     );
   };
@@ -353,9 +472,10 @@ function InscriptosCursada() {
                   {periodoActivo && (
                     <>
                       <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Calificación</th>
-                      <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Inasistencias</th>
+                      <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Inasistencias Totales</th>
                     </>
                   )}
+                  <th className="w-16 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant">
@@ -419,6 +539,15 @@ function InscriptosCursada() {
                           </td>
                         </>
                       )}
+                      <td className="px-4 py-3">
+                        <button
+                          onClick={() => abrirDetalle(inscripcion)}
+                          title="Ver detalle"
+                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                        >
+                          <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
+                        </button>
+                      </td>
                     </tr>
                   );
                 })}
@@ -446,9 +575,18 @@ function InscriptosCursada() {
                     <p className="font-body text-body-sm text-on-surface font-medium">
                       {estudiante ? `${estudiante.apellido}, ${estudiante.nombre}` : '—'}
                     </p>
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container/50 text-on-secondary-container">
-                      {inscripcion.tipo}
-                    </span>
+                    <div className="flex items-center gap-2 flex-wrap shrink-0">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container/50 text-on-secondary-container">
+                        {inscripcion.tipo}
+                      </span>
+                      <button
+                        onClick={() => abrirDetalle(inscripcion)}
+                        title="Ver detalle"
+                        className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                      >
+                        <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
+                      </button>
+                    </div>
                   </div>
                   <div className="flex items-center gap-3 flex-wrap border-t border-outline-variant pt-3 font-body text-xs text-on-surface-variant">
                     <EstadoBadge estado={inscripcion.estado} />
@@ -475,7 +613,7 @@ function InscriptosCursada() {
                         )}
                       </div>
                       <div className="flex flex-col gap-1">
-                        <label className="font-label text-label-md text-on-surface-variant">Inasistencias</label>
+                        <label className="font-label text-label-md text-on-surface-variant">Inasistencias Totales</label>
                         <input
                           type="text"
                           inputMode="numeric"
@@ -498,6 +636,20 @@ function InscriptosCursada() {
             })}
           </div>
         </>
+      )}
+
+      {/* Modal de detalle del inscripto */}
+      {inscripcionEnDetalle && estudianteEnDetalle && (
+        <DetalleInscripcionModal
+          estudiante={estudianteEnDetalle}
+          notaFinal={notaFinalInput}
+          errorNotaFinal={errorNotaFinal}
+          porcentajeAsistencia={calcularPorcentajeAsistencia(inscripcionEnDetalle.id)}
+          periodos={periodosPreviosDe(inscripcionEnDetalle.id)}
+          onClose={cerrarDetalle}
+          onChangeNotaFinal={valor => { setNotaFinalInput(valor); setErrorNotaFinal(undefined); }}
+          onGuardarNotaFinal={handleGuardarNotaFinal}
+        />
       )}
 
     </div>
