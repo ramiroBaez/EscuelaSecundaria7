@@ -4,12 +4,13 @@ import { TOAST } from '../../constants/toastMessages';
 import type { FormLicencia, ErroresLicencia } from '../../types/formTypes/licenciaFormTypes';
 import type { OpcionConLabel } from '../../types/OpcionConLabel';
 import { ESTADOS_LICENCIA_OPCIONES } from '../../constants/licenciaForm';
+import { normalizarBusqueda as norm } from '../../constants/normalizarTexto';
 
 interface LicenciaModalProps {
   modoEdicion: boolean;
   form: FormLicencia;
   errores: ErroresLicencia;
-  cargoOpciones: OpcionConLabel[];
+  asignacionOpciones: OpcionConLabel[];
   onClose: () => void;
   onGuardar: () => void;
   onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
@@ -19,7 +20,7 @@ function LicenciaModal({
   modoEdicion,
   form,
   errores,
-  cargoOpciones,
+  asignacionOpciones,
   onClose,
   onGuardar,
   onChange,
@@ -30,22 +31,35 @@ function LicenciaModal({
   const cargoRef = useRef<HTMLDivElement>(null);
   const estadoRef = useRef<HTMLDivElement>(null);
 
+  const [cargoQuery, setCargoQuery] = useState(() => {
+    const actual = asignacionOpciones.find(o => String(o.id) === form.asignacionHorariaId);
+    return actual ? actual.label : '';
+  });
+
+  const cerrarCargoDropdown = () => {
+    setCargoOpen(false);
+    const actual = asignacionOpciones.find(o => String(o.id) === form.asignacionHorariaId);
+    setCargoQuery(actual ? actual.label : '');
+  };
+
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (cargoRef.current && !cargoRef.current.contains(e.target as Node)) setCargoOpen(false);
+      if (cargoRef.current && !cargoRef.current.contains(e.target as Node)) cerrarCargoDropdown();
       if (estadoRef.current && !estadoRef.current.contains(e.target as Node)) setEstadoOpen(false);
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asignacionOpciones, form.asignacionHorariaId]);
 
   const handleCancelar = () => {
     mostrarToast(modoEdicion ? TOAST.CANCELANDO_EDICION : TOAST.CANCELANDO_CARGA);
     onClose();
   };
 
-  const seleccionarCargo = (valor: string) => {
-    onChange({ target: { name: 'asignacionCargoId', value: valor } } as React.ChangeEvent<HTMLInputElement>);
+  const seleccionarCargo = (o: OpcionConLabel) => {
+    onChange({ target: { name: 'asignacionHorariaId', value: String(o.id) } } as React.ChangeEvent<HTMLInputElement>);
+    setCargoQuery(o.label);
     setCargoOpen(false);
   };
 
@@ -54,7 +68,7 @@ function LicenciaModal({
     setEstadoOpen(false);
   };
 
-  const cargoActual = cargoOpciones.find(o => String(o.id) === form.asignacionCargoId);
+  const asignacionesFiltradas = asignacionOpciones.filter(o => norm(o.label).includes(norm(cargoQuery)));
 
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 cursor-not-allowed">
@@ -76,42 +90,43 @@ function LicenciaModal({
         {/* Body */}
         <div className="px-6 py-5 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
 
-          {/* Personal / Cargo */}
+          {/* Personal / Asignación — combobox con búsqueda en tiempo real */}
           <div className="flex flex-col gap-1.5 sm:col-span-2">
-            <label className="font-label text-label-md text-on-surface-variant">Personal / Cargo</label>
+            <label htmlFor="asignacionHorariaId" className="font-label text-label-md text-on-surface-variant">Personal / Asignación</label>
             <div ref={cargoRef} className="relative">
-              <button
-                type="button"
-                onClick={() => setCargoOpen(prev => !prev)}
-                style={{ backgroundColor: 'var(--background)' }}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border font-body text-body-sm text-left focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 cursor-pointer ${
-                  errores.asignacionCargoId ? 'border-error' : 'border-outline-variant'
+              <input
+                id="asignacionHorariaId"
+                type="text"
+                value={cargoQuery}
+                onChange={e => { setCargoQuery(e.target.value); setCargoOpen(true); }}
+                onFocus={() => setCargoOpen(true)}
+                placeholder="Buscá por apellido, nombre o cargo"
+                autoComplete="off"
+                style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
+                className={`w-full pl-3 pr-9 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${
+                  errores.asignacionHorariaId ? 'border-error' : 'border-outline-variant'
                 }`}
-              >
-                <span style={{ color: cargoActual ? 'var(--on-surface)' : 'var(--on-surface-variant)' }}>
-                  {cargoActual ? cargoActual.label : 'Seleccioná una persona y su cargo'}
-                </span>
-                <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none transition-transform duration-200 ${cargoOpen ? 'rotate-180' : ''}`}>
-                  expand_more
-                </span>
-              </button>
+              />
+              <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none transition-transform duration-200 ${cargoOpen ? 'rotate-180' : ''}`}>
+                expand_more
+              </span>
 
               <div
                 className={`absolute z-20 left-0 right-0 mt-1 bg-background border border-outline-variant rounded-lg shadow-md transition-opacity duration-150 ease-in-out ${
                   cargoOpen ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'
                 }`}
               >
-                <ul className="overflow-hidden max-h-48 overflow-y-auto scrollbar-custom">
-                  {cargoOpciones.length === 0 ? (
-                    <li className="px-3 py-2 font-body text-body-sm text-on-surface-variant">No hay cargos disponibles</li>
+                <ul className="max-h-48 overflow-y-auto scrollbar-custom">
+                  {asignacionesFiltradas.length === 0 ? (
+                    <li className="px-3 py-2 font-body text-body-sm text-on-surface-variant">No hay asignaciones disponibles</li>
                   ) : (
-                    cargoOpciones.map(o => (
+                    asignacionesFiltradas.map(o => (
                       <li key={o.id}>
                         <button
                           type="button"
-                          onClick={() => seleccionarCargo(String(o.id))}
+                          onClick={() => seleccionarCargo(o)}
                           className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
-                            form.asignacionCargoId === String(o.id)
+                            form.asignacionHorariaId === String(o.id)
                               ? 'bg-secondary-container text-on-secondary-container font-semibold'
                               : 'text-on-surface hover:bg-surface-container-high'
                           }`}
@@ -124,8 +139,8 @@ function LicenciaModal({
                 </ul>
               </div>
             </div>
-            {errores.asignacionCargoId && (
-              <p className="font-body text-xs text-error">{errores.asignacionCargoId}</p>
+            {errores.asignacionHorariaId && (
+              <p className="font-body text-xs text-error">{errores.asignacionHorariaId}</p>
             )}
           </div>
 

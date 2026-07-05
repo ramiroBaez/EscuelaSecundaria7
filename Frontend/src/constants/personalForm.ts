@@ -1,17 +1,19 @@
-import type { CargoForm, HorarioForm, FormPersonal } from '../types/formTypes/personalFormTypes';
+import type { BloqueLibreForm, HorarioForm, FormPersonal } from '../types/formTypes/personalFormTypes';
 import type { SituacionRevista } from '../types/AsignacionHoraria';
 
-export const cargoVacio: CargoForm = {
-  tipo: '',
-  fechaIni: '',
-  fechaFin: '',
+export const bloqueLibreVacio: BloqueLibreForm = {
+  dia: '',
+  horaIni: '',
+  horaFin: '',
 };
 
 export const horarioVacio: HorarioForm = {
-  bloqueHorarioId: '',
+  tipoCargo: '',
   situacionRevista: '',
   fechaIni: '',
   fechaFin: '',
+  cursadaId: '',
+  bloquesLibres: [{ ...bloqueLibreVacio }],
 };
 
 export const formVacioPersonal: FormPersonal = {
@@ -21,8 +23,7 @@ export const formVacioPersonal: FormPersonal = {
   dni: '',
   cuil: '',
   telefono: '',
-  cargos: [{ ...cargoVacio }],
-  horarios: [],
+  horarios: [{ ...horarioVacio }],
 };
 
 export const SITUACION_REVISTA_OPCIONES: SituacionRevista[] = [

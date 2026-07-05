@@ -4,7 +4,6 @@ import { useFetch } from '../hooks/useFetch';
 import { usePersonalModal } from '../hooks/usePersonalModal';
 import { useToast } from '../hooks/useToast';
 import type { Personal } from '../types/Personal';
-import type { AsignacionCargo } from '../types/AsignacionCargo';
 import type { Usuario } from '../types/Usuario';
 import type { AsignacionHoraria } from '../types/AsignacionHoraria';
 import type { Cursada } from '../types/Cursada';
@@ -13,7 +12,8 @@ import type { Licencia } from '../types/Licencia';
 import { nombreCurso, type Curso } from '../types/Curso';
 import { nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
 import { nombreBloqueHorario, type BloqueHorario } from '../types/BloqueHorario';
-import { cargoDeMayorJerarquia, ROL_POR_CARGO, tieneCargoConAsignacionHoraria } from '../constants/cargoJerarquia';
+import { cargoDeMayorJerarquia, ROL_POR_CARGO } from '../constants/cargoJerarquia';
+import { resolverBloquesDeHorario } from '../constants/resolverBloquesAsignacion';
 import { formatFecha } from '../constants/fechas';
 import SeccionInfo from '../components/elements/SeccionInfo';
 import CampoDetalle from '../components/elements/CampoDetalle';
@@ -28,44 +28,53 @@ function DetallePersonal() {
   const navigate = useNavigate();
 
   const { data: personalData, setData: setPersonalData, loading: loadingPersonal, error: errorPersonal } = useFetch<Personal[]>('/data/personal.json');
-  const { data: cargosData,   setData: setCargos,        loading: loadingCargos,   error: errorCargos   } = useFetch<AsignacionCargo[]>('/data/asignacionesCargo.json');
   const { data: usuariosData, setData: setUsuarios,      loading: loadingUsuarios, error: errorUsuarios } = useFetch<Usuario[]>('/data/usuarios.json');
   const { data: horariosData, setData: setHorarios,      loading: loadingHorarios, error: errorHorarios } = useFetch<AsignacionHoraria[]>('/data/asignacionesHorarias.json');
   const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useFetch<Cursada[]>('/data/cursadas.json');
   const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useFetch<Materia[]>('/data/materias.json');
   const { data: cursosData,   loading: loadingCursos,   error: errorCursos   } = useFetch<Curso[]>('/data/cursos.json');
   const { data: ciclosData,   loading: loadingCiclos,   error: errorCiclos   } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
-  const { data: bloquesData,  loading: loadingBloques,  error: errorBloques  } = useFetch<BloqueHorario[]>('/data/bloquesHorarios.json');
+  const { data: bloquesData, setData: setBloques, loading: loadingBloques,  error: errorBloques  } = useFetch<BloqueHorario[]>('/data/bloquesHorarios.json');
   const { data: licenciasData, loading: loadingLicencias, error: errorLicencias } = useFetch<Licencia[]>('/data/licencias.json');
 
   const [confirmEliminar, setConfirmEliminar] = useState(false);
+  const [filtroVigenciaAsignacion, setFiltroVigenciaAsignacion] = useState<'' | 'vigente' | 'finalizada'>('');
   const { mostrarToast } = useToast();
 
   const {
-    modalAbierto, form, errores, erroresCargos, erroresHorarios,
+    modalAbierto, form, errores, erroresHorarios, erroresBloquesLibres,
     abrirModalEdicion, cerrarModal,
-    handleChange, handleCargoChange, agregarCargo, eliminarCargo,
-    handleHorarioChange, agregarHorario, eliminarHorario,
+    handleChange, handleHorarioChange, agregarHorario, eliminarHorario,
+    handleCursadaDeHorarioChange,
+    handleBloqueLibreChange, agregarBloqueLibre, eliminarBloqueLibre,
     validarForm,
   } = usePersonalModal();
 
   const personal  = (personalData ?? []).find(p => p.id === id);
-  const cargos    = (cargosData ?? []).filter(c => c.personalId === id).sort((a, b) => b.fechaIni.localeCompare(a.fechaIni));
   const usuario   = (usuariosData ?? []).find(u => u.personalId === id);
-  const cargoPrincipal = cargoDeMayorJerarquia(cargos);
-  // Profesores y Preceptores se vinculan a cursadas mediante asignaciones horarias.
-  const tieneAsignacionHoraria = tieneCargoConAsignacionHoraria(cargos);
 
   const cursadas = cursadasData ?? [];
   const materias = materiasData ?? [];
   const cursosLista = cursosData ?? [];
   const ciclos = ciclosData ?? [];
   const bloques = bloquesData ?? [];
-  const horarios = (horariosData ?? []).filter(h => h.personalId === id).sort((a, b) => b.fechaIni.localeCompare(a.fechaIni));
+  // Vigentes primero (sin fecha de fin) y, dentro de cada grupo, de la más reciente a la más antigua.
+  const horarios = (horariosData ?? []).filter(h => h.personalId === id).sort((a, b) => {
+    const aVigente = a.fechaFin === '';
+    const bVigente = b.fechaFin === '';
+    if (aVigente !== bVigente) return aVigente ? -1 : 1;
+    return b.fechaIni.localeCompare(a.fechaIni);
+  });
+  const horariosFiltrados = horarios.filter(h => {
+    if (filtroVigenciaAsignacion === '') return true;
+    const esVigente = h.fechaFin === '';
+    return filtroVigenciaAsignacion === 'vigente' ? esVigente : !esVigente;
+  });
+  const cargoPrincipal = cargoDeMayorJerarquia(horarios.map(h => ({ id: h.id, tipo: h.tipoCargo })));
 
-  // Una licencia pertenece a la persona a través del cargo (AsignacionCargo) sobre el que se pidió.
-  const cargoIds = cargos.map(c => c.id);
-  const licencias = (licenciasData ?? []).filter(l => cargoIds.includes(l.asignacionCargoId)).sort((a, b) => b.fechaIni.localeCompare(a.fechaIni));
+  // Una licencia pertenece a la persona a través de la asignación horaria sobre la que se pidió.
+  const horarioIds = horarios.map(h => h.id);
+  const licencias = (licenciasData ?? []).filter(l => horarioIds.includes(l.asignacionHorariaId)).sort((a, b) => b.fechaIni.localeCompare(a.fechaIni));
 
   const labelCursada = (cursadaId: number): string => {
     const cursada = cursadas.find(c => c.id === cursadaId);
@@ -76,31 +85,37 @@ function DetallePersonal() {
     return `${materia} — ${curso ? nombreCurso(curso) : '—'} (${ciclo ? nombreCicloLectivo(ciclo) : '—'})`;
   };
 
-  const labelBloque = (bloqueHorarioId: number): string => {
+  // Para Profesor se muestra "Materia Curso" (sin ciclo lectivo: puede ser titular por muchos
+  // años) y el bloque horario debajo. El resto de los cargos, incluido Preceptor, se muestran
+  // como cualquier cargo no docente: solo el día y horario del bloque.
+  const renderBloque = (bloqueHorarioId: number, esDocente: boolean) => {
     const bloque = bloques.find(b => b.id === bloqueHorarioId);
-    return bloque ? nombreBloqueHorario(bloque) : '—';
+    if (!bloque) return '—';
+    if (esDocente && bloque.cursadaId !== undefined) {
+      const cursada = cursadas.find(c => c.id === bloque.cursadaId);
+      const materia = cursada ? materias.find(m => m.id === cursada.materiaId)?.nombre ?? '—' : '—';
+      const curso = cursada ? cursosLista.find(c => c.id === cursada.cursoId) : undefined;
+      return (
+        <>
+          <span className="block">{materia} {curso ? nombreCurso(curso) : '—'}</span>
+          <span className="block font-normal text-on-surface-variant">{nombreBloqueHorario(bloque)}</span>
+        </>
+      );
+    }
+    return nombreBloqueHorario(bloque);
   };
 
-  // La cursada de una asignación horaria surge del bloque horario que ocupa
-  // (el bloque horario pertenece a la cursada), no de un campo propio.
-  const cursadaDeBloque = (bloqueHorarioId: number): string => {
-    const bloque = bloques.find(b => b.id === bloqueHorarioId);
-    return bloque ? labelCursada(bloque.cursadaId) : '—';
-  };
-
-  const bloqueOpciones = bloques.map(b => ({ id: b.id, label: `${labelCursada(b.cursadaId)} · ${nombreBloqueHorario(b)}` }));
+  // Profesor: elige una cursada (ocupa todos sus bloques). El resto (incluido Preceptor)
+  // define sus propios bloques horarios libres.
+  const cursadaOpciones = cursadas.map(c => ({ id: c.id, label: labelCursada(c.id) }));
 
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = () => {
     if (!validarForm() || !personal) return;
 
-    const tipoPrincipal = cargoDeMayorJerarquia(form.cargos.map(c => ({ tipo: c.tipo as AsignacionCargo['tipo'] })))!.tipo;
+    const tipoPrincipal = cargoDeMayorJerarquia(form.horarios.map(h => ({ tipo: h.tipoCargo as AsignacionHoraria['tipoCargo'] })))!.tipo;
     const rolAsignado = ROL_POR_CARGO[tipoPrincipal];
-    // Las asignaciones horarias solo tienen sentido para Profesor/Preceptor; si esos
-    // cargos se sacaron del formulario, no se persisten.
-    const tieneHorarioEnForm = tieneCargoConAsignacionHoraria(form.cargos);
-    const horariosAPersistir = tieneHorarioEnForm ? form.horarios : [];
 
     setPersonalData(prev => (prev ?? []).map(p =>
       p.id === personal.id
@@ -108,30 +123,24 @@ function DetallePersonal() {
         : p
     ));
 
-    setCargos(prev => [
-      ...(prev ?? []).filter(c => c.personalId !== personal.id),
-      ...form.cargos.map((c, idx) => ({
-        id: `ac-${personal.id}-${idx}-${Date.now()}`,
-        personalId: personal.id,
-        tipo: c.tipo as AsignacionCargo['tipo'],
-        fechaIni: c.fechaIni,
-        fechaFin: c.fechaFin,
-      })),
-    ]);
+    const bloquesNuevos: BloqueHorario[] = [];
+    const proximoId = { valor: (bloquesData ?? []).length > 0 ? Math.max(...(bloquesData ?? []).map(b => b.id)) + 1 : 1 };
 
     const baseIdHorario = (horariosData ?? []).length > 0 ? Math.max(...(horariosData ?? []).map(h => h.id)) + 1 : 1;
     setHorarios(prev => [
       ...(prev ?? []).filter(h => h.personalId !== personal.id),
-      ...horariosAPersistir.map((h, idx) => ({
+      ...form.horarios.map((h, idx) => ({
         id: baseIdHorario + idx,
         personalId: personal.id,
-        bloqueHorarioId: Number(h.bloqueHorarioId),
+        bloqueHorarioIds: resolverBloquesDeHorario(h, bloques, bloquesNuevos, proximoId),
+        tipoCargo: h.tipoCargo as AsignacionHoraria['tipoCargo'],
         situacionRevista: h.situacionRevista as AsignacionHoraria['situacionRevista'],
         fechaIni: h.fechaIni,
         fechaFin: h.fechaFin,
       })),
     ]);
 
+    if (bloquesNuevos.length > 0) setBloques(prev => [...(prev ?? []), ...bloquesNuevos]);
     setUsuarios(prev => (prev ?? []).map(u => u.personalId === personal.id ? { ...u, rol: rolAsignado } : u));
 
     cerrarModal();
@@ -140,8 +149,8 @@ function DetallePersonal() {
 
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  const cargando = loadingPersonal || loadingCargos || loadingUsuarios || loadingHorarios || loadingCursadas || loadingMaterias || loadingCursos || loadingCiclos || loadingBloques || loadingLicencias;
-  const conError = errorPersonal   || errorCargos   || errorUsuarios   || errorHorarios   || errorCursadas   || errorMaterias   || errorCursos   || errorCiclos   || errorBloques   || errorLicencias;
+  const cargando = loadingPersonal || loadingUsuarios || loadingHorarios || loadingCursadas || loadingMaterias || loadingCursos || loadingCiclos || loadingBloques || loadingLicencias;
+  const conError = errorPersonal   || errorUsuarios   || errorHorarios   || errorCursadas   || errorMaterias   || errorCursos   || errorCiclos   || errorBloques   || errorLicencias;
   if (cargando || conError) return <EstadoCarga loading={cargando} error={conError} />;
 
   if (!personal) {
@@ -182,7 +191,7 @@ function DetallePersonal() {
 
           <div className="flex items-center gap-sm flex-wrap">
             <button
-              onClick={() => abrirModalEdicion(personal, cargos, horarios)}
+              onClick={() => abrirModalEdicion(personal, horarios, bloques)}
               className="cursor-pointer flex items-center gap-xs px-4 py-2 border border-outline-variant text-on-surface-variant font-label text-label-md rounded-xl hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
             >
               <span className="material-symbols-outlined text-[1.25rem]">edit</span>
@@ -238,37 +247,6 @@ function DetallePersonal() {
         )}
       </SeccionInfo>
 
-      {/* Historial de cargos */}
-      <SeccionInfo icono="work_history" titulo={`Historial de cargos (${cargos.length})`}>
-        {cargos.length === 0 ? (
-          <p className="font-body text-body-sm text-on-surface-variant">
-            Esta persona no tiene cargos registrados.
-          </p>
-        ) : (
-          <div className="flex flex-col divide-y divide-outline-variant">
-            {cargos.map((cargo, idx) => (
-              <div
-                key={cargo.id}
-                className={`grid grid-cols-1 sm:grid-cols-3 gap-6 ${idx > 0 ? 'pt-6' : ''} ${idx < cargos.length - 1 ? 'pb-6' : ''}`}
-              >
-                <div className="flex flex-col gap-1">
-                  <span className="font-label text-label-md text-on-surface-variant">Cargo</span>
-                  <span
-                    className={`w-fit inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium ${
-                      cargo.id === cargoPrincipal?.id ? 'bg-primary text-background' : 'bg-secondary-container text-on-secondary-container'
-                    }`}
-                  >
-                    {cargo.tipo}
-                  </span>
-                </div>
-                <CampoDetalle label="Fecha de inicio"       value={formatFecha(cargo.fechaIni)} />
-                <CampoDetalle label="Fecha de fin"          value={formatFecha(cargo.fechaFin) || 'Vigente'} />
-              </div>
-            ))}
-          </div>
-        )}
-      </SeccionInfo>
-
       {/* Historial de licencias */}
       <SeccionInfo icono="event_busy" titulo={`Historial de licencias (${licencias.length})`}>
         {licencias.length === 0 ? (
@@ -282,7 +260,7 @@ function DetallePersonal() {
                 key={licencia.id}
                 className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 ${idx > 0 ? 'pt-6' : ''} ${idx < licencias.length - 1 ? 'pb-6' : ''}`}
               >
-                <CampoDetalle label="Cargo"            value={cargos.find(c => c.id === licencia.asignacionCargoId)?.tipo ?? '—'} />
+                <CampoDetalle label="Cargo"            value={horarios.find(h => h.id === licencia.asignacionHorariaId)?.tipoCargo ?? '—'} />
                 <CampoDetalle label="Motivo"            value={licencia.motivo} />
                 <CampoDetalle label="Fecha de inicio"   value={formatFecha(licencia.fechaIni)} />
                 <CampoDetalle label="Fecha de fin"      value={formatFecha(licencia.fechaFin)} />
@@ -296,31 +274,87 @@ function DetallePersonal() {
         )}
       </SeccionInfo>
 
-      {/* Asignaciones horarias — solo para Profesor/Preceptor; se editan desde "Editar" */}
-      {tieneAsignacionHoraria && (
-        <SeccionInfo icono="calendar_clock" titulo={`Asignaciones Horarias (${horarios.length})`}>
-          {horarios.length === 0 ? (
-            <p className="font-body text-body-sm text-on-surface-variant">
-              Esta persona no tiene asignaciones horarias registradas.
+      {/* Asignaciones horarias: cargo + situación de revista + bloque horario que ocupa; se editan desde "Editar" */}
+      <SeccionInfo
+        icono="work_history"
+        titulo={`Asignaciones Horarias (${horarios.length})`}
+        accionesHeader={horarios.length > 0 && (
+          <div className="flex items-center gap-1 p-1 rounded-xl bg-surface-container border border-outline-variant">
+            {([
+              { valor: '',           label: 'Todas' },
+              { valor: 'vigente',    label: 'Vigentes' },
+              { valor: 'finalizada', label: 'Finalizadas' },
+            ] as const).map(opcion => (
+              <button
+                key={opcion.valor}
+                onClick={() => setFiltroVigenciaAsignacion(opcion.valor)}
+                className={`cursor-pointer px-3 py-1.5 rounded-lg font-label text-label-md transition-colors duration-150 whitespace-nowrap ${
+                  filtroVigenciaAsignacion === opcion.valor
+                    ? 'bg-secondary-container/80 text-on-secondary-container'
+                    : 'text-on-surface-variant hover:bg-surface-container-high'
+                }`}
+              >
+                {opcion.label}
+              </button>
+            ))}
+          </div>
+        )}
+      >
+        {horarios.length === 0 ? (
+          <p className="font-body text-body-sm text-on-surface-variant">
+            Esta persona no tiene asignaciones registradas.
+          </p>
+        ) : (
+          <>
+            <p className="font-body text-body-sm text-on-surface-variant mb-4">
+              {filtroVigenciaAsignacion
+                ? `${horariosFiltrados.length} de ${horarios.length} ${horarios.length === 1 ? 'asignación' : 'asignaciones'}`
+                : `${horarios.length} ${horarios.length === 1 ? 'asignación' : 'asignaciones'} en total`}
             </p>
-          ) : (
-            <div className="flex flex-col divide-y divide-outline-variant">
-              {horarios.map((horario, idx) => (
-                <div
-                  key={horario.id}
-                  className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 ${idx > 0 ? 'pt-6' : ''} ${idx < horarios.length - 1 ? 'pb-6' : ''}`}
-                >
-                  <CampoDetalle label="Cursada" value={cursadaDeBloque(horario.bloqueHorarioId)} />
-                  <CampoDetalle label="Bloque horario" value={labelBloque(horario.bloqueHorarioId)} />
-                  <CampoDetalle label="Situación de revista" value={horario.situacionRevista} />
-                  <CampoDetalle label="Fecha de inicio" value={formatFecha(horario.fechaIni)} />
-                  <CampoDetalle label="Fecha de fin" value={formatFecha(horario.fechaFin) || 'Vigente'} />
-                </div>
-              ))}
-            </div>
-          )}
-        </SeccionInfo>
-      )}
+
+            {horariosFiltrados.length === 0 ? (
+              <p className="font-body text-body-sm text-on-surface-variant">
+                No hay asignaciones que coincidan con el filtro seleccionado.
+              </p>
+            ) : (
+              <div className="flex flex-col divide-y divide-outline-variant">
+                {horariosFiltrados.map((horario, idx) => (
+                  <div
+                    key={horario.id}
+                    className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 ${idx > 0 ? 'pt-6' : ''} ${idx < horariosFiltrados.length - 1 ? 'pb-6' : ''}`}
+                  >
+                    <div className="flex flex-col gap-1">
+                      <span className="font-label text-label-md text-on-surface-variant">Cargo</span>
+                      <span
+                        className={`w-fit inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium ${
+                          horario.id === cargoPrincipal?.id ? 'bg-primary text-background' : 'bg-secondary-container text-on-secondary-container'
+                        }`}
+                      >
+                        {horario.tipoCargo}
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="font-label text-label-md text-on-surface-variant">
+                        {horario.bloqueHorarioIds.length === 1 ? 'Bloque horario' : 'Bloques horarios'}
+                      </span>
+                      <div className="flex flex-col gap-0.5">
+                        {horario.bloqueHorarioIds.map(bloqueId => (
+                          <span key={bloqueId} className="font-body text-body-sm text-on-surface font-medium">
+                            {renderBloque(bloqueId, horario.tipoCargo === 'Profesor')}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                    <CampoDetalle label="Situación de revista" value={horario.situacionRevista} />
+                    <CampoDetalle label="Fecha de inicio" value={formatFecha(horario.fechaIni)} />
+                    <CampoDetalle label="Fecha de fin" value={formatFecha(horario.fechaFin) || 'Vigente'} />
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </SeccionInfo>
 
       {/* Modal de edición */}
       {modalAbierto && (
@@ -328,18 +362,19 @@ function DetallePersonal() {
           modoEdicion={true}
           form={form}
           errores={errores}
-          erroresCargos={erroresCargos}
           erroresHorarios={erroresHorarios}
-          bloqueOpciones={bloqueOpciones}
+          erroresBloquesLibres={erroresBloquesLibres}
+          cursadaOpciones={cursadaOpciones}
           onClose={cerrarModal}
           onGuardar={handleGuardar}
           onChange={handleChange}
-          onCargoChange={handleCargoChange}
-          onAgregarCargo={agregarCargo}
-          onEliminarCargo={eliminarCargo}
           onHorarioChange={handleHorarioChange}
           onAgregarHorario={agregarHorario}
           onEliminarHorario={eliminarHorario}
+          onCursadaDeHorarioChange={handleCursadaDeHorarioChange}
+          onBloqueLibreChange={handleBloqueLibreChange}
+          onAgregarBloqueLibre={agregarBloqueLibre}
+          onEliminarBloqueLibre={eliminarBloqueLibre}
         />
       )}
 

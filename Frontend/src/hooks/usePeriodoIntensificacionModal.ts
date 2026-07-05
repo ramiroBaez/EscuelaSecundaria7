@@ -44,7 +44,8 @@ export function usePeriodoIntensificacionModal() {
     }
   };
 
-  const validarForm = (): boolean => {
+  // Dos períodos de intensificación del mismo ciclo lectivo no pueden coexistir en el tiempo.
+  const validarForm = (periodosExistentes: PeriodoIntensificacion[] = []): boolean => {
     const resultado = periodoIntensificacionSchema.safeParse(form);
     if (!resultado.success) {
       const errs: ErroresPeriodoIntensificacion = {};
@@ -55,6 +56,15 @@ export function usePeriodoIntensificacionModal() {
       setErrores(errs);
       return false;
     }
+
+    const seSuperpone = periodosExistentes.some(p =>
+      p.id !== idEditando && form.fechaIni <= p.fechaFin && p.fechaIni <= form.fechaFin
+    );
+    if (seSuperpone) {
+      setErrores({ fechaIni: 'Se superpone con otro período de intensificación existente' });
+      return false;
+    }
+
     setErrores({});
     return true;
   };

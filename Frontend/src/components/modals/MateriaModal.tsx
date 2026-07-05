@@ -24,26 +24,16 @@ function MateriaModal({
   const { mostrarToast } = useToast();
   const [nivelOpen, setNivelOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const listRef     = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!nivelOpen) return;
-
-    const scrollTimer = setTimeout(() => {
-      listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }, 300);
-
     const handleClickOutside = (e: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
         setNivelOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      clearTimeout(scrollTimer);
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [nivelOpen]);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const handleCancelar = () => {
     mostrarToast(modoEdicion ? TOAST.CANCELANDO_EDICION : TOAST.CANCELANDO_CARGA);
@@ -100,7 +90,7 @@ function MateriaModal({
           {/* Nivel — dropdown estilo UsuarioModal */}
           <div className="flex flex-col gap-1.5">
             <label className="font-label text-label-md text-on-surface-variant">Nivel</label>
-            <div ref={dropdownRef}>
+            <div ref={dropdownRef} className="relative">
               <button
                 type="button"
                 onClick={() => setNivelOpen(prev => !prev)}
@@ -118,10 +108,11 @@ function MateriaModal({
               </button>
 
               <div
-                ref={listRef}
-                className={`w-full mt-1 bg-background border border-outline-variant rounded-lg shadow-md grid transition-all duration-300 ease-in-out ${nivelOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+                className={`absolute z-20 left-0 right-0 mt-1 bg-background border border-outline-variant rounded-lg shadow-md transition-opacity duration-150 ease-in-out ${
+                  nivelOpen ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'
+                }`}
               >
-                <ul className="overflow-hidden">
+                <ul className="max-h-48 overflow-y-auto scrollbar-custom">
                   {NIVELES_OPCIONES.map(n => (
                     <li key={n}>
                       <button

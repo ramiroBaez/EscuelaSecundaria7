@@ -9,6 +9,7 @@ import type { EstudianteListado } from '../types/EstudianteListado';
 import type { Personal } from '../types/Personal';
 import type { Curso } from '../types/Curso';
 import type { PeriodoCarga } from '../types/PeriodoCarga';
+import { estaVigente } from '../constants/fechas';
 
 function Home() {
     const { data: estudiantes } = useFetch<EstudianteListado[]>('/data/estudiantes_listado.json');
@@ -19,9 +20,8 @@ function Home() {
     // Un período de carga está activo cuando la fecha de hoy cae dentro de su rango.
     // Si hay varios activos a la vez, se muestra solo el que cierra primero
     // (el más urgente para el usuario).
-    const hoy = new Date().toISOString().slice(0, 10);
     const periodoActivo = (periodosCargaData ?? [])
-        .filter(p => hoy >= p.fechaIni && hoy <= p.fechaFin)
+        .filter(p => estaVigente(p.fechaIni, p.fechaFin))
         .sort((a, b) => a.fechaFin.localeCompare(b.fechaFin))[0];
     const periodosActivos = periodoActivo ? [periodoActivo] : [];
 

@@ -4,8 +4,12 @@ import { useFetch } from '../hooks/useFetch';
 import { useLicenciaModal } from '../hooks/useLicenciaModal';
 import { useToast } from '../hooks/useToast';
 import type { Licencia } from '../types/Licencia';
-import type { AsignacionCargo } from '../types/AsignacionCargo';
+import type { AsignacionHoraria } from '../types/AsignacionHoraria';
 import type { Personal } from '../types/Personal';
+import type { Cursada } from '../types/Cursada';
+import type { Materia } from '../types/Materia';
+import { nombreCurso, type Curso } from '../types/Curso';
+import { nombreBloqueHorario, type BloqueHorario } from '../types/BloqueHorario';
 import { formatFecha } from '../constants/fechas';
 import LicenciaModal from '../components/modals/LicenciaModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
@@ -16,28 +20,59 @@ import { TOAST } from '../constants/toastMessages';
 function GestionLicencias() {
   const navigate = useNavigate();
   const { data: licenciasData, setData: setLicencias, loading: loadingLicencias, error: errorLicencias } = useFetch<Licencia[]>('/data/licencias.json');
-  const { data: cargosData, loading: loadingCargos, error: errorCargos } = useFetch<AsignacionCargo[]>('/data/asignacionesCargo.json');
+  const { data: horariosData, setData: setHorarios, loading: loadingHorarios, error: errorHorarios } = useFetch<AsignacionHoraria[]>('/data/asignacionesHorarias.json');
   const { data: personalData, loading: loadingPersonal, error: errorPersonal } = useFetch<Personal[]>('/data/personal.json');
+  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useFetch<Cursada[]>('/data/cursadas.json');
+  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useFetch<Materia[]>('/data/materias.json');
+  const { data: cursosData,   loading: loadingCursos,   error: errorCursos   } = useFetch<Curso[]>('/data/cursos.json');
+  const { data: bloquesData,  loading: loadingBloques,  error: errorBloques  } = useFetch<BloqueHorario[]>('/data/bloquesHorarios.json');
 
-  const cargos = cargosData ?? [];
+  const horarios = horariosData ?? [];
   const personal = personalData ?? [];
+  const cursadas = cursadasData ?? [];
+  const materias = materiasData ?? [];
+  const cursosLista = cursosData ?? [];
+  const bloques = bloquesData ?? [];
   // La licencia más reciente va primero.
   const licencias = [...(licenciasData ?? [])].sort((a, b) => b.fechaIni.localeCompare(a.fechaIni));
 
-  const nombrePersonalDeCargo = (asignacionCargoId: string): string => {
-    const cargo = cargos.find(c => c.id === asignacionCargoId);
-    const p = cargo ? personal.find(p => p.id === cargo.personalId) : undefined;
+  const nombrePersonalDeAsignacion = (asignacionHorariaId: number): string => {
+    const asignacion = horarios.find(h => h.id === asignacionHorariaId);
+    const p = asignacion ? personal.find(p => p.id === asignacion.personalId) : undefined;
     return p ? `${p.apellido}, ${p.nombre}` : '—';
   };
 
-  const tipoDeCargo = (asignacionCargoId: string): string =>
-    cargos.find(c => c.id === asignacionCargoId)?.tipo ?? '—';
+  const tipoDeAsignacion = (asignacionHorariaId: number): string =>
+    horarios.find(h => h.id === asignacionHorariaId)?.tipoCargo ?? '—';
 
-  const cargoOpciones = cargos.map(c => {
-    const p = personal.find(p => p.id === c.personalId);
+  // Un bloque sin cursada es propio de un cargo no docente (ej. Directivo con un horario
+  // distinto cada día); se muestra directamente por día y horario, sin cursada asociada.
+  const labelBloque = (bloqueHorarioId: number): string => {
+    const bloque = bloques.find(b => b.id === bloqueHorarioId);
+    if (!bloque) return '—';
+    if (bloque.cursadaId === undefined) return nombreBloqueHorario(bloque);
+    const cursada = cursadas.find(c => c.id === bloque.cursadaId);
+    const materia = cursada ? materias.find(m => m.id === cursada.materiaId)?.nombre ?? '—' : '—';
+    const curso = cursada ? cursosLista.find(c => c.id === cursada.cursoId) : undefined;
+    return `${materia} ${curso ? nombreCurso(curso) : '—'} · ${nombreBloqueHorario(bloque)}`;
+  };
+
+  // Los bloques horarios solo se muestran para docentes (Profesor): los no docentes
+  // suelen tener muchos bloques (ej. un Directivo con horario distinto cada día) y
+  // alcanza con mostrar su cargo.
+  const asignacionOpciones = horarios.map(h => {
+    const p = personal.find(p => p.id === h.personalId);
+    const nombre = p ? `${p.apellido}, ${p.nombre}` : undefined;
+    if (h.tipoCargo === 'Profesor') {
+      const bloquesLabel = h.bloqueHorarioIds.map(labelBloque).join(', ');
+      return {
+        id: h.id,
+        label: nombre ? `${nombre} — ${h.tipoCargo} (${bloquesLabel})` : `${h.tipoCargo} (${bloquesLabel})`,
+      };
+    }
     return {
-      id: c.id,
-      label: p ? `${p.apellido}, ${p.nombre} — ${c.tipo}` : c.tipo,
+      id: h.id,
+      label: nombre ? `${nombre} — ${h.tipoCargo}` : h.tipoCargo,
     };
   });
 
@@ -60,7 +95,7 @@ function GestionLicencias() {
       setLicencias(prev =>
         (prev ?? []).map(l =>
           l.id === idEditando
-            ? { ...l, asignacionCargoId: form.asignacionCargoId, estado: form.estado as Licencia['estado'], motivo: form.motivo, fechaIni: form.fechaIni, fechaFin: form.fechaFin }
+            ? { ...l, asignacionHorariaId: Number(form.asignacionHorariaId), estado: form.estado as Licencia['estado'], motivo: form.motivo, fechaIni: form.fechaIni, fechaFin: form.fechaFin }
             : l
         )
       );
@@ -72,7 +107,7 @@ function GestionLicencias() {
         ...(prev ?? []),
         {
           id: nuevoId,
-          asignacionCargoId: form.asignacionCargoId,
+          asignacionHorariaId: Number(form.asignacionHorariaId),
           estado: form.estado as Licencia['estado'],
           motivo: form.motivo,
           fechaIni: form.fechaIni,
@@ -84,19 +119,23 @@ function GestionLicencias() {
     }
   };
 
-  // ── Eliminar (también elimina las suplencias asociadas) ─────────────────
+  // ── Eliminar (también elimina las suplencias asociadas: asignaciones horarias que la cubrían) ──
 
   const handleEliminar = () => {
     if (licenciaAEliminar === null) return;
+    const licencia = (licenciasData ?? []).find(l => l.id === licenciaAEliminar);
     setLicencias(prev => (prev ?? []).filter(l => l.id !== licenciaAEliminar));
+    if (licencia) {
+      setHorarios(prev => (prev ?? []).filter(h => h.asignacionHorariaCubiertaId !== licencia.asignacionHorariaId));
+    }
     setLicenciaAEliminar(null);
     mostrarToast(TOAST.LICENCIA_ELIMINADA);
   };
 
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  const loading = loadingLicencias || loadingCargos || loadingPersonal;
-  const error   = errorLicencias   || errorCargos   || errorPersonal;
+  const loading = loadingLicencias || loadingHorarios || loadingPersonal || loadingCursadas || loadingMaterias || loadingCursos || loadingBloques;
+  const error   = errorLicencias   || errorHorarios   || errorPersonal   || errorCursadas   || errorMaterias   || errorCursos   || errorBloques;
   if (loading || error) return <EstadoCarga loading={loading} error={error} />;
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -153,8 +192,8 @@ function GestionLicencias() {
               <tbody className="divide-y divide-outline-variant">
                 {licencias.map(licencia => (
                   <tr key={licencia.id} className="hover:bg-surface-container-high transition-colors duration-150">
-                    <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{nombrePersonalDeCargo(licencia.asignacionCargoId)}</td>
-                    <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{tipoDeCargo(licencia.asignacionCargoId)}</td>
+                    <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{nombrePersonalDeAsignacion(licencia.asignacionHorariaId)}</td>
+                    <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{tipoDeAsignacion(licencia.asignacionHorariaId)}</td>
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{licencia.motivo}</td>
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{formatFecha(licencia.fechaIni)}</td>
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{formatFecha(licencia.fechaFin)}</td>
@@ -207,8 +246,8 @@ function GestionLicencias() {
               >
                 <div className="flex items-start justify-between gap-3 flex-wrap">
                   <div>
-                    <p className="font-body text-body-sm text-on-surface font-medium">{nombrePersonalDeCargo(licencia.asignacionCargoId)}</p>
-                    <p className="font-body text-xs text-on-surface-variant mt-0.5">{tipoDeCargo(licencia.asignacionCargoId)} · {licencia.motivo}</p>
+                    <p className="font-body text-body-sm text-on-surface font-medium">{nombrePersonalDeAsignacion(licencia.asignacionHorariaId)}</p>
+                    <p className="font-body text-xs text-on-surface-variant mt-0.5">{tipoDeAsignacion(licencia.asignacionHorariaId)} · {licencia.motivo}</p>
                   </div>
                   <EstadoBadge estado={licencia.estado} />
                 </div>
@@ -250,7 +289,7 @@ function GestionLicencias() {
           modoEdicion={modoEdicion}
           form={form}
           errores={errores}
-          cargoOpciones={cargoOpciones}
+          asignacionOpciones={asignacionOpciones}
           onClose={cerrarModal}
           onGuardar={handleGuardar}
           onChange={handleChange}

@@ -7,9 +7,10 @@ import type { PeriodoCarga } from '../types/PeriodoCarga';
 import { cicloLectivoActual, nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
 import PeriodoCargaModal from '../components/modals/PeriodoCargaModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
+import EstadoBadge from '../components/elements/EstadoBadge';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
-import { formatFecha } from '../constants/fechas';
+import { formatFecha, estaVigente } from '../constants/fechas';
 
 function GestionPeriodosCarga() {
   const { data: periodosData, setData: setPeriodos, loading: loadingPeriodos, error: errorPeriodos } = useFetch<PeriodoCarga[]>('/data/periodosCarga.json');
@@ -27,8 +28,12 @@ function GestionPeriodosCarga() {
   // nada que pertenezca a él, para no alterar el historial.
   const esCicloActualEfectivo = cicloActivo !== undefined && cicloActivo.id === cicloLectivoActual(ciclos)?.id;
 
-  // El período más próximo a iniciar va primero.
-  const periodosOrdenados = [...periodos].sort((a, b) => a.fechaIni.localeCompare(b.fechaIni));
+  // El período más reciente va primero.
+  const periodosOrdenados = [...periodos].sort((a, b) => b.fechaIni.localeCompare(a.fechaIni));
+
+  // Si hay un período vigente (hoy cae dentro de su rango de fechas), se lo resalta
+  // opacando el resto para que se distinga de un vistazo.
+  const hayPeriodoVigente = periodos.some(p => estaVigente(p.fechaIni, p.fechaFin));
 
   const [periodoAEliminar, setPeriodoAEliminar] = useState<number | null>(null);
   const { mostrarToast } = useToast();
@@ -43,7 +48,7 @@ function GestionPeriodosCarga() {
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = () => {
-    if (!validarForm() || !cicloActivo || !esCicloActualEfectivo) return;
+    if (!validarForm(periodos) || !cicloActivo || !esCicloActualEfectivo) return;
 
     if (modoEdicion && idEditando !== null) {
       setPeriodos(prev =>
@@ -156,42 +161,50 @@ function GestionPeriodosCarga() {
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Tipo de Calificación</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Fecha de inicio</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Fecha de fin</th>
+                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estado</th>
                   <th className="w-24 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant">
-                {periodosOrdenados.map(periodo => (
-                  <tr key={periodo.id} className="hover:bg-surface-container-high transition-colors duration-150">
-                    <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{periodo.descripcion}</td>
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container text-on-secondary-container">
-                        {periodo.tipo}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{formatFecha(periodo.fechaIni)}</td>
-                    <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{formatFecha(periodo.fechaFin)}</td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-xs">
-                        <button
-                          onClick={() => abrirModalEdicion(periodo)}
-                          disabled={!esCicloActualEfectivo}
-                          title={esCicloActualEfectivo ? 'Editar' : 'No se puede editar: ciclo lectivo histórico'}
-                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
-                        >
-                          <span className="material-symbols-outlined text-[1.25rem]">edit</span>
-                        </button>
-                        <button
-                          onClick={() => setPeriodoAEliminar(periodo.id)}
-                          disabled={!esCicloActualEfectivo}
-                          title={esCicloActualEfectivo ? 'Eliminar' : 'No se puede eliminar: ciclo lectivo histórico'}
-                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
-                        >
-                          <span className="material-symbols-outlined text-[1.25rem]">delete</span>
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                {periodosOrdenados.map(periodo => {
+                  const vigente = estaVigente(periodo.fechaIni, periodo.fechaFin);
+                  const atenuado = hayPeriodoVigente && !vigente;
+                  return (
+                    <tr key={periodo.id} className={`hover:bg-surface-container-high transition-opacity duration-150 ${atenuado ? 'opacity-40' : ''}`}>
+                      <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{periodo.descripcion}</td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container text-on-secondary-container">
+                          {periodo.tipo}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{formatFecha(periodo.fechaIni)}</td>
+                      <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{formatFecha(periodo.fechaFin)}</td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        {vigente && <EstadoBadge estado="Vigente" />}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-xs">
+                          <button
+                            onClick={() => abrirModalEdicion(periodo)}
+                            disabled={!esCicloActualEfectivo}
+                            title={esCicloActualEfectivo ? 'Editar' : 'No se puede editar: ciclo lectivo histórico'}
+                            className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
+                          >
+                            <span className="material-symbols-outlined text-[1.25rem]">edit</span>
+                          </button>
+                          <button
+                            onClick={() => setPeriodoAEliminar(periodo.id)}
+                            disabled={!esCicloActualEfectivo}
+                            title={esCicloActualEfectivo ? 'Eliminar' : 'No se puede eliminar: ciclo lectivo histórico'}
+                            className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
+                          >
+                            <span className="material-symbols-outlined text-[1.25rem]">delete</span>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
             </div>
@@ -204,10 +217,13 @@ function GestionPeriodosCarga() {
 
           {/* Vista mobile/tablet: cards */}
           <div className="lg:hidden flex flex-col gap-3">
-            {periodosOrdenados.map(periodo => (
+            {periodosOrdenados.map(periodo => {
+              const vigente = estaVigente(periodo.fechaIni, periodo.fechaFin);
+              const atenuado = hayPeriodoVigente && !vigente;
+              return (
               <div
                 key={periodo.id}
-                className="bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex flex-col gap-3"
+                className={`bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex flex-col gap-3 ${atenuado ? 'opacity-40' : ''}`}
               >
                 <div className="flex items-start justify-between gap-3 flex-wrap">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -215,6 +231,7 @@ function GestionPeriodosCarga() {
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container text-on-secondary-container">
                       {periodo.tipo}
                     </span>
+                    {vigente && <EstadoBadge estado="Vigente" />}
                   </div>
                   <div className="flex items-center gap-xs flex-wrap shrink-0">
                     <button
@@ -240,7 +257,8 @@ function GestionPeriodosCarga() {
                   <span>Fin: {formatFecha(periodo.fechaFin)}</span>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </>
       )}

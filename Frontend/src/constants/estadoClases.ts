@@ -5,6 +5,7 @@ const ESTADO_CLASES: Record<string, string> = {
   Desertor:   'bg-error-container text-error',
   Activa:     'bg-primary text-background',
   Finalizada: 'bg-surface-variant text-on-surface-variant',
+  Vigente:    'bg-primary text-background',
 };
 
 export function estadoClase(estado: string) {

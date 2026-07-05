@@ -34,11 +34,23 @@ function MesaExamenModal({
   const personalRef = useRef<HTMLDivElement>(null);
 
   const nombrePersonal = (p: Personal) => `${p.apellido}, ${p.nombre}`;
+  const labelMateria = (m: Materia) => `${m.nombre} ${m.nivel}°`;
+
+  const [materiaQuery, setMateriaQuery] = useState(() => {
+    const actual = materias.find(m => String(m.id) === form.materiaId);
+    return actual ? labelMateria(actual) : '';
+  });
 
   const [personalQuery, setPersonalQuery] = useState(() => {
     const actual = personal.find(p => p.id === form.personalId);
     return actual ? nombrePersonal(actual) : '';
   });
+
+  const cerrarMateriaDropdown = () => {
+    setMateriaOpen(false);
+    const actual = materias.find(m => String(m.id) === form.materiaId);
+    setMateriaQuery(actual ? labelMateria(actual) : '');
+  };
 
   const cerrarPersonalDropdown = () => {
     setPersonalOpen(false);
@@ -48,20 +60,22 @@ function MesaExamenModal({
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (materiaRef.current && !materiaRef.current.contains(e.target as Node)) setMateriaOpen(false);
+      if (materiaRef.current && !materiaRef.current.contains(e.target as Node)) cerrarMateriaDropdown();
       if (personalRef.current && !personalRef.current.contains(e.target as Node)) cerrarPersonalDropdown();
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [personal, form.personalId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [materias, form.materiaId, personal, form.personalId]);
 
   const handleCancelar = () => {
     mostrarToast(modoEdicion ? TOAST.CANCELANDO_EDICION : TOAST.CANCELANDO_CARGA);
     onClose();
   };
 
-  const seleccionarMateria = (valor: string) => {
-    onChange({ target: { name: 'materiaId', value: valor } } as React.ChangeEvent<HTMLInputElement>);
+  const seleccionarMateria = (m: Materia) => {
+    onChange({ target: { name: 'materiaId', value: String(m.id) } } as React.ChangeEvent<HTMLInputElement>);
+    setMateriaQuery(labelMateria(m));
     setMateriaOpen(false);
   };
 
@@ -71,9 +85,8 @@ function MesaExamenModal({
     setPersonalOpen(false);
   };
 
+  const materiaFiltrada = materias.filter(m => norm(labelMateria(m)).includes(norm(materiaQuery)));
   const personalFiltrado = personal.filter(p => norm(nombrePersonal(p)).includes(norm(personalQuery)));
-
-  const materiaActual = materias.find(m => String(m.id) === form.materiaId);
 
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 cursor-not-allowed">
@@ -95,25 +108,26 @@ function MesaExamenModal({
         {/* Body */}
         <div className="px-6 py-5 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
 
-          {/* Materia */}
+          {/* Materia — combobox con búsqueda en tiempo real, muestra el nivel de cada materia */}
           <div className="flex flex-col gap-1.5 sm:col-span-2">
-            <label className="font-label text-label-md text-on-surface-variant">Materia</label>
+            <label htmlFor="materiaId" className="font-label text-label-md text-on-surface-variant">Materia</label>
             <div ref={materiaRef} className="relative">
-              <button
-                type="button"
-                onClick={() => setMateriaOpen(prev => !prev)}
-                style={{ backgroundColor: 'var(--background)' }}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border font-body text-body-sm text-left focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 cursor-pointer ${
+              <input
+                id="materiaId"
+                type="text"
+                value={materiaQuery}
+                onChange={e => { setMateriaQuery(e.target.value); setMateriaOpen(true); }}
+                onFocus={() => setMateriaOpen(true)}
+                placeholder="Buscá por nombre de la materia"
+                autoComplete="off"
+                style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
+                className={`w-full pl-3 pr-9 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${
                   errores.materiaId ? 'border-error' : 'border-outline-variant'
                 }`}
-              >
-                <span style={{ color: materiaActual ? 'var(--on-surface)' : 'var(--on-surface-variant)' }}>
-                  {materiaActual ? materiaActual.nombre : 'Seleccioná una materia'}
-                </span>
-                <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none transition-transform duration-200 ${materiaOpen ? 'rotate-180' : ''}`}>
-                  expand_more
-                </span>
-              </button>
+              />
+              <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none transition-transform duration-200 ${materiaOpen ? 'rotate-180' : ''}`}>
+                expand_more
+              </span>
 
               <div
                 className={`absolute z-20 left-0 right-0 mt-1 bg-background border border-outline-variant rounded-lg shadow-md transition-opacity duration-150 ease-in-out ${
@@ -121,21 +135,25 @@ function MesaExamenModal({
                 }`}
               >
                 <ul className="max-h-48 overflow-y-auto scrollbar-custom">
-                  {materias.map(m => (
-                    <li key={m.id}>
-                      <button
-                        type="button"
-                        onClick={() => seleccionarMateria(String(m.id))}
-                        className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
-                          form.materiaId === String(m.id)
-                            ? 'bg-secondary-container text-on-secondary-container font-semibold'
-                            : 'text-on-surface hover:bg-surface-container-high'
-                        }`}
-                      >
-                        {m.nombre}
-                      </button>
-                    </li>
-                  ))}
+                  {materiaFiltrada.length === 0 ? (
+                    <li className="px-3 py-2 font-body text-body-sm text-on-surface-variant">No se encontraron materias</li>
+                  ) : (
+                    materiaFiltrada.map(m => (
+                      <li key={m.id}>
+                        <button
+                          type="button"
+                          onClick={() => seleccionarMateria(m)}
+                          className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
+                            form.materiaId === String(m.id)
+                              ? 'bg-secondary-container text-on-secondary-container font-semibold'
+                              : 'text-on-surface hover:bg-surface-container-high'
+                          }`}
+                        >
+                          {labelMateria(m)}
+                        </button>
+                      </li>
+                    ))
+                  )}
                 </ul>
               </div>
             </div>

@@ -46,7 +46,8 @@ export function usePeriodoCargaModal() {
     }
   };
 
-  const validarForm = (): boolean => {
+  // Dos períodos de carga del mismo ciclo lectivo no pueden coexistir en el tiempo.
+  const validarForm = (periodosExistentes: PeriodoCarga[] = []): boolean => {
     const resultado = periodoCargaSchema.safeParse(form);
     if (!resultado.success) {
       const errs: ErroresPeriodoCarga = {};
@@ -57,6 +58,15 @@ export function usePeriodoCargaModal() {
       setErrores(errs);
       return false;
     }
+
+    const seSuperpone = periodosExistentes.some(p =>
+      p.id !== idEditando && form.fechaIni <= p.fechaFin && p.fechaIni <= form.fechaFin
+    );
+    if (seSuperpone) {
+      setErrores({ fechaIni: 'Se superpone con otro período de carga existente' });
+      return false;
+    }
+
     setErrores({});
     return true;
   };

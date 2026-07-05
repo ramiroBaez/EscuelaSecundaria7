@@ -1,0 +1,38 @@
+import type { HorarioForm } from '../types/formTypes/personalFormTypes';
+import type { BloqueHorario } from '../types/BloqueHorario';
+
+/**
+ * A partir de una asignación del formulario, resuelve los bloqueHorarioIds finales a persistir:
+ * - Profesor: todos los bloques de la cursada elegida.
+ * - Resto de los cargos (incluido Preceptor): los bloques propios cargados, reutilizando los
+ *   que ya existen (mismo día/horario, sin cursada) o creando los que todavía no existen.
+ *
+ * `bloquesNuevosAcumulados` recibe los bloques recién creados por llamadas previas dentro del
+ * mismo guardado (para reutilizarlos entre asignaciones del mismo personal y no duplicarlos) y
+ * se le agregan los que esta llamada cree. `proximoId` es un contador compartido entre llamadas
+ * para numerar los bloques nuevos sin colisiones.
+ */
+export function resolverBloquesDeHorario(
+  h: HorarioForm,
+  bloquesExistentes: BloqueHorario[],
+  bloquesNuevosAcumulados: BloqueHorario[],
+  proximoId: { valor: number }
+): number[] {
+  const bloquesDisponibles = [...bloquesExistentes, ...bloquesNuevosAcumulados];
+
+  if (h.tipoCargo === 'Profesor') {
+    const cursadaId = Number(h.cursadaId);
+    return bloquesDisponibles.filter(b => b.cursadaId === cursadaId).map(b => b.id);
+  }
+
+  return h.bloquesLibres.map(bl => {
+    if (bl.id !== undefined) return bl.id;
+    const existente = bloquesDisponibles.find(
+      b => b.cursadaId === undefined && b.dia === bl.dia && b.horaIni === bl.horaIni && b.horaFin === bl.horaFin
+    );
+    if (existente) return existente.id;
+    const nuevo: BloqueHorario = { id: proximoId.valor++, dia: bl.dia as BloqueHorario['dia'], horaIni: bl.horaIni, horaFin: bl.horaFin };
+    bloquesNuevosAcumulados.push(nuevo);
+    return nuevo.id;
+  });
+}

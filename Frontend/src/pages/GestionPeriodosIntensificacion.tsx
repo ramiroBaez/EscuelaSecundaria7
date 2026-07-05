@@ -7,9 +7,10 @@ import type { PeriodoIntensificacion } from '../types/PeriodoIntensificacion';
 import { cicloLectivoActual, nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
 import PeriodoIntensificacionModal from '../components/modals/PeriodoIntensificacionModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
+import EstadoBadge from '../components/elements/EstadoBadge';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
-import { formatFecha } from '../constants/fechas';
+import { formatFecha, estaVigente } from '../constants/fechas';
 
 function GestionPeriodosIntensificacion() {
   const { data: periodosData, setData: setPeriodos, loading: loadingPeriodos, error: errorPeriodos } = useFetch<PeriodoIntensificacion[]>('/data/periodosIntensificacion.json');
@@ -27,8 +28,12 @@ function GestionPeriodosIntensificacion() {
   // nada que pertenezca a él, para no alterar el historial.
   const esCicloActualEfectivo = cicloActivo !== undefined && cicloActivo.id === cicloLectivoActual(ciclos)?.id;
 
-  // El período más próximo a iniciar va primero.
-  const periodosOrdenados = [...periodos].sort((a, b) => a.fechaIni.localeCompare(b.fechaIni));
+  // El período más reciente va primero.
+  const periodosOrdenados = [...periodos].sort((a, b) => b.fechaIni.localeCompare(a.fechaIni));
+
+  // Si hay un período vigente (hoy cae dentro de su rango de fechas), se lo resalta
+  // opacando el resto para que se distinga de un vistazo.
+  const hayPeriodoVigente = periodos.some(p => estaVigente(p.fechaIni, p.fechaFin));
 
   const [periodoAEliminar, setPeriodoAEliminar] = useState<number | null>(null);
   const { mostrarToast } = useToast();
@@ -43,7 +48,7 @@ function GestionPeriodosIntensificacion() {
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = () => {
-    if (!validarForm() || !cicloActivo || !esCicloActualEfectivo) return;
+    if (!validarForm(periodos) || !cicloActivo || !esCicloActualEfectivo) return;
 
     if (modoEdicion && idEditando !== null) {
       setPeriodos(prev =>
@@ -152,36 +157,44 @@ function GestionPeriodosIntensificacion() {
                 <tr className="bg-surface-container border-b border-outline-variant">
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Fecha de inicio</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Fecha de fin</th>
+                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estado</th>
                   <th className="w-24 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant">
-                {periodosOrdenados.map(periodo => (
-                  <tr key={periodo.id} className="hover:bg-surface-container-high transition-colors duration-150">
-                    <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{formatFecha(periodo.fechaIni)}</td>
-                    <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{formatFecha(periodo.fechaFin)}</td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-xs">
-                        <button
-                          onClick={() => abrirModalEdicion(periodo)}
-                          disabled={!esCicloActualEfectivo}
-                          title={esCicloActualEfectivo ? 'Editar' : 'No se puede editar: ciclo lectivo histórico'}
-                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
-                        >
-                          <span className="material-symbols-outlined text-[1.25rem]">edit</span>
-                        </button>
-                        <button
-                          onClick={() => setPeriodoAEliminar(periodo.id)}
-                          disabled={!esCicloActualEfectivo}
-                          title={esCicloActualEfectivo ? 'Eliminar' : 'No se puede eliminar: ciclo lectivo histórico'}
-                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
-                        >
-                          <span className="material-symbols-outlined text-[1.25rem]">delete</span>
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                {periodosOrdenados.map(periodo => {
+                  const vigente = estaVigente(periodo.fechaIni, periodo.fechaFin);
+                  const atenuado = hayPeriodoVigente && !vigente;
+                  return (
+                    <tr key={periodo.id} className={`hover:bg-surface-container-high transition-opacity duration-150 ${atenuado ? 'opacity-40' : ''}`}>
+                      <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{formatFecha(periodo.fechaIni)}</td>
+                      <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{formatFecha(periodo.fechaFin)}</td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        {vigente && <EstadoBadge estado="Vigente" />}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-xs">
+                          <button
+                            onClick={() => abrirModalEdicion(periodo)}
+                            disabled={!esCicloActualEfectivo}
+                            title={esCicloActualEfectivo ? 'Editar' : 'No se puede editar: ciclo lectivo histórico'}
+                            className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
+                          >
+                            <span className="material-symbols-outlined text-[1.25rem]">edit</span>
+                          </button>
+                          <button
+                            onClick={() => setPeriodoAEliminar(periodo.id)}
+                            disabled={!esCicloActualEfectivo}
+                            title={esCicloActualEfectivo ? 'Eliminar' : 'No se puede eliminar: ciclo lectivo histórico'}
+                            className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
+                          >
+                            <span className="material-symbols-outlined text-[1.25rem]">delete</span>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
             </div>
@@ -194,13 +207,19 @@ function GestionPeriodosIntensificacion() {
 
           {/* Vista mobile/tablet: cards */}
           <div className="lg:hidden flex flex-col gap-3">
-            {periodosOrdenados.map(periodo => (
+            {periodosOrdenados.map(periodo => {
+              const vigente = estaVigente(periodo.fechaIni, periodo.fechaFin);
+              const atenuado = hayPeriodoVigente && !vigente;
+              return (
               <div
                 key={periodo.id}
-                className="bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex flex-col gap-3"
+                className={`bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex flex-col gap-3 ${atenuado ? 'opacity-40' : ''}`}
               >
                 <div className="flex items-start justify-between gap-3 flex-wrap">
-                  <p className="font-body text-body-sm text-on-surface font-medium">Período de intensificación</p>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <p className="font-body text-body-sm text-on-surface font-medium">Período de intensificación</p>
+                    {vigente && <EstadoBadge estado="Vigente" />}
+                  </div>
                   <div className="flex items-center gap-xs flex-wrap shrink-0">
                     <button
                       onClick={() => abrirModalEdicion(periodo)}
@@ -225,7 +244,8 @@ function GestionPeriodosIntensificacion() {
                   <span>Fin: {formatFecha(periodo.fechaFin)}</span>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </>
       )}

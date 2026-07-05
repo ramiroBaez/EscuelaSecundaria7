@@ -101,7 +101,13 @@ function CursadasCurso() {
 
     setBloques(bloquesFinal);
     if (bloquesAEliminar.length > 0) {
-      setHorarios(prev => (prev ?? []).filter(h => !bloquesAEliminar.includes(h.bloqueHorarioId)));
+      // Se quitan los bloques eliminados de cada asignación horaria; si alguna se queda sin
+      // ningún bloque, se elimina por completo (toda asignación debe tener al menos uno).
+      setHorarios(prev =>
+        (prev ?? [])
+          .map(h => ({ ...h, bloqueHorarioIds: h.bloqueHorarioIds.filter(id => !bloquesAEliminar.includes(id)) }))
+          .filter(h => h.bloqueHorarioIds.length > 0)
+      );
     }
 
     if (modoEdicionCursada && idEditandoCursada !== null) {
@@ -139,7 +145,13 @@ function CursadasCurso() {
     const bloquesAEliminar = bloques.filter(b => b.cursadaId === cursadaAEliminar).map(b => b.id);
     setCursadas(prev => (prev ?? []).filter(c => c.id !== cursadaAEliminar));
     setBloques(prev => (prev ?? []).filter(b => b.cursadaId !== cursadaAEliminar));
-    setHorarios(prev => (prev ?? []).filter(h => !bloquesAEliminar.includes(h.bloqueHorarioId)));
+    // Se quitan los bloques eliminados de cada asignación horaria; si alguna se queda sin
+    // ningún bloque, se elimina por completo (toda asignación debe tener al menos uno).
+    setHorarios(prev =>
+      (prev ?? [])
+        .map(h => ({ ...h, bloqueHorarioIds: h.bloqueHorarioIds.filter(id => !bloquesAEliminar.includes(id)) }))
+        .filter(h => h.bloqueHorarioIds.length > 0)
+    );
     setCursadaAEliminar(null);
     mostrarToast(TOAST.CURSADA_ELIMINADA);
   };

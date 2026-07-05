@@ -102,7 +102,7 @@ function InscripcionMesaModal({
           ) : (
             <div className="flex flex-col gap-1.5">
               <label className="font-label text-label-md text-on-surface-variant">Egresado</label>
-              <div ref={egresadoRef}>
+              <div ref={egresadoRef} className="relative">
                 <button
                   type="button"
                   onClick={() => setEgresadoOpen(prev => !prev)}
@@ -120,9 +120,11 @@ function InscripcionMesaModal({
                 </button>
 
                 <div
-                  className={`w-full mt-1 bg-background border border-outline-variant rounded-lg shadow-md grid transition-all duration-300 ease-in-out ${egresadoOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+                  className={`absolute z-20 left-0 right-0 mt-1 bg-background border border-outline-variant rounded-lg shadow-md transition-opacity duration-150 ease-in-out ${
+                    egresadoOpen ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'
+                  }`}
                 >
-                  <ul className="overflow-hidden max-h-48 overflow-y-auto scrollbar-custom">
+                  <ul className="max-h-48 overflow-y-auto scrollbar-custom">
                     {egresadosDisponibles.length === 0 ? (
                       <li className="px-3 py-2 font-body text-body-sm text-on-surface-variant">No hay egresados disponibles</li>
                     ) : (

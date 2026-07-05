@@ -21,7 +21,7 @@ export function useLicenciaModal() {
 
   const abrirModalEdicion = (licencia: Licencia) => {
     setForm({
-      asignacionCargoId: licencia.asignacionCargoId,
+      asignacionHorariaId: String(licencia.asignacionHorariaId),
       estado:            licencia.estado,
       motivo:            licencia.motivo,
       fechaIni:          licencia.fechaIni,

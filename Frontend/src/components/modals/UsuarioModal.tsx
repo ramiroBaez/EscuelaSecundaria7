@@ -17,26 +17,16 @@ function UsuarioModal({ form, errores, roles, onClose, onGuardar, onChange }: Us
   const { mostrarToast } = useToast();
   const [rolOpen, setRolOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const listRef     = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!rolOpen) return;
-
-    const scrollTimer = setTimeout(() => {
-      listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }, 300);
-
     const handleClickOutside = (e: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
         setRolOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      clearTimeout(scrollTimer);
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [rolOpen]);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const handleCancelar = () => {
     mostrarToast(TOAST.CANCELANDO_EDICION);
@@ -71,10 +61,10 @@ function UsuarioModal({ form, errores, roles, onClose, onGuardar, onChange }: Us
             </div>
           </div>
 
-          {/* Rol — dropdown con animaciones del sidebar (en flujo normal, no absolute) */}
+          {/* Rol — dropdown en overlay, no empuja el resto del contenido */}
           <div className="flex flex-col gap-1.5">
             <label className="font-label text-label-md text-on-surface-variant">Rol</label>
-            <div ref={dropdownRef}>
+            <div ref={dropdownRef} className="relative">
               <button
                 type="button"
                 onClick={() => setRolOpen(prev => !prev)}
@@ -89,12 +79,12 @@ function UsuarioModal({ form, errores, roles, onClose, onGuardar, onChange }: Us
                 </span>
               </button>
 
-              {/* Lista en flujo normal (igual que el acordeón del sidebar) */}
               <div
-                ref={listRef}
-                className={`w-full mt-1 bg-background border border-outline-variant rounded-lg shadow-md grid transition-all duration-300 ease-in-out ${rolOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+                className={`absolute z-20 left-0 right-0 mt-1 bg-background border border-outline-variant rounded-lg shadow-md transition-opacity duration-150 ease-in-out ${
+                  rolOpen ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'
+                }`}
               >
-                <ul className="overflow-hidden">
+                <ul className="max-h-48 overflow-y-auto scrollbar-custom">
                   {roles.map(r => (
                     <li key={r.id}>
                       <button
