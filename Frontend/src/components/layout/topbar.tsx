@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTema } from '../../hooks/useTema';
 import LogoEscuela from '../elements/LogoEscuela';
 import CheIcon from '../elements/CheIcon';
@@ -12,11 +13,17 @@ export interface TopbarProps {
 
 function Topbar({ usuario, onToggleMenu, onLogout }: TopbarProps) {
     const [menuAbierto, setMenuAbierto] = useState<boolean>(false);
+    const navigate = useNavigate();
 
     // Lee el tema actual y la función para cambiarlo desde el contexto global.
     // Sin este hook, el estado viviría aquí y ningún otro componente podría
     // saber si la app está en modo oscuro o claro.
     const { esOscuro, cambiarTema } = useTema();
+
+    const handleVerPerfil = () => {
+        setMenuAbierto(false);
+        navigate('/mi-perfil');
+    };
 
     return (
         <header className="bg-background border-b border-outline-variant shadow-sm flex justify-between items-center w-full px-4 sm:px-6 h-16 fixed top-0 z-50 transition-colors duration-300">
@@ -46,21 +53,24 @@ function Topbar({ usuario, onToggleMenu, onLogout }: TopbarProps) {
             </div>
 
             <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-                <label className="theme-toggle-switch" title="Cambiar tema">
-                    <input
-                        type="checkbox"
-                        checked={esOscuro}
-                        onChange={cambiarTema}
-                    />
-                    <span className="theme-toggle-slider">
-                        <span className="material-symbols-outlined theme-toggle-icon select-none" style={{ fontSize: '0.875rem', width: '0.875rem', height: '0.875rem', overflow: 'hidden' }}>
-                            light_mode
+                {/* En mobile/tablet el switch de tema se muestra al fondo del menú lateral (Sidebar). */}
+                <div className="hidden lg:block">
+                    <label className="theme-toggle-switch" title="Cambiar tema">
+                        <input
+                            type="checkbox"
+                            checked={esOscuro}
+                            onChange={cambiarTema}
+                        />
+                        <span className="theme-toggle-slider">
+                            <span className="material-symbols-outlined theme-toggle-icon select-none" style={{ fontSize: '0.875rem', width: '0.875rem', height: '0.875rem', overflow: 'hidden' }}>
+                                light_mode
+                            </span>
+                            <span className="material-symbols-outlined theme-toggle-icon select-none" style={{ fontSize: '0.875rem', width: '0.875rem', height: '0.875rem', overflow: 'hidden' }}>
+                                dark_mode
+                            </span>
                         </span>
-                        <span className="material-symbols-outlined theme-toggle-icon select-none" style={{ fontSize: '0.875rem', width: '0.875rem', height: '0.875rem', overflow: 'hidden' }}>
-                            dark_mode
-                        </span>
-                    </span>
-                </label>
+                    </label>
+                </div>
 
                 <div className="relative">
                     <button
@@ -74,7 +84,18 @@ function Topbar({ usuario, onToggleMenu, onLogout }: TopbarProps) {
 
                     {menuAbierto && (
                         <div className="absolute right-0 mt-2 w-48 border rounded-lg shadow-lg py-1 z-50 bg-surface-container-high border-outline-variant text-left flex flex-col">
-                        
+
+                            {/* --- OPCIÓN: VER PERFIL --- */}
+                            <button onClick={handleVerPerfil}
+                                type="button"
+                                className="w-full px-4 py-2.5 text-sm text-on-surface hover:bg-surface-container flex items-center gap-3 cursor-pointer border-none bg-transparent transition-colors"
+                            >
+                                <span className="material-symbols-outlined text-[1.25rem]">account_circle</span>
+                                Ver Perfil
+                            </button>
+
+                            <div className="border-t border-outline-variant my-1" />
+
                             {/* --- OPCIÓN: CERRAR SESIÓN --- */}
                             <button onClick={onLogout}
                                 type="button"

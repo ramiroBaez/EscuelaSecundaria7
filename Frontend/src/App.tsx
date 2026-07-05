@@ -15,6 +15,7 @@ import GestionEspecialidades from './pages/GestionEspecialidades';
 import GestionMaterias from './pages/GestionMaterias';
 import GestionCursos from './pages/GestionCursos';
 import CursadasCurso from './pages/CursadasCurso';
+import GestionCursadas from './pages/GestionCursadas';
 import GestionAulas from './pages/GestionAulas';
 import GestionCiclosLectivos from './pages/GestionCiclosLectivos';
 import GestionPersonal from './pages/GestionPersonal';
@@ -25,6 +26,7 @@ import GestionPeriodosCarga from './pages/GestionPeriodosCarga';
 import GestionPeriodosIntensificacion from './pages/GestionPeriodosIntensificacion';
 import GestionLicencias from './pages/GestionLicencias';
 import SuplenciasLicencia from './pages/SuplenciasLicencia';
+import MiPerfil from './pages/MiPerfil';
 import Login from './pages/Login.tsx';
 import { TemaProvider } from './context/TemaContext';
 import { BusquedaProvider } from './context/BusquedaContext';
@@ -58,6 +60,7 @@ function App() {
           <Layout onLogout={() => setAuthed(false)}>
             <Routes>
               <Route path="/" element={<Home />} />
+              <Route path="/mi-perfil" element={<MiPerfil />} />
               <Route path="/reportes-estadisticas" element={<Reportes />} />
               <Route path="/seguimiento-evaluacion" element={<Seguimiento />} />
               <Route path="/trayectorias-estudiantiles" element={<Trayectorias />} />
@@ -79,6 +82,7 @@ function App() {
               <Route path="/estructura-institucional/aulas" element={<GestionAulas />} />
               <Route path="/estructura-institucional/ciclos-lectivos" element={<GestionCiclosLectivos />} />
               <Route path="/estructura-institucional/periodos-intensificacion" element={<GestionPeriodosIntensificacion />} />
+              <Route path="/seguimiento-evaluacion/cursadas" element={<GestionCursadas />} />
               <Route path="/seguimiento-evaluacion/periodos-carga" element={<GestionPeriodosCarga />} />
             </Routes>
           </Layout>

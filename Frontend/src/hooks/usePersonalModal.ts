@@ -13,7 +13,7 @@ import type {
   ErroresHorario,
   HorarioForm,
 } from '../types/formTypes/personalFormTypes';
-import { bloqueLibreVacio, horarioVacio, formVacioPersonal } from '../constants/personalForm';
+import { bloqueLibreVacio, horarioVacio, formVacioPersonal, erroresPersonalDuplicado } from '../constants/personalForm';
 import { formatCuil } from '../types/formTypes/estudianteFormTypes';
 
 type CamposEscalaresHorario = 'tipoCargo' | 'situacionRevista' | 'fechaIni' | 'fechaFin';
@@ -209,9 +209,24 @@ export function usePersonalModal() {
   // licenciasPorHorario[idx]: presente cuando ese horario es una suplencia sobre una cursada
   // cuyo titular actual está de licencia — en ese caso sus fechas deben caer dentro del rango
   // de la licencia que está cubriendo.
-  const validarForm = (licenciasPorHorario: (Licencia | undefined)[] = []): boolean => {
+  const validarForm = (
+    licenciasPorHorario: (Licencia | undefined)[] = [],
+    personalExistente: Personal[] = []
+  ): boolean => {
     const { horarios, ...camposPrincipales } = form;
     const resultadoPrincipal = personalSchema.safeParse(camposPrincipales);
+
+    const errs: ErroresPrincipalesPersonal = {};
+    if (!resultadoPrincipal.success) {
+      resultadoPrincipal.error.issues.forEach(issue => {
+        const f = String(issue.path[0]) as keyof ErroresPrincipalesPersonal;
+        if (!errs[f]) errs[f] = issue.message;
+      });
+    }
+    const erroresDuplicados = erroresPersonalDuplicado(camposPrincipales, personalExistente, personalIdEditando);
+    (Object.keys(erroresDuplicados) as (keyof ErroresPrincipalesPersonal)[]).forEach(f => {
+      if (!errs[f]) errs[f] = erroresDuplicados[f];
+    });
 
     const sinAsignaciones = horarios.length === 0;
 
@@ -287,16 +302,10 @@ export function usePersonalModal() {
     });
 
     const hayErroresHorarios = nuevosErroresHorarios.some(e => Object.keys(e).length > 0);
+    const hayErroresPrincipales = Object.keys(errs).length > 0;
 
-    if (!resultadoPrincipal.success || hayErroresHorarios || sinAsignaciones) {
-      if (!resultadoPrincipal.success) {
-        const errs: ErroresPrincipalesPersonal = {};
-        resultadoPrincipal.error.issues.forEach(issue => {
-          const f = String(issue.path[0]) as keyof ErroresPrincipalesPersonal;
-          if (!errs[f]) errs[f] = issue.message;
-        });
-        setErrores(errs);
-      }
+    if (hayErroresPrincipales || hayErroresHorarios || sinAsignaciones) {
+      setErrores(errs);
       setErroresHorarios(nuevosErroresHorarios);
       setErroresBloquesLibres(nuevosErroresBloquesLibres);
       return false;

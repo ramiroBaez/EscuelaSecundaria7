@@ -128,7 +128,7 @@ function DetallePersonal() {
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = () => {
-    if (!validarForm(form.horarios.map(licenciaParaHorario)) || !personal) return;
+    if (!validarForm(form.horarios.map(licenciaParaHorario), personalData ?? []) || !personal) return;
 
     const tipoPrincipal = cargoDeMayorJerarquia(form.horarios.map(h => ({ tipo: h.tipoCargo as AsignacionHoraria['tipoCargo'] })))!.tipo;
     const rolAsignado = ROL_POR_CARGO[tipoPrincipal];

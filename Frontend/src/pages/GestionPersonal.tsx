@@ -97,7 +97,7 @@ function GestionPersonal() {
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = () => {
-    if (!validarForm(form.horarios.map(licenciaParaHorario))) return;
+    if (!validarForm(form.horarios.map(licenciaParaHorario), personalData ?? [])) return;
 
     const datosPersonal = {
       apellido: form.apellido,
