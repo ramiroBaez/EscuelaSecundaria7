@@ -1,7 +1,7 @@
 export interface Usuario {
   id: string;
   personalId: string;
-  rol: string;
+  roles: string[];
   activo: boolean;
   contrasenia: string;
 }

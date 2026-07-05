@@ -295,29 +295,6 @@ function CursadaModal({
               )}
             </div>
 
-            {/* Cantidad de clases */}
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="cantidadClases" className="font-label text-label-md text-on-surface-variant">
-                Cantidad de clases
-              </label>
-              <input
-                id="cantidadClases"
-                type="number"
-                min={1}
-                name="cantidadClases"
-                value={form.cantidadClases}
-                onChange={onChange}
-                placeholder="Ej: 32"
-                style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
-                className={`w-full px-3 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${
-                  errores.cantidadClases ? 'border-error' : 'border-outline-variant'
-                }`}
-              />
-              {errores.cantidadClases && (
-                <p className="font-body text-xs text-error">{errores.cantidadClases}</p>
-              )}
-            </div>
-
           </div>
 
           {/* Bloques horarios — mismo patrón que los contactos de emergencia del estudiante:

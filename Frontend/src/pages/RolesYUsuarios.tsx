@@ -16,7 +16,7 @@ import { TOAST } from '../constants/toastMessages';
 import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
 
 function RolesYUsuarios() {
-  const { data: rolesData,    setData: setRoles,    loading: loadingRoles,    error: errorRoles    } = useFetch<Rol[]>('/data/roles.json');
+  const { data: rolesData,    loading: loadingRoles,    error: errorRoles    } = useFetch<Rol[]>('/data/roles.json');
   const { data: usuariosData, setData: setUsuarios, loading: loadingUsuarios, error: errorUsuarios } = useFetch<Usuario[]>('/data/usuarios.json');
   const { data: personalData, loading: loadingPersonal, error: errorPersonal } = useFetch<Personal[]>('/data/personal.json');
 
@@ -24,12 +24,11 @@ function RolesYUsuarios() {
   const usuarios = (usuariosData ?? []).filter(u => u.activo);
   const personal = personalData ?? [];
 
-  // Personal es la fuente de apellido/nombre/email/dni/telefono (Usuario solo guarda credenciales y rol)
+  // Personal es la fuente de apellido/nombre/email/dni/telefono (Usuario solo guarda credenciales y roles)
   const personalDe = (personalId: string) => personal.find(p => p.id === personalId);
 
   const [activeTab,        setActiveTab]        = useState<'usuarios' | 'permisos'>('usuarios');
   const [selectedRolId,    setSelectedRolId]    = useState('');
-  const [rolAEliminar,     setRolAEliminar]     = useState<string | null>(null);
   const [usuarioAEliminar, setUsuarioAEliminar] = useState<string | null>(null);
 
   const { busquedaUsuarios, setBusquedaUsuarios } = useBusqueda();
@@ -41,7 +40,9 @@ function RolesYUsuarios() {
     errores:       erroresUsuario,
     abrirModalEdicion,
     cerrarModal:   cerrarModalUsuario,
-    handleChange:  handleUsuarioChange,
+    handleRolChange,
+    agregarRol,
+    eliminarRol,
     validarForm:   validarUsuario,
   } = useUsuarioModal();
 
@@ -54,49 +55,6 @@ function RolesYUsuarios() {
   }
 
   const currentRol = roles.find(r => r.id === selectedRolId) ?? roles[0];
-
-  // ── Handlers ──────────────────────────────────────────────────────────────
-
-  const handleTogglePermiso = (rolId: string, permisoId: string) => {
-    setRoles(prev =>
-      (prev ?? []).map(rol =>
-        rol.id === rolId
-          ? { ...rol, permisos: rol.permisos.includes(permisoId) ? rol.permisos.filter(id => id !== permisoId) : [...rol.permisos, permisoId] }
-          : rol
-      )
-    );
-  };
-
-  const handleToggleModuloPermisos = (rolId: string, permisoIds: string[], marcar: boolean) => {
-    setRoles(prev =>
-      (prev ?? []).map(rol =>
-        rol.id === rolId
-          ? {
-              ...rol,
-              permisos: marcar
-                ? Array.from(new Set([...rol.permisos, ...permisoIds]))
-                : rol.permisos.filter(id => !permisoIds.includes(id)),
-            }
-          : rol
-      )
-    );
-  };
-
-  const handleCrearRol = (nombre: string) => {
-    const nuevoRol: Rol = { id: `r-${nombre.toLowerCase().replace(/\s+/g, '-')}`, nombre, permisos: [] };
-    setRoles(prev => [...(prev ?? []), nuevoRol]);
-    setSelectedRolId(nuevoRol.id);
-    mostrarToast(TOAST.ROL_CREADO);
-  };
-
-  const confirmarEliminarRol = () => {
-    if (!rolAEliminar) return;
-    const restantes = roles.filter(r => r.id !== rolAEliminar);
-    setRoles(restantes);
-    setSelectedRolId(restantes[0]?.id ?? '');
-    setRolAEliminar(null);
-    mostrarToast(TOAST.ROL_ELIMINADO);
-  };
 
   // ── Usuarios ──────────────────────────────────────────────────────────────
 
@@ -115,7 +73,7 @@ function RolesYUsuarios() {
   const handleGuardarUsuario = () => {
     if (!validarUsuario() || !usuarioEditando) return;
 
-    setUsuarios(prev => (prev ?? []).map(u => u.id === usuarioEditando ? { ...u, rol: formUsuario.rol } : u));
+    setUsuarios(prev => (prev ?? []).map(u => u.id === usuarioEditando ? { ...u, roles: formUsuario.roles } : u));
     cerrarModalUsuario();
     mostrarToast(TOAST.USUARIO_MODIFICADO);
   };
@@ -233,7 +191,8 @@ function RolesYUsuarios() {
                     <tr className="bg-surface-container border-b border-outline-variant">
                       <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Usuario</th>
                       <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Email</th>
-                      <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Rol</th>
+                      <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Roles</th>
+                      <th className="w-full"></th>
                       <th className="w-24 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
                     </tr>
                   </thead>
@@ -244,7 +203,16 @@ function RolesYUsuarios() {
                       <tr key={user.id} className="hover:bg-surface-container-high transition-colors duration-150">
                         <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{p?.apellido}, {p?.nombre}</td>
                         <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{p?.email}</td>
-                        <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{user.rol}</td>
+                        <td className="px-4 py-3">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {user.roles.map(rol => (
+                              <span key={rol} className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container/50 text-on-secondary-container">
+                                {rol}
+                              </span>
+                            ))}
+                          </div>
+                        </td>
+                        <td></td>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-xs">
                             <button
@@ -309,7 +277,13 @@ function RolesYUsuarios() {
                             </button>
                           </div>
                         </div>
-                        <p className="font-body text-body-sm text-on-surface border-t border-outline-variant pt-3">{user.rol}</p>
+                        <div className="flex flex-wrap items-center gap-1.5 border-t border-outline-variant pt-3">
+                          {user.roles.map(rol => (
+                            <span key={rol} className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container/50 text-on-secondary-container">
+                              {rol}
+                            </span>
+                          ))}
+                        </div>
                       </div>
                     );
                   })}
@@ -320,21 +294,17 @@ function RolesYUsuarios() {
 
         ) : (
 
-          /* ── PESTAÑA PERMISOS ── */
+          /* ── PESTAÑA ROLES Y PERMISOS (informativa: los roles son fijos) ── */
           <div className="flex flex-col md:flex-row divide-y md:divide-y-0 md:divide-x divide-outline-variant min-h-[480px]">
             <PanelRoles
               roles={roles}
               selectedRolId={selectedRolId}
               onSelectRol={setSelectedRolId}
-              onEliminarRol={setRolAEliminar}
-              onCrearRol={handleCrearRol}
             />
             {currentRol && (
               <PanelPermisos
                 rol={currentRol}
                 permisos={PERMISOS}
-                onToggle={handleTogglePermiso}
-                onToggleModulo={handleToggleModuloPermisos}
               />
             )}
           </div>
@@ -349,7 +319,9 @@ function RolesYUsuarios() {
           roles={roles}
           onClose={cerrarModalUsuario}
           onGuardar={handleGuardarUsuario}
-          onChange={handleUsuarioChange}
+          onRolChange={handleRolChange}
+          onAgregarRol={agregarRol}
+          onEliminarRol={eliminarRol}
         />
       )}
 
@@ -367,22 +339,6 @@ function RolesYUsuarios() {
           }
           onConfirmar={handleEliminarUsuario}
           onCancelar={() => setUsuarioAEliminar(null)}
-        />
-      )}
-
-      {/* Modal confirmar eliminar rol */}
-      {rolAEliminar && (
-        <ConfirmEliminar
-          titulo="Eliminar rol"
-          mensaje={
-            <>
-              ¿Eliminar el rol{' '}
-              <strong className="text-on-surface">{roles.find(r => r.id === rolAEliminar)?.nombre}</strong>?{' '}
-              Esta acción no se puede deshacer.
-            </>
-          }
-          onConfirmar={confirmarEliminarRol}
-          onCancelar={() => setRolAEliminar(null)}
         />
       )}
 

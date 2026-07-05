@@ -259,6 +259,7 @@ function GestionEstudiantes() {
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estudiante</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Legajo</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estado</th>
+                  <th className="w-full"></th>
                   <th className="w-28 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
                 </tr>
               </thead>
@@ -270,6 +271,7 @@ function GestionEstudiantes() {
                     <td className="px-4 py-3">
                       <EstadoBadge estado={est.estado} />
                     </td>
+                    <td></td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-xs">
                         <button

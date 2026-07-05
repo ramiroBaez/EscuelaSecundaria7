@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useFetch } from '../hooks/useFetch';
 import { useCicloLectivo } from '../hooks/useCicloLectivo';
 import { nombreCurso, type Curso } from '../types/Curso';
@@ -11,6 +12,7 @@ import { DIAS_SEMANA_OPCIONES } from '../constants/bloqueHorarioForm';
 import EstadoCarga from '../components/elements/EstadoCarga';
 
 function GestionCursadas() {
+  const navigate = useNavigate();
   const { data: cursosData, loading: loadingCursos, error: errorCursos } = useFetch<Curso[]>('/data/cursos.json');
   const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useFetch<Cursada[]>('/data/cursadas.json');
   const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useFetch<Materia[]>('/data/materias.json');
@@ -80,7 +82,7 @@ function GestionCursadas() {
       {/* Encabezado */}
       <div>
         <h1 className="font-headline text-headline-md font-bold text-on-surface">
-          Cursadas
+          Mis Cursadas
         </h1>
         <p className="font-body text-body-sm text-on-surface-variant mt-1">
           {cicloActivo
@@ -199,7 +201,7 @@ function GestionCursadas() {
                         {cursada.tipo}
                       </span>
                     </td>
-                    <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{cursada.cantidadClases}</td>
+                    <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{cursada.cantidadClases || '—'}</td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap items-center gap-1.5">
                         {bloquesDeCursada(cursada.id).length === 0 ? (
@@ -218,9 +220,9 @@ function GestionCursadas() {
                     </td>
                     <td className="px-4 py-3">
                       <button
-                        disabled
-                        title="Ver detalle (próximamente)"
-                        className="cursor-not-allowed opacity-40 p-1.5 rounded-lg text-on-surface-variant"
+                        onClick={() => navigate(`/seguimiento-evaluacion/cursadas/${cursada.id}/inscriptos`)}
+                        title="Ver detalle"
+                        className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                       >
                         <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                       </button>
@@ -254,9 +256,9 @@ function GestionCursadas() {
                       {cursada.tipo}
                     </span>
                     <button
-                      disabled
-                      title="Ver detalle (próximamente)"
-                      className="cursor-not-allowed opacity-40 p-1.5 rounded-lg text-on-surface-variant"
+                      onClick={() => navigate(`/seguimiento-evaluacion/cursadas/${cursada.id}/inscriptos`)}
+                      title="Ver detalle"
+                      className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                     >
                       <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                     </button>
@@ -264,7 +266,7 @@ function GestionCursadas() {
                 </div>
                 <div className="flex items-center justify-between gap-3 flex-wrap border-t border-outline-variant pt-3 font-body text-xs text-on-surface-variant">
                   <span>Aula: {nombreAula(cursada.aulaId)}</span>
-                  <span>{cursada.cantidadClases} clases</span>
+                  <span>{cursada.cantidadClases > 0 ? `${cursada.cantidadClases} clases` : '—'}</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 border-t border-outline-variant pt-3">
                   {bloquesDeCursada(cursada.id).length === 0 ? (

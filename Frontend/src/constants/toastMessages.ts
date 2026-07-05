@@ -2,10 +2,6 @@ export const TOAST = {
   // Guardado genérico (default del sistema)
   CAMBIOS_GUARDADOS:       'Cambios guardados con éxito',
 
-  // Roles
-  ROL_CREADO:              'Rol creado con éxito',
-  ROL_ELIMINADO:           'Rol eliminado con éxito',
-
   // Usuarios
   USUARIO_MODIFICADO:      'Usuario modificado con éxito',
   USUARIO_ELIMINADO:       'Usuario eliminado con éxito',
@@ -86,6 +82,13 @@ export const TOAST = {
 
   // Inscripciones (a Cursadas)
   INSCRIPCION_CREADA:   'Estudiante inscripto con éxito',
+
+  // Cargas de calificaciones e inasistencias
+  CARGA_GUARDADA:       'Calificaciones cargadas con éxito',
+  NOTA_FINAL_GUARDADA:  'Nota final guardada con éxito',
+
+  // Asistencia institucional
+  ASISTENCIA_GUARDADA:  'Asistencia guardada con éxito',
 
   // Cancelaciones
   CANCELANDO_EDICION:      'Cancelando edición...',

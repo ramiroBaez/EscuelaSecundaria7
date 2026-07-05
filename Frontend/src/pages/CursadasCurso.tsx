@@ -114,7 +114,7 @@ function CursadasCurso() {
       setCursadas(prev =>
         (prev ?? []).map(c =>
           c.id === idEditandoCursada
-            ? { ...c, materiaId: Number(formCursada.materiaId), aulaId: Number(formCursada.aulaId), tipo: formCursada.tipo as Cursada['tipo'], cantidadClases: Number(formCursada.cantidadClases) }
+            ? { ...c, materiaId: Number(formCursada.materiaId), aulaId: Number(formCursada.aulaId), tipo: formCursada.tipo as Cursada['tipo'] }
             : c
         )
       );
@@ -130,7 +130,8 @@ function CursadasCurso() {
           materiaId: Number(formCursada.materiaId),
           aulaId: Number(formCursada.aulaId),
           tipo: formCursada.tipo as Cursada['tipo'],
-          cantidadClases: Number(formCursada.cantidadClases),
+          // No se carga desde este modal: toda cursada nueva arranca en 0 y avanza por otro medio.
+          cantidadClases: 0,
         },
       ]);
       cerrarModalCursada();
@@ -208,15 +209,24 @@ function CursadasCurso() {
                 : 'No hay un ciclo lectivo activo configurado.'}
             </p>
           </div>
-          {cicloActivo && esCicloActual && (
+          <div className="flex items-center gap-sm flex-wrap shrink-0">
             <button
-              onClick={abrirModalNuevoCursada}
-              className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
+              onClick={() => navigate(`/estructura-institucional/cursos/${curso.id}/matriculados`)}
+              className="cursor-pointer flex items-center gap-sm px-4 py-2.5 border border-outline-variant text-on-surface-variant font-label text-label-md rounded-xl hover:bg-surface-container-high hover:text-primary transition-colors duration-150 shrink-0"
             >
-              <span className="material-symbols-outlined text-[1.25rem]">add</span>
-              Nueva Cursada
+              <span className="material-symbols-outlined text-[1.25rem]">groups</span>
+              Ver Matriculados
             </button>
-          )}
+            {cicloActivo && esCicloActual && (
+              <button
+                onClick={abrirModalNuevoCursada}
+                className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
+              >
+                <span className="material-symbols-outlined text-[1.25rem]">add</span>
+                Nueva Cursada
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -270,7 +280,7 @@ function CursadasCurso() {
                         {cursada.tipo}
                       </span>
                     </td>
-                    <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{cursada.cantidadClases}</td>
+                    <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{cursada.cantidadClases || '—'}</td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap items-center gap-1.5">
                         {bloquesDeCursada(cursada.id).length === 0 ? (
@@ -369,7 +379,7 @@ function CursadasCurso() {
                 <div className="flex items-center justify-between gap-3 flex-wrap border-t border-outline-variant pt-3 font-body text-xs text-on-surface-variant">
                   <span>Aula: {nombreAula(cursada.aulaId)}</span>
                   <span>Ciclo: {nombreAnio(cursada.cicloLectivoId)}</span>
-                  <span>{cursada.cantidadClases} clases</span>
+                  <span>{cursada.cantidadClases > 0 ? `${cursada.cantidadClases} clases` : '—'}</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 border-t border-outline-variant pt-3">
                   {bloquesDeCursada(cursada.id).length === 0 ? (

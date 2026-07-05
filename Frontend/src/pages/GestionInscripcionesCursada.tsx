@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useFetch } from '../hooks/useFetch';
 import { useToast } from '../hooks/useToast';
+import { useBusqueda } from '../hooks/useBusqueda';
+import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
 import { nombreCurso, type Curso } from '../types/Curso';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
@@ -52,13 +54,25 @@ function GestionInscripcionesCursada() {
   const inscripcionesDeCursada = cursada ? inscripciones.filter(i => i.cursadaId === cursada.id) : [];
   const bloquesDeCursada = cursada ? bloques.filter(b => b.cursadaId === cursada.id) : [];
 
-  // ── Estudiantes elegibles para inscribirse a esta cursada ──────────────────
+  const { busquedaInscripciones, setBusquedaInscripciones } = useBusqueda();
+  const inscripcionesFiltradas = inscripcionesDeCursada.filter(i => {
+    const estudiante = estudianteDe(i.legajoEstudiante);
+    return estudiante !== undefined && norm(`${estudiante.apellido} ${estudiante.nombre}`).includes(norm(busquedaInscripciones));
+  });
+
+  // ── Elegibilidad para inscribirse a esta cursada ────────────────────────────
   // La matriculación ya no es un requisito previo: se deriva automáticamente
   // de las inscripciones del estudiante (ver handleInscribirSeleccionados), así
   // que acá solo se validan las dos reglas de compatibilidad con sus demás inscripciones.
-  const estudiantesElegibles: EstudianteListado[] = !cursada ? [] : estudiantes.filter(est => {
-    // Ya inscripto en esta cursada.
-    if (inscripcionesDeCursada.some(i => i.legajoEstudiante === est.legajo)) return false;
+  // Devuelve el motivo por el que un estudiante no puede inscribirse, o undefined si puede
+  // (se usa tanto para filtrar la lista por defecto como para mostrar, cuando se lo busca
+  // puntualmente, por qué no aparece habilitado).
+  const motivoNoElegible = (est: EstudianteListado): string | undefined => {
+    if (!cursada) return undefined;
+
+    if (inscripcionesDeCursada.some(i => i.legajoEstudiante === est.legajo)) {
+      return 'Ya está inscripto en esta cursada';
+    }
 
     const inscripcionesDelEstudiante = inscripciones.filter(i => i.legajoEstudiante === est.legajo);
 
@@ -68,7 +82,7 @@ function GestionInscripcionesCursada() {
       const cursadaDeEsaInscripcion = cursadas.find(c => c.id === i.cursadaId);
       return cursadaDeEsaInscripcion?.materiaId === cursada.materiaId;
     });
-    if (materiaYaAprobada) return false;
+    if (materiaYaAprobada) return 'Ya tiene esta materia aprobada en otra cursada';
 
     // 2. No debe tener, en inscripciones regulares, un bloque horario solapado con el de esta cursada.
     const tieneSuperposicionHoraria = inscripcionesDelEstudiante.some(i => {
@@ -76,10 +90,12 @@ function GestionInscripcionesCursada() {
       const bloquesDeEsaInscripcion = bloques.filter(b => b.cursadaId === i.cursadaId);
       return bloquesDeEsaInscripcion.some(b1 => bloquesDeCursada.some(b2 => seSuperponenBloques(b1, b2)));
     });
-    if (tieneSuperposicionHoraria) return false;
+    if (tieneSuperposicionHoraria) return 'Tiene un horario superpuesto con otra cursada regular';
 
-    return true;
-  });
+    return undefined;
+  };
+
+  const estudiantesConDisponibilidad = !cursada ? [] : estudiantes.map(est => ({ estudiante: est, motivo: motivoNoElegible(est) }));
 
   const [seleccionAbierta, setSeleccionAbierta] = useState(false);
   const { mostrarToast } = useToast();
@@ -206,15 +222,65 @@ function GestionInscripcionesCursada() {
         </div>
       )}
 
+      {/* Buscador */}
+      {inscripcionesDeCursada.length > 0 && (
+        <div style={{ position: 'relative', width: '100%', maxWidth: '480px' }}>
+          <span
+            className="material-symbols-outlined"
+            style={{
+              position: 'absolute',
+              left: '12px',
+              top: '50%',
+              transform: 'translateY(-50%)',
+              pointerEvents: 'none',
+              fontSize: '20px',
+              color: 'var(--on-surface-variant)',
+              lineHeight: 1,
+            }}
+            aria-hidden="true"
+          >
+            search
+          </span>
+          <input
+            type="text"
+            value={busquedaInscripciones}
+            onChange={(e) => setBusquedaInscripciones(e.target.value)}
+            placeholder="Buscar por nombre o apellido..."
+            style={{
+              display: 'block',
+              width: '100%',
+              boxSizing: 'border-box',
+              paddingTop: '8px',
+              paddingBottom: '8px',
+              paddingLeft: '44px',
+              paddingRight: '16px',
+              color: 'var(--on-surface)',
+              backgroundColor: 'var(--surface-container)',
+              border: '1px solid var(--outline-variant)',
+              borderRadius: '12px',
+              fontSize: '14px',
+              fontFamily: 'inherit',
+              outline: 'none',
+            }}
+          />
+        </div>
+      )}
+
       {/* Contador */}
       <p className="font-body text-body-sm text-on-surface-variant -mt-4">
-        {inscripcionesDeCursada.length} {inscripcionesDeCursada.length === 1 ? 'inscripto' : 'inscriptos'} en total
+        {busquedaInscripciones
+          ? `${inscripcionesFiltradas.length} de ${inscripcionesDeCursada.length} ${inscripcionesDeCursada.length === 1 ? 'inscripto' : 'inscriptos'} encontrado${inscripcionesFiltradas.length !== 1 ? 's' : ''}`
+          : `${inscripcionesDeCursada.length} ${inscripcionesDeCursada.length === 1 ? 'inscripto' : 'inscriptos'} en total`}
       </p>
 
       {/* Listado */}
       {inscripcionesDeCursada.length === 0 ? (
         <div className="bg-background rounded-xl border border-outline-variant shadow-sm px-4 py-10 text-center font-body text-body-sm text-on-surface-variant">
           Todavía no hay estudiantes inscriptos en esta cursada.
+        </div>
+      ) : inscripcionesFiltradas.length === 0 ? (
+        <div className="bg-background rounded-xl border border-outline-variant shadow-sm px-4 py-10 text-center font-body text-body-sm text-on-surface-variant">
+          No se encontraron inscriptos que coincidan con la búsqueda.
         </div>
       ) : (
         <>
@@ -233,7 +299,7 @@ function GestionInscripcionesCursada() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant">
-                {inscripcionesDeCursada.map(inscripcion => {
+                {inscripcionesFiltradas.map(inscripcion => {
                   const estudiante = estudianteDe(inscripcion.legajoEstudiante);
                   return (
                     <tr key={inscripcion.id} className="hover:bg-surface-container-high transition-colors duration-150">
@@ -261,14 +327,15 @@ function GestionInscripcionesCursada() {
             </div>
             <div className="px-md py-sm bg-surface-container border-t border-outline-variant">
               <p className="font-body text-body-sm text-on-surface-variant">
-                {inscripcionesDeCursada.length} {inscripcionesDeCursada.length === 1 ? 'inscripto' : 'inscriptos'}
+                {inscripcionesFiltradas.length} {inscripcionesFiltradas.length === 1 ? 'inscripto' : 'inscriptos'}
+                {busquedaInscripciones && ` encontrado${inscripcionesFiltradas.length !== 1 ? 's' : ''}`}
               </p>
             </div>
           </div>
 
           {/* Vista mobile/tablet: cards */}
           <div className="lg:hidden flex flex-col gap-3">
-            {inscripcionesDeCursada.map(inscripcion => {
+            {inscripcionesFiltradas.map(inscripcion => {
               const estudiante = estudianteDe(inscripcion.legajoEstudiante);
               return (
                 <div
@@ -301,7 +368,7 @@ function GestionInscripcionesCursada() {
       {/* Modal de selección de estudiantes */}
       {seleccionAbierta && (
         <SeleccionEstudianteInscripcionModal
-          estudiantes={estudiantesElegibles}
+          estudiantes={estudiantesConDisponibilidad}
           onClose={() => setSeleccionAbierta(false)}
           onInscribirSeleccionados={handleInscribirSeleccionados}
         />

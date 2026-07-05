@@ -36,3 +36,7 @@ export const cargoDeMayorJerarquia = <T extends { tipo: TipoCargo }>(cargos: T[]
     if (!mayor) return actual;
     return JERARQUIA_CARGOS.indexOf(actual.tipo) < JERARQUIA_CARGOS.indexOf(mayor.tipo) ? actual : mayor;
   }, undefined);
+
+/** Los roles de sistema equivalentes a un conjunto de cargos, sin duplicados (Auxiliar no aporta rol). */
+export const rolesDeCargos = (tipos: TipoCargo[]): string[] =>
+  Array.from(new Set(tipos.map(tipo => ROL_POR_CARGO[tipo]).filter((rol): rol is string => rol !== undefined)));

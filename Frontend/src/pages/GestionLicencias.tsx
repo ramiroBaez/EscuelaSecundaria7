@@ -4,6 +4,8 @@ import { useFetch } from '../hooks/useFetch';
 import { useLicenciaModal } from '../hooks/useLicenciaModal';
 import { useToast } from '../hooks/useToast';
 import { useCicloLectivo } from '../hooks/useCicloLectivo';
+import { useBusqueda } from '../hooks/useBusqueda';
+import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
 import type { Licencia } from '../types/Licencia';
 import type { AsignacionHoraria } from '../types/AsignacionHoraria';
 import type { Personal } from '../types/Personal';
@@ -99,6 +101,12 @@ function GestionLicencias() {
       label: nombre ? `${nombre} — ${h.tipoCargo}` : h.tipoCargo,
     };
   });
+
+  // Búsqueda por nombre/apellido del personal en licencia o motivo.
+  const { busquedaLicencias, setBusquedaLicencias } = useBusqueda();
+  const licenciasFiltradas = licencias.filter(licencia =>
+    norm(`${nombrePersonalDeAsignacion(licencia.asignacionHorariaId)} ${licencia.motivo}`).includes(norm(busquedaLicencias))
+  );
 
   const [licenciaAEliminar, setLicenciaAEliminar] = useState<number | null>(null);
   const { mostrarToast } = useToast();
@@ -204,9 +212,55 @@ function GestionLicencias() {
         </div>
       )}
 
+      {/* Buscador */}
+      {cicloActivo && (
+        <div style={{ position: 'relative', width: '100%', maxWidth: '480px' }}>
+          <span
+            className="material-symbols-outlined"
+            style={{
+              position: 'absolute',
+              left: '12px',
+              top: '50%',
+              transform: 'translateY(-50%)',
+              pointerEvents: 'none',
+              fontSize: '20px',
+              color: 'var(--on-surface-variant)',
+              lineHeight: 1,
+            }}
+            aria-hidden="true"
+          >
+            search
+          </span>
+          <input
+            type="text"
+            value={busquedaLicencias}
+            onChange={(e) => setBusquedaLicencias(e.target.value)}
+            placeholder="Buscar por nombre, apellido o motivo..."
+            style={{
+              display: 'block',
+              width: '100%',
+              boxSizing: 'border-box',
+              paddingTop: '8px',
+              paddingBottom: '8px',
+              paddingLeft: '44px',
+              paddingRight: '16px',
+              color: 'var(--on-surface)',
+              backgroundColor: 'var(--surface-container)',
+              border: '1px solid var(--outline-variant)',
+              borderRadius: '12px',
+              fontSize: '14px',
+              fontFamily: 'inherit',
+              outline: 'none',
+            }}
+          />
+        </div>
+      )}
+
       {/* Contador */}
       <p className="font-body text-body-sm text-on-surface-variant -mt-4">
-        {licencias.length} {licencias.length === 1 ? 'licencia' : 'licencias'} en total
+        {busquedaLicencias
+          ? `${licenciasFiltradas.length} de ${licencias.length} ${licencias.length === 1 ? 'licencia' : 'licencias'} encontrada${licenciasFiltradas.length !== 1 ? 's' : ''}`
+          : `${licencias.length} ${licencias.length === 1 ? 'licencia' : 'licencias'} en total`}
       </p>
 
       {/* Listado */}
@@ -217,6 +271,10 @@ function GestionLicencias() {
       ) : licencias.length === 0 ? (
         <div className="bg-background rounded-xl border border-outline-variant shadow-sm px-4 py-10 text-center font-body text-body-sm text-on-surface-variant">
           No hay licencias registradas para el ciclo lectivo {nombreCicloLectivo(cicloActivo)}.
+        </div>
+      ) : licenciasFiltradas.length === 0 ? (
+        <div className="bg-background rounded-xl border border-outline-variant shadow-sm px-4 py-10 text-center font-body text-body-sm text-on-surface-variant">
+          No se encontraron licencias que coincidan con la búsqueda.
         </div>
       ) : (
         <>
@@ -236,7 +294,7 @@ function GestionLicencias() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant">
-                {licencias.map(licencia => {
+                {licenciasFiltradas.map(licencia => {
                   return (
                   <tr key={licencia.id} className="hover:bg-surface-container-high transition-colors duration-150">
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{nombrePersonalDeAsignacion(licencia.asignacionHorariaId)}</td>
@@ -288,14 +346,14 @@ function GestionLicencias() {
             </div>
             <div className="px-md py-sm bg-surface-container border-t border-outline-variant">
               <p className="font-body text-body-sm text-on-surface-variant">
-                {licencias.length} {licencias.length === 1 ? 'licencia' : 'licencias'}
+                {licenciasFiltradas.length} {licenciasFiltradas.length === 1 ? 'licencia' : 'licencias'}
               </p>
             </div>
           </div>
 
           {/* Vista mobile/tablet: cards */}
           <div className="lg:hidden flex flex-col gap-3">
-            {licencias.map(licencia => {
+            {licenciasFiltradas.map(licencia => {
               return (
               <div
                 key={licencia.id}

@@ -158,6 +158,7 @@ function GestionPeriodosIntensificacion() {
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Fecha de inicio</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Fecha de fin</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estado</th>
+                  <th className="w-full"></th>
                   <th className="w-24 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
                 </tr>
               </thead>
@@ -172,6 +173,7 @@ function GestionPeriodosIntensificacion() {
                       <td className="px-4 py-3 whitespace-nowrap">
                         {vigente && <EstadoBadge estado="Vigente" />}
                       </td>
+                      <td></td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-xs">
                           <button

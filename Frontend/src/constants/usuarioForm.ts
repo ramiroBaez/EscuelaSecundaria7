@@ -4,5 +4,5 @@ export const FORM_USUARIO_VACIO: FormUsuario = {
   apellido: '',
   nombre:   '',
   dni:      '',
-  rol:      '',
+  roles:    [],
 };

@@ -4,7 +4,7 @@
   { "id": 3, "nivel": 2, "division": "A", "turno": "Maniana", "activo": true },
   { "id": 4, "nivel": 2, "division": "B", "turno": "Tarde",   "activo": true },
   { "id": 5, "nivel": 3, "division": "A", "turno": "Maniana", "activo": true },
-  { "id": 6, "nivel": 4, "division": "A", "turno": "Tarde",   "activo": true },
-  { "id": 7, "nivel": 5, "division": "A", "turno": "Noche",   "activo": true },
-  { "id": 8, "nivel": 6, "division": "A", "turno": "Noche",   "activo": true }
+  { "id": 6, "nivel": 4, "division": "A", "turno": "Tarde",   "activo": true, "especialidadId": 5 },
+  { "id": 7, "nivel": 5, "division": "A", "turno": "Noche",   "activo": true, "especialidadId": 5 },
+  { "id": 8, "nivel": 6, "division": "A", "turno": "Noche",   "activo": true, "especialidadId": 5 }
 ]

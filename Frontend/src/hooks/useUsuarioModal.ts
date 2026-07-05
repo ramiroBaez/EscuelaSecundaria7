@@ -17,7 +17,7 @@ export function useUsuarioModal() {
       apellido: personal.apellido,
       nombre:   personal.nombre,
       dni:      String(personal.dni),
-      rol:      user.rol,
+      roles:    user.roles.length > 0 ? [...user.roles] : [''],
     });
     setErrores({});
     setModalAbierto(true);
@@ -29,11 +29,19 @@ export function useUsuarioModal() {
     setErrores({});
   };
 
-  const handleChange = (campo: keyof FormUsuario, valor: string) => {
-    setForm(prev => ({ ...prev, [campo]: valor }));
-    if (errores[campo as keyof ErroresUsuario]) {
-      setErrores(prev => ({ ...prev, [campo]: undefined }));
+  const handleRolChange = (idx: number, nombreRol: string) => {
+    setForm(prev => ({ ...prev, roles: prev.roles.map((r, i) => (i === idx ? nombreRol : r)) }));
+    if (errores.roles) {
+      setErrores(prev => ({ ...prev, roles: undefined }));
     }
+  };
+
+  const agregarRol = () => {
+    setForm(prev => ({ ...prev, roles: [...prev.roles, ''] }));
+  };
+
+  const eliminarRol = (idx: number) => {
+    setForm(prev => ({ ...prev, roles: prev.roles.filter((_, i) => i !== idx) }));
   };
 
   const validarForm = (): boolean => {
@@ -60,7 +68,9 @@ export function useUsuarioModal() {
     errores,
     abrirModalEdicion,
     cerrarModal,
-    handleChange,
+    handleRolChange,
+    agregarRol,
+    eliminarRol,
     validarForm,
   };
 }

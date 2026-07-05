@@ -12,7 +12,7 @@ import type { Materia } from '../types/Materia';
 import { nombreCurso, type Curso } from '../types/Curso';
 import { cicloLectivoActual, type CicloLectivo } from '../types/CicloLectivo';
 import { nombreBloqueHorario, type BloqueHorario } from '../types/BloqueHorario';
-import { ROL_POR_CARGO } from '../constants/cargoJerarquia';
+import { rolesDeCargos } from '../constants/cargoJerarquia';
 import { formatFecha } from '../constants/fechas';
 import SuplenciaModal from '../components/modals/SuplenciaModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
@@ -116,6 +116,9 @@ function SuplenciasLicencia() {
       return;
     }
 
+    // No se pueden agregar nuevas suplencias a una licencia ya finalizada.
+    if (licencia.estado === 'Finalizada') return;
+
     // El suplente es un docente nuevo: se lo crea (y su usuario, si el cargo le corresponde uno)
     // antes de registrar la suplencia, reutilizando la misma lógica que "Nuevo personal".
     const personalSuplenteId = modoPersonal === 'nuevo'
@@ -135,12 +138,12 @@ function SuplenciasLicencia() {
         fechaIngreso: new Date().toISOString().slice(0, 10),
       }]);
 
-      const rolAsignado = ROL_POR_CARGO[asignacionCubierta.tipoCargo];
-      if (rolAsignado) {
+      const rolesAsignados = rolesDeCargos([asignacionCubierta.tipoCargo]);
+      if (rolesAsignados.length > 0) {
         setUsuarios(prev => [...(prev ?? []), {
           id: `u-${(prev ?? []).length + 1}`,
           personalId: personalSuplenteId,
-          rol: rolAsignado,
+          roles: rolesAsignados,
           activo: true,
           contrasenia: `hash_placeholder_${personalSuplenteId}`,
         }]);
@@ -231,12 +234,14 @@ function SuplenciasLicencia() {
           </div>
           <button
             onClick={abrirModalNuevo}
-            disabled={!asignacionCubierta || !esLicenciaDelCicloActual}
+            disabled={!asignacionCubierta || !esLicenciaDelCicloActual || licencia.estado === 'Finalizada'}
             title={
               !asignacionCubierta
                 ? 'No se encontró la asignación horaria de esta licencia'
                 : !esLicenciaDelCicloActual
                 ? 'No se pueden crear suplencias para una licencia de un ciclo lectivo que no es el actual'
+                : licencia.estado === 'Finalizada'
+                ? 'No se pueden crear suplencias para una licencia finalizada'
                 : undefined
             }
             className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:opacity-50"
@@ -287,6 +292,7 @@ function SuplenciasLicencia() {
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Docente suplente</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Fecha de inicio</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Fecha de fin</th>
+                  <th className="w-full"></th>
                   <th className="w-24 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
                 </tr>
               </thead>
@@ -296,6 +302,7 @@ function SuplenciasLicencia() {
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{nombrePersonal(suplencia.personalId)}</td>
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{formatFecha(suplencia.fechaIni)}</td>
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{formatFecha(suplencia.fechaFin)}</td>
+                    <td></td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-xs">
                         <button

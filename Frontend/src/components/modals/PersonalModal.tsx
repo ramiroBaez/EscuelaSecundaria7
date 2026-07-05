@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useToast } from '../../hooks/useToast';
 import { TOAST } from '../../constants/toastMessages';
-import type { BloqueLibreForm, ErroresBloqueLibre, FormPersonal, ErroresPrincipalesPersonal, ErroresHorario, HorarioForm } from '../../types/formTypes/personalFormTypes';
+import type { ErroresBloqueLibre, FormPersonal, ErroresPrincipalesPersonal, ErroresHorario, HorarioForm } from '../../types/formTypes/personalFormTypes';
 import type { OpcionConLabel } from '../../types/OpcionConLabel';
 import { TIPO_CARGO_OPCIONES } from '../../constants/cargoJerarquia';
 import { SITUACION_REVISTA_OPCIONES } from '../../constants/personalForm';
@@ -26,7 +26,8 @@ interface PersonalModalProps {
   onEliminarHorario: (idx: number) => void;
   onCursadaDeHorarioChange: (idx: number, valor: string) => void;
   onToggleCursoHorario: (idx: number, cursoId: number) => void;
-  onBloqueLibreChange: (horarioIdx: number, bloqueIdx: number, campo: keyof Omit<BloqueLibreForm, 'id'>, valor: string) => void;
+  onBloqueLibreChange: (horarioIdx: number, bloqueIdx: number, campo: 'horaIni' | 'horaFin', valor: string) => void;
+  onDiasBloqueLibreChange: (horarioIdx: number, bloqueIdx: number, dias: string[]) => void;
   onAgregarBloqueLibre: (horarioIdx: number) => void;
   onEliminarBloqueLibre: (horarioIdx: number, bloqueIdx: number) => void;
 }
@@ -298,6 +299,53 @@ function ComboBoxMultiple({ label, valores, opciones, placeholder, sinResultados
   );
 }
 
+interface SelectorDiasProps {
+  valores: string[];
+  error?: string;
+  onChange: (dias: string[]) => void;
+}
+
+// Selección de días de un bloque libre: días sueltos (chips) o "Todos los días" de un saque,
+// para no tener que cargar un bloque horario por cada día de quienes trabajan todos los días
+// al mismo horario.
+function SelectorDias({ valores, error, onChange }: SelectorDiasProps) {
+  const toggleDia = (dia: string) => {
+    onChange(valores.includes(dia) ? valores.filter(d => d !== dia) : [...valores, dia]);
+  };
+
+  return (
+    <div className="flex flex-col gap-2 sm:col-span-3">
+      <label className="font-label text-label-md text-on-surface-variant">Días</label>
+
+      <div className="flex flex-wrap gap-1.5">
+        {DIAS_SEMANA_OPCIONES.map(dia => (
+          <button
+            key={dia}
+            type="button"
+            onClick={() => toggleDia(dia)}
+            className={`cursor-pointer px-2.5 py-1 rounded-full border font-label text-xs transition-colors duration-150 ${
+              valores.includes(dia)
+                ? 'bg-secondary-container text-on-secondary-container border-secondary-container font-semibold'
+                : 'border-outline-variant text-on-surface-variant hover:bg-surface-container-high'
+            }`}
+          >
+            {dia}
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={() => onChange(DIAS_SEMANA_OPCIONES)}
+          className="cursor-pointer px-2.5 py-1 rounded-full border border-outline-variant font-label text-xs text-primary hover:bg-surface-container-high transition-colors duration-150"
+        >
+          Todos los días
+        </button>
+      </div>
+
+      {error && <p className="font-body text-xs text-error">{error}</p>}
+    </div>
+  );
+}
+
 function PersonalModal({
   modoEdicion,
   form,
@@ -315,6 +363,7 @@ function PersonalModal({
   onCursadaDeHorarioChange,
   onToggleCursoHorario,
   onBloqueLibreChange,
+  onDiasBloqueLibreChange,
   onAgregarBloqueLibre,
   onEliminarBloqueLibre,
 }: PersonalModalProps) {
@@ -563,13 +612,10 @@ function PersonalModal({
                         return (
                           <div key={bloqueIdx} className="bg-background rounded-lg border border-outline-variant p-3 flex items-start gap-2">
                             <div className="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-x-3 gap-y-3">
-                              <DropdownCampo
-                                label="Día"
-                                valor={bloque.dia}
-                                opciones={DIAS_SEMANA_OPCIONES}
-                                placeholder="Seleccioná un día"
-                                error={erroresBloque?.dia}
-                                onSelect={v => onBloqueLibreChange(idx, bloqueIdx, 'dia', v)}
+                              <SelectorDias
+                                valores={bloque.dias}
+                                error={erroresBloque?.dias}
+                                onChange={dias => onDiasBloqueLibreChange(idx, bloqueIdx, dias)}
                               />
                               <div className="flex flex-col gap-1.5">
                                 <label className="font-label text-label-md text-on-surface-variant">Hora de inicio</label>

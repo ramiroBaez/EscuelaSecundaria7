@@ -190,26 +190,6 @@ function DetalleEstudiante() {
         </div>
       </SeccionInfo>
 
-      {/* Certificados y constancias */}
-      <SeccionInfo icono="description" titulo="Certificados y Constancias">
-        <div className="flex flex-wrap gap-3">
-          <button
-            onClick={() => setCertificadoAbierto('regular')}
-            className="cursor-pointer flex items-center gap-xs px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shadow-sm"
-          >
-            <span className="material-symbols-outlined text-[1.25rem]">verified</span>
-            Generar certificado de alumno regular
-          </button>
-          <button
-            onClick={() => setCertificadoAbierto('analitico')}
-            className="cursor-pointer flex items-center gap-xs px-4 py-2.5 border border-outline-variant text-on-surface-variant font-label text-label-md rounded-xl hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
-          >
-            <span className="material-symbols-outlined text-[1.25rem]">pending_actions</span>
-            Generar constancia de analítico en trámite
-          </button>
-        </div>
-      </SeccionInfo>
-
       {/* Datos de legajo y domicilio */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
         <SeccionInfo icono="folder_open" titulo="Datos del legajo">
@@ -255,6 +235,30 @@ function DetalleEstudiante() {
           ))}
         </div>
       </SeccionInfo>
+
+      {/* Certificados y constancias */}
+      <div className="flex flex-col gap-3 border-t border-outline-variant pt-6">
+        <h2 className="font-label text-label-md font-bold text-on-surface flex items-center gap-sm">
+          <span className="material-symbols-outlined text-primary text-[1.25rem]">description</span>
+          Certificados y Constancias
+        </h2>
+        <div className="flex flex-wrap gap-3">
+          <button
+            onClick={() => setCertificadoAbierto('regular')}
+            className="cursor-pointer flex items-center gap-xs px-4 py-2 border border-outline-variant text-on-surface-variant font-label text-label-md rounded-xl hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+          >
+            <span className="material-symbols-outlined text-[1.25rem]">verified</span>
+            Generar certificado de alumno regular
+          </button>
+          <button
+            onClick={() => setCertificadoAbierto('analitico')}
+            className="cursor-pointer flex items-center gap-xs px-4 py-2 border border-outline-variant text-on-surface-variant font-label text-label-md rounded-xl hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+          >
+            <span className="material-symbols-outlined text-[1.25rem]">pending_actions</span>
+            Generar constancia de analítico en trámite
+          </button>
+        </div>
+      </div>
 
       {/* Modal de edición */}
       {modalAbierto && (

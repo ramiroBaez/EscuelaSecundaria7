@@ -5,8 +5,14 @@ import { TIPOS_INSCRIPCION_OPCIONES } from '../../constants/inscripcionForm';
 import { normalizarBusqueda as norm } from '../../constants/normalizarTexto';
 import EstadoBadge from '../elements/EstadoBadge';
 
+interface EstudianteConDisponibilidad {
+  estudiante: EstudianteListado;
+  // Motivo por el que no puede inscribirse a esta cursada; undefined si puede.
+  motivo?: string;
+}
+
 interface SeleccionEstudianteInscripcionModalProps {
-  estudiantes: EstudianteListado[];
+  estudiantes: EstudianteConDisponibilidad[];
   onClose: () => void;
   onInscribirSeleccionados: (seleccion: { legajo: number; tipo: TipoInscripcion }[]) => void;
 }
@@ -80,7 +86,15 @@ function SeleccionEstudianteInscripcionModal({
   // se toque, no forma parte del lote y no se inscribe.
   const [activos, setActivos] = useState<Record<number, TipoInscripcion>>({});
 
-  const visibles = estudiantes.filter(e => norm(`${e.apellido} ${e.nombre}`).includes(norm(busqueda)));
+  const busquedaActiva = busqueda.trim() !== '';
+  const coincideBusqueda = ({ estudiante }: EstudianteConDisponibilidad) =>
+    norm(`${estudiante.apellido} ${estudiante.nombre}`).includes(norm(busqueda));
+
+  // Sin una búsqueda activa se listan solo los que pueden inscribirse (comportamiento por
+  // defecto). Al buscar a alguien puntualmente, también aparece si no cumple los requisitos
+  // para esta cursada, pero atenuado y con el motivo, en vez de parecer que no existe.
+  const visibles = estudiantes.filter(e => coincideBusqueda(e) && (busquedaActiva || e.motivo === undefined));
+  const elegibles = estudiantes.filter(e => e.motivo === undefined);
   const cantidadSeleccionados = Object.keys(activos).length;
 
   const activarInscripcion = (legajo: number) => {
@@ -106,7 +120,7 @@ function SeleccionEstudianteInscripcionModal({
 
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 cursor-not-allowed">
-      <div className="bg-background rounded-xl border border-outline-variant shadow-md w-full max-w-4xl max-h-[90vh] flex flex-col cursor-auto">
+      <div className="bg-background rounded-xl border border-outline-variant shadow-md w-full max-w-4xl h-[90vh] flex flex-col cursor-auto">
 
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-outline-variant bg-surface-container rounded-t-xl gap-4 shrink-0">
@@ -114,9 +128,6 @@ function SeleccionEstudianteInscripcionModal({
             <h2 className="font-headline text-headline-md font-bold text-on-surface">
               Seleccionar Estudiantes
             </h2>
-            <p className="font-body text-body-sm text-on-surface-variant mt-1">
-              Solo se muestran los estudiantes que pueden inscribirse a esta cursada.
-            </p>
           </div>
           <button
             onClick={onClose}
@@ -179,8 +190,8 @@ function SeleccionEstudianteInscripcionModal({
         </div>
 
         {/* Body */}
-        <div className="px-6 py-5 overflow-y-auto scrollbar-custom">
-          {estudiantes.length === 0 ? (
+        <div className="px-6 py-5 overflow-y-auto scrollbar-custom flex-1">
+          {elegibles.length === 0 && !busquedaActiva ? (
             <div className="bg-surface-container rounded-xl border border-outline-variant px-4 py-10 text-center font-body text-body-sm text-on-surface-variant">
               No hay estudiantes disponibles para inscribir a esta cursada.
             </div>
@@ -193,36 +204,54 @@ function SeleccionEstudianteInscripcionModal({
               {/* Vista escritorio: tabla */}
               <div className="hidden lg:block bg-background rounded-xl border border-outline-variant shadow-sm overflow-hidden">
                 <div className="overflow-x-auto">
-                <table className="w-full">
+                <table className="w-full table-fixed">
                   <thead>
                     <tr className="bg-surface-container border-b border-outline-variant">
-                      <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estudiante</th>
-                      <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Legajo</th>
-                      <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estado</th>
-                      <th className="w-24 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
+                      <th className="w-[35%] text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estudiante</th>
+                      <th className="w-[12%] text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Legajo</th>
+                      <th className="w-[23%] text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estado</th>
+                      {/* Ancho fijo (no auto, dado table-fixed) que ya contempla el estado activo de la
+                          fila (select + botón cerrar): así ninguna fila reacomoda la columna al activarse. */}
+                      <th className="w-[30%] text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-outline-variant">
-                    {visibles.map(est => {
+                    {visibles.map(({ estudiante: est, motivo }) => {
                       const activo = activos[est.legajo];
                       return (
-                        <tr key={est.legajo} className="hover:bg-surface-container-high transition-colors duration-150">
-                          <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{est.apellido}, {est.nombre}</td>
+                        <tr
+                          key={est.legajo}
+                          className={`transition-colors duration-150 ${motivo ? 'opacity-50' : 'hover:bg-surface-container-high'}`}
+                        >
+                          <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium">
+                            <span className="whitespace-nowrap">{est.apellido}, {est.nombre}</span>
+                            {motivo && (
+                              <span className="block font-normal text-xs text-on-surface-variant mt-0.5">{motivo}</span>
+                            )}
+                          </td>
                           <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{est.legajo}</td>
                           <td className="px-4 py-3">
                             <EstadoBadge estado={est.estado} />
                           </td>
                           <td className="px-4 py-3">
-                            {activo === undefined ? (
-                              <button
-                                onClick={() => activarInscripcion(est.legajo)}
-                                className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
-                                title="Inscribir"
-                              >
-                                <span className="material-symbols-outlined text-[1.25rem]">person_add</span>
-                              </button>
+                            {motivo ? (
+                              <div className="flex justify-end">
+                                <span className="p-1.5 rounded-lg text-on-surface-variant/50 cursor-not-allowed" title={motivo}>
+                                  <span className="material-symbols-outlined text-[1.25rem] block leading-none">block</span>
+                                </span>
+                              </div>
+                            ) : activo === undefined ? (
+                              <div className="flex justify-end">
+                                <button
+                                  onClick={() => activarInscripcion(est.legajo)}
+                                  className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                                  title="Inscribir"
+                                >
+                                  <span className="material-symbols-outlined text-[1.25rem]">person_add</span>
+                                </button>
+                              </div>
                             ) : (
-                              <div className="flex items-center gap-1.5">
+                              <div className="flex items-center justify-end gap-1.5">
                                 <SelectTipoInscripcion
                                   valor={activo}
                                   onSelect={(tipo) => cambiarTipo(est.legajo, tipo)}
@@ -247,12 +276,12 @@ function SeleccionEstudianteInscripcionModal({
 
               {/* Vista mobile/tablet: cards */}
               <div className="lg:hidden flex flex-col gap-3">
-                {visibles.map(est => {
+                {visibles.map(({ estudiante: est, motivo }) => {
                   const activo = activos[est.legajo];
                   return (
                     <div
                       key={est.legajo}
-                      className="bg-background rounded-xl border border-outline-variant shadow-sm p-4 flex flex-col gap-3"
+                      className={`bg-background rounded-xl border border-outline-variant shadow-sm p-4 flex flex-col gap-3 ${motivo ? 'opacity-50' : ''}`}
                     >
                       <div className="flex items-start justify-between gap-3 flex-wrap">
                         <div>
@@ -261,8 +290,11 @@ function SeleccionEstudianteInscripcionModal({
                           <div className="mt-1.5">
                             <EstadoBadge estado={est.estado} />
                           </div>
+                          {motivo && (
+                            <p className="font-body text-xs text-on-surface-variant mt-1.5">{motivo}</p>
+                          )}
                         </div>
-                        {activo === undefined && (
+                        {!motivo && activo === undefined && (
                           <button
                             onClick={() => activarInscripcion(est.legajo)}
                             className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150 shrink-0"
@@ -272,7 +304,7 @@ function SeleccionEstudianteInscripcionModal({
                           </button>
                         )}
                       </div>
-                      {activo !== undefined && (
+                      {!motivo && activo !== undefined && (
                         <div className="border-t border-outline-variant pt-3 flex items-center gap-1.5">
                           <SelectTipoInscripcion
                             valor={activo}

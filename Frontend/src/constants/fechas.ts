@@ -12,7 +12,7 @@ export const formatFecha = (fecha: string): string => {
  * con los componentes locales, para que coincida con cómo se interpretan las fechas
  * `yyyy-mm-ddT00:00:00` (hora local) del resto de la app.
  */
-const hoyISO = (): string => {
+export const hoyISO = (): string => {
   const ahora = new Date();
   const anio = ahora.getFullYear();
   const mes = String(ahora.getMonth() + 1).padStart(2, '0');
