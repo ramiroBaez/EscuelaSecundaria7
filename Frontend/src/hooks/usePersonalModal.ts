@@ -60,6 +60,7 @@ export function usePersonalModal() {
               fechaFin: h.fechaFin,
               cursadaId: cursadaId !== undefined ? String(cursadaId) : '',
               bloquesLibres: [{ ...bloqueLibreVacio }],
+              cursoIds: [],
             };
           }
 
@@ -73,6 +74,7 @@ export function usePersonalModal() {
             fechaFin: h.fechaFin,
             cursadaId: '',
             bloquesLibres,
+            cursoIds: h.cursoIds ?? [],
           };
         })
       : [{ ...horarioVacio }];
@@ -110,13 +112,13 @@ export function usePersonalModal() {
     }
   };
 
-  // Cambiar el tipo de cargo reinicia el modo de bloques (cursada / bloques propios),
+  // Cambiar el tipo de cargo reinicia el modo de bloques (cursada / bloques propios / cursos),
   // porque cada tipo usa una selección distinta e incompatible con la anterior.
   const handleHorarioChange = (idx: number, campo: CamposEscalaresHorario, valor: string) => {
     setForm(prev => {
       const horarios = [...prev.horarios];
       horarios[idx] = campo === 'tipoCargo'
-        ? { ...horarios[idx], tipoCargo: valor, cursadaId: '', bloquesLibres: [{ ...bloqueLibreVacio }] }
+        ? { ...horarios[idx], tipoCargo: valor, cursadaId: '', bloquesLibres: [{ ...bloqueLibreVacio }], cursoIds: [] }
         : { ...horarios[idx], [campo]: valor };
       return { ...prev, horarios };
     });
@@ -132,6 +134,22 @@ export function usePersonalModal() {
         return next;
       });
     }
+  };
+
+  // Preceptor: uno o más cursos a cargo, independientes de sus bloques horarios propios.
+  const handleToggleCursoHorario = (idx: number, cursoId: number) => {
+    setForm(prev => {
+      const horarios = [...prev.horarios];
+      const actual = horarios[idx].cursoIds;
+      const cursoIds = actual.includes(cursoId) ? actual.filter(id => id !== cursoId) : [...actual, cursoId];
+      horarios[idx] = { ...horarios[idx], cursoIds };
+      return { ...prev, horarios };
+    });
+    setErroresHorarios(prev => {
+      const next = [...prev];
+      next[idx] = { ...next[idx], cursoIds: undefined };
+      return next;
+    });
   };
 
   const handleCursadaDeHorarioChange = (idx: number, valor: string) => {
@@ -299,6 +317,11 @@ export function usePersonalModal() {
       } else if (erroresBloques.some(e => Object.keys(e).length > 0)) {
         nuevosErroresHorarios[idx] = { ...nuevosErroresHorarios[idx], bloquesLibres: 'Revisá los bloques horarios cargados' };
       }
+
+      // Preceptor: además de sus bloques horarios propios, debe tener al menos un curso a cargo.
+      if (h.tipoCargo === 'Preceptor' && h.cursoIds.length === 0) {
+        nuevosErroresHorarios[idx] = { ...nuevosErroresHorarios[idx], cursoIds: 'Debe asignar al menos un curso' };
+      }
     });
 
     const hayErroresHorarios = nuevosErroresHorarios.some(e => Object.keys(e).length > 0);
@@ -331,6 +354,7 @@ export function usePersonalModal() {
     handleChange,
     handleHorarioChange,
     handleCursadaDeHorarioChange,
+    handleToggleCursoHorario,
     agregarHorario,
     eliminarHorario,
     handleBloqueLibreChange,

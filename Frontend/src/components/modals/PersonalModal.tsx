@@ -17,6 +17,7 @@ interface PersonalModalProps {
   erroresHorarios: ErroresHorario[];
   erroresBloquesLibres: ErroresBloqueLibre[][];
   cursadaOpciones: (horario: HorarioForm) => OpcionConLabel[];
+  cursoOpciones: OpcionConLabel[];
   onClose: () => void;
   onGuardar: () => void;
   onChange: (campo: keyof Omit<FormPersonal, 'horarios'>, valor: string) => void;
@@ -24,6 +25,7 @@ interface PersonalModalProps {
   onAgregarHorario: () => void;
   onEliminarHorario: (idx: number) => void;
   onCursadaDeHorarioChange: (idx: number, valor: string) => void;
+  onToggleCursoHorario: (idx: number, cursoId: number) => void;
   onBloqueLibreChange: (horarioIdx: number, bloqueIdx: number, campo: keyof Omit<BloqueLibreForm, 'id'>, valor: string) => void;
   onAgregarBloqueLibre: (horarioIdx: number) => void;
   onEliminarBloqueLibre: (horarioIdx: number, bloqueIdx: number) => void;
@@ -188,6 +190,114 @@ function ComboBoxOpciones({ label, valor, opciones, placeholder, sinResultadosTe
   );
 }
 
+interface ComboBoxMultipleProps {
+  label: string;
+  valores: number[];
+  opciones: OpcionConLabel[];
+  placeholder: string;
+  sinResultadosTexto: string;
+  error?: string;
+  onToggle: (id: number) => void;
+}
+
+// Combobox con búsqueda en tiempo real, variante multi-selección: mismo patrón que
+// ComboBoxOpciones, pero los elegidos se acumulan como chips en vez de reemplazar el texto.
+function ComboBoxMultiple({ label, valores, opciones, placeholder, sinResultadosTexto, error, onToggle }: ComboBoxMultipleProps) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        setOpen(false);
+        setQuery('');
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const seleccionadas = opciones.filter(o => valores.includes(Number(o.id)));
+  const disponibles = opciones.filter(o => !valores.includes(Number(o.id)));
+  const opcionesFiltradas = disponibles.filter(o => norm(o.label).includes(norm(query)));
+
+  const seleccionar = (o: OpcionConLabel) => {
+    onToggle(Number(o.id));
+    setQuery('');
+  };
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label className="font-label text-label-md text-on-surface-variant">{label}</label>
+
+      {seleccionadas.length > 0 && (
+        <div className="flex flex-col gap-1.5">
+          {seleccionadas.map(o => (
+            <div
+              key={o.id}
+              className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-surface-container border border-outline-variant"
+            >
+              <span className="font-body text-body-sm text-on-surface">{o.label}</span>
+              <button
+                type="button"
+                onClick={() => onToggle(Number(o.id))}
+                className="cursor-pointer p-1 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
+                title="Quitar"
+              >
+                <span className="material-symbols-outlined text-[1.1rem] leading-none">close</span>
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div ref={ref} className="relative">
+        <input
+          type="text"
+          value={query}
+          onChange={e => { setQuery(e.target.value); setOpen(true); }}
+          onFocus={() => setOpen(true)}
+          placeholder={placeholder}
+          autoComplete="off"
+          style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
+          className={`w-full pl-3 pr-9 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${
+            error ? 'border-error' : 'border-outline-variant'
+          }`}
+        />
+        <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none transition-transform duration-200 ${open ? 'rotate-180' : ''}`}>
+          expand_more
+        </span>
+
+        <div
+          className={`absolute z-20 left-0 right-0 mt-1 bg-background border border-outline-variant rounded-lg shadow-md transition-opacity duration-150 ease-in-out ${
+            open ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'
+          }`}
+        >
+          <ul className="max-h-48 overflow-y-auto scrollbar-custom">
+            {opcionesFiltradas.length === 0 ? (
+              <li className="px-3 py-2 font-body text-body-sm text-on-surface-variant">{sinResultadosTexto}</li>
+            ) : (
+              opcionesFiltradas.map(o => (
+                <li key={o.id}>
+                  <button
+                    type="button"
+                    onClick={() => seleccionar(o)}
+                    className="w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer text-on-surface hover:bg-surface-container-high"
+                  >
+                    {o.label}
+                  </button>
+                </li>
+              ))
+            )}
+          </ul>
+        </div>
+      </div>
+      {error && <p className="font-body text-xs text-error">{error}</p>}
+    </div>
+  );
+}
+
 function PersonalModal({
   modoEdicion,
   form,
@@ -195,6 +305,7 @@ function PersonalModal({
   erroresHorarios,
   erroresBloquesLibres,
   cursadaOpciones,
+  cursoOpciones,
   onClose,
   onGuardar,
   onChange,
@@ -202,6 +313,7 @@ function PersonalModal({
   onAgregarHorario,
   onEliminarHorario,
   onCursadaDeHorarioChange,
+  onToggleCursoHorario,
   onBloqueLibreChange,
   onAgregarBloqueLibre,
   onEliminarBloqueLibre,
@@ -535,6 +647,21 @@ function PersonalModal({
                     </>
                   )}
                 </div>
+
+                {/* Cursos a cargo — solo para Preceptor, independiente de sus bloques horarios */}
+                {horario.tipoCargo === 'Preceptor' && (
+                  <div className="border-t border-outline-variant pt-3">
+                    <ComboBoxMultiple
+                      label="Cursos a cargo"
+                      valores={horario.cursoIds}
+                      opciones={cursoOpciones}
+                      placeholder="Buscá un curso"
+                      sinResultadosTexto="No se encontraron cursos"
+                      error={erroresHorarios[idx]?.cursoIds}
+                      onToggle={cursoId => onToggleCursoHorario(idx, cursoId)}
+                    />
+                  </div>
+                )}
               </div>
             ))}
 

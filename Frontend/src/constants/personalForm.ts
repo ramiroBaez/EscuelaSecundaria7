@@ -15,6 +15,7 @@ export const horarioVacio: HorarioForm = {
   fechaFin: '',
   cursadaId: '',
   bloquesLibres: [{ ...bloqueLibreVacio }],
+  cursoIds: [],
 };
 
 export const formVacioPersonal: FormPersonal = {

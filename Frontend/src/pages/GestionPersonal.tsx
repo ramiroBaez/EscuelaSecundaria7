@@ -73,10 +73,13 @@ function GestionPersonal() {
     form, errores, erroresHorarios, erroresBloquesLibres,
     abrirModalNuevo, abrirModalEdicion, cerrarModal,
     handleChange, handleHorarioChange, agregarHorario, eliminarHorario,
-    handleCursadaDeHorarioChange,
+    handleCursadaDeHorarioChange, handleToggleCursoHorario,
     handleBloqueLibreChange, agregarBloqueLibre, eliminarBloqueLibre,
     validarForm,
   } = usePersonalModal();
+
+  // Preceptor: cursos disponibles para asignar a cargo (independiente del ciclo lectivo).
+  const cursoOpciones = cursosLista.filter(c => c.activo).map(c => ({ id: c.id, label: nombreCurso(c) }));
 
   // Profesor: elige una cursada (ocupa todos sus bloques) del ciclo lectivo actual que no esté
   // cubierta por otro profesor vigente, salvo que sea una suplencia sobre un titular de licencia.
@@ -134,6 +137,7 @@ function GestionPersonal() {
           situacionRevista: h.situacionRevista as AsignacionHoraria['situacionRevista'],
           fechaIni: h.fechaIni,
           fechaFin: h.fechaFin,
+          ...(h.tipoCargo === 'Preceptor' ? { cursoIds: h.cursoIds } : {}),
         })),
       ]);
 
@@ -178,6 +182,7 @@ function GestionPersonal() {
           situacionRevista: h.situacionRevista as AsignacionHoraria['situacionRevista'],
           fechaIni: h.fechaIni,
           fechaFin: h.fechaFin,
+          ...(h.tipoCargo === 'Preceptor' ? { cursoIds: h.cursoIds } : {}),
         })),
       ]);
 
@@ -487,6 +492,7 @@ function GestionPersonal() {
           erroresHorarios={erroresHorarios}
           erroresBloquesLibres={erroresBloquesLibres}
           cursadaOpciones={cursadaOpciones}
+          cursoOpciones={cursoOpciones}
           onClose={cerrarModal}
           onGuardar={handleGuardar}
           onChange={handleChange}
@@ -494,6 +500,7 @@ function GestionPersonal() {
           onAgregarHorario={agregarHorario}
           onEliminarHorario={eliminarHorario}
           onCursadaDeHorarioChange={handleCursadaDeHorarioChange}
+          onToggleCursoHorario={handleToggleCursoHorario}
           onBloqueLibreChange={handleBloqueLibreChange}
           onAgregarBloqueLibre={agregarBloqueLibre}
           onEliminarBloqueLibre={eliminarBloqueLibre}

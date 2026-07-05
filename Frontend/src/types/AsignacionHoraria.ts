@@ -24,6 +24,8 @@ export interface AsignacionHoraria {
   bloqueHorarioIds: number[];
   tipoCargo: TipoCargo;
   situacionRevista: SituacionRevista;
+  /** Solo para Preceptor: uno o más cursos a cargo. */
+  cursoIds?: number[];
   fechaIni: string;
   /** Vacío mientras la asignación sigue vigente. */
   fechaFin: string;
