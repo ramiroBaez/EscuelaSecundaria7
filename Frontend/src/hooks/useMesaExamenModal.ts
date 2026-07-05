@@ -47,7 +47,10 @@ export function useMesaExamenModal() {
     }
   };
 
-  const validarForm = (): boolean => {
+  // `esDocenteDisponible` valida que el personal elegido tenga cargo de Profesor y no esté
+  // de licencia en la fecha de la mesa (la lista de opciones del modal ya filtra por esto,
+  // pero se revalida acá por si la fecha cambia después de elegir el docente).
+  const validarForm = (esDocenteDisponible: (personalId: string, fecha: string) => boolean): boolean => {
     const resultado = mesaExamenSchema.safeParse(form);
     if (!resultado.success) {
       const errs: ErroresMesaExamen = {};
@@ -58,6 +61,12 @@ export function useMesaExamenModal() {
       setErrores(errs);
       return false;
     }
+
+    if (!esDocenteDisponible(form.personalId, form.fecha)) {
+      setErrores({ personalId: 'El docente elegido debe tener cargo de Profesor y no estar de licencia en la fecha de la mesa' });
+      return false;
+    }
+
     setErrores({});
     return true;
   };
