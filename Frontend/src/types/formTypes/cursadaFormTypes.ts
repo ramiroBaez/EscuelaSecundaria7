@@ -1,4 +1,4 @@
-export type CamposCursada = 'materiaId' | 'aulaId' | 'tipo' | 'cantidadClases';
+export type CamposCursada = 'materiaId' | 'aulaId' | 'tipo';
 
 export type ErroresCursada = Partial<Record<CamposCursada, string>>;
 

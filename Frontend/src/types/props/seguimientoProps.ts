@@ -23,5 +23,13 @@ export const seguimientoData: Module[] = [
         titulo: "Periodos de Carga",
         descripcion: "Gestión de periodos de carga",
         url: "/seguimiento-evaluacion/periodos-carga"
+    },
+
+    {
+        id: 4,
+        icono: "school",
+        titulo: "Mis Cursos",
+        descripcion: "Listado de todos los cursos del sistema",
+        url: "/seguimiento-evaluacion/mis-cursos"
     }
 ];

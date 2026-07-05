@@ -15,8 +15,11 @@ import GestionEspecialidades from './pages/GestionEspecialidades';
 import GestionMaterias from './pages/GestionMaterias';
 import GestionCursos from './pages/GestionCursos';
 import CursadasCurso from './pages/CursadasCurso';
+import MatriculadosCurso from './pages/MatriculadosCurso';
+import MisCursos from './pages/MisCursos';
 import GestionCursadas from './pages/GestionCursadas';
 import GestionInscripcionesCursada from './pages/GestionInscripcionesCursada';
+import InscriptosCursada from './pages/InscriptosCursada';
 import GestionAulas from './pages/GestionAulas';
 import GestionCiclosLectivos from './pages/GestionCiclosLectivos';
 import GestionPersonal from './pages/GestionPersonal';
@@ -80,12 +83,15 @@ function App() {
               <Route path="/estructura-institucional/materias" element={<GestionMaterias />} />
               <Route path="/estructura-institucional/cursos" element={<GestionCursos />} />
               <Route path="/estructura-institucional/cursos/:id/cursadas" element={<CursadasCurso />} />
+              <Route path="/estructura-institucional/cursos/:id/matriculados" element={<MatriculadosCurso />} />
               <Route path="/estructura-institucional/cursos/:cursoId/cursadas/:cursadaId/inscripciones" element={<GestionInscripcionesCursada />} />
               <Route path="/estructura-institucional/aulas" element={<GestionAulas />} />
               <Route path="/estructura-institucional/ciclos-lectivos" element={<GestionCiclosLectivos />} />
               <Route path="/estructura-institucional/periodos-intensificacion" element={<GestionPeriodosIntensificacion />} />
               <Route path="/seguimiento-evaluacion/cursadas" element={<GestionCursadas />} />
+              <Route path="/seguimiento-evaluacion/cursadas/:cursadaId/inscriptos" element={<InscriptosCursada />} />
               <Route path="/seguimiento-evaluacion/periodos-carga" element={<GestionPeriodosCarga />} />
+              <Route path="/seguimiento-evaluacion/mis-cursos" element={<MisCursos />} />
             </Routes>
           </Layout>
           ): <Navigate to="/login" replace/>

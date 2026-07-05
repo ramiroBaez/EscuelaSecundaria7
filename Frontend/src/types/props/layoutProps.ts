@@ -32,8 +32,9 @@ export const menuData: MenuItem[] = [
     label: 'Seguimiento y Evaluación',
     icon: 'checklist',
     subItems: [
-      { name: 'Cursadas', href: '/seguimiento-evaluacion/cursadas' },
-      { name: 'Períodos de Carga', href: '/seguimiento-evaluacion/periodos-carga' },
+      { name: 'Mis Cursadas', href: '/seguimiento-evaluacion/cursadas' },
+      { name: 'Mis Cursos', href: '/seguimiento-evaluacion/mis-cursos' },
+      { name: 'Períodos de Carga', href: '/seguimiento-evaluacion/periodos-carga' }
     ],
     href: '/seguimiento-evaluacion'
   },

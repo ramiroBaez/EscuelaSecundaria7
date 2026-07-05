@@ -32,10 +32,9 @@ export function useCursadaModal() {
       ? bloquesExistentes.map(b => ({ id: b.id, dia: b.dia, horaIni: b.horaIni, horaFin: b.horaFin }))
       : [{ ...bloqueCursadaVacio }];
     setForm({
-      materiaId:      String(cursada.materiaId),
-      aulaId:         String(cursada.aulaId),
-      tipo:           cursada.tipo,
-      cantidadClases: String(cursada.cantidadClases),
+      materiaId: String(cursada.materiaId),
+      aulaId:    String(cursada.aulaId),
+      tipo:      cursada.tipo,
       bloques,
     });
     setErrores({});

@@ -87,6 +87,9 @@ export const TOAST = {
   // Inscripciones (a Cursadas)
   INSCRIPCION_CREADA:   'Estudiante inscripto con éxito',
 
+  // Cargas de calificaciones e inasistencias
+  CARGA_GUARDADA:       'Calificaciones cargadas con éxito',
+
   // Cancelaciones
   CANCELANDO_EDICION:      'Cancelando edición...',
   CANCELANDO_CARGA:        'Cancelando carga...',
