@@ -57,12 +57,22 @@ function GestionLicencias() {
     return `${materia} ${curso ? nombreCurso(curso) : '—'} · ${nombreBloqueHorario(bloque)}`;
   };
 
+  // Los bloques horarios solo se muestran para docentes (Profesor): los no docentes
+  // suelen tener muchos bloques (ej. un Directivo con horario distinto cada día) y
+  // alcanza con mostrar su cargo.
   const asignacionOpciones = horarios.map(h => {
     const p = personal.find(p => p.id === h.personalId);
-    const bloquesLabel = h.bloqueHorarioIds.map(labelBloque).join(', ');
+    const nombre = p ? `${p.apellido}, ${p.nombre}` : undefined;
+    if (h.tipoCargo === 'Profesor') {
+      const bloquesLabel = h.bloqueHorarioIds.map(labelBloque).join(', ');
+      return {
+        id: h.id,
+        label: nombre ? `${nombre} — ${h.tipoCargo} (${bloquesLabel})` : `${h.tipoCargo} (${bloquesLabel})`,
+      };
+    }
     return {
       id: h.id,
-      label: p ? `${p.apellido}, ${p.nombre} — ${h.tipoCargo} (${bloquesLabel})` : `${h.tipoCargo} (${bloquesLabel})`,
+      label: nombre ? `${nombre} — ${h.tipoCargo}` : h.tipoCargo,
     };
   });
 

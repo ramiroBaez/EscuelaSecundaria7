@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useToast } from '../../hooks/useToast';
 import { TOAST } from '../../constants/toastMessages';
 import type { FormCurso, ErroresCurso } from '../../types/formTypes/cursoFormTypes';
-import { NIVELES_OPCIONES, DIVISIONES_OPCIONES, TURNOS_OPCIONES } from '../../constants/cursoForm';
+import { NIVELES_OPCIONES, TURNOS_OPCIONES } from '../../constants/cursoForm';
 
 interface CursoModalProps {
   modoEdicion: boolean;
@@ -23,16 +23,13 @@ function CursoModal({
 }: CursoModalProps) {
   const { mostrarToast } = useToast();
   const [nivelOpen, setNivelOpen] = useState(false);
-  const [divisionOpen, setDivisionOpen] = useState(false);
   const [turnoOpen, setTurnoOpen] = useState(false);
   const nivelRef = useRef<HTMLDivElement>(null);
-  const divisionRef = useRef<HTMLDivElement>(null);
   const turnoRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (nivelRef.current && !nivelRef.current.contains(e.target as Node)) setNivelOpen(false);
-      if (divisionRef.current && !divisionRef.current.contains(e.target as Node)) setDivisionOpen(false);
       if (turnoRef.current && !turnoRef.current.contains(e.target as Node)) setTurnoOpen(false);
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -49,9 +46,9 @@ function CursoModal({
     setNivelOpen(false);
   };
 
-  const seleccionarDivision = (valor: string) => {
+  const handleDivisionChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const valor = e.target.value.replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 1);
     onChange({ target: { name: 'division', value: valor } } as React.ChangeEvent<HTMLInputElement>);
-    setDivisionOpen(false);
   };
 
   const seleccionarTurno = (valor: string) => {
@@ -84,7 +81,7 @@ function CursoModal({
           {/* Nivel — dropdown estilo MateriaModal */}
           <div className="flex flex-col gap-1.5">
             <label className="font-label text-label-md text-on-surface-variant">Nivel</label>
-            <div ref={nivelRef}>
+            <div ref={nivelRef} className="relative">
               <button
                 type="button"
                 onClick={() => setNivelOpen(prev => !prev)}
@@ -102,9 +99,11 @@ function CursoModal({
               </button>
 
               <div
-                className={`w-full mt-1 bg-background border border-outline-variant rounded-lg shadow-md grid transition-all duration-300 ease-in-out ${nivelOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+                className={`absolute z-20 left-0 right-0 mt-1 bg-background border border-outline-variant rounded-lg shadow-md transition-opacity duration-150 ease-in-out ${
+                  nivelOpen ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'
+                }`}
               >
-                <ul className="overflow-hidden">
+                <ul className="max-h-48 overflow-y-auto scrollbar-custom">
                   {NIVELES_OPCIONES.map(n => (
                     <li key={n}>
                       <button
@@ -128,48 +127,21 @@ function CursoModal({
             )}
           </div>
 
-          {/* División — dropdown estilo MateriaModal */}
+          {/* División — una única letra, siempre en mayúscula */}
           <div className="flex flex-col gap-1.5">
-            <label className="font-label text-label-md text-on-surface-variant">División</label>
-            <div ref={divisionRef}>
-              <button
-                type="button"
-                onClick={() => setDivisionOpen(prev => !prev)}
-                style={{ backgroundColor: 'var(--background)' }}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border font-body text-body-sm text-left focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 cursor-pointer ${
-                  errores.division ? 'border-error' : 'border-outline-variant'
-                }`}
-              >
-                <span style={{ color: form.division ? 'var(--on-surface)' : 'var(--on-surface-variant)' }}>
-                  {form.division || 'Seleccioná una división'}
-                </span>
-                <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none transition-transform duration-200 ${divisionOpen ? 'rotate-180' : ''}`}>
-                  expand_more
-                </span>
-              </button>
-
-              <div
-                className={`w-full mt-1 bg-background border border-outline-variant rounded-lg shadow-md grid transition-all duration-300 ease-in-out ${divisionOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
-              >
-                <ul className="overflow-hidden">
-                  {DIVISIONES_OPCIONES.map(d => (
-                    <li key={d}>
-                      <button
-                        type="button"
-                        onClick={() => seleccionarDivision(d)}
-                        className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
-                          form.division === d
-                            ? 'bg-secondary-container text-on-secondary-container font-semibold'
-                            : 'text-on-surface hover:bg-surface-container-high'
-                        }`}
-                      >
-                        División {d}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
+            <label htmlFor="division" className="font-label text-label-md text-on-surface-variant">División</label>
+            <input
+              id="division"
+              type="text"
+              maxLength={1}
+              value={form.division}
+              onChange={handleDivisionChange}
+              placeholder="Ej: L"
+              style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
+              className={`w-full px-3 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${
+                errores.division ? 'border-error' : 'border-outline-variant'
+              }`}
+            />
             {errores.division && (
               <p className="font-body text-xs text-error">{errores.division}</p>
             )}
@@ -178,7 +150,7 @@ function CursoModal({
           {/* Turno — dropdown estilo MateriaModal */}
           <div className="flex flex-col gap-1.5">
             <label className="font-label text-label-md text-on-surface-variant">Turno</label>
-            <div ref={turnoRef}>
+            <div ref={turnoRef} className="relative">
               <button
                 type="button"
                 onClick={() => setTurnoOpen(prev => !prev)}
@@ -196,9 +168,11 @@ function CursoModal({
               </button>
 
               <div
-                className={`w-full mt-1 bg-background border border-outline-variant rounded-lg shadow-md grid transition-all duration-300 ease-in-out ${turnoOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+                className={`absolute z-20 left-0 right-0 mt-1 bg-background border border-outline-variant rounded-lg shadow-md transition-opacity duration-150 ease-in-out ${
+                  turnoOpen ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'
+                }`}
               >
-                <ul className="overflow-hidden">
+                <ul className="max-h-48 overflow-y-auto scrollbar-custom">
                   {TURNOS_OPCIONES.map(t => (
                     <li key={t.value}>
                       <button

@@ -267,9 +267,11 @@ function CursadaModal({
                 </button>
 
                 <div
-                  className={`absolute z-20 left-0 right-0 mt-1 bg-background border border-outline-variant rounded-lg shadow-md grid transition-all duration-300 ease-in-out ${tipoOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+                  className={`absolute z-20 left-0 right-0 mt-1 bg-background border border-outline-variant rounded-lg shadow-md transition-opacity duration-150 ease-in-out ${
+                    tipoOpen ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'
+                  }`}
                 >
-                  <ul className="overflow-hidden">
+                  <ul className="max-h-48 overflow-y-auto scrollbar-custom">
                     {TIPOS_CURSADA_OPCIONES.map(t => (
                       <li key={t}>
                         <button

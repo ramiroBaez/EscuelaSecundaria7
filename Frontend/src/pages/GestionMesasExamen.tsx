@@ -74,7 +74,10 @@ function GestionMesasExamen() {
     handleChange, validarForm,
   } = useMesaExamenModal();
 
-  const nombreMateria = (materiaId: number) => materias.find(m => m.id === materiaId)?.nombre ?? '—';
+  const nombreMateria = (materiaId: number) => {
+    const materia = materias.find(m => m.id === materiaId);
+    return materia ? `${materia.nombre} ${materia.nivel}°` : '—';
+  };
   const nombreDocente = (personalId: string) => {
     const p = personal.find(p => p.id === personalId);
     return p ? `${p.apellido}, ${p.nombre}` : '—';

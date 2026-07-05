@@ -10,7 +10,8 @@ export const cursoSchema = z.object({
 
   division: z
     .string()
-    .min(1, 'La división es obligatoria'),
+    .min(1, 'La división es obligatoria')
+    .regex(/^[A-Z]$/, 'La división debe ser una única letra'),
 
   turno: z
     .string()
