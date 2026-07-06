@@ -10,9 +10,9 @@ const ESTADO_CLASES: Record<string, string> = {
   Desaprobado: 'bg-error-container text-error',
   Discontinuo: 'bg-surface-variant text-on-surface-variant',
   'Asistencia Completa': 'bg-primary text-background',
-  'Falta Completa': 'bg-error-container text-error',
-  'Media Falta': 'bg-secondary-container text-on-secondary-container',
-  'Falta Justificada': 'bg-surface-variant text-on-surface-variant',
+  'Falta Completa': 'bg-secondary-container text-on-secondary-container',
+  'Media Falta': 'bg-error-container text-error',
+  Justificada: 'bg-primary text-background',
 };
 
 export function estadoClase(estado: string) {

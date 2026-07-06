@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useFetch } from '../hooks/useFetch';
+import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import type { Personal } from '../types/Personal';
 import type { Usuario } from '../types/Usuario';
@@ -17,9 +18,6 @@ import CampoDetalle from '../components/elements/CampoDetalle';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import EstadoCarga from '../components/elements/EstadoCarga';
 
-// Mock del usuario autenticado: no hay sesión real, así que "Mi Perfil" siempre
-// muestra este mismo registro de personal.
-const PERSONAL_ID_ACTUAL = 'per1';
 
 type CampoContacto = 'email' | 'telefono';
 
@@ -89,6 +87,7 @@ function CampoContactoEditable({
 }
 
 function MiPerfil() {
+  const { personalIdActual } = useAuth();
   const { data: personalData, setData: setPersonalData, loading: loadingPersonal, error: errorPersonal } = useFetch<Personal[]>('/data/personal.json');
   const { data: usuariosData, loading: loadingUsuarios, error: errorUsuarios } = useFetch<Usuario[]>('/data/usuarios.json');
   const { data: horariosData, loading: loadingHorarios, error: errorHorarios } = useFetch<AsignacionHoraria[]>('/data/asignacionesHorarias.json');
@@ -103,8 +102,8 @@ function MiPerfil() {
   const [error, setError] = useState<string | undefined>(undefined);
   const [filtroVigencia, setFiltroVigencia] = useState<'' | 'vigente' | 'finalizada'>('');
 
-  const personal = (personalData ?? []).find(p => p.id === PERSONAL_ID_ACTUAL);
-  const usuario  = (usuariosData ?? []).find(u => u.personalId === PERSONAL_ID_ACTUAL);
+  const personal = (personalData ?? []).find(p => p.id === personalIdActual);
+  const usuario  = (usuariosData ?? []).find(u => u.personalId === personalIdActual);
 
   const cursadas = cursadasData ?? [];
   const materias = materiasData ?? [];
@@ -112,7 +111,7 @@ function MiPerfil() {
   const bloques = bloquesData ?? [];
 
   // Vigentes primero (sin fecha de fin) y, dentro de cada grupo, de la más reciente a la más antigua.
-  const horarios = (horariosData ?? []).filter(h => h.personalId === PERSONAL_ID_ACTUAL).sort((a, b) => {
+  const horarios = (horariosData ?? []).filter(h => h.personalId === personalIdActual).sort((a, b) => {
     const aVigente = a.fechaFin === '';
     const bVigente = b.fechaFin === '';
     if (aVigente !== bVigente) return aVigente ? -1 : 1;
@@ -181,7 +180,7 @@ function MiPerfil() {
       return;
     }
 
-    setPersonalData(prev => (prev ?? []).map(p => p.id === personal.id ? { ...p, [campoEditando]: valorTemp } : p));
+    setPersonalData(prev => (prev ?? []).map(p => p.id === personalIdActual ? { ...p, [campoEditando]: valorTemp } : p));
     setCampoEditando(null);
     setValorTemp('');
     setError(undefined);

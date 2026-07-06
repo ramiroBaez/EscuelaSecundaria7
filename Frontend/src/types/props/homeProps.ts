@@ -20,14 +20,6 @@ export const metricasData: Metrica[] = [
   },
   {
     id: 3,
-    titulo: "Asistencia Promedio",
-    valor: "94%",
-    icono: "task_alt",
-    claseFondo: "bg-secondary-container",
-    claseTexto: "text-on-secondary-container",
-  },
-  {
-    id: 4,
     titulo: "Cursos Activos",
     valor: 42,
     icono: "table_rows",

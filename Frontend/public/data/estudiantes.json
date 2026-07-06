@@ -798,5 +798,21 @@
     "fechaNacimiento": "2002-06-15",
     "nacionalidad": "Argentina",
     "edad": 23
+  },
+  {
+    "activo": false,
+    "apellido": "Herrera",
+    "cuil": "20-44512345-5",
+    "dni": 44512345,
+    "email": "pablo.herrera@gmail.com",
+    "nombre": "Pablo",
+    "telefono": "2210134567",
+    "legajo": 134567,
+    "folio": 88,
+    "libro": 7,
+    "estado": "Desertor",
+    "fechaNacimiento": "2004-05-15",
+    "nacionalidad": "Argentina",
+    "edad": 22
   }
 ]

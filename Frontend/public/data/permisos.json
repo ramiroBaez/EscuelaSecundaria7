@@ -1,0 +1,22 @@
+[
+  { "id": "p1",  "modulo": "Estudiantes",    "nivel": "Lectura"      },
+  { "id": "p2",  "modulo": "Estudiantes",    "nivel": "Modificacion" },
+  { "id": "p3",  "modulo": "Estudiantes",    "nivel": "Eliminacion"  },
+  { "id": "p4",  "modulo": "Calificaciones", "nivel": "Lectura"      },
+  { "id": "p5",  "modulo": "Calificaciones", "nivel": "Modificacion" },
+  { "id": "p6",  "modulo": "Calificaciones", "nivel": "Eliminacion"  },
+  { "id": "p7",  "modulo": "Asistencias",    "nivel": "Lectura"      },
+  { "id": "p8",  "modulo": "Asistencias",    "nivel": "Modificacion" },
+  { "id": "p9",  "modulo": "Asistencias",    "nivel": "Eliminacion"  },
+  { "id": "p10", "modulo": "Personal",       "nivel": "Lectura"      },
+  { "id": "p11", "modulo": "Personal",       "nivel": "Modificacion" },
+  { "id": "p12", "modulo": "Personal",       "nivel": "Eliminacion"  },
+  { "id": "p13", "modulo": "Matriculas",     "nivel": "Lectura"      },
+  { "id": "p14", "modulo": "Matriculas",     "nivel": "Modificacion" },
+  { "id": "p15", "modulo": "Matriculas",     "nivel": "Eliminacion"  },
+  { "id": "p16", "modulo": "MesasDeExamen",  "nivel": "Lectura"      },
+  { "id": "p17", "modulo": "MesasDeExamen",  "nivel": "Modificacion" },
+  { "id": "p18", "modulo": "MesasDeExamen",  "nivel": "Eliminacion"  },
+  { "id": "p19", "modulo": "CiclosLectivos", "nivel": "Modificacion" },
+  { "id": "p20", "modulo": "CiclosLectivos", "nivel": "Eliminacion"  }
+]

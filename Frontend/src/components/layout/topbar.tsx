@@ -1,24 +1,25 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTema } from '../../hooks/useTema';
+import { useAuth } from '../../hooks/useAuth';
 import LogoEscuela from '../elements/LogoEscuela';
 import CheIcon from '../elements/CheIcon';
 
 export interface TopbarProps {
     nombreEscuela: string;
-    usuario: string;
     onToggleMenu?: () => void;
     onLogout: () => void;
 }
 
-function Topbar({ usuario, onToggleMenu, onLogout }: TopbarProps) {
+function Topbar({ onToggleMenu, onLogout }: TopbarProps) {
     const [menuAbierto, setMenuAbierto] = useState<boolean>(false);
     const navigate = useNavigate();
-
-    // Lee el tema actual y la función para cambiarlo desde el contexto global.
-    // Sin este hook, el estado viviría aquí y ningún otro componente podría
-    // saber si la app está en modo oscuro o claro.
     const { esOscuro, cambiarTema } = useTema();
+    const { personalActual } = useAuth();
+
+    const iniciales = personalActual
+        ? `${personalActual.nombre.charAt(0)}${personalActual.apellido.charAt(0)}`.toUpperCase()
+        : '?';
 
     const handleVerPerfil = () => {
         setMenuAbierto(false);
@@ -27,7 +28,7 @@ function Topbar({ usuario, onToggleMenu, onLogout }: TopbarProps) {
 
     return (
         <header className="bg-background border-b border-outline-variant shadow-sm flex justify-between items-center w-full px-4 sm:px-6 h-16 fixed top-0 z-50 transition-colors duration-300">
-            
+
             <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0">
                 <button
                     onClick={onToggleMenu}
@@ -79,7 +80,7 @@ function Topbar({ usuario, onToggleMenu, onLogout }: TopbarProps) {
                         title="Opciones de usuario"
                         className="w-10 h-10 rounded-full bg-secondary-container border border-outline-variant flex items-center justify-center text-on-secondary-container font-bold cursor-pointer select-none hover:opacity-80 transition-opacity shrink-0"
                     >
-                        {usuario}
+                        {iniciales}
                     </button>
 
                     {menuAbierto && (

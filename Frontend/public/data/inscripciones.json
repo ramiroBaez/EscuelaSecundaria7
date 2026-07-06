@@ -1,6 +1,6 @@
 [
   { "id": 1,  "legajoEstudiante": 116013, "cursadaId": 1,  "tipo": "Normal",   "estado": "Regular",     "fecha": "2026-03-10", "notaFinal": null },
-  { "id": 2,  "legajoEstudiante": 103586, "cursadaId": 1,  "tipo": "Normal",   "estado": "Regular",     "fecha": "2026-03-10", "notaFinal": null },
+  { "id": 2,  "legajoEstudiante": 116013, "cursadaId": 2,  "tipo": "Normal",   "estado": "Regular",     "fecha": "2026-03-10", "notaFinal": null },
   { "id": 3,  "legajoEstudiante": 197560, "cursadaId": 2,  "tipo": "Normal",   "estado": "Regular",     "fecha": "2026-03-11", "notaFinal": null },
   { "id": 4,  "legajoEstudiante": 165107, "cursadaId": 3,  "tipo": "Normal",   "estado": "Regular",     "fecha": "2026-03-11", "notaFinal": null },
   { "id": 5,  "legajoEstudiante": 167874, "cursadaId": 5,  "tipo": "Normal",   "estado": "Regular",     "fecha": "2026-03-12", "notaFinal": null },

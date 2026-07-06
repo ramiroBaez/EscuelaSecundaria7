@@ -1,10 +1,18 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useFetch } from '../hooks/useFetch';
 import { useEstudianteModal } from '../hooks/useEstudianteModal';
 import type { Estudiante } from '../types/Estudiante';
 import type { ContactoEmergencia } from '../types/ContactoEmergencia';
 import type { Domicilio } from '../types/Domicilio';
+import type { Inscripcion, EstadoInscripcion } from '../types/Inscripcion';
+import type { Cursada } from '../types/Cursada';
+import type { Materia } from '../types/Materia';
+import type { Curso } from '../types/Curso';
+import type { PeriodoCarga } from '../types/PeriodoCarga';
+import type { CargaNumerica } from '../types/CargaNumerica';
+import type { CargaConceptual } from '../types/CargaConceptual';
+import { nombreCurso } from '../types/Curso';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import SeccionInfo from '../components/elements/SeccionInfo';
 import CampoDetalle from '../components/elements/CampoDetalle';
@@ -16,17 +24,29 @@ import { useToast } from '../hooks/useToast';
 import { TOAST } from '../constants/toastMessages';
 import { formatFecha } from '../constants/fechas';
 
+const ESTADOS_INSCRIPCION: Array<EstadoInscripcion | 'Todos'> = [
+  'Todos', 'Regular', 'Aprobada', 'Libre', 'Desaprobado', 'Discontinuo',
+];
+
 function DetalleEstudiante() {
   const { legajo } = useParams<{ legajo: string }>();
   const navigate = useNavigate();
   const { data, loading, error } = useFetch<Estudiante[]>('/data/estudiantes.json');
   const { data: contactosData, setData: setContactos, loading: loadingContactos, error: errorContactos } = useFetch<ContactoEmergencia[]>('/data/contactosEmergencia.json');
   const { data: domiciliosData, setData: setDomicilios, loading: loadingDomicilios, error: errorDomicilios } = useFetch<Domicilio[]>('/data/domicilios.json');
+  const { data: inscripcionesData, loading: loadingInscripciones, error: errorInscripciones } = useFetch<Inscripcion[]>('/data/inscripciones.json');
+  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useFetch<Cursada[]>('/data/cursadas.json');
+  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useFetch<Materia[]>('/data/materias.json');
+  const { data: cursosData, loading: loadingCursos, error: errorCursos } = useFetch<Curso[]>('/data/cursos.json');
+  const { data: periodosCargaData, loading: loadingPeriodos, error: errorPeriodos } = useFetch<PeriodoCarga[]>('/data/periodosCarga.json');
+  const { data: cargasNumericasData, loading: loadingCargasNum, error: errorCargasNum } = useFetch<CargaNumerica[]>('/data/cargasNumericas.json');
+  const { data: cargasConceptualesData, loading: loadingCargasCon, error: errorCargasCon } = useFetch<CargaConceptual[]>('/data/cargasConceptuales.json');
 
   const [estudiante, setEstudiante]           = useState<Estudiante | null>(null);
   const [legajoSincronizado, setLegajoSincronizado] = useState<string | undefined>(undefined);
   const [confirmEliminar, setConfirmEliminar] = useState(false);
   const [certificadoAbierto, setCertificadoAbierto] = useState<TipoCertificado | null>(null);
+  const [filtroEstado, setFiltroEstado]       = useState<EstadoInscripcion | 'Todos'>('Todos');
 
   const contactos  = contactosData  ?? [];
   const domicilios = domiciliosData ?? [];
@@ -97,10 +117,59 @@ function DetalleEstudiante() {
     mostrarToast(TOAST.ESTUDIANTE_MODIFICADO);
   };
 
+  // ── Inscripciones enriquecidas ────────────────────────────────────────────
+
+  const inscripcionesEnriquecidas = useMemo(() => {
+    if (!estudiante) return [];
+    const periodos  = periodosCargaData     ?? [];
+    const cargasNum = cargasNumericasData   ?? [];
+    const cargasCon = cargasConceptualesData ?? [];
+    const cursadas  = cursadasData  ?? [];
+    const materias  = materiasData  ?? [];
+    const cursos    = cursosData    ?? [];
+
+    return (inscripcionesData ?? [])
+      .filter(i => i.legajoEstudiante === estudiante.legajo)
+      .map(inscripcion => {
+        const cursada = cursadas.find(c => c.id === inscripcion.cursadaId);
+        const materia = cursada ? materias.find(m => m.id === cursada.materiaId) : undefined;
+        const curso   = cursada ? cursos.find(c => c.id === cursada.cursoId)    : undefined;
+
+        let porcentajeAsistencia: number | null = null;
+        if (cursada && cursada.cantidadClases > 0) {
+          const hoy = new Date().toISOString().slice(0, 10);
+          const periodosDelCiclo = periodos.filter(
+            p => p.cicloLectivoId === cursada.cicloLectivoId && p.fechaIni <= hoy
+          );
+          const ultimoPeriodo = periodosDelCiclo.length > 0
+            ? periodosDelCiclo.reduce((max, p) => p.fechaFin > max.fechaFin ? p : max)
+            : null;
+          if (ultimoPeriodo) {
+            const cargaNum = cargasNum.find(c => c.inscripcionId === inscripcion.id && c.periodoCargaId === ultimoPeriodo.id);
+            const cargaCon = cargasCon.find(c => c.inscripcionId === inscripcion.id && c.periodoCargaId === ultimoPeriodo.id);
+            const inasistencias = cargaNum?.inasistencias ?? cargaCon?.inasistencias ?? null;
+            if (inasistencias !== null) {
+              porcentajeAsistencia = Math.round((inasistencias / cursada.cantidadClases) * 100);
+            }
+          }
+        }
+
+        return { inscripcion, cursada, materia, curso, porcentajeAsistencia };
+      });
+  }, [inscripcionesData, cursadasData, materiasData, cursosData, periodosCargaData, cargasNumericasData, cargasConceptualesData, estudiante]);
+
+  const inscripcionesFiltradas = filtroEstado === 'Todos'
+    ? inscripcionesEnriquecidas
+    : inscripcionesEnriquecidas.filter(item => item.inscripcion.estado === filtroEstado);
+
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  const cargando   = loading || loadingContactos || loadingDomicilios;
-  const conError   = error   || errorContactos   || errorDomicilios;
+  const cargando = loading || loadingContactos || loadingDomicilios ||
+                   loadingInscripciones || loadingCursadas || loadingMaterias ||
+                   loadingCursos || loadingPeriodos || loadingCargasNum || loadingCargasCon;
+  const conError = error || errorContactos || errorDomicilios ||
+                   errorInscripciones || errorCursadas || errorMaterias ||
+                   errorCursos || errorPeriodos || errorCargasNum || errorCargasCon;
   if (cargando || conError) return <EstadoCarga loading={cargando} error={conError} />;
 
   if (!estudiante) {
@@ -234,6 +303,74 @@ function DetalleEstudiante() {
             </div>
           ))}
         </div>
+      </SeccionInfo>
+
+      {/* Inscripciones */}
+      <SeccionInfo
+        icono="school"
+        titulo={`Inscripciones (${inscripcionesEnriquecidas.length})`}
+        accionesHeader={
+          <div className="flex items-center gap-xs flex-wrap">
+            {ESTADOS_INSCRIPCION.map(estado => (
+              <button
+                key={estado}
+                type="button"
+                onClick={() => setFiltroEstado(estado)}
+                className={`cursor-pointer px-3 py-1 rounded-full font-label text-xs font-medium transition-colors duration-150 ${
+                  filtroEstado === estado
+                    ? 'bg-primary text-background'
+                    : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high'
+                }`}
+              >
+                {estado}
+              </button>
+            ))}
+          </div>
+        }
+      >
+        {inscripcionesFiltradas.length === 0 ? (
+          <p className="font-body text-body-sm text-on-surface-variant">
+            {filtroEstado === 'Todos'
+              ? 'Sin inscripciones registradas.'
+              : `Sin inscripciones con estado "${filtroEstado}".`}
+          </p>
+        ) : (
+          <div className="flex flex-col divide-y divide-outline-variant">
+            {inscripcionesFiltradas.map(({ inscripcion, cursada, materia, curso, porcentajeAsistencia }) => (
+              <div
+                key={inscripcion.id}
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-4 py-4 first:pt-0 last:pb-0 items-start"
+              >
+                <div className="flex flex-col gap-1">
+                  <span className="font-label text-label-md text-on-surface-variant">Cursada</span>
+                  <span className="font-body text-body-sm text-on-surface font-medium">
+                    {materia?.nombre ?? '—'}{curso ? ` · ${nombreCurso(curso)}` : ''}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="font-label text-label-md text-on-surface-variant">Tipo de cursada</span>
+                  <span className={`w-fit px-2.5 py-1 rounded-full font-label text-xs font-medium ${
+                    cursada?.tipo === 'Extracurricular'
+                      ? 'bg-secondary-container text-on-secondary-container'
+                      : 'bg-surface-container-high text-on-surface'
+                  }`}>
+                    {cursada?.tipo ?? '—'}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="font-label text-label-md text-on-surface-variant">Estado</span>
+                  <EstadoBadge estado={inscripcion.estado} />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="font-label text-label-md text-on-surface-variant">Asistencia</span>
+                  <span className="font-body text-body-sm text-on-surface font-medium">
+                    {porcentajeAsistencia !== null ? `${porcentajeAsistencia}%` : '—'}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </SeccionInfo>
 
       {/* Certificados y constancias */}

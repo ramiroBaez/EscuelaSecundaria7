@@ -6,37 +6,61 @@ import { useNavigate } from 'react-router-dom';
 import LogoEscuela from '../components/elements/LogoEscuela';
 import CheIcon from '../components/elements/CheIcon';
 import { useFetch } from '../hooks/useFetch';
+import { useAuth } from '../hooks/useAuth';
 import { useCicloLectivo } from '../hooks/useCicloLectivo';
 import { cicloLectivoActual, nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
+import type { Personal } from '../types/Personal';
+import type { Usuario } from '../types/Usuario';
 
-
-function Login({onLogin}: {onLogin:()=>void}) {
-
+function Login() {
     const navigate = useNavigate();
+    const { login } = useAuth();
+    const { reiniciarCicloLectivoActivo } = useCicloLectivo();
     const [mostrarPassword, setMostrarPassword] = useState(false);
     const [errorServidor, setErrorServidor] = useState<string | null>(null);
 
     const { data: ciclosData } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
+    const { data: personalData, loading: loadingPersonal } = useFetch<Personal[]>('/data/personal.json');
+    const { data: usuariosData, loading: loadingUsuarios } = useFetch<Usuario[]>('/data/usuarios.json');
+
     const cicloActual = cicloLectivoActual(ciclosData ?? []);
     const nombreCicloActual = cicloActual ? nombreCicloLectivo(cicloActual) : '';
-    const { reiniciarCicloLectivoActivo } = useCicloLectivo();
 
-    const { register, handleSubmit, formState: { errors, isSubmitting },} = useForm({ resolver: zodResolver(loginSchema),
+    const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({
+        resolver: zodResolver(loginSchema),
         defaultValues: { email: '', password: '', recordarme: false } satisfies LoginFormData,
     });
 
     const onSubmit = async (data: LoginFormData) => {
         setErrorServidor(null);
-        try {
-            await new Promise((resolve) => setTimeout(resolve, 1000));
-            console.log('Login data:', data);
-            reiniciarCicloLectivoActivo();
-            onLogin();
-            navigate('/', {replace: true})
-        } catch {
-            setErrorServidor('No pudimos iniciar sesión. Verificá tus credenciales e intentá nuevamente.');
+
+        const personal = (personalData ?? []).find(
+            p => p.email.toLowerCase() === data.email.toLowerCase()
+        );
+        if (!personal) {
+            setErrorServidor('Las credenciales ingresadas no corresponden a ningún usuario.');
+            return;
         }
+
+        const usuario = (usuariosData ?? []).find(
+            u => u.personalId === personal.id && u.contrasenia === data.password
+        );
+        if (!usuario) {
+            setErrorServidor('Las credenciales ingresadas no corresponden a ningún usuario.');
+            return;
+        }
+
+        if (!usuario.activo) {
+            setErrorServidor('Tu usuario está inactivo. Contactá al administrador.');
+            return;
+        }
+
+        reiniciarCicloLectivoActivo();
+        login(usuario, personal);
+        navigate('/', { replace: true });
     };
+
+    const cargandoDatos = loadingPersonal || loadingUsuarios;
 
     return (
         <div className="min-h-screen bg-surface-container flex items-center justify-center p-4 sm:p-6" >
@@ -64,7 +88,8 @@ function Login({onLogin}: {onLogin:()=>void}) {
                         </h1>
                         <p className="font-body text-body-sm text-on-login-hero/80">
                             Ciclo Lectivo {nombreCicloActual}. <br/>Accedé con tu cuenta institucional.
-                        </p>                    </div>
+                        </p>
+                    </div>
 
                     <p className="font-body text-body-sm text-on-login-hero/60">
                         {/*para hacer bulto*/}
@@ -200,7 +225,7 @@ function Login({onLogin}: {onLogin:()=>void}) {
 
                         <button
                             type="submit"
-                            disabled={isSubmitting}
+                            disabled={isSubmitting || cargandoDatos}
                             className="w-full bg-primary text-background font-label text-sm py-3 rounded-lg cursor-pointer text-center font-semibold shadow-xs hover:opacity-90 transition-opacity disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                         >
                             {isSubmitting ? (

@@ -298,5 +298,11 @@
     "legajoEstudiante": 161478,
     "calle": "Calle 50",
     "numero": 510
+  },
+  {
+    "id": 51,
+    "legajoEstudiante": 134567,
+    "calle": "Calle 19",
+    "numero": 734
   }
 ]
