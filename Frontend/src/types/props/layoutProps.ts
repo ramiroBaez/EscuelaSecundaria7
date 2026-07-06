@@ -69,5 +69,4 @@ export const menuData: MenuItem[] = [
 
 export const topbarProps: Omit<TopbarProps, 'onToggleMenu' | 'onLogout'> = {
   nombreEscuela: "EES N°7 Che Guevara",
-  usuario: "AD",
 };

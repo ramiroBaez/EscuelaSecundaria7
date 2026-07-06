@@ -48,5 +48,6 @@
   { "legajo": 121829, "apellido": "Reyes",     "nombre": "Matías",    "estado": "Libre"    },
   { "legajo": 102261, "apellido": "Pérez",     "nombre": "Ramiro",    "estado": "Regular"  },
   { "legajo": 117755, "apellido": "Flores",    "nombre": "Javier",    "estado": "Regular"  },
-  { "legajo": 161478, "apellido": "Vargas",    "nombre": "Daniela",   "estado": "Regular"  }
+  { "legajo": 161478, "apellido": "Vargas",    "nombre": "Daniela",   "estado": "Regular"  },
+  { "legajo": 134567, "apellido": "Herrera",   "nombre": "Pablo",     "estado": "Desertor" }
 ]

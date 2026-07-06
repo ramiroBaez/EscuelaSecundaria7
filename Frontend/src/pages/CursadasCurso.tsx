@@ -304,7 +304,7 @@ function CursadasCurso() {
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                           title="Ver inscripciones"
                         >
-                          <span className="material-symbols-outlined text-[1.25rem]">how_to_reg</span>
+                          <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                         </button>
                         <button
                           onClick={() => esCicloActual && abrirModalEdicionCursada(cursada, bloquesDeCursada(cursada.id))}
@@ -355,7 +355,7 @@ function CursadasCurso() {
                         className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                         title="Ver inscripciones"
                       >
-                        <span className="material-symbols-outlined text-[1.25rem]">how_to_reg</span>
+                        <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                       </button>
                       <button
                         onClick={() => esCicloActual && abrirModalEdicionCursada(cursada, bloquesDeCursada(cursada.id))}

@@ -110,6 +110,7 @@ function PasarListaCurso() {
         legajoEstudiante: est.legajo,
         fecha: hoy,
         tipo: presentes[est.legajo] ? 'Asistencia Completa' : 'Falta Completa',
+        justificada: false,
       }));
       return [...restantes, ...nuevos];
     });

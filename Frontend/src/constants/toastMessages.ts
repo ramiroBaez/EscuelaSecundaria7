@@ -88,7 +88,9 @@ export const TOAST = {
   NOTA_FINAL_GUARDADA:  'Nota final guardada con éxito',
 
   // Asistencia institucional
-  ASISTENCIA_GUARDADA:  'Asistencia guardada con éxito',
+  ASISTENCIA_GUARDADA:      'Asistencia guardada con éxito',
+  ASISTENCIA_JUSTIFICADA:   'Inasistencia justificada con éxito',
+  ASISTENCIA_MODIFICADA:    'Asistencia modificada con éxito',
 
   // Cancelaciones
   CANCELANDO_EDICION:      'Cancelando edición...',
