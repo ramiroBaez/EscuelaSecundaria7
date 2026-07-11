@@ -15,7 +15,7 @@
 
 ## 02 - Modelado de Dominio
 - [1.1 Diagrama Contextual](./02%20-%20Modelado%20de%20Dominio/1.1%20Diagrama%20Contextual.jpg)
-- [2.1 Modelado de Dominio](./02%20-%20Modelado%20de%20Dominio/2.1%20Modelado%20de%20Dominio.jpg)
+- [2.1 Modelado de Dominio](./02%20-%20Modelado%20de%20Dominio/2.1%20Modelado%20de%20Dominio.png)
 - [2.4 Diagrama de Estados Estudiante](./02%20-%20Modelado%20de%20Dominio/2.4%20Diagrama%20de%20Estados%20Estudiante.jpg)
 - [2.4 Diagrama de Estados Inscripción](./02%20-%20Modelado%20de%20Dominio/2.4%20Diagrama%20de%20Estados%20Inscripcion.jpg)
 
@@ -32,3 +32,8 @@
 - [Inicio de Sesión](./04%20-%20UX-UI/Inicio%20de%20Sesion.png)
 - [Listado de Cursadas](./04%20-%20UX-UI/Listado%20de%20Cursadas.png)
 - [Cursada Particular](./04%20-%20UX-UI/Cursada%20Particular.png)
+
+---
+
+## 05 - Diseño de API
+- [Diseño de API](./05%20-%20Diseño%20de%20API/05%20-%20Diseño%20de%20API.docx)
