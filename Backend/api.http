@@ -1,5 +1,52 @@
+@baseURL = http://localhost:3000
+
 ### Hello
-GET http://localhost:3000/
+GET {{baseURL}}/api/
 
 ### Listar materias
-GET http://localhost:3000/estructura-institucional/materias
+GET {{baseURL}}/api/materias
+
+### Obtener materia por ID
+GET {{baseURL}}/api/materias/1
+
+### Obtener materia que no existe
+GET {{baseURL}}/api/materias/999
+
+### Crear materia
+POST {{baseURL}}/api/materias
+Content-Type: application/json
+
+{
+  "nombre": "Educación Física",
+  "nivel": 4,
+  "activo": true
+}
+
+### Listar materias filtradas por nivel
+GET {{baseURL}}/api/materias?nivel=1
+
+### Modificar materia
+PUT {{baseURL}}/api/materias/1
+Content-Type: application/json
+
+{
+  "nombre": "Matemática Avanzada",
+  "nivel": 1,
+  "activo": true
+}
+
+### Modificar materia que no existe
+PUT {{baseURL}}/api/materias/999
+Content-Type: application/json
+
+{
+  "nombre": "No existe",
+  "nivel": 1,
+  "activo": true
+}
+
+### Desactivar materia
+PATCH {{baseURL}}/api/materias/2
+
+### Desactivar materia que no existe
+PATCH {{baseURL}}/api/materias/999

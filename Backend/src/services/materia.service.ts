@@ -31,3 +31,17 @@ export function create(datos: Omit<Materia, 'id'>): Materia {
   materias.push(nuevaMateria);
   return nuevaMateria;
 }
+
+export function update(id: number, datos: Omit<Materia, "id">): Materia | undefined {
+  const i = materias.findIndex(materia => materia.id === id);
+  if (i === -1) return undefined;
+  materias[i] = { id, ...datos };
+  return materias[i];
+}
+
+export function deactivate(id: number): Materia | undefined {
+  const materia = materias.find(materia => materia.id === id);
+  if (!materia) return undefined;
+  materia.activo = false;
+  return materia;
+}
