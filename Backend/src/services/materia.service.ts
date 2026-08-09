@@ -15,7 +15,19 @@ const materias: Materia[] = [
   { "id": 12, "nombre": "Psicología",              "nivel": 6, "activo": true }
 ]
 
+let nextId = 13;
+
 export function getAll(nivel?: number): Materia[] {
   if (nivel === undefined) return materias;
   return materias.filter(materia => materia.nivel === nivel);
+}
+
+export function getById(id: number): Materia | undefined {
+  return materias.find(materia => materia.id === id);
+}
+
+export function create(datos: Omit<Materia, 'id'>): Materia {
+  const nuevaMateria: Materia = { ...datos, id: nextId++ };
+  materias.push(nuevaMateria);
+  return nuevaMateria;
 }
