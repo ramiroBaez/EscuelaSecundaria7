@@ -51,8 +51,7 @@ function CertificadoModal({ tipo, estudiante, onClose }: CertificadoModalProps) 
             <p className="text-right">{hoy}</p>
 
             <p>
-              Alumno/a: <strong>{nombreCompleto}</strong> — DNI <strong>{estudiante.dni}</strong> — ID N°{' '}
-              <strong>{estudiante.id}</strong>
+              Alumno/a: <strong>{nombreCompleto}</strong> — DNI <strong>{estudiante.dni}</strong>
             </p>
 
             {LOREM_IPSUM.map((parrafo, idx) => (

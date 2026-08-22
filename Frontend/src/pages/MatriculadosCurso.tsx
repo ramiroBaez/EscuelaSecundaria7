@@ -153,7 +153,7 @@ function MatriculadosCurso() {
               <thead>
                 <tr className="bg-surface-container border-b border-outline-variant">
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estudiante</th>
-                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">ID</th>
+                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">DNI</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estado</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Fecha de matriculación</th>
                 </tr>
@@ -162,7 +162,7 @@ function MatriculadosCurso() {
                 {matriculadosFiltrados.map(({ matricula, estudiante }) => (
                   <tr key={matricula.id} className="hover:bg-surface-container-high transition-colors duration-150">
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{estudiante.apellido}, {estudiante.nombre}</td>
-                    <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{estudiante.id}</td>
+                    <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{estudiante.dni}</td>
                     <td className="px-4 py-3">
                       <EstadoBadge estado={estudiante.estado} />
                     </td>
@@ -190,7 +190,7 @@ function MatriculadosCurso() {
                 <div className="flex items-start justify-between gap-3 flex-wrap">
                   <div>
                     <p className="font-body text-body-sm text-on-surface font-medium">{estudiante.apellido}, {estudiante.nombre}</p>
-                    <p className="font-body text-xs text-on-surface-variant mt-0.5">ID {estudiante.id}</p>
+                    <p className="font-body text-xs text-on-surface-variant mt-0.5">DNI {estudiante.dni}</p>
                   </div>
                   <EstadoBadge estado={estudiante.estado} />
                 </div>

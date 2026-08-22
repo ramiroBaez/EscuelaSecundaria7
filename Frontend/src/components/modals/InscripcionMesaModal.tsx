@@ -167,7 +167,7 @@ function InscripcionMesaModal({
                                 : 'text-on-surface hover:bg-surface-container-high'
                             }`}
                           >
-                            {e.apellido}, {e.nombre} — ID {e.id}
+                            {e.apellido}, {e.nombre} — DNI {e.dni}
                           </button>
                         </li>
                       ))

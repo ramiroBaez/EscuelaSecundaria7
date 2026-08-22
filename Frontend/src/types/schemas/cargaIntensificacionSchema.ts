@@ -2,6 +2,10 @@ import { z } from 'zod';
 import { SOLO_NUMEROS } from '../../constants/regexPatterns';
 
 export const cargaIntensificacionSchema = z.object({
+  cursadaId: z
+    .string()
+    .min(1, 'Seleccioná la cursada en la que intensificó'),
+
   calificacionFinal: z
     .string()
     .min(1, 'La calificación final es obligatoria')

@@ -199,7 +199,7 @@ function PasarListaCurso() {
               <thead>
                 <tr className="bg-surface-container border-b border-outline-variant">
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estudiante</th>
-                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">ID</th>
+                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">DNI</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Aula actual</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estado</th>
                   <th className="w-24 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Presente</th>
@@ -216,7 +216,7 @@ function PasarListaCurso() {
                       className="cursor-pointer transition-colors duration-150 hover:bg-surface-container-high"
                     >
                       <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{est.apellido}, {est.nombre}</td>
-                      <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{est.id}</td>
+                      <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{est.dni}</td>
                       <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{aula ?? '—'}</td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         <span className={`font-label text-xs font-medium ${presente ? 'text-on-surface-variant' : 'text-error'}`}>
@@ -252,7 +252,7 @@ function PasarListaCurso() {
                 >
                   <div>
                     <p className="font-body text-body-sm text-on-surface font-medium">{est.apellido}, {est.nombre}</p>
-                    <p className="font-body text-xs text-on-surface-variant mt-0.5">ID {est.id} · Aula: {aula ?? '—'}</p>
+                    <p className="font-body text-xs text-on-surface-variant mt-0.5">DNI {est.dni} · Aula: {aula ?? '—'}</p>
                     <span className={`font-label text-xs font-medium ${presente ? 'text-on-surface-variant' : 'text-error'}`}>
                       {presente ? 'Presente' : 'Ausente'}
                     </span>

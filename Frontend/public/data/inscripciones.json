@@ -24,5 +24,6 @@
   { "id": 23, "estudianteId": 138780, "cursadaId": 19, "tipo": "Oyente",  "estado": "Discontinuo", "fecha": "2025-05-05", "notaFinal": null },
   { "id": 24, "estudianteId": 187417, "cursadaId": 20, "tipo": "Normal",   "estado": "Aprobada",    "fecha": "2024-11-25", "notaFinal": 8 },
   { "id": 25, "estudianteId": 107604, "cursadaId": 21, "tipo": "Recupera", "estado": "Aprobada",    "fecha": "2025-11-10", "notaFinal": 6 },
-  { "id": 26, "estudianteId": 115422, "cursadaId": 4,  "tipo": "Normal",   "estado": "Aprobada",    "fecha": "2025-11-01", "notaFinal": 9 }
+  { "id": 26, "estudianteId": 115422, "cursadaId": 4,  "tipo": "Normal",   "estado": "Aprobada",    "fecha": "2025-11-01", "notaFinal": 9 },
+  { "id": 27, "estudianteId": 103586, "cursadaId": 1,  "tipo": "Intensifica", "estado": "Regular",  "fecha": "2026-08-10", "notaFinal": null }
 ]

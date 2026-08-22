@@ -18,15 +18,23 @@ import type { CargaNumerica } from '../types/CargaNumerica';
 import { cicloLectivoActual, type CicloLectivo } from '../types/CicloLectivo';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import SeleccionEstudianteInscripcionModal from '../components/modals/SeleccionEstudianteInscripcionModal';
-import DetalleInscripcionModal, { type PeriodoCargaResumen } from '../components/modals/DetalleInscripcionModal';
+import DetalleInscripcionModal from '../components/modals/DetalleInscripcionModal';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
-import { formatFecha, diasHasta } from '../constants/fechas';
+import { diasHasta } from '../constants/fechas';
 import { SOLO_NUMEROS } from '../constants/regexPatterns';
 
 // Dos bloques horarios se superponen si son del mismo día y sus franjas horarias se cruzan.
 const seSuperponenBloques = (a: Pick<BloqueHorario, 'dia' | 'horaIni' | 'horaFin'>, b: Pick<BloqueHorario, 'dia' | 'horaIni' | 'horaFin'>): boolean =>
   a.dia === b.dia && a.horaIni < b.horaFin && b.horaIni < a.horaFin;
+
+// "1er Cuatrimestre" -> "1°C", "2do Bimestre" -> "2°B": número del período + inicial de su unidad.
+const abreviarPeriodo = (descripcion: string): string => {
+  const partes = descripcion.trim().split(/\s+/);
+  const numero = partes[0]?.match(/\d+/)?.[0] ?? '';
+  const letra = (partes[partes.length - 1]?.charAt(0) ?? '').toUpperCase();
+  return `${numero}°${letra}`;
+};
 
 function GestionInscripcionesCursada() {
   const { cursoId, cursadaId } = useParams<{ cursoId: string; cursadaId: string }>();
@@ -74,6 +82,12 @@ function GestionInscripcionesCursada() {
     ? [...periodos].filter(p => p.cicloLectivoId === cursada.cicloLectivoId).sort((a, b) => b.fechaIni.localeCompare(a.fechaIni))
     : [];
 
+  // Columnas de notas del listado: solo períodos ya concluidos (los mismos que se ven en el
+  // detalle), del más antiguo al más reciente para que las columnas se agreguen hacia la derecha.
+  const periodosTabla = [...periodosDeCiclo]
+    .filter(periodo => diasHasta(periodo.fechaFin) < 0)
+    .sort((a, b) => a.fechaIni.localeCompare(b.fechaIni));
+
   const cargaDeEnPeriodo = (inscripcionId: number, periodo?: PeriodoCarga): CargaValorativa | CargaNumerica | undefined => {
     if (!periodo) return undefined;
     return periodo.tipo === 'Numerica'
@@ -92,20 +106,6 @@ function GestionInscripcionesCursada() {
     const asistencias = cursada.cantidadClases - ultimaCarga.inasistencias;
     return Math.round((asistencias / cursada.cantidadClases) * 100);
   };
-
-  // Solo los períodos que ya terminaron (su fecha de fin ya pasó), no el vigente ni futuros.
-  const periodosPreviosDe = (inscripcionId: number): PeriodoCargaResumen[] =>
-    periodosDeCiclo
-      .filter(periodo => diasHasta(periodo.fechaFin) < 0)
-      .map(periodo => {
-        const carga = cargaDeEnPeriodo(inscripcionId, periodo);
-        return {
-          id: periodo.id,
-          descripcion: periodo.descripcion,
-          calificacion: carga?.calificacion ?? null,
-          inasistencias: carga?.inasistencias ?? null,
-        };
-      });
 
   const { busquedaInscripciones, setBusquedaInscripciones } = useBusqueda();
   const inscripcionesFiltradas = inscripcionesDeCursada.filter(i => {
@@ -383,11 +383,18 @@ function GestionInscripcionesCursada() {
               <thead>
                 <tr className="bg-surface-container border-b border-outline-variant">
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estudiante</th>
-                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">ID</th>
+                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">DNI</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Tipo</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estado</th>
-                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Fecha</th>
-                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Nota Final</th>
+                  {periodosTabla.length === 0 ? (
+                    <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Notas</th>
+                  ) : (
+                    periodosTabla.map(periodo => (
+                      <th key={periodo.id} className="text-left px-2 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">
+                        {abreviarPeriodo(periodo.descripcion)}
+                      </th>
+                    ))
+                  )}
                   <th className="w-16 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
                 </tr>
               </thead>
@@ -399,7 +406,7 @@ function GestionInscripcionesCursada() {
                       <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">
                         {estudiante ? `${estudiante.apellido}, ${estudiante.nombre}` : '—'}
                       </td>
-                      <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{inscripcion.estudianteId}</td>
+                      <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{estudiante ? estudiante.dni : '—'}</td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container/50 text-on-secondary-container">
                           {inscripcion.tipo}
@@ -408,10 +415,15 @@ function GestionInscripcionesCursada() {
                       <td className="px-4 py-3">
                         <EstadoBadge estado={inscripcion.estado} />
                       </td>
-                      <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{formatFecha(inscripcion.fecha)}</td>
-                      <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">
-                        {inscripcion.notaFinal ?? 'Sin calificar'}
-                      </td>
+                      {periodosTabla.length === 0 ? (
+                        <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">—</td>
+                      ) : (
+                        periodosTabla.map(periodo => (
+                          <td key={periodo.id} className="px-2 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap text-left">
+                            {cargaDeEnPeriodo(inscripcion.id, periodo)?.calificacion ?? '—'}
+                          </td>
+                        ))
+                      )}
                       <td className="px-4 py-3">
                         <button
                           onClick={() => abrirDetalle(inscripcion)}
@@ -449,7 +461,7 @@ function GestionInscripcionesCursada() {
                       <p className="font-body text-body-sm text-on-surface font-medium">
                         {estudiante ? `${estudiante.apellido}, ${estudiante.nombre}` : '—'}
                       </p>
-                      <p className="font-body text-xs text-on-surface-variant mt-0.5">ID {inscripcion.estudianteId}</p>
+                      <p className="font-body text-xs text-on-surface-variant mt-0.5">DNI {estudiante ? estudiante.dni : '—'}</p>
                     </div>
                     <div className="flex items-center gap-2 flex-wrap shrink-0">
                       <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container/50 text-on-secondary-container">
@@ -466,8 +478,22 @@ function GestionInscripcionesCursada() {
                   </div>
                   <div className="flex items-center justify-between gap-3 flex-wrap border-t border-outline-variant pt-3 font-body text-xs text-on-surface-variant">
                     <EstadoBadge estado={inscripcion.estado} />
-                    <span>Inscripto el {formatFecha(inscripcion.fecha)}</span>
-                    <span>{inscripcion.notaFinal ?? 'Sin calificar'}</span>
+                    {periodosTabla.length === 0 ? (
+                      <span>Sin notas cargadas</span>
+                    ) : (
+                      <div className="flex items-center gap-3 flex-wrap">
+                        {periodosTabla.map(periodo => (
+                          <span key={periodo.id} className="flex flex-col items-start leading-tight">
+                            <span className="text-[10px] uppercase tracking-wide text-on-surface-variant/70">
+                              {abreviarPeriodo(periodo.descripcion)}
+                            </span>
+                            <span className="font-medium text-on-surface">
+                              {cargaDeEnPeriodo(inscripcion.id, periodo)?.calificacion ?? '—'}
+                            </span>
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
               );
@@ -492,7 +518,7 @@ function GestionInscripcionesCursada() {
           notaFinal={notaFinalInput}
           errorNotaFinal={errorNotaFinal}
           porcentajeAsistencia={calcularPorcentajeAsistencia(inscripcionEnDetalle.id)}
-          periodos={periodosPreviosDe(inscripcionEnDetalle.id)}
+          fecha={inscripcionEnDetalle.fecha}
           onClose={cerrarDetalle}
           onChangeNotaFinal={valor => { setNotaFinalInput(valor); setErrorNotaFinal(undefined); }}
           onGuardarNotaFinal={handleGuardarNotaFinal}

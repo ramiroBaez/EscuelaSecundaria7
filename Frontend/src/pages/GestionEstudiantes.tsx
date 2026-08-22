@@ -123,7 +123,7 @@ function GestionEstudiantes() {
     setEstudiantesCompletos(prev => [...(prev ?? []), nuevoEstudiante]);
     setEstudiantes(prev => [
       ...(prev ?? []),
-      { id: nuevoId, apellido: form.apellido, nombre: form.nombre, estado: 'Regular' },
+      { id: nuevoId, dni: Number(form.dni), apellido: form.apellido, nombre: form.nombre, estado: 'Regular' },
     ]);
 
     setContactos(prev => {
@@ -257,7 +257,7 @@ function GestionEstudiantes() {
               <thead>
                 <tr className="bg-surface-container border-b border-outline-variant">
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estudiante</th>
-                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">ID</th>
+                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">DNI</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estado</th>
                   <th className="w-full"></th>
                   <th className="w-28 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
@@ -267,7 +267,7 @@ function GestionEstudiantes() {
                 {estudiantesFiltrados.map(est => (
                   <tr key={est.id} className="hover:bg-surface-container-high transition-colors duration-150">
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{est.apellido}, {est.nombre}</td>
-                    <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{est.id}</td>
+                    <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{est.dni}</td>
                     <td className="px-4 py-3">
                       <EstadoBadge estado={est.estado} />
                     </td>
@@ -321,7 +321,7 @@ function GestionEstudiantes() {
                 <div className="flex items-start justify-between gap-3 flex-wrap">
                   <div>
                     <p className="font-body text-body-sm text-on-surface font-medium">{est.apellido}, {est.nombre}</p>
-                    <p className="font-body text-xs text-on-surface-variant mt-0.5">ID {est.id}</p>
+                    <p className="font-body text-xs text-on-surface-variant mt-0.5">DNI {est.dni}</p>
                   </div>
                   <div className="flex items-center gap-xs flex-wrap shrink-0">
                     <button

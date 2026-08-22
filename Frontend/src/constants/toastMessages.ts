@@ -71,6 +71,7 @@ export const TOAST = {
   // Cargas de calificaciones e inasistencias
   CARGA_GUARDADA:       'Calificaciones cargadas con éxito',
   NOTA_FINAL_GUARDADA:  'Nota final guardada con éxito',
+  CARGA_INTENSIFICACION_GUARDADA: 'Calificación de intensificación guardada con éxito',
 
   // Asistencia institucional
   ASISTENCIA_GUARDADA:      'Asistencia guardada con éxito',
