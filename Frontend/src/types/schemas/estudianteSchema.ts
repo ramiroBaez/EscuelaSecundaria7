@@ -70,11 +70,6 @@ export const estudianteSchema = z.object({
     .min(1, 'El folio es obligatorio')
     .regex(SOLO_NUMEROS, 'Solo se permiten números'),
 
-  legajo: z
-    .string()
-    .min(1, 'El legajo es obligatorio')
-    .regex(SOLO_NUMEROS, 'Solo se permiten números'),
-
   libro: z
     .string()
     .min(1, 'El libro es obligatorio')

@@ -3,7 +3,7 @@ import type { Persona } from './Persona';
 export type EstadoEstudiante = "Regular" | "Libre" | "Desertor" | "Egresado";
 
 export interface Estudiante extends Persona {
-  legajo: number;
+  id: number;
   folio: number;
   libro: number;
   estado: EstadoEstudiante;

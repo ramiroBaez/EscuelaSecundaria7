@@ -6,6 +6,8 @@ const ESTADO_CLASES: Record<string, string> = {
   Activa:     'bg-primary text-background',
   Finalizada: 'bg-surface-variant text-on-surface-variant',
   Vigente:    'bg-primary text-background',
+  Activo:     'bg-primary text-background',
+  Inactivo:   'bg-error-container text-error',
   Aprobada:   'bg-primary text-background',
   Desaprobado: 'bg-error-container text-error',
   Discontinuo: 'bg-surface-variant text-on-surface-variant',

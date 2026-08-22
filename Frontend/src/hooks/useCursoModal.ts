@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Curso } from '../types/Curso';
 import { cursoSchema } from '../types/schemas/cursoSchema';
 import type { FormCurso, ErroresCurso } from '../types/formTypes/cursoFormTypes';
-import { formVacioCurso, NIVELES_CON_ESPECIALIDAD } from '../constants/cursoForm';
+import { formVacioCurso, NIVELES_CON_ORIENTACION } from '../constants/cursoForm';
 
 export function useCursoModal() {
   const [modalAbierto, setModalAbierto] = useState(false);
@@ -22,9 +22,9 @@ export function useCursoModal() {
   const abrirModalEdicion = (curso: Curso) => {
     setForm({
       nivel: String(curso.nivel),
-      division: curso.division,
+      nombre: curso.nombre,
       turno: curso.turno,
-      especialidadId: curso.especialidadId !== undefined ? String(curso.especialidadId) : '',
+      orientacionId: curso.orientacionId !== undefined ? String(curso.orientacionId) : '',
     });
     setErrores({});
     setModoEdicion(true);
@@ -42,9 +42,9 @@ export function useCursoModal() {
     const { name, value } = e.target;
     setForm(prev => {
       const next = { ...prev, [name]: value };
-      // Si el nivel deja de ser 4to-6to, la especialidad seleccionada deja de aplicar.
-      if (name === 'nivel' && !NIVELES_CON_ESPECIALIDAD.includes(Number(value))) {
-        next.especialidadId = '';
+      // Si el nivel deja de ser 4to-6to, la orientación seleccionada deja de aplicar.
+      if (name === 'nivel' && !NIVELES_CON_ORIENTACION.includes(Number(value))) {
+        next.orientacionId = '';
       }
       return next;
     });
@@ -68,10 +68,10 @@ export function useCursoModal() {
     const yaExiste = cursosExistentes.some(c =>
       c.id !== idEditando &&
       c.nivel === Number(form.nivel) &&
-      c.division.toUpperCase() === form.division.toUpperCase()
+      c.nombre.toUpperCase() === form.nombre.toUpperCase()
     );
     if (yaExiste) {
-      setErrores({ division: 'Ya existe un curso con este nivel y división' });
+      setErrores({ nombre: 'Ya existe un curso con este nivel y división' });
       return false;
     }
 

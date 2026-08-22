@@ -39,7 +39,7 @@ export const seccionesData: Seccion[] = [
   {
     id: 2,
     titulo: "Trayectorias Estudiantiles",
-    descripcion: "Inscripciones, legajos, estados de estudiantes (Regular, Libre) y egresos.",
+    descripcion: "Inscripciones, estados de estudiantes (Regular, Libre) y egresos.",
     icono: "groups"
     ,url: "/trayectorias-estudiantiles"
   },
@@ -53,7 +53,7 @@ export const seccionesData: Seccion[] = [
   {
     id: 4,
     titulo: "Recursos Humanos",
-    descripcion: "Gestión de docentes, preceptores, directivos, licencias y asignaciones.",
+    descripcion: "Gestión de docentes, preceptores, directivos y asignaciones.",
     icono: "badge"
     ,url: "/recursos-humanos"
   },

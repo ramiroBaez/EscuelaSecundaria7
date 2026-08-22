@@ -4,7 +4,7 @@ import { useFetch } from '../hooks/useFetch';
 import { useCursoModal } from '../hooks/useCursoModal';
 import { useToast } from '../hooks/useToast';
 import { nombreCurso, type Curso, type Turno } from '../types/Curso';
-import type { Especialidad } from '../types/Especialidad';
+import type { Orientacion } from '../types/Orientacion';
 import { NIVELES_OPCIONES, turnoLabel } from '../constants/cursoForm';
 import CursoModal from '../components/modals/CursoModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
@@ -14,23 +14,23 @@ import { TOAST } from '../constants/toastMessages';
 function GestionCursos() {
   const navigate = useNavigate();
   const { data: cursosData, setData: setCursos, loading: loadingCursos, error: errorCursos } = useFetch<Curso[]>('/data/cursos.json');
-  const { data: especialidadesData, loading: loadingEspecialidades, error: errorEspecialidades } = useFetch<Especialidad[]>('/data/especialidades.json');
+  const { data: orientacionesData, loading: loadingOrientaciones, error: errorOrientaciones } = useFetch<Orientacion[]>('/data/orientaciones.json');
   const cursos = (cursosData ?? []).filter(c => c.activo);
-  const especialidades = especialidadesData ?? [];
+  const orientaciones = orientacionesData ?? [];
 
   const [cursoAEliminar, setCursoAEliminar] = useState<number | null>(null);
   const [filtroNivel, setFiltroNivel] = useState<number | ''>('');
   const [filtroNivelOpen, setFiltroNivelOpen] = useState(false);
   const filtroNivelRef = useRef<HTMLDivElement>(null);
-  const [filtroEspecialidad, setFiltroEspecialidad] = useState<number | ''>('');
-  const [filtroEspecialidadOpen, setFiltroEspecialidadOpen] = useState(false);
-  const filtroEspecialidadRef = useRef<HTMLDivElement>(null);
+  const [filtroOrientacion, setFiltroOrientacion] = useState<number | ''>('');
+  const [filtroOrientacionOpen, setFiltroOrientacionOpen] = useState(false);
+  const filtroOrientacionRef = useRef<HTMLDivElement>(null);
   const { mostrarToast } = useToast();
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (filtroNivelRef.current && !filtroNivelRef.current.contains(e.target as Node)) setFiltroNivelOpen(false);
-      if (filtroEspecialidadRef.current && !filtroEspecialidadRef.current.contains(e.target as Node)) setFiltroEspecialidadOpen(false);
+      if (filtroOrientacionRef.current && !filtroOrientacionRef.current.contains(e.target as Node)) setFiltroOrientacionOpen(false);
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
@@ -41,13 +41,13 @@ function GestionCursos() {
     setFiltroNivelOpen(false);
   };
 
-  const seleccionarFiltroEspecialidad = (valor: number | '') => {
-    setFiltroEspecialidad(valor);
-    setFiltroEspecialidadOpen(false);
+  const seleccionarFiltroOrientacion = (valor: number | '') => {
+    setFiltroOrientacion(valor);
+    setFiltroOrientacionOpen(false);
   };
 
-  const nombreEspecialidad = (especialidadId?: number): string | undefined =>
-    especialidadId !== undefined ? especialidades.find(e => e.id === especialidadId)?.nombre : undefined;
+  const nombreOrientacion = (orientacionId?: number): string | undefined =>
+    orientacionId !== undefined ? orientaciones.find(e => e.id === orientacionId)?.nombre : undefined;
 
   const {
     modalAbierto, modoEdicion, idEditando,
@@ -58,26 +58,26 @@ function GestionCursos() {
 
   const cursosFiltrados = cursos.filter(c =>
     (filtroNivel === '' || c.nivel === filtroNivel) &&
-    (filtroEspecialidad === '' || c.especialidadId === filtroEspecialidad)
+    (filtroOrientacion === '' || c.orientacionId === filtroOrientacion)
   );
-  const hayFiltrosActivos = filtroNivel !== '' || filtroEspecialidad !== '';
+  const hayFiltrosActivos = filtroNivel !== '' || filtroOrientacion !== '';
 
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = () => {
     if (!validarForm(cursos)) return;
 
-    // Solo los cursos de 4to a 6to año llevan especialidad; para el resto queda sin definir.
+    // Solo los cursos de 4to a 6to año llevan orientación; para el resto queda sin definir.
     const nivel = Number(form.nivel);
-    const especialidadId = nivel >= 4 && nivel <= 6 && form.especialidadId
-      ? Number(form.especialidadId)
+    const orientacionId = nivel >= 4 && nivel <= 6 && form.orientacionId
+      ? Number(form.orientacionId)
       : undefined;
 
     if (modoEdicion && idEditando !== null) {
       setCursos(prev =>
         (prev ?? []).map(c =>
           c.id === idEditando
-            ? { ...c, nivel, division: form.division, turno: form.turno as Turno, especialidadId }
+            ? { ...c, nivel, nombre: form.nombre, turno: form.turno as Turno, orientacionId }
             : c
         )
       );
@@ -85,7 +85,7 @@ function GestionCursos() {
       mostrarToast(TOAST.CURSO_MODIFICADO);
     } else {
       const nuevoId = (cursosData ?? []).length > 0 ? Math.max(...(cursosData ?? []).map(c => c.id)) + 1 : 1;
-      setCursos(prev => [...(prev ?? []), { id: nuevoId, nivel, division: form.division, turno: form.turno as Turno, activo: true, especialidadId }]);
+      setCursos(prev => [...(prev ?? []), { id: nuevoId, nivel, nombre: form.nombre, turno: form.turno as Turno, activo: true, orientacionId }]);
       cerrarModal();
       mostrarToast(TOAST.CURSO_CREADO);
     }
@@ -102,8 +102,8 @@ function GestionCursos() {
 
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  const loading = loadingCursos || loadingEspecialidades;
-  const error = errorCursos || errorEspecialidades;
+  const loading = loadingCursos || loadingOrientaciones;
+  const error = errorCursos || errorOrientaciones;
   if (loading || error) return <EstadoCarga loading={loading} error={error} />;
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -130,7 +130,7 @@ function GestionCursos() {
         </button>
       </div>
 
-      {/* Filtros por nivel y especialidad — dropdowns estilo MateriaModal */}
+      {/* Filtros por nivel y orientación — dropdowns estilo MateriaModal */}
       <div className="-mt-4 flex flex-wrap items-start gap-3">
         <div ref={filtroNivelRef} className="relative inline-block w-full max-w-55">
           <button
@@ -189,52 +189,52 @@ function GestionCursos() {
           </div>
         </div>
 
-        {/* Filtro por especialidad — solo aplica a cursos de 4to a 6to año */}
-        <div ref={filtroEspecialidadRef} className="relative inline-block w-full max-w-55">
+        {/* Filtro por orientación — solo aplica a cursos de 4to a 6to año */}
+        <div ref={filtroOrientacionRef} className="relative inline-block w-full max-w-55">
           <button
             type="button"
-            onClick={() => setFiltroEspecialidadOpen(prev => !prev)}
-            style={filtroEspecialidad === '' ? { backgroundColor: 'var(--background)' } : undefined}
+            onClick={() => setFiltroOrientacionOpen(prev => !prev)}
+            style={filtroOrientacion === '' ? { backgroundColor: 'var(--background)' } : undefined}
             className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border font-body text-body-sm text-left focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 cursor-pointer ${
-              filtroEspecialidad !== ''
+              filtroOrientacion !== ''
                 ? 'bg-secondary-container/80 text-on-secondary-container font-semibold border-transparent'
                 : 'border-outline-variant'
             }`}
           >
-            <span style={filtroEspecialidad === '' ? { color: 'var(--on-surface-variant)' } : undefined}>
-              {filtroEspecialidad !== '' ? nombreEspecialidad(filtroEspecialidad) : 'Todas las especialidades'}
+            <span style={filtroOrientacion === '' ? { color: 'var(--on-surface-variant)' } : undefined}>
+              {filtroOrientacion !== '' ? nombreOrientacion(filtroOrientacion) : 'Todas las orientaciones'}
             </span>
             <span className={`material-symbols-outlined text-[1.1rem] leading-none transition-transform duration-200 ${
-              filtroEspecialidad !== '' ? 'text-on-secondary-container' : 'text-on-surface-variant'
-            } ${filtroEspecialidadOpen ? 'rotate-180' : ''}`}>
+              filtroOrientacion !== '' ? 'text-on-secondary-container' : 'text-on-surface-variant'
+            } ${filtroOrientacionOpen ? 'rotate-180' : ''}`}>
               expand_more
             </span>
           </button>
 
           <div
-            className={`absolute z-10 w-full mt-1 bg-background border border-outline-variant rounded-lg shadow-md grid transition-all duration-300 ease-in-out ${filtroEspecialidadOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+            className={`absolute z-10 w-full mt-1 bg-background border border-outline-variant rounded-lg shadow-md grid transition-all duration-300 ease-in-out ${filtroOrientacionOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
           >
             <ul className="overflow-hidden">
               <li>
                 <button
                   type="button"
-                  onClick={() => seleccionarFiltroEspecialidad('')}
+                  onClick={() => seleccionarFiltroOrientacion('')}
                   className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
-                    filtroEspecialidad === ''
+                    filtroOrientacion === ''
                       ? 'bg-secondary-container text-on-secondary-container font-semibold'
                       : 'text-on-surface hover:bg-surface-container-high'
                   }`}
                 >
-                  Todas las especialidades
+                  Todas las orientaciones
                 </button>
               </li>
-              {especialidades.map(esp => (
+              {orientaciones.map(esp => (
                 <li key={esp.id}>
                   <button
                     type="button"
-                    onClick={() => seleccionarFiltroEspecialidad(esp.id)}
+                    onClick={() => seleccionarFiltroOrientacion(esp.id)}
                     className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
-                      filtroEspecialidad === esp.id
+                      filtroOrientacion === esp.id
                         ? 'bg-secondary-container text-on-secondary-container font-semibold'
                         : 'text-on-surface hover:bg-surface-container-high'
                     }`}
@@ -272,7 +272,7 @@ function GestionCursos() {
                 <tr className="bg-surface-container border-b border-outline-variant">
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Curso</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Turno</th>
-                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Especialidad</th>
+                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Orientación</th>
                   <th className="w-full"></th>
                   <th className="w-24 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
                 </tr>
@@ -287,7 +287,7 @@ function GestionCursos() {
                       </span>
                     </td>
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">
-                      {nombreEspecialidad(curso.especialidadId) ?? '—'}
+                      {nombreOrientacion(curso.orientacionId) ?? '—'}
                     </td>
                     <td></td>
                     <td className="px-4 py-3">
@@ -339,8 +339,8 @@ function GestionCursos() {
                   <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container text-on-secondary-container">
                     {turnoLabel(curso.turno)}
                   </span>
-                  {nombreEspecialidad(curso.especialidadId) && (
-                    <span className="font-body text-xs text-on-surface-variant">{nombreEspecialidad(curso.especialidadId)}</span>
+                  {nombreOrientacion(curso.orientacionId) && (
+                    <span className="font-body text-xs text-on-surface-variant">{nombreOrientacion(curso.orientacionId)}</span>
                   )}
                 </div>
                 <div className="flex items-center gap-xs flex-wrap shrink-0">
@@ -378,7 +378,7 @@ function GestionCursos() {
           modoEdicion={modoEdicion}
           form={form}
           errores={errores}
-          especialidadOpciones={especialidades}
+          orientacionOpciones={orientaciones}
           onClose={cerrarModal}
           onGuardar={handleGuardar}
           onChange={handleChange}

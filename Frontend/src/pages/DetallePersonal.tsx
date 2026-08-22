@@ -8,14 +8,13 @@ import type { Usuario } from '../types/Usuario';
 import type { AsignacionHoraria } from '../types/AsignacionHoraria';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
-import type { Licencia } from '../types/Licencia';
 import { nombreCurso, type Curso } from '../types/Curso';
 import { cicloLectivoActual, type CicloLectivo } from '../types/CicloLectivo';
 import { nombreBloqueHorario, type BloqueHorario } from '../types/BloqueHorario';
 import type { HorarioForm } from '../types/formTypes/personalFormTypes';
 import { cargoDeMayorJerarquia, rolesDeCargos } from '../constants/cargoJerarquia';
 import { resolverBloquesDeHorario } from '../constants/resolverBloquesAsignacion';
-import { asignacionQueCubreCursada, licenciaActivaDeAsignacion, cursadasDisponiblesParaHorario } from '../constants/cursadasCobertura';
+import { cursadasDisponiblesParaHorario } from '../constants/cursadasCobertura';
 import { formatFecha } from '../constants/fechas';
 import SeccionInfo from '../components/elements/SeccionInfo';
 import CampoDetalle from '../components/elements/CampoDetalle';
@@ -37,7 +36,6 @@ function DetallePersonal() {
   const { data: cursosData,   loading: loadingCursos,   error: errorCursos   } = useFetch<Curso[]>('/data/cursos.json');
   const { data: ciclosData,   loading: loadingCiclos,   error: errorCiclos   } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
   const { data: bloquesData, setData: setBloques, loading: loadingBloques,  error: errorBloques  } = useFetch<BloqueHorario[]>('/data/bloquesHorarios.json');
-  const { data: licenciasData, loading: loadingLicencias, error: errorLicencias } = useFetch<Licencia[]>('/data/licencias.json');
 
   const [confirmEliminar, setConfirmEliminar] = useState(false);
   const [filtroVigenciaAsignacion, setFiltroVigenciaAsignacion] = useState<'' | 'vigente' | 'finalizada'>('');
@@ -63,7 +61,6 @@ function DetallePersonal() {
   const ciclos = ciclosData ?? [];
   const bloques = bloquesData ?? [];
   const todosLosHorarios = horariosData ?? [];
-  const licenciasTodas = licenciasData ?? [];
   const cicloActualId = cicloLectivoActual(ciclos)?.id;
   // Vigentes primero (sin fecha de fin) y, dentro de cada grupo, de la más reciente a la más antigua.
   const horarios = (horariosData ?? []).filter(h => h.personalId === id).sort((a, b) => {
@@ -78,10 +75,6 @@ function DetallePersonal() {
     return filtroVigenciaAsignacion === 'vigente' ? esVigente : !esVigente;
   });
   const cargoPrincipal = cargoDeMayorJerarquia(horarios.map(h => ({ id: h.id, tipo: h.tipoCargo })));
-
-  // Una licencia pertenece a la persona a través de la asignación horaria sobre la que se pidió.
-  const horarioIds = horarios.map(h => h.id);
-  const licencias = (licenciasData ?? []).filter(l => horarioIds.includes(l.asignacionHorariaId)).sort((a, b) => b.fechaIni.localeCompare(a.fechaIni));
 
   const labelCursada = (cursadaId: number): string => {
     const cursada = cursadas.find(c => c.id === cursadaId);
@@ -112,36 +105,27 @@ function DetallePersonal() {
   };
 
   // Profesor: elige una cursada (ocupa todos sus bloques) del ciclo lectivo actual que no esté
-  // cubierta por otro profesor vigente, salvo que sea una suplencia sobre un titular de licencia.
+  // cubierta por otro profesor vigente.
   const cursadaOpciones = (horario: HorarioForm) => {
     const disponibles = cursadasDisponiblesParaHorario(
-      horario.situacionRevista, cursadas, cicloActualId, todosLosHorarios, bloques, licenciasTodas, personal?.id
+      cursadas, cicloActualId, todosLosHorarios, bloques, personal?.id
     );
-    // La cursada ya asignada a este horario debe seguir apareciendo aunque esté temporalmente
-    // cubierta por una suplencia (ej. el titular editando su propia cursada mientras está de licencia).
+    // La cursada ya asignada a este horario debe seguir apareciendo aunque esté temporalmente cubierta.
     const actual = horario.cursadaId ? cursadas.find(c => c.id === Number(horario.cursadaId)) : undefined;
     const opciones = actual && !disponibles.some(c => c.id === actual.id) ? [...disponibles, actual] : disponibles;
     return opciones.map(c => ({ id: c.id, label: labelCursada(c.id) }));
   };
 
-  // Si el horario es una suplencia sobre una cursada cuyo titular está de licencia, esa licencia
-  // acota el rango de fechas válido para la nueva asignación.
-  const licenciaParaHorario = (h: HorarioForm) => {
-    if (h.tipoCargo !== 'Profesor' || h.situacionRevista !== 'Suplente' || !h.cursadaId) return undefined;
-    const cubridora = asignacionQueCubreCursada(Number(h.cursadaId), todosLosHorarios, bloques, personal?.id);
-    return cubridora ? licenciaActivaDeAsignacion(cubridora.id, licenciasTodas) : undefined;
-  };
-
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = () => {
-    if (!validarForm(form.horarios.map(licenciaParaHorario), personalData ?? []) || !personal) return;
+    if (!validarForm(personalData ?? []) || !personal) return;
 
     const rolesAsignados = rolesDeCargos(form.horarios.map(h => h.tipoCargo as AsignacionHoraria['tipoCargo']));
 
     setPersonalData(prev => (prev ?? []).map(p =>
       p.id === personal.id
-        ? { ...p, apellido: form.apellido, nombre: form.nombre, email: form.email, dni: Number(form.dni), cuil: form.cuil, telefono: form.telefono }
+        ? { ...p, apellido: form.apellido, nombre: form.nombre, email: form.email, dni: Number(form.dni), cuil: form.cuil, telefono: Number(form.telefono) }
         : p
     ));
 
@@ -187,8 +171,8 @@ function DetallePersonal() {
 
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  const cargando = loadingPersonal || loadingUsuarios || loadingHorarios || loadingCursadas || loadingMaterias || loadingCursos || loadingCiclos || loadingBloques || loadingLicencias;
-  const conError = errorPersonal   || errorUsuarios   || errorHorarios   || errorCursadas   || errorMaterias   || errorCursos   || errorCiclos   || errorBloques   || errorLicencias;
+  const cargando = loadingPersonal || loadingUsuarios || loadingHorarios || loadingCursadas || loadingMaterias || loadingCursos || loadingCiclos || loadingBloques;
+  const conError = errorPersonal   || errorUsuarios   || errorHorarios   || errorCursadas   || errorMaterias   || errorCursos   || errorCiclos   || errorBloques;
   if (cargando || conError) return <EstadoCarga loading={cargando} error={conError} />;
 
   if (!personal) {
@@ -291,33 +275,6 @@ function DetallePersonal() {
           <p className="font-body text-body-sm text-on-surface-variant">
             Esta persona no tiene un usuario asociado.
           </p>
-        )}
-      </SeccionInfo>
-
-      {/* Historial de licencias */}
-      <SeccionInfo icono="event_busy" titulo={`Historial de licencias (${licencias.length})`}>
-        {licencias.length === 0 ? (
-          <p className="font-body text-body-sm text-on-surface-variant">
-            Esta persona no tiene licencias registradas.
-          </p>
-        ) : (
-          <div className="flex flex-col divide-y divide-outline-variant">
-            {licencias.map((licencia, idx) => (
-              <div
-                key={licencia.id}
-                className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 ${idx > 0 ? 'pt-6' : ''} ${idx < licencias.length - 1 ? 'pb-6' : ''}`}
-              >
-                <CampoDetalle label="Cargo"            value={horarios.find(h => h.id === licencia.asignacionHorariaId)?.tipoCargo ?? '—'} />
-                <CampoDetalle label="Motivo"            value={licencia.motivo} />
-                <CampoDetalle label="Fecha de inicio"   value={formatFecha(licencia.fechaIni)} />
-                <CampoDetalle label="Fecha de fin"      value={formatFecha(licencia.fechaFin)} />
-                <div className="flex flex-col gap-1">
-                  <span className="font-label text-label-md text-on-surface-variant">Estado</span>
-                  <EstadoBadge estado={licencia.estado} />
-                </div>
-              </div>
-            ))}
-          </div>
         )}
       </SeccionInfo>
 

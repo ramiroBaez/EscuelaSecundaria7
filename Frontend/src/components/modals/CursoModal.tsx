@@ -2,13 +2,13 @@ import { useState, useRef, useEffect } from 'react';
 import { useToast } from '../../hooks/useToast';
 import { TOAST } from '../../constants/toastMessages';
 import type { FormCurso, ErroresCurso } from '../../types/formTypes/cursoFormTypes';
-import { NIVELES_OPCIONES, NIVELES_CON_ESPECIALIDAD, TURNOS_OPCIONES } from '../../constants/cursoForm';
+import { NIVELES_OPCIONES, NIVELES_CON_ORIENTACION, TURNOS_OPCIONES } from '../../constants/cursoForm';
 
 interface CursoModalProps {
   modoEdicion: boolean;
   form: FormCurso;
   errores: ErroresCurso;
-  especialidadOpciones: { id: number; nombre: string }[];
+  orientacionOpciones: { id: number; nombre: string }[];
   onClose: () => void;
   onGuardar: () => void;
   onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
@@ -18,7 +18,7 @@ function CursoModal({
   modoEdicion,
   form,
   errores,
-  especialidadOpciones,
+  orientacionOpciones,
   onClose,
   onGuardar,
   onChange,
@@ -26,18 +26,18 @@ function CursoModal({
   const { mostrarToast } = useToast();
   const [nivelOpen, setNivelOpen] = useState(false);
   const [turnoOpen, setTurnoOpen] = useState(false);
-  const [especialidadOpen, setEspecialidadOpen] = useState(false);
+  const [orientacionOpen, setOrientacionOpen] = useState(false);
   const nivelRef = useRef<HTMLDivElement>(null);
   const turnoRef = useRef<HTMLDivElement>(null);
-  const especialidadRef = useRef<HTMLDivElement>(null);
+  const orientacionRef = useRef<HTMLDivElement>(null);
 
-  const requiereEspecialidad = NIVELES_CON_ESPECIALIDAD.includes(Number(form.nivel));
+  const requiereOrientacion = NIVELES_CON_ORIENTACION.includes(Number(form.nivel));
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (nivelRef.current && !nivelRef.current.contains(e.target as Node)) setNivelOpen(false);
       if (turnoRef.current && !turnoRef.current.contains(e.target as Node)) setTurnoOpen(false);
-      if (especialidadRef.current && !especialidadRef.current.contains(e.target as Node)) setEspecialidadOpen(false);
+      if (orientacionRef.current && !orientacionRef.current.contains(e.target as Node)) setOrientacionOpen(false);
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
@@ -55,7 +55,7 @@ function CursoModal({
 
   const handleDivisionChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const valor = e.target.value.replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 1);
-    onChange({ target: { name: 'division', value: valor } } as React.ChangeEvent<HTMLInputElement>);
+    onChange({ target: { name: 'nombre', value: valor } } as React.ChangeEvent<HTMLInputElement>);
   };
 
   const seleccionarTurno = (valor: string) => {
@@ -63,13 +63,13 @@ function CursoModal({
     setTurnoOpen(false);
   };
 
-  const seleccionarEspecialidad = (valor: string) => {
-    onChange({ target: { name: 'especialidadId', value: valor } } as React.ChangeEvent<HTMLInputElement>);
-    setEspecialidadOpen(false);
+  const seleccionarOrientacion = (valor: string) => {
+    onChange({ target: { name: 'orientacionId', value: valor } } as React.ChangeEvent<HTMLInputElement>);
+    setOrientacionOpen(false);
   };
 
   const turnoLabelActual = TURNOS_OPCIONES.find(t => t.value === form.turno)?.label;
-  const especialidadLabelActual = especialidadOpciones.find(e => String(e.id) === form.especialidadId)?.nombre;
+  const orientacionLabelActual = orientacionOpciones.find(e => String(e.id) === form.orientacionId)?.nombre;
 
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 cursor-not-allowed">
@@ -142,21 +142,21 @@ function CursoModal({
 
           {/* División — una única letra, siempre en mayúscula */}
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="division" className="font-label text-label-md text-on-surface-variant">División</label>
+            <label htmlFor="nombre" className="font-label text-label-md text-on-surface-variant">División</label>
             <input
-              id="division"
+              id="nombre"
               type="text"
               maxLength={1}
-              value={form.division}
+              value={form.nombre}
               onChange={handleDivisionChange}
               placeholder="Ej: L"
               style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
               className={`w-full px-3 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${
-                errores.division ? 'border-error' : 'border-outline-variant'
+                errores.nombre ? 'border-error' : 'border-outline-variant'
               }`}
             />
-            {errores.division && (
-              <p className="font-body text-xs text-error">{errores.division}</p>
+            {errores.nombre && (
+              <p className="font-body text-xs text-error">{errores.nombre}</p>
             )}
           </div>
 
@@ -209,40 +209,40 @@ function CursoModal({
             )}
           </div>
 
-          {/* Especialidad — solo aplica a cursos de 4to, 5to y 6to año */}
-          {requiereEspecialidad && (
+          {/* Orientación — solo aplica a cursos de 4to, 5to y 6to año */}
+          {requiereOrientacion && (
             <div className="flex flex-col gap-1.5">
-              <label className="font-label text-label-md text-on-surface-variant">Especialidad</label>
-              <div ref={especialidadRef} className="relative">
+              <label className="font-label text-label-md text-on-surface-variant">Orientación</label>
+              <div ref={orientacionRef} className="relative">
                 <button
                   type="button"
-                  onClick={() => setEspecialidadOpen(prev => !prev)}
+                  onClick={() => setOrientacionOpen(prev => !prev)}
                   style={{ backgroundColor: 'var(--background)' }}
                   className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border font-body text-body-sm text-left focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 cursor-pointer ${
-                    errores.especialidadId ? 'border-error' : 'border-outline-variant'
+                    errores.orientacionId ? 'border-error' : 'border-outline-variant'
                   }`}
                 >
-                  <span style={{ color: form.especialidadId ? 'var(--on-surface)' : 'var(--on-surface-variant)' }}>
-                    {especialidadLabelActual ?? 'Seleccioná una especialidad'}
+                  <span style={{ color: form.orientacionId ? 'var(--on-surface)' : 'var(--on-surface-variant)' }}>
+                    {orientacionLabelActual ?? 'Seleccioná una orientación'}
                   </span>
-                  <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none transition-transform duration-200 ${especialidadOpen ? 'rotate-180' : ''}`}>
+                  <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none transition-transform duration-200 ${orientacionOpen ? 'rotate-180' : ''}`}>
                     expand_more
                   </span>
                 </button>
 
                 <div
                   className={`absolute z-20 left-0 right-0 mt-1 bg-background border border-outline-variant rounded-lg shadow-md transition-opacity duration-150 ease-in-out ${
-                    especialidadOpen ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'
+                    orientacionOpen ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'
                   }`}
                 >
                   <ul className="max-h-48 overflow-y-auto scrollbar-custom">
-                    {especialidadOpciones.map(esp => (
+                    {orientacionOpciones.map(esp => (
                       <li key={esp.id}>
                         <button
                           type="button"
-                          onClick={() => seleccionarEspecialidad(String(esp.id))}
+                          onClick={() => seleccionarOrientacion(String(esp.id))}
                           className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
-                            form.especialidadId === String(esp.id)
+                            form.orientacionId === String(esp.id)
                               ? 'bg-secondary-container text-on-secondary-container font-semibold'
                               : 'text-on-surface hover:bg-surface-container-high'
                           }`}
@@ -254,8 +254,8 @@ function CursoModal({
                   </ul>
                 </div>
               </div>
-              {errores.especialidadId && (
-                <p className="font-body text-xs text-error">{errores.especialidadId}</p>
+              {errores.orientacionId && (
+                <p className="font-body text-xs text-error">{errores.orientacionId}</p>
               )}
             </div>
           )}

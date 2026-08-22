@@ -1,25 +1,25 @@
 import { useToast } from '../../hooks/useToast';
 import { TOAST } from '../../constants/toastMessages';
-import type { FormEspecialidad, ErroresEspecialidad } from '../../types/formTypes/especialidadFormTypes';
-import { CAMPOS_ESPECIALIDAD } from '../../constants/especialidadForm';
+import type { FormOrientacion, ErroresOrientacion } from '../../types/formTypes/orientacionFormTypes';
+import { CAMPOS_ORIENTACION } from '../../constants/orientacionForm';
 
-interface EspecialidadModalProps {
+interface OrientacionModalProps {
   modoEdicion: boolean;
-  form: FormEspecialidad;
-  errores: ErroresEspecialidad;
+  form: FormOrientacion;
+  errores: ErroresOrientacion;
   onClose: () => void;
   onGuardar: () => void;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
 }
 
-function EspecialidadModal({
+function OrientacionModal({
   modoEdicion,
   form,
   errores,
   onClose,
   onGuardar,
   onChange,
-}: EspecialidadModalProps) {
+}: OrientacionModalProps) {
   const { mostrarToast } = useToast();
 
   const handleCancelar = () => {
@@ -34,7 +34,7 @@ function EspecialidadModal({
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-outline-variant bg-surface-container rounded-t-xl gap-4">
           <h2 className="font-headline text-headline-md font-bold text-on-surface shrink-0">
-            {modoEdicion ? 'Editar Especialidad' : 'Nueva Especialidad'}
+            {modoEdicion ? 'Editar Orientación' : 'Nueva Orientación'}
           </h2>
           <button
             onClick={handleCancelar}
@@ -46,7 +46,7 @@ function EspecialidadModal({
 
         {/* Body */}
         <div className="px-6 py-5 flex flex-col gap-4">
-          {CAMPOS_ESPECIALIDAD.map(campo => (
+          {CAMPOS_ORIENTACION.map(campo => (
             <div key={campo.name} className="flex flex-col gap-1.5">
               <label htmlFor={campo.name} className="font-label text-label-md text-on-surface-variant">
                 {campo.label}
@@ -76,7 +76,7 @@ function EspecialidadModal({
             onClick={onGuardar}
             className="cursor-pointer px-4 py-2.5 rounded-xl bg-primary text-background font-label text-label-md hover:opacity-90 transition-all duration-200 shadow-sm"
           >
-            {modoEdicion ? 'Guardar cambios' : 'Agregar Especialidad'}
+            {modoEdicion ? 'Guardar cambios' : 'Agregar Orientación'}
           </button>
         </div>
 
@@ -85,4 +85,4 @@ function EspecialidadModal({
   );
 }
 
-export default EspecialidadModal;
+export default OrientacionModal;

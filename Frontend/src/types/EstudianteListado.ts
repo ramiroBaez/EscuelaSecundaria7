@@ -1,7 +1,7 @@
 import type { EstadoEstudiante } from './Estudiante';
 
 export interface EstudianteListado {
-  legajo: number;
+  id: number;
   apellido: string;
   nombre: string;
   estado: EstadoEstudiante;

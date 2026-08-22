@@ -41,14 +41,14 @@ function InscriptosMesaExamen() {
   const esCicloActualEfectivo = mesa !== undefined && mesa.cicloLectivoId === cicloLectivoActual(ciclos)?.id;
 
   const egresados = estudiantes.filter(e => e.estado === 'Egresado');
-  const egresadosDisponibles = egresados.filter(e => !inscriptosMesa.some(i => i.legajoEstudiante === e.legajo));
+  const egresadosDisponibles = egresados.filter(e => !inscriptosMesa.some(i => i.estudianteId === e.id));
 
   const nombreMateria = (materiaId: number) => materias.find(m => m.id === materiaId)?.nombre ?? '—';
   const nombreDocente = (personalId: string) => {
     const p = personal.find(p => p.id === personalId);
     return p ? `${p.apellido}, ${p.nombre}` : '—';
   };
-  const estudianteDe = (legajo: number) => estudiantes.find(e => e.legajo === legajo);
+  const estudianteDe = (id: number) => estudiantes.find(e => e.id === id);
 
   const [inscripcionAEliminar, setInscripcionAEliminar] = useState<number | null>(null);
   const { mostrarToast } = useToast();
@@ -61,7 +61,7 @@ function InscriptosMesaExamen() {
   } = useInscripcionMesaModal();
 
   const inscripcionEditando = inscriptosMesa.find(i => i.id === idEditando);
-  const estudianteActual = inscripcionEditando ? estudianteDe(inscripcionEditando.legajoEstudiante) : undefined;
+  const estudianteActual = inscripcionEditando ? estudianteDe(inscripcionEditando.estudianteId) : undefined;
 
   // ── Guardar ───────────────────────────────────────────────────────────────
 
@@ -81,7 +81,7 @@ function InscriptosMesaExamen() {
         {
           id: nuevoId,
           mesaId: mesa.id,
-          legajoEstudiante: Number(form.legajoEstudiante),
+          estudianteId: Number(form.estudianteId),
           fechaInscripcion: new Date().toISOString().slice(0, 10),
           nota: null,
           asistio: false,
@@ -198,7 +198,7 @@ function InscriptosMesaExamen() {
               <thead>
                 <tr className="bg-surface-container border-b border-outline-variant">
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Egresado</th>
-                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Legajo</th>
+                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">ID</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Fecha de inscripción</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Asistió</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Nota</th>
@@ -207,13 +207,13 @@ function InscriptosMesaExamen() {
               </thead>
               <tbody className="divide-y divide-outline-variant">
                 {inscriptosMesa.map(inscripcion => {
-                  const estudiante = estudianteDe(inscripcion.legajoEstudiante);
+                  const estudiante = estudianteDe(inscripcion.estudianteId);
                   return (
                     <tr key={inscripcion.id} className="hover:bg-surface-container-high transition-colors duration-150">
                       <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">
                         {estudiante ? `${estudiante.apellido}, ${estudiante.nombre}` : '—'}
                       </td>
-                      <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{inscripcion.legajoEstudiante}</td>
+                      <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{inscripcion.estudianteId}</td>
                       <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{formatFecha(inscripcion.fechaInscripcion)}</td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium ${
@@ -271,7 +271,7 @@ function InscriptosMesaExamen() {
           {/* Vista mobile/tablet: cards */}
           <div className="lg:hidden flex flex-col gap-3">
             {inscriptosMesa.map(inscripcion => {
-              const estudiante = estudianteDe(inscripcion.legajoEstudiante);
+              const estudiante = estudianteDe(inscripcion.estudianteId);
               return (
                 <div
                   key={inscripcion.id}
@@ -282,7 +282,7 @@ function InscriptosMesaExamen() {
                       <p className="font-body text-body-sm text-on-surface font-medium">
                         {estudiante ? `${estudiante.apellido}, ${estudiante.nombre}` : '—'}
                       </p>
-                      <p className="font-body text-xs text-on-surface-variant mt-0.5">Legajo {inscripcion.legajoEstudiante}</p>
+                      <p className="font-body text-xs text-on-surface-variant mt-0.5">ID {inscripcion.estudianteId}</p>
                     </div>
                     <div className="flex items-center gap-xs flex-wrap shrink-0">
                       <button

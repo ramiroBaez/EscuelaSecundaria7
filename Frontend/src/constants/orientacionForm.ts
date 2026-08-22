@@ -1,10 +1,10 @@
-import type { FormEspecialidad } from '../types/formTypes/especialidadFormTypes';
+import type { FormOrientacion } from '../types/formTypes/orientacionFormTypes';
 
-export const formVacioEspecialidad: FormEspecialidad = {
+export const formVacioOrientacion: FormOrientacion = {
   nombre: '',
 };
 
-export const CAMPOS_ESPECIALIDAD: {
+export const CAMPOS_ORIENTACION: {
   label: string;
   name: 'nombre';
   type: string;

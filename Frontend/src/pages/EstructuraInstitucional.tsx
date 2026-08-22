@@ -9,7 +9,7 @@ function EstructuraInstitucional() {
                     Estructura Institucional del Sistema de Gestión Institucional - EES 7
                 </h1>
                 <p className="font-body text-body-sm text-on-surface-variant mt-1">
-                    Accede a la gestión de la estructura institucional para administrar materias, cursos, especialidades, aulas y ciclos lectivos.
+                    Accede a la gestión de la estructura institucional para administrar materias, cursos, orientaciones, aulas y ciclos lectivos.
                 </p>
             </div>
 

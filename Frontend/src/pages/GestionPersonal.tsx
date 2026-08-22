@@ -9,16 +9,16 @@ import type { Usuario } from '../types/Usuario';
 import type { AsignacionHoraria } from '../types/AsignacionHoraria';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
-import type { Licencia } from '../types/Licencia';
 import { nombreCurso, type Curso } from '../types/Curso';
 import { cicloLectivoActual, type CicloLectivo } from '../types/CicloLectivo';
 import type { BloqueHorario } from '../types/BloqueHorario';
 import type { HorarioForm } from '../types/formTypes/personalFormTypes';
 import { cargoDeMayorJerarquia, rolesDeCargos } from '../constants/cargoJerarquia';
 import { resolverBloquesDeHorario } from '../constants/resolverBloquesAsignacion';
-import { asignacionQueCubreCursada, licenciaActivaDeAsignacion, cursadasDisponiblesParaHorario } from '../constants/cursadasCobertura';
+import { cursadasDisponiblesParaHorario } from '../constants/cursadasCobertura';
 import PersonalModal from '../components/modals/PersonalModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
+import EstadoBadge from '../components/elements/EstadoBadge';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
 import { formatFecha } from '../constants/fechas';
@@ -34,20 +34,24 @@ function GestionPersonal() {
   const { data: cursosData,   loading: loadingCursos,   error: errorCursos   } = useFetch<Curso[]>('/data/cursos.json');
   const { data: ciclosData,   loading: loadingCiclos,   error: errorCiclos   } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
   const { data: bloquesData, setData: setBloques, loading: loadingBloques,  error: errorBloques  } = useFetch<BloqueHorario[]>('/data/bloquesHorarios.json');
-  const { data: licenciasData, loading: loadingLicencias, error: errorLicencias } = useFetch<Licencia[]>('/data/licencias.json');
 
-  const personal = (personalData ?? []).filter(p => p.activo);
+  const personal = personalData ?? [];
   const horarios = horariosData ?? [];
   const cursadas = cursadasData ?? [];
   const materias = materiasData ?? [];
   const cursosLista = cursosData ?? [];
   const ciclos = ciclosData ?? [];
   const bloques = bloquesData ?? [];
-  const licencias = licenciasData ?? [];
   const cicloActualId = cicloLectivoActual(ciclos)?.id;
 
   const horariosDe = (personalId: string) => horarios.filter(h => h.personalId === personalId);
   const esDocente = (personalId: string) => horariosDe(personalId).some(h => h.tipoCargo === 'Profesor');
+  // Fecha en que cesó su último cargo: la más reciente entre las fechas de fin de sus asignaciones.
+  const fechaCese = (personalId: string): string | null => {
+    const fechasFin = horariosDe(personalId).map(h => h.fechaFin).filter(f => f !== '');
+    if (fechasFin.length === 0) return null;
+    return fechasFin.reduce((max, f) => (f > max ? f : max));
+  };
 
   const labelCursada = (cursadaId: number): string => {
     const cursada = cursadas.find(c => c.id === cursadaId);
@@ -58,15 +62,23 @@ function GestionPersonal() {
   };
 
   const [personalAEliminar, setPersonalAEliminar] = useState<string | null>(null);
-  const { busquedaPersonal, setBusquedaPersonal, filtroDocencia, setFiltroDocencia } = useBusqueda();
+  const {
+    busquedaPersonal, setBusquedaPersonal,
+    filtroDocencia, setFiltroDocencia,
+    filtroEstadoPersonal, setFiltroEstadoPersonal,
+  } = useBusqueda();
   const { mostrarToast } = useToast();
 
   const personalFiltrado = personal.filter(p => {
     const coincideTexto = norm(`${p.apellido} ${p.nombre}`).includes(norm(busquedaPersonal));
     const coincideDocencia =
       filtroDocencia === '' || (filtroDocencia === 'docente' ? esDocente(p.id) : !esDocente(p.id));
-    return coincideTexto && coincideDocencia;
+    const coincideEstado =
+      filtroEstadoPersonal === '' || (filtroEstadoPersonal === 'activo' ? p.activo : !p.activo);
+    return coincideTexto && coincideDocencia && coincideEstado;
   });
+
+  const hayFiltrosActivos = Boolean(busquedaPersonal) || filtroDocencia !== '' || filtroEstadoPersonal !== 'activo';
 
   const {
     modalAbierto, modoEdicion, personalIdEditando,
@@ -82,30 +94,21 @@ function GestionPersonal() {
   const cursoOpciones = cursosLista.filter(c => c.activo).map(c => ({ id: c.id, label: nombreCurso(c) }));
 
   // Profesor: elige una cursada (ocupa todos sus bloques) del ciclo lectivo actual que no esté
-  // cubierta por otro profesor vigente, salvo que sea una suplencia sobre un titular de licencia.
+  // cubierta por otro profesor vigente.
   const cursadaOpciones = (horario: HorarioForm) => {
     const disponibles = cursadasDisponiblesParaHorario(
-      horario.situacionRevista, cursadas, cicloActualId, horarios, bloques, licencias, personalIdEditando ?? undefined
+      cursadas, cicloActualId, horarios, bloques, personalIdEditando ?? undefined
     );
-    // La cursada ya asignada a este horario debe seguir apareciendo aunque esté temporalmente
-    // cubierta por una suplencia (ej. el titular editando su propia cursada mientras está de licencia).
+    // La cursada ya asignada a este horario debe seguir apareciendo aunque esté temporalmente cubierta.
     const actual = horario.cursadaId ? cursadas.find(c => c.id === Number(horario.cursadaId)) : undefined;
     const opciones = actual && !disponibles.some(c => c.id === actual.id) ? [...disponibles, actual] : disponibles;
     return opciones.map(c => ({ id: c.id, label: labelCursada(c.id) }));
   };
 
-  // Si el horario es una suplencia sobre una cursada cuyo titular está de licencia, esa licencia
-  // acota el rango de fechas válido para la nueva asignación.
-  const licenciaParaHorario = (h: HorarioForm) => {
-    if (h.tipoCargo !== 'Profesor' || h.situacionRevista !== 'Suplente' || !h.cursadaId) return undefined;
-    const cubridora = asignacionQueCubreCursada(Number(h.cursadaId), horarios, bloques, personalIdEditando ?? undefined);
-    return cubridora ? licenciaActivaDeAsignacion(cubridora.id, licencias) : undefined;
-  };
-
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = () => {
-    if (!validarForm(form.horarios.map(licenciaParaHorario), personalData ?? [])) return;
+    if (!validarForm(personalData ?? [])) return;
 
     const datosPersonal = {
       apellido: form.apellido,
@@ -113,7 +116,7 @@ function GestionPersonal() {
       email:    form.email,
       dni:      Number(form.dni),
       cuil:     form.cuil,
-      telefono: form.telefono,
+      telefono: Number(form.telefono),
     };
 
     const rolesAsignados = rolesDeCargos(form.horarios.map(h => h.tipoCargo as AsignacionHoraria['tipoCargo']));
@@ -215,9 +218,9 @@ function GestionPersonal() {
   // ── Estados de carga ──────────────────────────────────────────────────────
 
   const loading = loadingPersonal || loadingUsuarios || loadingHorarios
-    || loadingCursadas || loadingMaterias || loadingCursos || loadingCiclos || loadingBloques || loadingLicencias;
+    || loadingCursadas || loadingMaterias || loadingCursos || loadingCiclos || loadingBloques;
   const error   = errorPersonal   || errorUsuarios   || errorHorarios
-    || errorCursadas   || errorMaterias   || errorCursos   || errorCiclos   || errorBloques   || errorLicencias;
+    || errorCursadas   || errorMaterias   || errorCursos   || errorCiclos   || errorBloques;
   if (loading || error) return <EstadoCarga loading={loading} error={error} />;
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -307,11 +310,32 @@ function GestionPersonal() {
             </button>
           ))}
         </div>
+
+        {/* Filtro Activos / Inactivos */}
+        <div className="flex items-center gap-1 p-1 rounded-xl bg-surface-container border border-outline-variant">
+          {([
+            { valor: 'activo',   label: 'Activos' },
+            { valor: 'inactivo', label: 'Inactivos' },
+            { valor: '',         label: 'Todos' },
+          ] as const).map(opcion => (
+            <button
+              key={opcion.valor}
+              onClick={() => setFiltroEstadoPersonal(opcion.valor)}
+              className={`cursor-pointer px-3 py-1.5 rounded-lg font-label text-label-md transition-colors duration-150 whitespace-nowrap ${
+                filtroEstadoPersonal === opcion.valor
+                  ? 'bg-secondary-container/80 text-on-secondary-container'
+                  : 'text-on-surface-variant hover:bg-surface-container-high'
+              }`}
+            >
+              {opcion.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Contador */}
       <p className="font-body text-body-sm text-on-surface-variant -mt-4">
-        {busquedaPersonal || filtroDocencia
+        {hayFiltrosActivos
           ? `${personalFiltrado.length} de ${personal.length} ${personal.length === 1 ? 'persona' : 'personas'} encontrada${personalFiltrado.length !== 1 ? 's' : ''}`
           : `${personal.length} ${personal.length === 1 ? 'persona' : 'personas'} en total`}
       </p>
@@ -319,7 +343,7 @@ function GestionPersonal() {
       {/* Listado */}
       {personalFiltrado.length === 0 ? (
         <div className="bg-background rounded-xl border border-outline-variant shadow-sm px-4 py-10 text-center font-body text-body-sm text-on-surface-variant">
-          {busquedaPersonal || filtroDocencia
+          {hayFiltrosActivos
             ? 'No se encontró personal que coincida con la búsqueda.'
             : 'No hay personal registrado.'}
         </div>
@@ -334,6 +358,7 @@ function GestionPersonal() {
                     <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Personal</th>
                     <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Email</th>
                     <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Cargos</th>
+                    <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estado</th>
                     <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Ingreso</th>
                     <th className="w-24 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
                   </tr>
@@ -365,6 +390,16 @@ function GestionPersonal() {
                                   {tipo}
                                 </span>
                               ))
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex flex-col gap-0.5">
+                            <EstadoBadge estado={p.activo ? 'Activo' : 'Inactivo'} />
+                            {!p.activo && (
+                              <span className="font-body text-xs text-on-surface-variant whitespace-nowrap">
+                                {fechaCese(p.id) ? `Cesó el ${formatFecha(fechaCese(p.id)!)}` : 'Cese sin fecha registrada'}
+                              </span>
                             )}
                           </div>
                         </td>
@@ -403,7 +438,7 @@ function GestionPersonal() {
             <div className="px-md py-sm bg-surface-container border-t border-outline-variant">
               <p className="font-body text-body-sm text-on-surface-variant">
                 {personalFiltrado.length} {personalFiltrado.length === 1 ? 'persona' : 'personas'}
-                {(busquedaPersonal || filtroDocencia) && ` encontrada${personalFiltrado.length !== 1 ? 's' : ''}`}
+                {hayFiltrosActivos && ` encontrada${personalFiltrado.length !== 1 ? 's' : ''}`}
               </p>
             </div>
           </div>
@@ -422,7 +457,10 @@ function GestionPersonal() {
                   {/* Nombre + acciones: se apilan si no entran una al lado de la otra */}
                   <div className="flex items-start justify-between gap-3 flex-wrap">
                     <div>
-                      <p className="font-body text-body-sm text-on-surface font-medium">{p.apellido}, {p.nombre}</p>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="font-body text-body-sm text-on-surface font-medium">{p.apellido}, {p.nombre}</p>
+                        {!p.activo && <EstadoBadge estado="Inactivo" />}
+                      </div>
                       <p className="font-body text-xs text-on-surface-variant mt-0.5">{p.email}</p>
                     </div>
                     <div className="flex items-center gap-xs flex-wrap shrink-0">
@@ -471,9 +509,16 @@ function GestionPersonal() {
                         ))
                       )}
                     </div>
-                    <p className="font-body text-xs text-on-surface-variant whitespace-nowrap">
-                      Ingreso: {formatFecha(p.fechaIngreso)}
-                    </p>
+                    <div className="flex flex-col items-end gap-0.5">
+                      <p className="font-body text-xs text-on-surface-variant whitespace-nowrap">
+                        Ingreso: {formatFecha(p.fechaIngreso)}
+                      </p>
+                      {!p.activo && (
+                        <p className="font-body text-xs text-on-surface-variant whitespace-nowrap">
+                          {fechaCese(p.id) ? `Cesó el ${formatFecha(fechaCese(p.id)!)}` : 'Cese sin fecha registrada'}
+                        </p>
+                      )}
+                    </div>
                   </div>
                 </div>
               );

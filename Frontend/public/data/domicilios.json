@@ -1,307 +1,307 @@
 [
   {
     "id": 1,
-    "legajoEstudiante": 116013,
+    "estudianteId": 116013,
     "calle": "Calle 25",
     "numero": 1520
   },
   {
     "id": 2,
-    "legajoEstudiante": 103586,
+    "estudianteId": 103586,
     "calle": "Calle 44",
     "numero": 2042
   },
   {
     "id": 3,
-    "legajoEstudiante": 197560,
+    "estudianteId": 197560,
     "calle": "Calle 9",
     "numero": 2466
   },
   {
     "id": 4,
-    "legajoEstudiante": 177390,
+    "estudianteId": 177390,
     "calle": "Calle 7",
     "numero": 1487
   },
   {
     "id": 5,
-    "legajoEstudiante": 165107,
+    "estudianteId": 165107,
     "calle": "Diagonal 80",
     "numero": 1721
   },
   {
     "id": 6,
-    "legajoEstudiante": 167874,
+    "estudianteId": 167874,
     "calle": "Calle 50",
     "numero": 1874
   },
   {
     "id": 7,
-    "legajoEstudiante": 130584,
+    "estudianteId": 130584,
     "calle": "Calle 16",
     "numero": 2099
   },
   {
     "id": 8,
-    "legajoEstudiante": 155541,
+    "estudianteId": 155541,
     "calle": "Calle 48",
     "numero": 1291
   },
   {
     "id": 9,
-    "legajoEstudiante": 125549,
+    "estudianteId": 125549,
     "calle": "Av. 32",
     "numero": 2304
   },
   {
     "id": 10,
-    "legajoEstudiante": 152750,
+    "estudianteId": 152750,
     "calle": "Av. 13",
     "numero": 1516
   },
   {
     "id": 11,
-    "legajoEstudiante": 110477,
+    "estudianteId": 110477,
     "calle": "Calle 9",
     "numero": 1066
   },
   {
     "id": 12,
-    "legajoEstudiante": 199137,
+    "estudianteId": 199137,
     "calle": "Calle 1",
     "numero": 2718
   },
   {
     "id": 13,
-    "legajoEstudiante": 160462,
+    "estudianteId": 160462,
     "calle": "Av. 60",
     "numero": 169
   },
   {
     "id": 14,
-    "legajoEstudiante": 153915,
+    "estudianteId": 153915,
     "calle": "Av. 7",
     "numero": 638
   },
   {
     "id": 15,
-    "legajoEstudiante": 166782,
+    "estudianteId": 166782,
     "calle": "Calle 38",
     "numero": 2771
   },
   {
     "id": 16,
-    "legajoEstudiante": 177454,
+    "estudianteId": 177454,
     "calle": "Av. 7",
     "numero": 157
   },
   {
     "id": 17,
-    "legajoEstudiante": 178239,
+    "estudianteId": 178239,
     "calle": "Calle 38",
     "numero": 479
   },
   {
     "id": 18,
-    "legajoEstudiante": 107306,
+    "estudianteId": 107306,
     "calle": "Calle 50",
     "numero": 767
   },
   {
     "id": 19,
-    "legajoEstudiante": 149301,
+    "estudianteId": 149301,
     "calle": "Calle 7",
     "numero": 1202
   },
   {
     "id": 20,
-    "legajoEstudiante": 181313,
+    "estudianteId": 181313,
     "calle": "Calle 16",
     "numero": 926
   },
   {
     "id": 21,
-    "legajoEstudiante": 197169,
+    "estudianteId": 197169,
     "calle": "Diagonal 73",
     "numero": 2239
   },
   {
     "id": 22,
-    "legajoEstudiante": 159741,
+    "estudianteId": 159741,
     "calle": "Calle 66",
     "numero": 702
   },
   {
     "id": 23,
-    "legajoEstudiante": 156565,
+    "estudianteId": 156565,
     "calle": "Av. 60",
     "numero": 2243
   },
   {
     "id": 24,
-    "legajoEstudiante": 185496,
+    "estudianteId": 185496,
     "calle": "Calle 16",
     "numero": 2204
   },
   {
     "id": 25,
-    "legajoEstudiante": 138780,
+    "estudianteId": 138780,
     "calle": "Av. 13",
     "numero": 1508
   },
   {
     "id": 26,
-    "legajoEstudiante": 146939,
+    "estudianteId": 146939,
     "calle": "Calle 50",
     "numero": 2053
   },
   {
     "id": 27,
-    "legajoEstudiante": 187417,
+    "estudianteId": 187417,
     "calle": "Diagonal 80",
     "numero": 2897
   },
   {
     "id": 28,
-    "legajoEstudiante": 117153,
+    "estudianteId": 117153,
     "calle": "Calle 7",
     "numero": 2196
   },
   {
     "id": 29,
-    "legajoEstudiante": 172053,
+    "estudianteId": 172053,
     "calle": "Calle 25",
     "numero": 914
   },
   {
     "id": 30,
-    "legajoEstudiante": 117856,
+    "estudianteId": 117856,
     "calle": "Av. 44",
     "numero": 250
   },
   {
     "id": 31,
-    "legajoEstudiante": 176709,
+    "estudianteId": 176709,
     "calle": "Av. 122",
     "numero": 401
   },
   {
     "id": 32,
-    "legajoEstudiante": 107604,
+    "estudianteId": 107604,
     "calle": "Calle 16",
     "numero": 2116
   },
   {
     "id": 33,
-    "legajoEstudiante": 127780,
+    "estudianteId": 127780,
     "calle": "Calle 19",
     "numero": 2022
   },
   {
     "id": 34,
-    "legajoEstudiante": 153506,
+    "estudianteId": 153506,
     "calle": "Calle 9",
     "numero": 922
   },
   {
     "id": 35,
-    "legajoEstudiante": 106772,
+    "estudianteId": 106772,
     "calle": "Calle 16",
     "numero": 1348
   },
   {
     "id": 36,
-    "legajoEstudiante": 197504,
+    "estudianteId": 197504,
     "calle": "Calle 32",
     "numero": 389
   },
   {
     "id": 37,
-    "legajoEstudiante": 115422,
+    "estudianteId": 115422,
     "calle": "Calle 50",
     "numero": 446
   },
   {
     "id": 38,
-    "legajoEstudiante": 141335,
+    "estudianteId": 141335,
     "calle": "Av. 7",
     "numero": 2135
   },
   {
     "id": 39,
-    "legajoEstudiante": 103401,
+    "estudianteId": 103401,
     "calle": "Calle 50",
     "numero": 2172
   },
   {
     "id": 40,
-    "legajoEstudiante": 187436,
+    "estudianteId": 187436,
     "calle": "Calle 44",
     "numero": 2705
   },
   {
     "id": 41,
-    "legajoEstudiante": 158061,
+    "estudianteId": 158061,
     "calle": "Calle 1",
     "numero": 1588
   },
   {
     "id": 42,
-    "legajoEstudiante": 148333,
+    "estudianteId": 148333,
     "calle": "Calle 32",
     "numero": 946
   },
   {
     "id": 43,
-    "legajoEstudiante": 166482,
+    "estudianteId": 166482,
     "calle": "Calle 25",
     "numero": 1015
   },
   {
     "id": 44,
-    "legajoEstudiante": 112221,
+    "estudianteId": 112221,
     "calle": "Calle 9",
     "numero": 2881
   },
   {
     "id": 45,
-    "legajoEstudiante": 143514,
+    "estudianteId": 143514,
     "calle": "Av. 32",
     "numero": 673
   },
   {
     "id": 46,
-    "legajoEstudiante": 153921,
+    "estudianteId": 153921,
     "calle": "Calle 25",
     "numero": 2216
   },
   {
     "id": 47,
-    "legajoEstudiante": 121829,
+    "estudianteId": 121829,
     "calle": "Av. 32",
     "numero": 1259
   },
   {
     "id": 48,
-    "legajoEstudiante": 102261,
+    "estudianteId": 102261,
     "calle": "Calle 25",
     "numero": 2442
   },
   {
     "id": 49,
-    "legajoEstudiante": 117755,
+    "estudianteId": 117755,
     "calle": "Calle 66",
     "numero": 1496
   },
   {
     "id": 50,
-    "legajoEstudiante": 161478,
+    "estudianteId": 161478,
     "calle": "Calle 50",
     "numero": 510
   },
   {
     "id": 51,
-    "legajoEstudiante": 134567,
+    "estudianteId": 134567,
     "calle": "Calle 19",
     "numero": 734
   }

@@ -9,11 +9,11 @@ import type { Materia } from '../types/Materia';
 import type { Estudiante } from '../types/Estudiante';
 import type { Inscripcion } from '../types/Inscripcion';
 import type { PeriodoCarga } from '../types/PeriodoCarga';
-import type { CargaConceptual, NotaConceptual } from '../types/CargaConceptual';
+import type { CargaValorativa, NotaValorativa } from '../types/CargaValorativa';
 import type { CargaNumerica } from '../types/CargaNumerica';
 import type { ErroresCarga } from '../types/formTypes/cargaFormTypes';
 import { crearCargaSchema } from '../types/schemas/cargaSchema';
-import { NOTAS_CONCEPTUALES_OPCIONES } from '../constants/cargaForm';
+import { NOTAS_VALORATIVAS_OPCIONES } from '../constants/cargaForm';
 import { estaVigente, diasHasta } from '../constants/fechas';
 import { SOLO_NUMEROS } from '../constants/regexPatterns';
 import EstadoBadge from '../components/elements/EstadoBadge';
@@ -35,7 +35,7 @@ function InscriptosCursada() {
   const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useFetch<Estudiante[]>('/data/estudiantes.json');
   const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useFetch<Inscripcion[]>('/data/inscripciones.json');
   const { data: periodosData, loading: loadingPeriodos, error: errorPeriodos } = useFetch<PeriodoCarga[]>('/data/periodosCarga.json');
-  const { data: cargasConceptualesData, setData: setCargasConceptuales, loading: loadingCC, error: errorCC } = useFetch<CargaConceptual[]>('/data/cargasConceptuales.json');
+  const { data: cargasValorativasData, setData: setCargasValorativas, loading: loadingCV, error: errorCV } = useFetch<CargaValorativa[]>('/data/cargasValorativas.json');
   const { data: cargasNumericasData, setData: setCargasNumericas, loading: loadingCN, error: errorCN } = useFetch<CargaNumerica[]>('/data/cargasNumericas.json');
 
   const cursos = cursosData ?? [];
@@ -44,7 +44,7 @@ function InscriptosCursada() {
   const estudiantes = estudiantesData ?? [];
   const inscripciones = inscripcionesData ?? [];
   const periodos = periodosData ?? [];
-  const cargasConceptuales = cargasConceptualesData ?? [];
+  const cargasValorativas = cargasValorativasData ?? [];
   const cargasNumericas = cargasNumericasData ?? [];
 
   const cursada = cursadas.find(c => String(c.id) === cursadaId);
@@ -57,7 +57,7 @@ function InscriptosCursada() {
     : undefined;
 
   const nombreMateria = (materiaId: number) => materias.find(m => m.id === materiaId)?.nombre ?? '—';
-  const estudianteDe = (legajo: number) => estudiantes.find(e => e.legajo === legajo);
+  const estudianteDe = (id: number) => estudiantes.find(e => e.id === id);
 
   const inscripcionesDeCursada = cursada ? inscripciones.filter(i => i.cursadaId === cursada.id) : [];
 
@@ -66,14 +66,14 @@ function InscriptosCursada() {
     ? [...periodos].filter(p => p.cicloLectivoId === cursada.cicloLectivoId).sort((a, b) => b.fechaIni.localeCompare(a.fechaIni))
     : [];
 
-  const cargaDeEnPeriodo = (inscripcionId: number, periodo?: PeriodoCarga): CargaConceptual | CargaNumerica | undefined => {
+  const cargaDeEnPeriodo = (inscripcionId: number, periodo?: PeriodoCarga): CargaValorativa | CargaNumerica | undefined => {
     if (!periodo) return undefined;
-    return periodo.tipo === 'Numérica'
+    return periodo.tipo === 'Numerica'
       ? cargasNumericas.find(c => c.inscripcionId === inscripcionId && c.periodoCargaId === periodo.id)
-      : cargasConceptuales.find(c => c.inscripcionId === inscripcionId && c.periodoCargaId === periodo.id);
+      : cargasValorativas.find(c => c.inscripcionId === inscripcionId && c.periodoCargaId === periodo.id);
   };
 
-  const cargaDe = (inscripcionId: number): CargaConceptual | CargaNumerica | undefined =>
+  const cargaDe = (inscripcionId: number): CargaValorativa | CargaNumerica | undefined =>
     cargaDeEnPeriodo(inscripcionId, periodoActivo);
 
   // El % de asistencia se calcula con las inasistencias del período de carga más reciente
@@ -189,7 +189,7 @@ function InscriptosCursada() {
   const handleGuardarTodo = () => {
     if (!periodoActivo) return;
 
-    let listaConceptual = cargasConceptuales;
+    let listaValorativa = cargasValorativas;
     let listaNumerica = cargasNumericas;
     const nuevosErrores: Record<number, ErroresCarga> = {};
     let huboErrores = false;
@@ -213,7 +213,7 @@ function InscriptosCursada() {
 
       const inasistencias = valores.inasistencias === '' ? null : Number(valores.inasistencias);
 
-      if (periodoActivo.tipo === 'Numérica') {
+      if (periodoActivo.tipo === 'Numerica') {
         const calificacion = valores.calificacion === '' ? null : Number(valores.calificacion);
         const existente = listaNumerica.find(c => c.inscripcionId === inscripcionId && c.periodoCargaId === periodoActivo.id);
         listaNumerica = existente
@@ -223,12 +223,12 @@ function InscriptosCursada() {
               inscripcionId, periodoCargaId: periodoActivo.id, calificacion, inasistencias,
             }];
       } else {
-        const calificacion = valores.calificacion === '' ? null : (valores.calificacion as NotaConceptual);
-        const existente = listaConceptual.find(c => c.inscripcionId === inscripcionId && c.periodoCargaId === periodoActivo.id);
-        listaConceptual = existente
-          ? listaConceptual.map(c => (c.id === existente.id ? { ...c, calificacion, inasistencias } : c))
-          : [...listaConceptual, {
-              id: listaConceptual.length > 0 ? Math.max(...listaConceptual.map(c => c.id)) + 1 : 1,
+        const calificacion = valores.calificacion === '' ? null : (valores.calificacion as NotaValorativa);
+        const existente = listaValorativa.find(c => c.inscripcionId === inscripcionId && c.periodoCargaId === periodoActivo.id);
+        listaValorativa = existente
+          ? listaValorativa.map(c => (c.id === existente.id ? { ...c, calificacion, inasistencias } : c))
+          : [...listaValorativa, {
+              id: listaValorativa.length > 0 ? Math.max(...listaValorativa.map(c => c.id)) + 1 : 1,
               inscripcionId, periodoCargaId: periodoActivo.id, calificacion, inasistencias,
             }];
       }
@@ -237,7 +237,7 @@ function InscriptosCursada() {
     setErroresCarga(prev => ({ ...prev, ...nuevosErrores }));
     if (huboErrores) return;
 
-    setCargasConceptuales(listaConceptual);
+    setCargasValorativas(listaValorativa);
     setCargasNumericas(listaNumerica);
     setInputsCarga({});
     mostrarToast(TOAST.CARGA_GUARDADA);
@@ -250,7 +250,7 @@ function InscriptosCursada() {
   const [errorNotaFinal, setErrorNotaFinal] = useState<string | undefined>(undefined);
 
   const inscripcionEnDetalle = inscripcionesDeCursada.find(i => i.id === detalleAbierto);
-  const estudianteEnDetalle = inscripcionEnDetalle ? estudianteDe(inscripcionEnDetalle.legajoEstudiante) : undefined;
+  const estudianteEnDetalle = inscripcionEnDetalle ? estudianteDe(inscripcionEnDetalle.estudianteId) : undefined;
 
   const abrirDetalle = (inscripcion: Inscripcion) => {
     setDetalleAbierto(inscripcion.id);
@@ -283,9 +283,9 @@ function InscriptosCursada() {
   // ── Estados de carga ──────────────────────────────────────────────────────
 
   const loading = loadingCursos || loadingCursadas || loadingMaterias || loadingEstudiantes || loadingInscripciones
-    || loadingPeriodos || loadingCC || loadingCN;
+    || loadingPeriodos || loadingCV || loadingCN;
   const error   = errorCursos   || errorCursadas   || errorMaterias   || errorEstudiantes   || errorInscripciones
-    || errorPeriodos   || errorCC   || errorCN;
+    || errorPeriodos   || errorCV   || errorCN;
   if (loading || error) return <EstadoCarga loading={loading} error={error} />;
 
   if (!cursada) {
@@ -308,8 +308,8 @@ function InscriptosCursada() {
     );
   }
 
-  // Selector de calificación conceptual (TEA/TEP/TED) con el estilo estándar del sistema.
-  const renderSelectorConceptual = (inscripcionId: number, vista: 'd' | 'm') => {
+  // Selector de calificación valorativa (TEA/TEP/TED) con el estilo estándar del sistema.
+  const renderSelectorValorativa = (inscripcionId: number, vista: 'd' | 'm') => {
     const clave = `${vista}-${inscripcionId}`;
     const valores = valoresDe(inscripcionId);
     const erroresFila = erroresCarga[inscripcionId] ?? {};
@@ -365,7 +365,7 @@ function InscriptosCursada() {
                   Sin calificar
                 </button>
               </li>
-              {NOTAS_CONCEPTUALES_OPCIONES.map(nota => (
+              {NOTAS_VALORATIVAS_OPCIONES.map(nota => (
                 <li key={nota}>
                   <button
                     type="button"
@@ -405,7 +405,7 @@ function InscriptosCursada() {
 
         <div>
           <h1 className="font-headline text-headline-md font-bold text-on-surface">
-            {curso ? `${nombreMateria(cursada.materiaId)} ${curso.nivel}°${curso.division}` : nombreMateria(cursada.materiaId)}
+            {curso ? `${nombreMateria(cursada.materiaId)} ${curso.nivel}°${curso.nombre}` : nombreMateria(cursada.materiaId)}
           </h1>
           <p className="font-body text-body-sm text-on-surface-variant mt-1">
             Estudiantes inscriptos en esta cursada
@@ -480,7 +480,7 @@ function InscriptosCursada() {
               </thead>
               <tbody className="divide-y divide-outline-variant">
                 {inscripcionesDeCursada.map(inscripcion => {
-                  const estudiante = estudianteDe(inscripcion.legajoEstudiante);
+                  const estudiante = estudianteDe(inscripcion.estudianteId);
                   const valores = valoresDe(inscripcion.id);
                   const erroresFila = erroresCarga[inscripcion.id] ?? {};
                   return (
@@ -501,7 +501,7 @@ function InscriptosCursada() {
                         <>
                           <td className="px-4 py-3">
                             <div className="flex flex-col gap-1">
-                              {periodoActivo.tipo === 'Numérica' ? (
+                              {periodoActivo.tipo === 'Numerica' ? (
                                 <input
                                   type="text"
                                   inputMode="numeric"
@@ -513,7 +513,7 @@ function InscriptosCursada() {
                                     erroresFila.calificacion ? 'border-error' : 'border-outline-variant'
                                   }`}
                                 />
-                              ) : renderSelectorConceptual(inscripcion.id, 'd')}
+                              ) : renderSelectorValorativa(inscripcion.id, 'd')}
                               {erroresFila.calificacion && (
                                 <span className="font-body text-xs text-error">{erroresFila.calificacion}</span>
                               )}
@@ -563,7 +563,7 @@ function InscriptosCursada() {
           {/* Vista mobile/tablet: cards */}
           <div className="lg:hidden flex flex-col gap-3">
             {inscripcionesDeCursada.map(inscripcion => {
-              const estudiante = estudianteDe(inscripcion.legajoEstudiante);
+              const estudiante = estudianteDe(inscripcion.estudianteId);
               const valores = valoresDe(inscripcion.id);
               const erroresFila = erroresCarga[inscripcion.id] ?? {};
               return (
@@ -595,7 +595,7 @@ function InscriptosCursada() {
                     <div className="flex flex-col gap-3 border-t border-outline-variant pt-3">
                       <div className="flex flex-col gap-1">
                         <label className="font-label text-label-md text-on-surface-variant">Calificación</label>
-                        {periodoActivo.tipo === 'Numérica' ? (
+                        {periodoActivo.tipo === 'Numerica' ? (
                           <input
                             type="text"
                             inputMode="numeric"
@@ -607,7 +607,7 @@ function InscriptosCursada() {
                               erroresFila.calificacion ? 'border-error' : 'border-outline-variant'
                             }`}
                           />
-                        ) : renderSelectorConceptual(inscripcion.id, 'm')}
+                        ) : renderSelectorValorativa(inscripcion.id, 'm')}
                         {erroresFila.calificacion && (
                           <span className="font-body text-xs text-error">{erroresFila.calificacion}</span>
                         )}

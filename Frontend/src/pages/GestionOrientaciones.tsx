@@ -1,18 +1,18 @@
 import { useState } from 'react';
 import { useFetch } from '../hooks/useFetch';
-import { useEspecialidadModal } from '../hooks/useEspecialidadModal';
+import { useOrientacionModal } from '../hooks/useOrientacionModal';
 import { useToast } from '../hooks/useToast';
-import type { Especialidad } from '../types/Especialidad';
-import EspecialidadModal from '../components/modals/EspecialidadModal';
+import type { Orientacion } from '../types/Orientacion';
+import OrientacionModal from '../components/modals/OrientacionModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
 
-function GestionEspecialidades() {
-  const { data: especialidadesData, setData: setEspecialidades, loading, error } = useFetch<Especialidad[]>('/data/especialidades.json');
-  const especialidades = especialidadesData ?? [];
+function GestionOrientaciones() {
+  const { data: orientacionesData, setData: setOrientaciones, loading, error } = useFetch<Orientacion[]>('/data/orientaciones.json');
+  const orientaciones = orientacionesData ?? [];
 
-  const [especialidadAEliminar, setEspecialidadAEliminar] = useState<number | null>(null);
+  const [orientacionAEliminar, setOrientacionAEliminar] = useState<number | null>(null);
   const { mostrarToast } = useToast();
 
   const {
@@ -20,38 +20,38 @@ function GestionEspecialidades() {
     form, errores,
     abrirModalNuevo, abrirModalEdicion, cerrarModal,
     handleChange, validarForm,
-  } = useEspecialidadModal();
+  } = useOrientacionModal();
 
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = () => {
-    if (!validarForm(especialidades)) return;
+    if (!validarForm(orientaciones)) return;
 
     if (modoEdicion && idEditando !== null) {
-      setEspecialidades(prev =>
+      setOrientaciones(prev =>
         (prev ?? []).map(esp =>
           esp.id === idEditando ? { ...esp, nombre: form.nombre } : esp
         )
       );
       cerrarModal();
-      mostrarToast(TOAST.ESPECIALIDAD_MODIFICADA);
+      mostrarToast(TOAST.ORIENTACION_MODIFICADA);
     } else {
-      const nuevoId = especialidades.length > 0
-        ? Math.max(...especialidades.map(e => e.id)) + 1
+      const nuevoId = orientaciones.length > 0
+        ? Math.max(...orientaciones.map(e => e.id)) + 1
         : 1;
-      setEspecialidades(prev => [...(prev ?? []), { id: nuevoId, nombre: form.nombre }]);
+      setOrientaciones(prev => [...(prev ?? []), { id: nuevoId, nombre: form.nombre }]);
       cerrarModal();
-      mostrarToast(TOAST.ESPECIALIDAD_CREADA);
+      mostrarToast(TOAST.ORIENTACION_CREADA);
     }
   };
 
   // ── Eliminar ──────────────────────────────────────────────────────────────
 
   const handleEliminar = () => {
-    if (especialidadAEliminar === null) return;
-    setEspecialidades(prev => (prev ?? []).filter(esp => esp.id !== especialidadAEliminar));
-    setEspecialidadAEliminar(null);
-    mostrarToast(TOAST.ESPECIALIDAD_ELIMINADA);
+    if (orientacionAEliminar === null) return;
+    setOrientaciones(prev => (prev ?? []).filter(esp => esp.id !== orientacionAEliminar));
+    setOrientacionAEliminar(null);
+    mostrarToast(TOAST.ORIENTACION_ELIMINADA);
   };
 
   // ── Estados de carga ──────────────────────────────────────────────────────
@@ -67,10 +67,10 @@ function GestionEspecialidades() {
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h1 className="font-headline text-headline-md font-bold text-on-surface">
-            Gestión de Especialidades
+            Gestión de Orientaciones
           </h1>
           <p className="font-body text-body-sm text-on-surface-variant mt-1">
-            Administra las especialidades disponibles en el sistema.
+            Administra las orientaciones disponibles en el sistema.
           </p>
         </div>
         <button
@@ -78,19 +78,19 @@ function GestionEspecialidades() {
           className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
         >
           <span className="material-symbols-outlined text-[1.25rem]">add</span>
-          Nueva Especialidad
+          Nueva Orientación
         </button>
       </div>
 
       {/* Contador */}
       <p className="font-body text-body-sm text-on-surface-variant -mt-4">
-        {especialidades.length} {especialidades.length === 1 ? 'especialidad' : 'especialidades'} en total
+        {orientaciones.length} {orientaciones.length === 1 ? 'orientación' : 'orientaciones'} en total
       </p>
 
       {/* Listado */}
-      {especialidades.length === 0 ? (
+      {orientaciones.length === 0 ? (
         <div className="bg-background rounded-xl border border-outline-variant shadow-sm px-4 py-10 text-center font-body text-body-sm text-on-surface-variant">
-          No hay especialidades registradas.
+          No hay orientaciones registradas.
         </div>
       ) : (
         <>
@@ -105,7 +105,7 @@ function GestionEspecialidades() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant">
-                {especialidades.map(esp => (
+                {orientaciones.map(esp => (
                   <tr key={esp.id} className="hover:bg-surface-container-high transition-colors duration-150">
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface">{esp.nombre}</td>
                     <td className="px-4 py-3">
@@ -118,7 +118,7 @@ function GestionEspecialidades() {
                           <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                         </button>
                         <button
-                          onClick={() => setEspecialidadAEliminar(esp.id)}
+                          onClick={() => setOrientacionAEliminar(esp.id)}
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
                           title="Eliminar"
                         >
@@ -133,14 +133,14 @@ function GestionEspecialidades() {
             </div>
             <div className="px-md py-sm bg-surface-container border-t border-outline-variant">
               <p className="font-body text-body-sm text-on-surface-variant">
-                {especialidades.length} {especialidades.length === 1 ? 'especialidad' : 'especialidades'}
+                {orientaciones.length} {orientaciones.length === 1 ? 'orientación' : 'orientaciones'}
               </p>
             </div>
           </div>
 
           {/* Vista mobile/tablet: cards */}
           <div className="lg:hidden flex flex-col gap-3">
-            {especialidades.map(esp => (
+            {orientaciones.map(esp => (
               <div
                 key={esp.id}
                 className="bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex items-center justify-between gap-3 flex-wrap"
@@ -155,7 +155,7 @@ function GestionEspecialidades() {
                     <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                   </button>
                   <button
-                    onClick={() => setEspecialidadAEliminar(esp.id)}
+                    onClick={() => setOrientacionAEliminar(esp.id)}
                     className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
                     title="Eliminar"
                   >
@@ -170,7 +170,7 @@ function GestionEspecialidades() {
 
       {/* Modal nuevo / edición */}
       {modalAbierto && (
-        <EspecialidadModal
+        <OrientacionModal
           modoEdicion={modoEdicion}
           form={form}
           errores={errores}
@@ -181,12 +181,12 @@ function GestionEspecialidades() {
       )}
 
       {/* Modal confirmación de eliminación */}
-      {especialidadAEliminar !== null && (
+      {orientacionAEliminar !== null && (
         <ConfirmEliminar
-          titulo="Eliminar Especialidad"
-          mensaje="¿Estás seguro de que querés eliminar esta especialidad? Esta acción no se puede deshacer."
+          titulo="Eliminar Orientación"
+          mensaje="¿Estás seguro de que querés eliminar esta orientación? Esta acción no se puede deshacer."
           onConfirmar={handleEliminar}
-          onCancelar={() => setEspecialidadAEliminar(null)}
+          onCancelar={() => setOrientacionAEliminar(null)}
         />
       )}
 
@@ -194,4 +194,4 @@ function GestionEspecialidades() {
   );
 }
 
-export default GestionEspecialidades;
+export default GestionOrientaciones;

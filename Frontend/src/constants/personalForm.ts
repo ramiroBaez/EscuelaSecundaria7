@@ -36,9 +36,7 @@ export const SITUACION_REVISTA_OPCIONES: SituacionRevista[] = [
   'Servicio Provisorio',
 ];
 
-// El DNI, CUIL y email no pueden repetirse entre distintas personas del personal
-// (se usa tanto al crear/editar desde Gestión de Personal como al cargar un docente
-// nuevo directamente desde una suplencia).
+// El DNI, CUIL y email no pueden repetirse entre distintas personas del personal.
 export function erroresPersonalDuplicado(
   datos: { dni: string; cuil: string; email: string },
   personalExistente: Personal[],

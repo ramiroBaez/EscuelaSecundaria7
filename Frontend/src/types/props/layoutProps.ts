@@ -10,10 +10,9 @@ export const menuData: MenuItem[] = [
     subItems: [
       { name: 'Materias', href: '/estructura-institucional/materias' },
       { name: 'Cursos', href: '/estructura-institucional/cursos' },
-      { name: 'Especialidades', href: '/estructura-institucional/especialidades' },
+      { name: 'Orientaciones', href: '/estructura-institucional/orientaciones' },
       { name: 'Aulas', href: '/estructura-institucional/aulas' },
       { name: 'Ciclos Lectivos', href: '/estructura-institucional/ciclos-lectivos' },
-      { name: 'Períodos de Intensificación', href: '/estructura-institucional/periodos-intensificacion' },
     ],
     href: '/estructura-institucional'
   },
@@ -44,7 +43,6 @@ export const menuData: MenuItem[] = [
     icon: 'badge',
     subItems: [
       { name: 'Personal', href: '/recursos-humanos/personal' },
-      { name: 'Licencias', href: '/recursos-humanos/licencias' },
     ],
     href: '/recursos-humanos'
   },

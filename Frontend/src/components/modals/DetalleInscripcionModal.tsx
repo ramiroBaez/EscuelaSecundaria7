@@ -1,5 +1,5 @@
 import type { Estudiante } from '../../types/Estudiante';
-import type { NotaConceptual } from '../../types/CargaConceptual';
+import type { NotaValorativa } from '../../types/CargaValorativa';
 import { useToast } from '../../hooks/useToast';
 import { TOAST } from '../../constants/toastMessages';
 
@@ -10,7 +10,7 @@ const UMBRAL_ASISTENCIA_REGULAR = 75;
 export interface PeriodoCargaResumen {
   id: number;
   descripcion: string;
-  calificacion: NotaConceptual | number | null;
+  calificacion: NotaValorativa | number | null;
   inasistencias: number | null;
 }
 
@@ -53,7 +53,7 @@ function DetalleInscripcionModal({
               {estudiante.apellido}, {estudiante.nombre}
             </h2>
             <p className="font-body text-body-sm text-on-surface-variant mt-0.5">
-              DNI {estudiante.dni} · Legajo {estudiante.legajo}
+              DNI {estudiante.dni} · ID {estudiante.id}
             </p>
           </div>
           <button

@@ -16,11 +16,11 @@ import { TIPOS_ASISTENCIA_OPCIONES } from '../constants/asistenciaForm';
 import { estadoClase } from '../constants/estadoClases';
 
 // Detalle de un estudiante desde "Mis Cursos" (Seguimiento y Evaluación): una ficha
-// acotada para docentes, sin datos de legajo, domicilio ni certificados/constancias
+// acotada para docentes, sin datos de id, domicilio ni certificados/constancias
 // (eso es propio de la gestión de Trayectorias Educativas). En su lugar, permite
 // consultar la asistencia institucional registrada en una fecha puntual.
 function DetalleEstudianteMiCurso() {
-  const { cursoId, legajo } = useParams<{ cursoId: string; legajo: string }>();
+  const { cursoId, id } = useParams<{ cursoId: string; id: string }>();
   const navigate = useNavigate();
 
   const { data: cursosData, loading: loadingCursos, error: errorCursos } = useFetch<Curso[]>('/data/cursos.json');
@@ -29,14 +29,14 @@ function DetalleEstudianteMiCurso() {
   const { mostrarToast } = useToast();
 
   const curso = (cursosData ?? []).find(c => String(c.id) === cursoId);
-  const estudiante = (estudiantesData ?? []).find(e => String(e.legajo) === legajo);
+  const estudiante = (estudiantesData ?? []).find(e => String(e.id) === id);
   const asistencias = asistenciasData ?? [];
 
   const [fechaBuscada, setFechaBuscada] = useState('');
 
   // A lo sumo una asistencia institucional por estudiante y por día.
   const asistenciaDelDia = estudiante && fechaBuscada
-    ? asistencias.find(a => a.legajoEstudiante === estudiante.legajo && a.fecha === fechaBuscada)
+    ? asistencias.find(a => a.estudianteId === estudiante.id && a.fecha === fechaBuscada)
     : undefined;
 
   const esInasistencia = asistenciaDelDia !== undefined && asistenciaDelDia.tipo !== 'Asistencia Completa';
@@ -128,7 +128,7 @@ function DetalleEstudianteMiCurso() {
         <div>
           <h1 className="font-headline text-headline-md font-bold text-on-surface">Estudiante no encontrado</h1>
           <p className="font-body text-body-sm text-on-surface-variant mt-1">
-            No existe un estudiante con el legajo {legajo} en este curso.
+            No existe un estudiante con el id {id} en este curso.
           </p>
         </div>
       </div>

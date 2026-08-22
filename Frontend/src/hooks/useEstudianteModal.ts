@@ -14,14 +14,14 @@ import { formatCuil } from '../types/formTypes/estudianteFormTypes';
 export function useEstudianteModal() {
   const [modalAbierto, setModalAbierto]         = useState(false);
   const [modoEdicion, setModoEdicion]           = useState(false);
-  const [legajoEditando, setLegajoEditando]     = useState<number | null>(null);
+  const [idEditando, setIdEditando]             = useState<number | null>(null);
   const [form, setForm]                         = useState<FormEstudiante>(formVacio);
   const [errores, setErrores]                   = useState<ErroresPrincipales>({});
   const [erroresContactos, setErroresContactos] = useState<ErroresContacto[]>([{}]);
 
   const abrirModalEdicion = (est: Estudiante, contactosExistentes: ContactoEmergencia[]) => {
     const contactos = contactosExistentes.length > 0
-      ? contactosExistentes.map(c => ({ nombre: c.nombre, apellido: c.apellido, dni: String(c.dni), cuil: c.cuil, email: c.email, telefono: c.telefono }))
+      ? contactosExistentes.map(c => ({ nombre: c.nombre, apellido: c.apellido, dni: String(c.dni), cuil: c.cuil, email: c.email, telefono: String(c.telefono) }))
       : [{ ...contactoVacio }];
     setForm({
       apellido:         est.apellido,
@@ -29,10 +29,9 @@ export function useEstudianteModal() {
       dni:              String(est.dni),
       cuil:             est.cuil,
       email:            est.email,
-      telefono:         est.telefono,
+      telefono:         String(est.telefono),
       fechaNacimiento:  est.fechaNacimiento,
       folio:            String(est.folio),
-      legajo:           String(est.legajo),
       libro:            String(est.libro),
       nacionalidad:     est.nacionalidad,
       contactos,
@@ -40,7 +39,7 @@ export function useEstudianteModal() {
     setErrores({});
     setErroresContactos(contactos.map(() => ({})));
     setModoEdicion(true);
-    setLegajoEditando(est.legajo);
+    setIdEditando(est.id);
     setModalAbierto(true);
   };
 
@@ -49,7 +48,7 @@ export function useEstudianteModal() {
     setErrores({});
     setErroresContactos([{}]);
     setModoEdicion(false);
-    setLegajoEditando(null);
+    setIdEditando(null);
     setModalAbierto(true);
   };
 
@@ -106,25 +105,19 @@ export function useEstudianteModal() {
     }
     if (!errs.dni) {
       const dniDuplicado = estudiantesExistentes.some(est =>
-        est.legajo !== legajoEditando && est.dni === Number(form.dni)
+        est.id !== idEditando && est.dni === Number(form.dni)
       );
       if (dniDuplicado) errs.dni = 'Ya existe un estudiante con este DNI';
     }
-    if (!errs.legajo) {
-      const legajoDuplicado = estudiantesExistentes.some(est =>
-        est.legajo !== legajoEditando && est.legajo === Number(form.legajo)
-      );
-      if (legajoDuplicado) errs.legajo = 'Ya existe un estudiante con este legajo';
-    }
     if (!errs.cuil) {
       const cuilDuplicado = estudiantesExistentes.some(est =>
-        est.legajo !== legajoEditando && est.cuil === form.cuil
+        est.id !== idEditando && est.cuil === form.cuil
       );
       if (cuilDuplicado) errs.cuil = 'Ya existe un estudiante con este CUIL';
     }
     if (!errs.folio && !errs.libro) {
       const folioLibroDuplicado = estudiantesExistentes.some(est =>
-        est.legajo !== legajoEditando && est.folio === Number(form.folio) && est.libro === Number(form.libro)
+        est.id !== idEditando && est.folio === Number(form.folio) && est.libro === Number(form.libro)
       );
       if (folioLibroDuplicado) {
         errs.folio = 'Ya existe un estudiante con esta combinación de folio y libro';
@@ -180,7 +173,7 @@ export function useEstudianteModal() {
   return {
     modalAbierto,
     modoEdicion,
-    legajoEditando,
+    idEditando,
     form,
     errores,
     erroresContactos,
