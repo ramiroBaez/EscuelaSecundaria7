@@ -3,6 +3,7 @@ import { useToast } from '../../hooks/useToast';
 import { TOAST } from '../../constants/toastMessages';
 import type { FormInscripcionMesa, ErroresInscripcionMesa } from '../../types/formTypes/inscripcionMesaFormTypes';
 import type { EstudianteListado } from '../../types/EstudianteListado';
+import { normalizarBusqueda as norm } from '../../constants/normalizarTexto';
 
 interface InscripcionMesaModalProps {
   modoEdicion: boolean;
@@ -28,28 +29,43 @@ function InscripcionMesaModal({
   onToggleAsistio,
 }: InscripcionMesaModalProps) {
   const { mostrarToast } = useToast();
+  const nombreEgresado = (e: EstudianteListado) => `${e.apellido}, ${e.nombre}`;
+
   const [egresadoOpen, setEgresadoOpen] = useState(false);
   const egresadoRef = useRef<HTMLDivElement>(null);
 
+  const [egresadoQuery, setEgresadoQuery] = useState(() => {
+    const actual = egresadosDisponibles.find(e => String(e.id) === form.estudianteId);
+    return actual ? nombreEgresado(actual) : '';
+  });
+
+  const cerrarEgresadoDropdown = () => {
+    setEgresadoOpen(false);
+    const actual = egresadosDisponibles.find(e => String(e.id) === form.estudianteId);
+    setEgresadoQuery(actual ? nombreEgresado(actual) : '');
+  };
+
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (egresadoRef.current && !egresadoRef.current.contains(e.target as Node)) setEgresadoOpen(false);
+      if (egresadoRef.current && !egresadoRef.current.contains(e.target as Node)) cerrarEgresadoDropdown();
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [egresadosDisponibles, form.estudianteId]);
 
   const handleCancelar = () => {
     mostrarToast(modoEdicion ? TOAST.CANCELANDO_EDICION : TOAST.CANCELANDO_CARGA);
     onClose();
   };
 
-  const seleccionarEgresado = (valor: string) => {
-    onChange({ target: { name: 'estudianteId', value: valor } } as React.ChangeEvent<HTMLInputElement>);
+  const seleccionarEgresado = (e: EstudianteListado) => {
+    onChange({ target: { name: 'estudianteId', value: String(e.id) } } as React.ChangeEvent<HTMLInputElement>);
+    setEgresadoQuery(nombreEgresado(e));
     setEgresadoOpen(false);
   };
 
-  const egresadoActual = egresadosDisponibles.find(e => String(e.id) === form.estudianteId);
+  const egresadosFiltrados = egresadosDisponibles.filter(e => norm(nombreEgresado(e)).includes(norm(egresadoQuery)));
 
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 cursor-not-allowed">
@@ -112,23 +128,24 @@ function InscripcionMesaModal({
             </>
           ) : (
             <div className="flex flex-col gap-1.5">
-              <label className="font-label text-label-md text-on-surface-variant">Egresado</label>
+              <label htmlFor="estudianteId" className="font-label text-label-md text-on-surface-variant">Egresado</label>
               <div ref={egresadoRef} className="relative">
-                <button
-                  type="button"
-                  onClick={() => setEgresadoOpen(prev => !prev)}
-                  style={{ backgroundColor: 'var(--background)' }}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border font-body text-body-sm text-left focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 cursor-pointer ${
+                <input
+                  id="estudianteId"
+                  type="text"
+                  value={egresadoQuery}
+                  onChange={e => { setEgresadoQuery(e.target.value); setEgresadoOpen(true); }}
+                  onFocus={() => setEgresadoOpen(true)}
+                  placeholder="Buscá por apellido o nombre"
+                  autoComplete="off"
+                  style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
+                  className={`w-full pl-3 pr-9 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${
                     errores.estudianteId ? 'border-error' : 'border-outline-variant'
                   }`}
-                >
-                  <span style={{ color: egresadoActual ? 'var(--on-surface)' : 'var(--on-surface-variant)' }}>
-                    {egresadoActual ? `${egresadoActual.apellido}, ${egresadoActual.nombre}` : 'Seleccioná un egresado'}
-                  </span>
-                  <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none transition-transform duration-200 ${egresadoOpen ? 'rotate-180' : ''}`}>
-                    expand_more
-                  </span>
-                </button>
+                />
+                <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none transition-transform duration-200 ${egresadoOpen ? 'rotate-180' : ''}`}>
+                  expand_more
+                </span>
 
                 <div
                   className={`absolute z-20 left-0 right-0 mt-1 bg-background border border-outline-variant rounded-lg shadow-md transition-opacity duration-150 ease-in-out ${
@@ -136,14 +153,14 @@ function InscripcionMesaModal({
                   }`}
                 >
                   <ul className="max-h-48 overflow-y-auto scrollbar-custom">
-                    {egresadosDisponibles.length === 0 ? (
-                      <li className="px-3 py-2 font-body text-body-sm text-on-surface-variant">No hay egresados disponibles</li>
+                    {egresadosFiltrados.length === 0 ? (
+                      <li className="px-3 py-2 font-body text-body-sm text-on-surface-variant">No se encontraron egresados</li>
                     ) : (
-                      egresadosDisponibles.map(e => (
+                      egresadosFiltrados.map(e => (
                         <li key={e.id}>
                           <button
                             type="button"
-                            onClick={() => seleccionarEgresado(String(e.id))}
+                            onClick={() => seleccionarEgresado(e)}
                             className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
                               form.estudianteId === String(e.id)
                                 ? 'bg-secondary-container text-on-secondary-container font-semibold'

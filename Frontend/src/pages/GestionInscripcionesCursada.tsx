@@ -8,15 +8,21 @@ import { nombreCurso, type Curso } from '../types/Curso';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
 import type { EstudianteListado } from '../types/EstudianteListado';
+import type { Estudiante } from '../types/Estudiante';
 import type { Matricula } from '../types/Matricula';
 import type { Inscripcion, TipoInscripcion } from '../types/Inscripcion';
 import type { BloqueHorario } from '../types/BloqueHorario';
+import type { PeriodoCarga } from '../types/PeriodoCarga';
+import type { CargaValorativa } from '../types/CargaValorativa';
+import type { CargaNumerica } from '../types/CargaNumerica';
 import { cicloLectivoActual, type CicloLectivo } from '../types/CicloLectivo';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import SeleccionEstudianteInscripcionModal from '../components/modals/SeleccionEstudianteInscripcionModal';
+import DetalleInscripcionModal, { type PeriodoCargaResumen } from '../components/modals/DetalleInscripcionModal';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
-import { formatFecha } from '../constants/fechas';
+import { formatFecha, diasHasta } from '../constants/fechas';
+import { SOLO_NUMEROS } from '../constants/regexPatterns';
 
 // Dos bloques horarios se superponen si son del mismo día y sus franjas horarias se cruzan.
 const seSuperponenBloques = (a: Pick<BloqueHorario, 'dia' | 'horaIni' | 'horaFin'>, b: Pick<BloqueHorario, 'dia' | 'horaIni' | 'horaFin'>): boolean =>
@@ -30,18 +36,26 @@ function GestionInscripcionesCursada() {
   const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useFetch<Cursada[]>('/data/cursadas.json');
   const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useFetch<Materia[]>('/data/materias.json');
   const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useFetch<EstudianteListado[]>('/data/estudiantes_listado.json');
+  const { data: estudiantesCompletosData, loading: loadingEstudiantesCompletos, error: errorEstudiantesCompletos } = useFetch<Estudiante[]>('/data/estudiantes.json');
   const { setData: setMatriculas, loading: loadingMatriculas, error: errorMatriculas } = useFetch<Matricula[]>('/data/matriculas.json');
   const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useFetch<Inscripcion[]>('/data/inscripciones.json');
   const { data: bloquesData, loading: loadingBloques, error: errorBloques } = useFetch<BloqueHorario[]>('/data/bloquesHorarios.json');
   const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
+  const { data: periodosData, loading: loadingPeriodos, error: errorPeriodos } = useFetch<PeriodoCarga[]>('/data/periodosCarga.json');
+  const { data: cargasValorativasData, loading: loadingCV, error: errorCV } = useFetch<CargaValorativa[]>('/data/cargasValorativas.json');
+  const { data: cargasNumericasData, loading: loadingCN, error: errorCN } = useFetch<CargaNumerica[]>('/data/cargasNumericas.json');
 
   const cursos = cursosData ?? [];
   const cursadas = cursadasData ?? [];
   const materias = materiasData ?? [];
   const estudiantes = estudiantesData ?? [];
+  const estudiantesCompletos = estudiantesCompletosData ?? [];
   const inscripciones = inscripcionesData ?? [];
   const bloques = bloquesData ?? [];
   const ciclos = ciclosData ?? [];
+  const periodos = periodosData ?? [];
+  const cargasValorativas = cargasValorativasData ?? [];
+  const cargasNumericas = cargasNumericasData ?? [];
 
   const curso = cursos.find(c => String(c.id) === cursoId);
   const cursada = cursadas.find(c => String(c.id) === cursadaId && String(c.cursoId) === cursoId);
@@ -50,9 +64,48 @@ function GestionInscripcionesCursada() {
 
   const nombreMateria = (materiaId: number) => materias.find(m => m.id === materiaId)?.nombre ?? '—';
   const estudianteDe = (id: number) => estudiantes.find(e => e.id === id);
+  const estudianteCompletoDe = (id: number) => estudiantesCompletos.find(e => e.id === id);
 
   const inscripcionesDeCursada = cursada ? inscripciones.filter(i => i.cursadaId === cursada.id) : [];
   const bloquesDeCursada = cursada ? bloques.filter(b => b.cursadaId === cursada.id) : [];
+
+  // Todos los períodos de carga del ciclo lectivo de esta cursada, del más reciente al más antiguo.
+  const periodosDeCiclo = cursada
+    ? [...periodos].filter(p => p.cicloLectivoId === cursada.cicloLectivoId).sort((a, b) => b.fechaIni.localeCompare(a.fechaIni))
+    : [];
+
+  const cargaDeEnPeriodo = (inscripcionId: number, periodo?: PeriodoCarga): CargaValorativa | CargaNumerica | undefined => {
+    if (!periodo) return undefined;
+    return periodo.tipo === 'Numerica'
+      ? cargasNumericas.find(c => c.inscripcionId === inscripcionId && c.periodoCargaId === periodo.id)
+      : cargasValorativas.find(c => c.inscripcionId === inscripcionId && c.periodoCargaId === periodo.id);
+  };
+
+  // El % de asistencia se calcula con las inasistencias del período de carga más reciente
+  // que tenga datos cargados, sobre el total de clases dictadas en la cursada.
+  const calcularPorcentajeAsistencia = (inscripcionId: number): number | null => {
+    if (!cursada || cursada.cantidadClases <= 0) return null;
+    const ultimaCarga = periodosDeCiclo
+      .map(periodo => cargaDeEnPeriodo(inscripcionId, periodo))
+      .find(carga => carga?.inasistencias != null);
+    if (!ultimaCarga || ultimaCarga.inasistencias == null) return null;
+    const asistencias = cursada.cantidadClases - ultimaCarga.inasistencias;
+    return Math.round((asistencias / cursada.cantidadClases) * 100);
+  };
+
+  // Solo los períodos que ya terminaron (su fecha de fin ya pasó), no el vigente ni futuros.
+  const periodosPreviosDe = (inscripcionId: number): PeriodoCargaResumen[] =>
+    periodosDeCiclo
+      .filter(periodo => diasHasta(periodo.fechaFin) < 0)
+      .map(periodo => {
+        const carga = cargaDeEnPeriodo(inscripcionId, periodo);
+        return {
+          id: periodo.id,
+          descripcion: periodo.descripcion,
+          calificacion: carga?.calificacion ?? null,
+          inasistencias: carga?.inasistencias ?? null,
+        };
+      });
 
   const { busquedaInscripciones, setBusquedaInscripciones } = useBusqueda();
   const inscripcionesFiltradas = inscripcionesDeCursada.filter(i => {
@@ -152,10 +205,49 @@ function GestionInscripcionesCursada() {
     mostrarToast(TOAST.INSCRIPCION_CREADA);
   };
 
+  // ── Detalle de inscripto (notas por período, no solo la final) ──────────────
+
+  const [detalleAbierto, setDetalleAbierto] = useState<number | null>(null);
+  const [notaFinalInput, setNotaFinalInput] = useState('');
+  const [errorNotaFinal, setErrorNotaFinal] = useState<string | undefined>(undefined);
+
+  const inscripcionEnDetalle = inscripcionesDeCursada.find(i => i.id === detalleAbierto);
+  const estudianteEnDetalle = inscripcionEnDetalle ? estudianteCompletoDe(inscripcionEnDetalle.estudianteId) : undefined;
+
+  const abrirDetalle = (inscripcion: Inscripcion) => {
+    setDetalleAbierto(inscripcion.id);
+    setNotaFinalInput(inscripcion.notaFinal != null ? String(inscripcion.notaFinal) : '');
+    setErrorNotaFinal(undefined);
+  };
+
+  const cerrarDetalle = () => {
+    setDetalleAbierto(null);
+    setNotaFinalInput('');
+    setErrorNotaFinal(undefined);
+  };
+
+  const handleGuardarNotaFinal = () => {
+    if (!inscripcionEnDetalle) return;
+
+    if (notaFinalInput !== '') {
+      if (!SOLO_NUMEROS.test(notaFinalInput) || Number(notaFinalInput) < 1 || Number(notaFinalInput) > 10) {
+        setErrorNotaFinal('La nota debe ser entre 1 y 10');
+        return;
+      }
+    }
+
+    const notaFinal = notaFinalInput === '' ? null : Number(notaFinalInput);
+    setInscripciones(prev => (prev ?? []).map(i => (i.id === inscripcionEnDetalle.id ? { ...i, notaFinal } : i)));
+    mostrarToast(TOAST.NOTA_FINAL_GUARDADA);
+    cerrarDetalle();
+  };
+
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  const cargando = loadingCursos || loadingCursadas || loadingMaterias || loadingEstudiantes || loadingMatriculas || loadingInscripciones || loadingBloques || loadingCiclos;
-  const conError = errorCursos || errorCursadas || errorMaterias || errorEstudiantes || errorMatriculas || errorInscripciones || errorBloques || errorCiclos;
+  const cargando = loadingCursos || loadingCursadas || loadingMaterias || loadingEstudiantes || loadingEstudiantesCompletos
+    || loadingMatriculas || loadingInscripciones || loadingBloques || loadingCiclos || loadingPeriodos || loadingCV || loadingCN;
+  const conError = errorCursos || errorCursadas || errorMaterias || errorEstudiantes || errorEstudiantesCompletos
+    || errorMatriculas || errorInscripciones || errorBloques || errorCiclos || errorPeriodos || errorCV || errorCN;
   if (cargando || conError) return <EstadoCarga loading={cargando} error={conError} />;
 
   if (!curso || !cursada) {
@@ -296,6 +388,7 @@ function GestionInscripcionesCursada() {
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estado</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Fecha</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Nota Final</th>
+                  <th className="w-16 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant">
@@ -318,6 +411,15 @@ function GestionInscripcionesCursada() {
                       <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{formatFecha(inscripcion.fecha)}</td>
                       <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">
                         {inscripcion.notaFinal ?? 'Sin calificar'}
+                      </td>
+                      <td className="px-4 py-3">
+                        <button
+                          onClick={() => abrirDetalle(inscripcion)}
+                          title="Ver detalle"
+                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                        >
+                          <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
+                        </button>
                       </td>
                     </tr>
                   );
@@ -349,9 +451,18 @@ function GestionInscripcionesCursada() {
                       </p>
                       <p className="font-body text-xs text-on-surface-variant mt-0.5">ID {inscripcion.estudianteId}</p>
                     </div>
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container/50 text-on-secondary-container">
-                      {inscripcion.tipo}
-                    </span>
+                    <div className="flex items-center gap-2 flex-wrap shrink-0">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container/50 text-on-secondary-container">
+                        {inscripcion.tipo}
+                      </span>
+                      <button
+                        onClick={() => abrirDetalle(inscripcion)}
+                        title="Ver detalle"
+                        className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                      >
+                        <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
+                      </button>
+                    </div>
                   </div>
                   <div className="flex items-center justify-between gap-3 flex-wrap border-t border-outline-variant pt-3 font-body text-xs text-on-surface-variant">
                     <EstadoBadge estado={inscripcion.estado} />
@@ -371,6 +482,20 @@ function GestionInscripcionesCursada() {
           estudiantes={estudiantesConDisponibilidad}
           onClose={() => setSeleccionAbierta(false)}
           onInscribirSeleccionados={handleInscribirSeleccionados}
+        />
+      )}
+
+      {/* Modal de detalle del inscripto: notas de todos los períodos, no solo la final */}
+      {inscripcionEnDetalle && estudianteEnDetalle && (
+        <DetalleInscripcionModal
+          estudiante={estudianteEnDetalle}
+          notaFinal={notaFinalInput}
+          errorNotaFinal={errorNotaFinal}
+          porcentajeAsistencia={calcularPorcentajeAsistencia(inscripcionEnDetalle.id)}
+          periodos={periodosPreviosDe(inscripcionEnDetalle.id)}
+          onClose={cerrarDetalle}
+          onChangeNotaFinal={valor => { setNotaFinalInput(valor); setErrorNotaFinal(undefined); }}
+          onGuardarNotaFinal={handleGuardarNotaFinal}
         />
       )}
 
