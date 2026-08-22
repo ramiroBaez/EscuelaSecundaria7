@@ -11,10 +11,10 @@ export const TOAST = {
   ESTUDIANTE_MODIFICADO:   'Estudiante modificado con éxito',
   ESTUDIANTE_ELIMINADO:    'Estudiante eliminado con éxito',
 
-  // Especialidades
-  ESPECIALIDAD_CREADA:     'Especialidad creada con éxito',
-  ESPECIALIDAD_MODIFICADA: 'Especialidad modificada con éxito',
-  ESPECIALIDAD_ELIMINADA:  'Especialidad eliminada con éxito',
+  // Orientaciones
+  ORIENTACION_CREADA:     'Orientación creada con éxito',
+  ORIENTACION_MODIFICADA: 'Orientación modificada con éxito',
+  ORIENTACION_ELIMINADA:  'Orientación eliminada con éxito',
 
   // Materias
   MATERIA_CREADA:          'Materia creada con éxito',
@@ -60,25 +60,10 @@ export const TOAST = {
   PERIODO_CARGA_MODIFICADO: 'Período de carga modificado con éxito',
   PERIODO_CARGA_ELIMINADO:  'Período de carga eliminado con éxito',
 
-  // Períodos de Intensificación
-  PERIODO_INTENSIFICACION_CREADO:     'Período de intensificación creado con éxito',
-  PERIODO_INTENSIFICACION_MODIFICADO: 'Período de intensificación modificado con éxito',
-  PERIODO_INTENSIFICACION_ELIMINADO:  'Período de intensificación eliminado con éxito',
-
   // Cursadas
   CURSADA_CREADA:     'Cursada creada con éxito',
   CURSADA_MODIFICADA: 'Cursada modificada con éxito',
   CURSADA_ELIMINADA:  'Cursada eliminada con éxito',
-
-  // Licencias
-  LICENCIA_CREADA:     'Licencia creada con éxito',
-  LICENCIA_MODIFICADA: 'Licencia modificada con éxito',
-  LICENCIA_ELIMINADA:  'Licencia eliminada con éxito',
-
-  // Suplencias
-  SUPLENCIA_CREADA:     'Suplencia creada con éxito',
-  SUPLENCIA_MODIFICADA: 'Suplencia modificada con éxito',
-  SUPLENCIA_ELIMINADA:  'Suplencia eliminada con éxito',
 
   // Inscripciones (a Cursadas)
   INSCRIPCION_CREADA:   'Estudiante inscripto con éxito',

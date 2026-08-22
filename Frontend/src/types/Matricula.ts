@@ -1,6 +1,6 @@
 export interface Matricula {
   id: number;
-  legajoEstudiante: number;
+  estudianteId: number;
   cursoId: number;
   fecha: string;
 }

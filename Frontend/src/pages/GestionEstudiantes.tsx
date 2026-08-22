@@ -35,7 +35,7 @@ function GestionEstudiantes() {
 
   const estudiantesCompletos = estudiantesCompletosData ?? [];
   const estudiantes = (estudiantesData ?? []).filter(est =>
-    estudiantesCompletos.find(e => e.legajo === est.legajo)?.activo !== false
+    estudiantesCompletos.find(e => e.id === est.id)?.activo !== false
   );
 
   const [estudianteAEliminar, setEstudianteAEliminar] = useState<number | null>(null);
@@ -61,7 +61,7 @@ function GestionEstudiantes() {
   }, [location.state, location.pathname, navigate]);
 
   const {
-    modalAbierto, modoEdicion, legajoEditando,
+    modalAbierto, modoEdicion, idEditando,
     form, errores, erroresContactos,
     abrirModalNuevo, abrirModalEdicion, cerrarModal,
     handleChange, handleContactoChange,
@@ -77,9 +77,9 @@ function GestionEstudiantes() {
 
   // ── Editar ────────────────────────────────────────────────────────────────
 
-  const handleAbrirEdicion = (legajo: number) => {
-    const completo = estudiantesCompletos.find(e => e.legajo === legajo);
-    const contactosDelEstudiante = (contactosData ?? []).filter(c => c.legajoEstudiante === legajo);
+  const handleAbrirEdicion = (id: number) => {
+    const completo = estudiantesCompletos.find(e => e.id === id);
+    const contactosDelEstudiante = (contactosData ?? []).filter(c => c.estudianteId === id);
     if (completo) abrirModalEdicion(completo, contactosDelEstudiante);
   };
 
@@ -88,10 +88,10 @@ function GestionEstudiantes() {
   const handleGuardar = () => {
     if (!validarForm(estudiantesCompletos)) return;
 
-    if (modoEdicion && legajoEditando !== null) {
+    if (modoEdicion && idEditando !== null) {
       setEstudiantes(prev =>
         (prev ?? []).map(est =>
-          est.legajo === legajoEditando
+          est.id === idEditando
             ? { ...est, apellido: form.apellido, nombre: form.nombre }
             : est
         )
@@ -101,19 +101,19 @@ function GestionEstudiantes() {
       return;
     }
 
-    const nuevoLegajo = Number(form.legajo);
+    const nuevoId = estudiantesCompletos.length > 0 ? Math.max(...estudiantesCompletos.map(e => e.id)) + 1 : 1;
 
     const nuevoEstudiante: Estudiante = {
+      id: nuevoId,
       activo: true,
       apellido: form.apellido,
       nombre: form.nombre,
       dni: Number(form.dni),
       cuil: form.cuil,
       email: form.email,
-      telefono: form.telefono,
+      telefono: Number(form.telefono),
       fechaNacimiento: form.fechaNacimiento,
       folio: Number(form.folio),
-      legajo: nuevoLegajo,
       libro: Number(form.libro),
       nacionalidad: form.nacionalidad,
       estado: 'Regular',
@@ -123,7 +123,7 @@ function GestionEstudiantes() {
     setEstudiantesCompletos(prev => [...(prev ?? []), nuevoEstudiante]);
     setEstudiantes(prev => [
       ...(prev ?? []),
-      { legajo: nuevoLegajo, apellido: form.apellido, nombre: form.nombre, estado: 'Regular' },
+      { id: nuevoId, apellido: form.apellido, nombre: form.nombre, estado: 'Regular' },
     ]);
 
     setContactos(prev => {
@@ -131,7 +131,7 @@ function GestionEstudiantes() {
       const proximoId = existentes.length > 0 ? Math.max(...existentes.map(c => c.id)) + 1 : 1;
       return [
         ...existentes,
-        ...form.contactos.map((c, idx) => ({ id: proximoId + idx, legajoEstudiante: nuevoLegajo, activo: true, ...c, dni: Number(c.dni) })),
+        ...form.contactos.map((c, idx) => ({ id: proximoId + idx, estudianteId: nuevoId, activo: true, ...c, dni: Number(c.dni), telefono: Number(c.telefono) })),
       ];
     });
 
@@ -143,7 +143,7 @@ function GestionEstudiantes() {
 
   const handleEliminar = () => {
     if (estudianteAEliminar === null) return;
-    setEstudiantesCompletos(prev => (prev ?? []).map(e => e.legajo === estudianteAEliminar ? { ...e, activo: false } : e));
+    setEstudiantesCompletos(prev => (prev ?? []).map(e => e.id === estudianteAEliminar ? { ...e, activo: false } : e));
     setEstudianteAEliminar(null);
     mostrarToast(TOAST.ESTUDIANTE_ELIMINADO);
   };
@@ -257,7 +257,7 @@ function GestionEstudiantes() {
               <thead>
                 <tr className="bg-surface-container border-b border-outline-variant">
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estudiante</th>
-                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Legajo</th>
+                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">ID</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estado</th>
                   <th className="w-full"></th>
                   <th className="w-28 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
@@ -265,9 +265,9 @@ function GestionEstudiantes() {
               </thead>
               <tbody className="divide-y divide-outline-variant">
                 {estudiantesFiltrados.map(est => (
-                  <tr key={est.legajo} className="hover:bg-surface-container-high transition-colors duration-150">
+                  <tr key={est.id} className="hover:bg-surface-container-high transition-colors duration-150">
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{est.apellido}, {est.nombre}</td>
-                    <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{est.legajo}</td>
+                    <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{est.id}</td>
                     <td className="px-4 py-3">
                       <EstadoBadge estado={est.estado} />
                     </td>
@@ -275,21 +275,21 @@ function GestionEstudiantes() {
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-xs">
                         <button
-                          onClick={() => navigate(`/trayectorias-estudiantiles/estudiantes/${est.legajo}`)}
+                          onClick={() => navigate(`/trayectorias-estudiantiles/estudiantes/${est.id}`)}
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                           title="Ver detalle"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                         </button>
                         <button
-                          onClick={() => handleAbrirEdicion(est.legajo)}
+                          onClick={() => handleAbrirEdicion(est.id)}
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                           title="Editar"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                         </button>
                         <button
-                          onClick={() => setEstudianteAEliminar(est.legajo)}
+                          onClick={() => setEstudianteAEliminar(est.id)}
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
                           title="Eliminar"
                         >
@@ -315,31 +315,31 @@ function GestionEstudiantes() {
           <div className="lg:hidden flex flex-col gap-3">
             {estudiantesFiltrados.map(est => (
               <div
-                key={est.legajo}
+                key={est.id}
                 className="bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex flex-col gap-3"
               >
                 <div className="flex items-start justify-between gap-3 flex-wrap">
                   <div>
                     <p className="font-body text-body-sm text-on-surface font-medium">{est.apellido}, {est.nombre}</p>
-                    <p className="font-body text-xs text-on-surface-variant mt-0.5">Legajo {est.legajo}</p>
+                    <p className="font-body text-xs text-on-surface-variant mt-0.5">ID {est.id}</p>
                   </div>
                   <div className="flex items-center gap-xs flex-wrap shrink-0">
                     <button
-                      onClick={() => navigate(`/trayectorias-estudiantiles/estudiantes/${est.legajo}`)}
+                      onClick={() => navigate(`/trayectorias-estudiantiles/estudiantes/${est.id}`)}
                       className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                       title="Ver detalle"
                     >
                       <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                     </button>
                     <button
-                      onClick={() => handleAbrirEdicion(est.legajo)}
+                      onClick={() => handleAbrirEdicion(est.id)}
                       className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                       title="Editar"
                     >
                       <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                     </button>
                     <button
-                      onClick={() => setEstudianteAEliminar(est.legajo)}
+                      onClick={() => setEstudianteAEliminar(est.id)}
                       className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
                       title="Eliminar"
                     >

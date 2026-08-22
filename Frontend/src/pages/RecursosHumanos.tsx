@@ -10,7 +10,7 @@ function RecursosHumanos() {
                     Recursos Humanos - EES 7
                 </h1>
                 <p className="font-body text-body-sm text-on-surface-variant mt-1">
-                    Accede a las herramientas de gestión del personal institucional para administrar docentes, cargos y licencias del plantel activo.
+                    Accede a las herramientas de gestión del personal institucional para administrar docentes y cargos del plantel activo.
                 </p>
             </div>
 

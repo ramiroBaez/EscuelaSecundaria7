@@ -9,7 +9,6 @@ import type { InscripcionMesa } from '../types/InscripcionMesa';
 import type { Materia } from '../types/Materia';
 import type { Personal } from '../types/Personal';
 import type { AsignacionHoraria } from '../types/AsignacionHoraria';
-import type { Licencia } from '../types/Licencia';
 import { cicloLectivoActual, nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
 import MesaExamenModal from '../components/modals/MesaExamenModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
@@ -25,31 +24,17 @@ function GestionMesasExamen() {
   const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useFetch<InscripcionMesa[]>('/data/inscripcionesMesa.json');
   const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
   const { data: horariosData, loading: loadingHorarios, error: errorHorarios } = useFetch<AsignacionHoraria[]>('/data/asignacionesHorarias.json');
-  const { data: licenciasData, loading: loadingLicencias, error: errorLicencias } = useFetch<Licencia[]>('/data/licencias.json');
 
   const materias = (materiasData ?? []).filter(m => m.activo);
   const personal = (personalData ?? []).filter(p => p.activo);
   const inscripciones = inscripcionesData ?? [];
   const ciclos = ciclosData ?? [];
   const horarios = horariosData ?? [];
-  const licencias = licenciasData ?? [];
 
-  // El docente a cargo de una mesa debe tener cargo de Profesor y no estar de licencia
-  // en la fecha de la mesa.
+  // El docente a cargo de una mesa debe tener cargo de Profesor.
   const esDocente = (personalId: string) => horarios.some(h => h.personalId === personalId && h.tipoCargo === 'Profesor');
 
-  const estaDeLicencia = (personalId: string, fecha: string): boolean => {
-    if (!fecha) return false;
-    const horarioIds = horarios.filter(h => h.personalId === personalId).map(h => h.id);
-    return licencias.some(l =>
-      horarioIds.includes(l.asignacionHorariaId) &&
-      l.fechaIni <= fecha &&
-      (l.fechaFin === '' || fecha <= l.fechaFin)
-    );
-  };
-
-  const esDocenteDisponible = (personalId: string, fecha: string): boolean =>
-    esDocente(personalId) && !estaDeLicencia(personalId, fecha);
+  const esDocenteDisponible = (personalId: string): boolean => esDocente(personalId);
 
   // El ciclo activo de esta sesión (ver CicloLectivoContext).
   const { cicloLectivoActivoId } = useCicloLectivo();
@@ -85,7 +70,7 @@ function GestionMesasExamen() {
   const cantidadInscriptos = (mesaId: number) => inscripciones.filter(i => i.mesaId === mesaId).length;
 
   // El docente ya asignado se mantiene visible aunque deje de estar disponible para esa fecha.
-  const personalDocente = personal.filter(p => esDocente(p.id) && (p.id === form.personalId || !estaDeLicencia(p.id, form.fecha)));
+  const personalDocente = personal.filter(p => esDocente(p.id));
 
   // ── Guardar ───────────────────────────────────────────────────────────────
 
@@ -133,8 +118,8 @@ function GestionMesasExamen() {
 
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  const loading = loadingMesas || loadingMaterias || loadingPersonal || loadingInscripciones || loadingCiclos || loadingHorarios || loadingLicencias;
-  const error   = errorMesas   || errorMaterias   || errorPersonal   || errorInscripciones   || errorCiclos   || errorHorarios   || errorLicencias;
+  const loading = loadingMesas || loadingMaterias || loadingPersonal || loadingInscripciones || loadingCiclos || loadingHorarios;
+  const error   = errorMesas   || errorMaterias   || errorPersonal   || errorInscripciones   || errorCiclos   || errorHorarios;
   if (loading || error) return <EstadoCarga loading={loading} error={error} />;
 
   // ── Render ────────────────────────────────────────────────────────────────

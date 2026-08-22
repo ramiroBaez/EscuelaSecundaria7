@@ -9,14 +9,13 @@ import type { Usuario } from '../types/Usuario';
 import type { AsignacionHoraria } from '../types/AsignacionHoraria';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
-import type { Licencia } from '../types/Licencia';
 import { nombreCurso, type Curso } from '../types/Curso';
 import { cicloLectivoActual, type CicloLectivo } from '../types/CicloLectivo';
 import type { BloqueHorario } from '../types/BloqueHorario';
 import type { HorarioForm } from '../types/formTypes/personalFormTypes';
 import { cargoDeMayorJerarquia, rolesDeCargos } from '../constants/cargoJerarquia';
 import { resolverBloquesDeHorario } from '../constants/resolverBloquesAsignacion';
-import { asignacionQueCubreCursada, licenciaActivaDeAsignacion, cursadasDisponiblesParaHorario } from '../constants/cursadasCobertura';
+import { cursadasDisponiblesParaHorario } from '../constants/cursadasCobertura';
 import PersonalModal from '../components/modals/PersonalModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import EstadoCarga from '../components/elements/EstadoCarga';
@@ -34,7 +33,6 @@ function GestionPersonal() {
   const { data: cursosData,   loading: loadingCursos,   error: errorCursos   } = useFetch<Curso[]>('/data/cursos.json');
   const { data: ciclosData,   loading: loadingCiclos,   error: errorCiclos   } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
   const { data: bloquesData, setData: setBloques, loading: loadingBloques,  error: errorBloques  } = useFetch<BloqueHorario[]>('/data/bloquesHorarios.json');
-  const { data: licenciasData, loading: loadingLicencias, error: errorLicencias } = useFetch<Licencia[]>('/data/licencias.json');
 
   const personal = (personalData ?? []).filter(p => p.activo);
   const horarios = horariosData ?? [];
@@ -43,7 +41,6 @@ function GestionPersonal() {
   const cursosLista = cursosData ?? [];
   const ciclos = ciclosData ?? [];
   const bloques = bloquesData ?? [];
-  const licencias = licenciasData ?? [];
   const cicloActualId = cicloLectivoActual(ciclos)?.id;
 
   const horariosDe = (personalId: string) => horarios.filter(h => h.personalId === personalId);
@@ -82,30 +79,21 @@ function GestionPersonal() {
   const cursoOpciones = cursosLista.filter(c => c.activo).map(c => ({ id: c.id, label: nombreCurso(c) }));
 
   // Profesor: elige una cursada (ocupa todos sus bloques) del ciclo lectivo actual que no esté
-  // cubierta por otro profesor vigente, salvo que sea una suplencia sobre un titular de licencia.
+  // cubierta por otro profesor vigente.
   const cursadaOpciones = (horario: HorarioForm) => {
     const disponibles = cursadasDisponiblesParaHorario(
-      horario.situacionRevista, cursadas, cicloActualId, horarios, bloques, licencias, personalIdEditando ?? undefined
+      cursadas, cicloActualId, horarios, bloques, personalIdEditando ?? undefined
     );
-    // La cursada ya asignada a este horario debe seguir apareciendo aunque esté temporalmente
-    // cubierta por una suplencia (ej. el titular editando su propia cursada mientras está de licencia).
+    // La cursada ya asignada a este horario debe seguir apareciendo aunque esté temporalmente cubierta.
     const actual = horario.cursadaId ? cursadas.find(c => c.id === Number(horario.cursadaId)) : undefined;
     const opciones = actual && !disponibles.some(c => c.id === actual.id) ? [...disponibles, actual] : disponibles;
     return opciones.map(c => ({ id: c.id, label: labelCursada(c.id) }));
   };
 
-  // Si el horario es una suplencia sobre una cursada cuyo titular está de licencia, esa licencia
-  // acota el rango de fechas válido para la nueva asignación.
-  const licenciaParaHorario = (h: HorarioForm) => {
-    if (h.tipoCargo !== 'Profesor' || h.situacionRevista !== 'Suplente' || !h.cursadaId) return undefined;
-    const cubridora = asignacionQueCubreCursada(Number(h.cursadaId), horarios, bloques, personalIdEditando ?? undefined);
-    return cubridora ? licenciaActivaDeAsignacion(cubridora.id, licencias) : undefined;
-  };
-
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = () => {
-    if (!validarForm(form.horarios.map(licenciaParaHorario), personalData ?? [])) return;
+    if (!validarForm(personalData ?? [])) return;
 
     const datosPersonal = {
       apellido: form.apellido,
@@ -113,7 +101,7 @@ function GestionPersonal() {
       email:    form.email,
       dni:      Number(form.dni),
       cuil:     form.cuil,
-      telefono: form.telefono,
+      telefono: Number(form.telefono),
     };
 
     const rolesAsignados = rolesDeCargos(form.horarios.map(h => h.tipoCargo as AsignacionHoraria['tipoCargo']));
@@ -215,9 +203,9 @@ function GestionPersonal() {
   // ── Estados de carga ──────────────────────────────────────────────────────
 
   const loading = loadingPersonal || loadingUsuarios || loadingHorarios
-    || loadingCursadas || loadingMaterias || loadingCursos || loadingCiclos || loadingBloques || loadingLicencias;
+    || loadingCursadas || loadingMaterias || loadingCursos || loadingCiclos || loadingBloques;
   const error   = errorPersonal   || errorUsuarios   || errorHorarios
-    || errorCursadas   || errorMaterias   || errorCursos   || errorCiclos   || errorBloques   || errorLicencias;
+    || errorCursadas   || errorMaterias   || errorCursos   || errorCiclos   || errorBloques;
   if (loading || error) return <EstadoCarga loading={loading} error={error} />;
 
   // ── Render ────────────────────────────────────────────────────────────────

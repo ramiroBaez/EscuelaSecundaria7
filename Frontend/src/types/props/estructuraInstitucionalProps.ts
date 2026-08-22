@@ -18,9 +18,9 @@ export const modulesData: Module[] = [
     {
         id: 3,
         icono: "category",
-        titulo: "Especialidades",
-        descripcion: "Pestaña de gestión de las especialidades",
-        url: "/estructura-institucional/especialidades"
+        titulo: "Orientaciones",
+        descripcion: "Pestaña de gestión de las orientaciones",
+        url: "/estructura-institucional/orientaciones"
     },
     {
         id: 4,
@@ -35,12 +35,5 @@ export const modulesData: Module[] = [
         titulo: "Ciclos Lectivos",
         descripcion: "Pestaña de gestión de los ciclos lectivos",
         url: "/estructura-institucional/ciclos-lectivos"
-    },
-    {
-        id: 6,
-        icono: "school",
-        titulo: "Períodos de Intensificación",
-        descripcion: "Pestaña de gestión de los períodos de intensificación",
-        url: "/estructura-institucional/periodos-intensificacion"
     }
 ];

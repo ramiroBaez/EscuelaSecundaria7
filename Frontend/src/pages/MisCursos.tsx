@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useFetch } from '../hooks/useFetch';
 import { nombreCurso, type Curso } from '../types/Curso';
-import type { Especialidad } from '../types/Especialidad';
+import type { Orientacion } from '../types/Orientacion';
 import { turnoLabel } from '../constants/cursoForm';
 import EstadoCarga from '../components/elements/EstadoCarga';
 
@@ -9,18 +9,18 @@ import EstadoCarga from '../components/elements/EstadoCarga';
 function MisCursos() {
   const navigate = useNavigate();
   const { data: cursosData, loading: loadingCursos, error: errorCursos } = useFetch<Curso[]>('/data/cursos.json');
-  const { data: especialidadesData, loading: loadingEspecialidades, error: errorEspecialidades } = useFetch<Especialidad[]>('/data/especialidades.json');
+  const { data: orientacionesData, loading: loadingOrientaciones, error: errorOrientaciones } = useFetch<Orientacion[]>('/data/orientaciones.json');
 
   const cursos = (cursosData ?? []).filter(c => c.activo);
-  const especialidades = especialidadesData ?? [];
+  const orientaciones = orientacionesData ?? [];
 
-  const nombreEspecialidad = (especialidadId?: number): string | undefined =>
-    especialidadId !== undefined ? especialidades.find(e => e.id === especialidadId)?.nombre : undefined;
+  const nombreOrientacion = (orientacionId?: number): string | undefined =>
+    orientacionId !== undefined ? orientaciones.find(e => e.id === orientacionId)?.nombre : undefined;
 
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  const loading = loadingCursos || loadingEspecialidades;
-  const error = errorCursos || errorEspecialidades;
+  const loading = loadingCursos || loadingOrientaciones;
+  const error = errorCursos || errorOrientaciones;
   if (loading || error) return <EstadoCarga loading={loading} error={error} />;
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -58,7 +58,7 @@ function MisCursos() {
                 <tr className="bg-surface-container border-b border-outline-variant">
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Curso</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Turno</th>
-                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Especialidad</th>
+                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Orientación</th>
                   <th className="w-full"></th>
                   <th className="w-24 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
                 </tr>
@@ -73,7 +73,7 @@ function MisCursos() {
                       </span>
                     </td>
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">
-                      {nombreEspecialidad(curso.especialidadId) ?? '—'}
+                      {nombreOrientacion(curso.orientacionId) ?? '—'}
                     </td>
                     <td></td>
                     <td className="px-4 py-3">
@@ -109,8 +109,8 @@ function MisCursos() {
                   <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container text-on-secondary-container">
                     {turnoLabel(curso.turno)}
                   </span>
-                  {nombreEspecialidad(curso.especialidadId) && (
-                    <span className="font-body text-xs text-on-surface-variant">{nombreEspecialidad(curso.especialidadId)}</span>
+                  {nombreOrientacion(curso.orientacionId) && (
+                    <span className="font-body text-xs text-on-surface-variant">{nombreOrientacion(curso.orientacionId)}</span>
                   )}
                 </div>
                 <button

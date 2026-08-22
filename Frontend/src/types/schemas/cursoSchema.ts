@@ -8,24 +8,24 @@ export const cursoSchema = z.object({
     .regex(SOLO_NUMEROS, 'Solo se permiten números')
     .refine(val => Number(val) >= 1 && Number(val) <= 6, 'El nivel debe ser entre 1 y 6'),
 
-  division: z
+  nombre: z
     .string()
-    .min(1, 'La división es obligatoria')
-    .regex(/^[A-Z]$/, 'La división debe ser una única letra'),
+    .min(1, 'El nombre es obligatorio')
+    .regex(/^[A-Z]$/, 'El nombre debe ser una única letra'),
 
   turno: z
     .string()
     .min(1, 'El turno es obligatorio'),
 
-  // Solo se exige para 4to, 5to y 6to año (ver superRefine): los demás niveles no tienen especialidad.
-  especialidadId: z.string(),
+  // Solo se exige para 4to, 5to y 6to año (ver superRefine): los demás niveles no tienen orientación.
+  orientacionId: z.string(),
 }).superRefine((data, ctx) => {
   const nivel = Number(data.nivel);
-  if (nivel >= 4 && nivel <= 6 && !data.especialidadId) {
+  if (nivel >= 4 && nivel <= 6 && !data.orientacionId) {
     ctx.addIssue({
       code: 'custom',
-      path: ['especialidadId'],
-      message: 'La especialidad es obligatoria para 4to, 5to y 6to año',
+      path: ['orientacionId'],
+      message: 'La orientación es obligatoria para 4to, 5to y 6to año',
     });
   }
 });

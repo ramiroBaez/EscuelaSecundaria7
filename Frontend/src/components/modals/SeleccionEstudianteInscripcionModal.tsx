@@ -14,7 +14,7 @@ interface EstudianteConDisponibilidad {
 interface SeleccionEstudianteInscripcionModalProps {
   estudiantes: EstudianteConDisponibilidad[];
   onClose: () => void;
-  onInscribirSeleccionados: (seleccion: { legajo: number; tipo: TipoInscripcion }[]) => void;
+  onInscribirSeleccionados: (seleccion: { id: number; tipo: TipoInscripcion }[]) => void;
 }
 
 interface SelectTipoInscripcionProps {
@@ -97,25 +97,25 @@ function SeleccionEstudianteInscripcionModal({
   const elegibles = estudiantes.filter(e => e.motivo === undefined);
   const cantidadSeleccionados = Object.keys(activos).length;
 
-  const activarInscripcion = (legajo: number) => {
-    setActivos(prev => ({ ...prev, [legajo]: 'Normal' }));
+  const activarInscripcion = (id: number) => {
+    setActivos(prev => ({ ...prev, [id]: 'Normal' }));
   };
 
-  const cancelarInscripcion = (legajo: number) => {
+  const cancelarInscripcion = (id: number) => {
     setActivos(prev => {
       const resto = { ...prev };
-      delete resto[legajo];
+      delete resto[id];
       return resto;
     });
   };
 
-  const cambiarTipo = (legajo: number, tipo: TipoInscripcion) => {
-    setActivos(prev => ({ ...prev, [legajo]: tipo }));
+  const cambiarTipo = (id: number, tipo: TipoInscripcion) => {
+    setActivos(prev => ({ ...prev, [id]: tipo }));
   };
 
   const handleInscribirSeleccionados = () => {
     if (cantidadSeleccionados === 0) return;
-    onInscribirSeleccionados(Object.entries(activos).map(([legajo, tipo]) => ({ legajo: Number(legajo), tipo })));
+    onInscribirSeleccionados(Object.entries(activos).map(([id, tipo]) => ({ id: Number(id), tipo })));
   };
 
   return (
@@ -208,7 +208,7 @@ function SeleccionEstudianteInscripcionModal({
                   <thead>
                     <tr className="bg-surface-container border-b border-outline-variant">
                       <th className="w-[35%] text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estudiante</th>
-                      <th className="w-[12%] text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Legajo</th>
+                      <th className="w-[12%] text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">ID</th>
                       <th className="w-[23%] text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estado</th>
                       {/* Ancho fijo (no auto, dado table-fixed) que ya contempla el estado activo de la
                           fila (select + botón cerrar): así ninguna fila reacomoda la columna al activarse. */}
@@ -217,10 +217,10 @@ function SeleccionEstudianteInscripcionModal({
                   </thead>
                   <tbody className="divide-y divide-outline-variant">
                     {visibles.map(({ estudiante: est, motivo }) => {
-                      const activo = activos[est.legajo];
+                      const activo = activos[est.id];
                       return (
                         <tr
-                          key={est.legajo}
+                          key={est.id}
                           className={`transition-colors duration-150 ${motivo ? 'opacity-50' : 'hover:bg-surface-container-high'}`}
                         >
                           <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium">
@@ -229,7 +229,7 @@ function SeleccionEstudianteInscripcionModal({
                               <span className="block font-normal text-xs text-on-surface-variant mt-0.5">{motivo}</span>
                             )}
                           </td>
-                          <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{est.legajo}</td>
+                          <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{est.id}</td>
                           <td className="px-4 py-3">
                             <EstadoBadge estado={est.estado} />
                           </td>
@@ -243,7 +243,7 @@ function SeleccionEstudianteInscripcionModal({
                             ) : activo === undefined ? (
                               <div className="flex justify-end">
                                 <button
-                                  onClick={() => activarInscripcion(est.legajo)}
+                                  onClick={() => activarInscripcion(est.id)}
                                   className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                                   title="Inscribir"
                                 >
@@ -254,10 +254,10 @@ function SeleccionEstudianteInscripcionModal({
                               <div className="flex items-center justify-end gap-1.5">
                                 <SelectTipoInscripcion
                                   valor={activo}
-                                  onSelect={(tipo) => cambiarTipo(est.legajo, tipo)}
+                                  onSelect={(tipo) => cambiarTipo(est.id, tipo)}
                                 />
                                 <button
-                                  onClick={() => cancelarInscripcion(est.legajo)}
+                                  onClick={() => cancelarInscripcion(est.id)}
                                   className="cursor-pointer p-0.5 rounded text-on-surface-variant hover:text-error transition-colors duration-150"
                                   title="Cancelar inscripción"
                                 >
@@ -277,16 +277,16 @@ function SeleccionEstudianteInscripcionModal({
               {/* Vista mobile/tablet: cards */}
               <div className="lg:hidden flex flex-col gap-3">
                 {visibles.map(({ estudiante: est, motivo }) => {
-                  const activo = activos[est.legajo];
+                  const activo = activos[est.id];
                   return (
                     <div
-                      key={est.legajo}
+                      key={est.id}
                       className={`bg-background rounded-xl border border-outline-variant shadow-sm p-4 flex flex-col gap-3 ${motivo ? 'opacity-50' : ''}`}
                     >
                       <div className="flex items-start justify-between gap-3 flex-wrap">
                         <div>
                           <p className="font-body text-body-sm text-on-surface font-medium">{est.apellido}, {est.nombre}</p>
-                          <p className="font-body text-xs text-on-surface-variant mt-0.5">Legajo {est.legajo}</p>
+                          <p className="font-body text-xs text-on-surface-variant mt-0.5">ID {est.id}</p>
                           <div className="mt-1.5">
                             <EstadoBadge estado={est.estado} />
                           </div>
@@ -296,7 +296,7 @@ function SeleccionEstudianteInscripcionModal({
                         </div>
                         {!motivo && activo === undefined && (
                           <button
-                            onClick={() => activarInscripcion(est.legajo)}
+                            onClick={() => activarInscripcion(est.id)}
                             className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150 shrink-0"
                             title="Inscribir"
                           >
@@ -308,10 +308,10 @@ function SeleccionEstudianteInscripcionModal({
                         <div className="border-t border-outline-variant pt-3 flex items-center gap-1.5">
                           <SelectTipoInscripcion
                             valor={activo}
-                            onSelect={(tipo) => cambiarTipo(est.legajo, tipo)}
+                            onSelect={(tipo) => cambiarTipo(est.id, tipo)}
                           />
                           <button
-                            onClick={() => cancelarInscripcion(est.legajo)}
+                            onClick={() => cancelarInscripcion(est.id)}
                             className="cursor-pointer p-0.5 rounded text-on-surface-variant hover:text-error transition-colors duration-150"
                             title="Cancelar inscripción"
                           >

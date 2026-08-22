@@ -1,4 +1,4 @@
-export type CamposCurso = 'nivel' | 'division' | 'turno' | 'especialidadId';
+export type CamposCurso = 'nivel' | 'nombre' | 'turno' | 'orientacionId';
 
 export type FormCurso = Record<CamposCurso, string>;
 

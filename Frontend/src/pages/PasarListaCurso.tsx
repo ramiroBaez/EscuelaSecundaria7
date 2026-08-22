@@ -48,17 +48,17 @@ function PasarListaCurso() {
 
   const matriculados = (matriculasData ?? [])
     .filter(m => curso !== undefined && m.cursoId === curso.id)
-    .map(m => estudiantes.find(e => e.legajo === m.legajoEstudiante))
+    .map(m => estudiantes.find(e => e.id === m.estudianteId))
     .filter((e): e is EstudianteListado => e !== undefined)
     .sort((a, b) => a.apellido.localeCompare(b.apellido));
 
   // Aula donde debería estar el estudiante en este momento, según el bloque horario (día +
   // franja) vigente de alguna de sus cursadas regulares. Si no tiene clase ahora, undefined.
-  const aulaActualDe = (legajo: number): string | undefined => {
+  const aulaActualDe = (id: number): string | undefined => {
     const dia = diaSemanaActual();
     if (!dia) return undefined;
     const hora = horaActual();
-    const inscripcionesDelEstudiante = inscripciones.filter(i => i.legajoEstudiante === legajo && i.estado === 'Regular');
+    const inscripcionesDelEstudiante = inscripciones.filter(i => i.estudianteId === id && i.estado === 'Regular');
     for (const insc of inscripcionesDelEstudiante) {
       const bloqueActual = bloques.find(b => b.cursadaId === insc.cursadaId && b.dia === dia && b.horaIni <= hora && hora < b.horaFin);
       if (!bloqueActual) continue;
@@ -78,38 +78,38 @@ function PasarListaCurso() {
     setSincronizado(true);
     const mapa: Record<number, boolean> = {};
     matriculados.forEach(est => {
-      const registroHoy = asistenciasData.find(a => a.legajoEstudiante === est.legajo && a.fecha === hoy);
-      mapa[est.legajo] = !registroHoy || registroHoy.tipo !== 'Falta Completa';
+      const registroHoy = asistenciasData.find(a => a.estudianteId === est.id && a.fecha === hoy);
+      mapa[est.id] = !registroHoy || registroHoy.tipo !== 'Falta Completa';
     });
     setPresentes(mapa);
   }
 
-  const toggleAsistencia = (legajo: number) => {
-    setPresentes(prev => ({ ...prev, [legajo]: !prev[legajo] }));
+  const toggleAsistencia = (id: number) => {
+    setPresentes(prev => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const cantidadAusentes = matriculados.filter(est => presentes[est.legajo] === false).length;
+  const cantidadAusentes = matriculados.filter(est => presentes[est.id] === false).length;
 
   // Ya se pasó lista hoy si al menos uno de los matriculados tiene un registro de hoy:
   // se puede seguir editando (guardar vuelve a reemplazar el registro de hoy de cada uno).
   const yaPasoListaHoy = matriculados.length > 0 && matriculados.some(est =>
-    (asistenciasData ?? []).some(a => a.legajoEstudiante === est.legajo && a.fecha === hoy)
+    (asistenciasData ?? []).some(a => a.estudianteId === est.id && a.fecha === hoy)
   );
 
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = () => {
-    const legajosDeEsteCurso = matriculados.map(est => est.legajo);
+    const idsDeEsteCurso = matriculados.map(est => est.id);
     setAsistencias(prev => {
       const actuales = prev ?? [];
       // Se reemplaza el registro de hoy de cada matriculado (permite retomar/corregir la lista del día).
-      const restantes = actuales.filter(a => !(a.fecha === hoy && legajosDeEsteCurso.includes(a.legajoEstudiante)));
+      const restantes = actuales.filter(a => !(a.fecha === hoy && idsDeEsteCurso.includes(a.estudianteId)));
       let proximoId = actuales.length > 0 ? Math.max(...actuales.map(a => a.id)) + 1 : 1;
       const nuevos: AsistenciaInstitucional[] = matriculados.map(est => ({
         id: proximoId++,
-        legajoEstudiante: est.legajo,
+        estudianteId: est.id,
         fecha: hoy,
-        tipo: presentes[est.legajo] ? 'Asistencia Completa' : 'Falta Completa',
+        tipo: presentes[est.id] ? 'Asistencia Completa' : 'Falta Completa',
         justificada: false,
       }));
       return [...restantes, ...nuevos];
@@ -199,7 +199,7 @@ function PasarListaCurso() {
               <thead>
                 <tr className="bg-surface-container border-b border-outline-variant">
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estudiante</th>
-                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Legajo</th>
+                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">ID</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Aula actual</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estado</th>
                   <th className="w-24 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Presente</th>
@@ -207,16 +207,16 @@ function PasarListaCurso() {
               </thead>
               <tbody className="divide-y divide-outline-variant">
                 {matriculados.map(est => {
-                  const presente = presentes[est.legajo] ?? true;
-                  const aula = aulaActualDe(est.legajo);
+                  const presente = presentes[est.id] ?? true;
+                  const aula = aulaActualDe(est.id);
                   return (
                     <tr
-                      key={est.legajo}
-                      onClick={() => toggleAsistencia(est.legajo)}
+                      key={est.id}
+                      onClick={() => toggleAsistencia(est.id)}
                       className="cursor-pointer transition-colors duration-150 hover:bg-surface-container-high"
                     >
                       <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{est.apellido}, {est.nombre}</td>
-                      <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{est.legajo}</td>
+                      <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{est.id}</td>
                       <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{aula ?? '—'}</td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         <span className={`font-label text-xs font-medium ${presente ? 'text-on-surface-variant' : 'text-error'}`}>
@@ -227,7 +227,7 @@ function PasarListaCurso() {
                         <input
                           type="checkbox"
                           checked={presente}
-                          onChange={() => toggleAsistencia(est.legajo)}
+                          onChange={() => toggleAsistencia(est.id)}
                           onClick={(e) => e.stopPropagation()}
                           className="w-4 h-4 accent-primary cursor-pointer rounded border-outline-variant"
                         />
@@ -243,16 +243,16 @@ function PasarListaCurso() {
           {/* Vista mobile/tablet: cards */}
           <div className="lg:hidden flex flex-col gap-3">
             {matriculados.map(est => {
-              const presente = presentes[est.legajo] ?? true;
-              const aula = aulaActualDe(est.legajo);
+              const presente = presentes[est.id] ?? true;
+              const aula = aulaActualDe(est.id);
               return (
                 <label
-                  key={est.legajo}
+                  key={est.id}
                   className="cursor-pointer bg-background rounded-xl border border-outline-variant shadow-sm p-4 flex items-center justify-between gap-3"
                 >
                   <div>
                     <p className="font-body text-body-sm text-on-surface font-medium">{est.apellido}, {est.nombre}</p>
-                    <p className="font-body text-xs text-on-surface-variant mt-0.5">Legajo {est.legajo} · Aula: {aula ?? '—'}</p>
+                    <p className="font-body text-xs text-on-surface-variant mt-0.5">ID {est.id} · Aula: {aula ?? '—'}</p>
                     <span className={`font-label text-xs font-medium ${presente ? 'text-on-surface-variant' : 'text-error'}`}>
                       {presente ? 'Presente' : 'Ausente'}
                     </span>
@@ -260,7 +260,7 @@ function PasarListaCurso() {
                   <input
                     type="checkbox"
                     checked={presente}
-                    onChange={() => toggleAsistencia(est.legajo)}
+                    onChange={() => toggleAsistencia(est.id)}
                     className="w-4 h-4 accent-primary cursor-pointer rounded border-outline-variant shrink-0"
                   />
                 </label>

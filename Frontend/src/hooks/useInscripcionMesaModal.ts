@@ -21,7 +21,7 @@ export function useInscripcionMesaModal() {
 
   const abrirModalEdicion = (inscripcion: InscripcionMesa) => {
     setForm({
-      legajoEstudiante: String(inscripcion.legajoEstudiante),
+      estudianteId: String(inscripcion.estudianteId),
       nota: inscripcion.nota !== null ? String(inscripcion.nota) : '',
       asistio: inscripcion.asistio,
     });

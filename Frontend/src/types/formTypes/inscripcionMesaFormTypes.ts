@@ -1,4 +1,4 @@
-export type CamposInscripcionMesa = 'legajoEstudiante' | 'nota';
+export type CamposInscripcionMesa = 'estudianteId' | 'nota';
 
 export type FormInscripcionMesa = Record<CamposInscripcionMesa, string> & { asistio: boolean };
 

@@ -49,14 +49,14 @@ function GestionInscripcionesCursada() {
   const esCicloActualEfectivo = cursada !== undefined && cursada.cicloLectivoId === cicloLectivoActual(ciclos)?.id;
 
   const nombreMateria = (materiaId: number) => materias.find(m => m.id === materiaId)?.nombre ?? '—';
-  const estudianteDe = (legajo: number) => estudiantes.find(e => e.legajo === legajo);
+  const estudianteDe = (id: number) => estudiantes.find(e => e.id === id);
 
   const inscripcionesDeCursada = cursada ? inscripciones.filter(i => i.cursadaId === cursada.id) : [];
   const bloquesDeCursada = cursada ? bloques.filter(b => b.cursadaId === cursada.id) : [];
 
   const { busquedaInscripciones, setBusquedaInscripciones } = useBusqueda();
   const inscripcionesFiltradas = inscripcionesDeCursada.filter(i => {
-    const estudiante = estudianteDe(i.legajoEstudiante);
+    const estudiante = estudianteDe(i.estudianteId);
     return estudiante !== undefined && norm(`${estudiante.apellido} ${estudiante.nombre}`).includes(norm(busquedaInscripciones));
   });
 
@@ -70,11 +70,11 @@ function GestionInscripcionesCursada() {
   const motivoNoElegible = (est: EstudianteListado): string | undefined => {
     if (!cursada) return undefined;
 
-    if (inscripcionesDeCursada.some(i => i.legajoEstudiante === est.legajo)) {
+    if (inscripcionesDeCursada.some(i => i.estudianteId === est.id)) {
       return 'Ya está inscripto en esta cursada';
     }
 
-    const inscripcionesDelEstudiante = inscripciones.filter(i => i.legajoEstudiante === est.legajo);
+    const inscripcionesDelEstudiante = inscripciones.filter(i => i.estudianteId === est.id);
 
     // 1. No debe tener la materia de esta cursada aprobada en otra inscripción.
     const materiaYaAprobada = inscripcionesDelEstudiante.some(i => {
@@ -109,14 +109,14 @@ function GestionInscripcionesCursada() {
 
   // ── Inscribir seleccionados ─────────────────────────────────────────────────
 
-  const handleInscribirSeleccionados = (seleccion: { legajo: number; tipo: TipoInscripcion }[]) => {
+  const handleInscribirSeleccionados = (seleccion: { id: number; tipo: TipoInscripcion }[]) => {
     if (!cursada || seleccion.length === 0 || !esCicloActualEfectivo) return;
 
     const hoy = new Date().toISOString().slice(0, 10);
     let proximoId = (inscripcionesData ?? []).length > 0 ? Math.max(...(inscripcionesData ?? []).map(i => i.id)) + 1 : 1;
-    const nuevasInscripciones: Inscripcion[] = seleccion.map(({ legajo, tipo }) => ({
+    const nuevasInscripciones: Inscripcion[] = seleccion.map(({ id, tipo }) => ({
       id: proximoId++,
-      legajoEstudiante: legajo,
+      estudianteId: id,
       cursadaId: cursada.id,
       tipo,
       estado: 'Regular',
@@ -132,17 +132,17 @@ function GestionInscripcionesCursada() {
       let resultado = prevMatriculas ?? [];
       for (const nuevaInscripcion of nuevasInscripciones) {
         const inscripcionesDelEstudiante = [
-          ...inscripciones.filter(i => i.legajoEstudiante === nuevaInscripcion.legajoEstudiante),
+          ...inscripciones.filter(i => i.estudianteId === nuevaInscripcion.estudianteId),
           nuevaInscripcion,
         ];
         const cursoMasAlto = cursoMasAltoDe(inscripcionesDelEstudiante);
         if (!cursoMasAlto) continue;
 
-        const matriculaActual = resultado.find(m => m.legajoEstudiante === nuevaInscripcion.legajoEstudiante);
+        const matriculaActual = resultado.find(m => m.estudianteId === nuevaInscripcion.estudianteId);
         if (!matriculaActual || matriculaActual.cursoId !== cursoMasAlto.id) {
-          const restantes = resultado.filter(m => m.legajoEstudiante !== nuevaInscripcion.legajoEstudiante);
+          const restantes = resultado.filter(m => m.estudianteId !== nuevaInscripcion.estudianteId);
           const proximoIdMatricula = restantes.length > 0 ? Math.max(...restantes.map(m => m.id)) + 1 : 1;
-          resultado = [...restantes, { id: proximoIdMatricula, legajoEstudiante: nuevaInscripcion.legajoEstudiante, cursoId: cursoMasAlto.id, fecha: hoy }];
+          resultado = [...restantes, { id: proximoIdMatricula, estudianteId: nuevaInscripcion.estudianteId, cursoId: cursoMasAlto.id, fecha: hoy }];
         }
       }
       return resultado;
@@ -291,7 +291,7 @@ function GestionInscripcionesCursada() {
               <thead>
                 <tr className="bg-surface-container border-b border-outline-variant">
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estudiante</th>
-                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Legajo</th>
+                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">ID</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Tipo</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estado</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Fecha</th>
@@ -300,13 +300,13 @@ function GestionInscripcionesCursada() {
               </thead>
               <tbody className="divide-y divide-outline-variant">
                 {inscripcionesFiltradas.map(inscripcion => {
-                  const estudiante = estudianteDe(inscripcion.legajoEstudiante);
+                  const estudiante = estudianteDe(inscripcion.estudianteId);
                   return (
                     <tr key={inscripcion.id} className="hover:bg-surface-container-high transition-colors duration-150">
                       <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">
                         {estudiante ? `${estudiante.apellido}, ${estudiante.nombre}` : '—'}
                       </td>
-                      <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{inscripcion.legajoEstudiante}</td>
+                      <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{inscripcion.estudianteId}</td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container/50 text-on-secondary-container">
                           {inscripcion.tipo}
@@ -336,7 +336,7 @@ function GestionInscripcionesCursada() {
           {/* Vista mobile/tablet: cards */}
           <div className="lg:hidden flex flex-col gap-3">
             {inscripcionesFiltradas.map(inscripcion => {
-              const estudiante = estudianteDe(inscripcion.legajoEstudiante);
+              const estudiante = estudianteDe(inscripcion.estudianteId);
               return (
                 <div
                   key={inscripcion.id}
@@ -347,7 +347,7 @@ function GestionInscripcionesCursada() {
                       <p className="font-body text-body-sm text-on-surface font-medium">
                         {estudiante ? `${estudiante.apellido}, ${estudiante.nombre}` : '—'}
                       </p>
-                      <p className="font-body text-xs text-on-surface-variant mt-0.5">Legajo {inscripcion.legajoEstudiante}</p>
+                      <p className="font-body text-xs text-on-surface-variant mt-0.5">ID {inscripcion.estudianteId}</p>
                     </div>
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container/50 text-on-secondary-container">
                       {inscripcion.tipo}

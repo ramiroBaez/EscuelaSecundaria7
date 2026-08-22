@@ -157,7 +157,7 @@ function MiPerfil() {
 
   const iniciarEdicion = (campo: CampoContacto) => {
     setCampoEditando(campo);
-    setValorTemp(personal[campo]);
+    setValorTemp(String(personal[campo]));
     setError(undefined);
   };
 
@@ -180,7 +180,8 @@ function MiPerfil() {
       return;
     }
 
-    setPersonalData(prev => (prev ?? []).map(p => p.id === personalIdActual ? { ...p, [campoEditando]: valorTemp } : p));
+    const valorGuardado = campoEditando === 'telefono' ? Number(valorTemp) : valorTemp;
+    setPersonalData(prev => (prev ?? []).map(p => p.id === personalIdActual ? { ...p, [campoEditando]: valorGuardado } : p));
     setCampoEditando(null);
     setValorTemp('');
     setError(undefined);
@@ -222,7 +223,7 @@ function MiPerfil() {
 
           <CampoContactoEditable
             label="Teléfono"
-            valor={personal.telefono}
+            valor={String(personal.telefono)}
             editando={campoEditando === 'telefono'}
             valorTemp={valorTemp}
             error={campoEditando === 'telefono' ? error : undefined}

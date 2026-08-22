@@ -45,11 +45,11 @@ function InscripcionMesaModal({
   };
 
   const seleccionarEgresado = (valor: string) => {
-    onChange({ target: { name: 'legajoEstudiante', value: valor } } as React.ChangeEvent<HTMLInputElement>);
+    onChange({ target: { name: 'estudianteId', value: valor } } as React.ChangeEvent<HTMLInputElement>);
     setEgresadoOpen(false);
   };
 
-  const egresadoActual = egresadosDisponibles.find(e => String(e.legajo) === form.legajoEstudiante);
+  const egresadoActual = egresadosDisponibles.find(e => String(e.id) === form.estudianteId);
 
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 cursor-not-allowed">
@@ -119,7 +119,7 @@ function InscripcionMesaModal({
                   onClick={() => setEgresadoOpen(prev => !prev)}
                   style={{ backgroundColor: 'var(--background)' }}
                   className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border font-body text-body-sm text-left focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 cursor-pointer ${
-                    errores.legajoEstudiante ? 'border-error' : 'border-outline-variant'
+                    errores.estudianteId ? 'border-error' : 'border-outline-variant'
                   }`}
                 >
                   <span style={{ color: egresadoActual ? 'var(--on-surface)' : 'var(--on-surface-variant)' }}>
@@ -140,17 +140,17 @@ function InscripcionMesaModal({
                       <li className="px-3 py-2 font-body text-body-sm text-on-surface-variant">No hay egresados disponibles</li>
                     ) : (
                       egresadosDisponibles.map(e => (
-                        <li key={e.legajo}>
+                        <li key={e.id}>
                           <button
                             type="button"
-                            onClick={() => seleccionarEgresado(String(e.legajo))}
+                            onClick={() => seleccionarEgresado(String(e.id))}
                             className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
-                              form.legajoEstudiante === String(e.legajo)
+                              form.estudianteId === String(e.id)
                                 ? 'bg-secondary-container text-on-secondary-container font-semibold'
                                 : 'text-on-surface hover:bg-surface-container-high'
                             }`}
                           >
-                            {e.apellido}, {e.nombre} — Legajo {e.legajo}
+                            {e.apellido}, {e.nombre} — ID {e.id}
                           </button>
                         </li>
                       ))
@@ -158,8 +158,8 @@ function InscripcionMesaModal({
                   </ul>
                 </div>
               </div>
-              {errores.legajoEstudiante && (
-                <p className="font-body text-xs text-error">{errores.legajoEstudiante}</p>
+              {errores.estudianteId && (
+                <p className="font-body text-xs text-error">{errores.estudianteId}</p>
               )}
             </div>
           )}

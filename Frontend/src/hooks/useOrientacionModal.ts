@@ -1,25 +1,25 @@
 import { useState } from 'react';
-import type { Especialidad } from '../types/Especialidad';
-import { especialidadSchema } from '../types/schemas/especialidadSchema';
-import type { FormEspecialidad, ErroresEspecialidad } from '../types/formTypes/especialidadFormTypes';
-import { formVacioEspecialidad } from '../constants/especialidadForm';
+import type { Orientacion } from '../types/Orientacion';
+import { orientacionSchema } from '../types/schemas/orientacionSchema';
+import type { FormOrientacion, ErroresOrientacion } from '../types/formTypes/orientacionFormTypes';
+import { formVacioOrientacion } from '../constants/orientacionForm';
 
-export function useEspecialidadModal() {
+export function useOrientacionModal() {
   const [modalAbierto, setModalAbierto] = useState(false);
   const [modoEdicion, setModoEdicion]   = useState(false);
   const [idEditando, setIdEditando]     = useState<number | null>(null);
-  const [form, setForm]                 = useState<FormEspecialidad>({ ...formVacioEspecialidad });
-  const [errores, setErrores]           = useState<ErroresEspecialidad>({});
+  const [form, setForm]                 = useState<FormOrientacion>({ ...formVacioOrientacion });
+  const [errores, setErrores]           = useState<ErroresOrientacion>({});
 
   const abrirModalNuevo = () => {
-    setForm({ ...formVacioEspecialidad });
+    setForm({ ...formVacioOrientacion });
     setErrores({});
     setModoEdicion(false);
     setIdEditando(null);
     setModalAbierto(true);
   };
 
-  const abrirModalEdicion = (esp: Especialidad) => {
+  const abrirModalEdicion = (esp: Orientacion) => {
     setForm({ nombre: esp.nombre });
     setErrores({});
     setModoEdicion(true);
@@ -29,35 +29,35 @@ export function useEspecialidadModal() {
 
   const cerrarModal = () => {
     setModalAbierto(false);
-    setForm({ ...formVacioEspecialidad });
+    setForm({ ...formVacioOrientacion });
     setErrores({});
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setForm(prev => ({ ...prev, [name]: value }));
-    if (errores[name as keyof ErroresEspecialidad]) {
+    if (errores[name as keyof ErroresOrientacion]) {
       setErrores(prev => ({ ...prev, [name]: undefined }));
     }
   };
 
-  const validarForm = (especialidadesExistentes: Especialidad[] = []): boolean => {
-    const resultado = especialidadSchema.safeParse(form);
+  const validarForm = (orientacionesExistentes: Orientacion[] = []): boolean => {
+    const resultado = orientacionSchema.safeParse(form);
     if (!resultado.success) {
-      const errs: ErroresEspecialidad = {};
+      const errs: ErroresOrientacion = {};
       resultado.error.issues.forEach(issue => {
-        const f = String(issue.path[0]) as keyof ErroresEspecialidad;
+        const f = String(issue.path[0]) as keyof ErroresOrientacion;
         if (!errs[f]) errs[f] = issue.message;
       });
       setErrores(errs);
       return false;
     }
 
-    const yaExiste = especialidadesExistentes.some(esp =>
+    const yaExiste = orientacionesExistentes.some(esp =>
       esp.id !== idEditando && esp.nombre.trim().toLowerCase() === form.nombre.trim().toLowerCase()
     );
     if (yaExiste) {
-      setErrores({ nombre: 'Ya existe una especialidad con este nombre' });
+      setErrores({ nombre: 'Ya existe una orientación con este nombre' });
       return false;
     }
 

@@ -11,7 +11,7 @@ import type { Materia } from '../types/Materia';
 import type { Curso } from '../types/Curso';
 import type { PeriodoCarga } from '../types/PeriodoCarga';
 import type { CargaNumerica } from '../types/CargaNumerica';
-import type { CargaConceptual } from '../types/CargaConceptual';
+import type { CargaValorativa } from '../types/CargaValorativa';
 import { nombreCurso } from '../types/Curso';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import SeccionInfo from '../components/elements/SeccionInfo';
@@ -29,21 +29,21 @@ const ESTADOS_INSCRIPCION: Array<EstadoInscripcion | 'Todos'> = [
 ];
 
 function DetalleEstudiante() {
-  const { legajo } = useParams<{ legajo: string }>();
+  const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { data, loading, error } = useFetch<Estudiante[]>('/data/estudiantes.json');
   const { data: contactosData, setData: setContactos, loading: loadingContactos, error: errorContactos } = useFetch<ContactoEmergencia[]>('/data/contactosEmergencia.json');
-  const { data: domiciliosData, setData: setDomicilios, loading: loadingDomicilios, error: errorDomicilios } = useFetch<Domicilio[]>('/data/domicilios.json');
+  const { data: domiciliosData, loading: loadingDomicilios, error: errorDomicilios } = useFetch<Domicilio[]>('/data/domicilios.json');
   const { data: inscripcionesData, loading: loadingInscripciones, error: errorInscripciones } = useFetch<Inscripcion[]>('/data/inscripciones.json');
   const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useFetch<Cursada[]>('/data/cursadas.json');
   const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useFetch<Materia[]>('/data/materias.json');
   const { data: cursosData, loading: loadingCursos, error: errorCursos } = useFetch<Curso[]>('/data/cursos.json');
   const { data: periodosCargaData, loading: loadingPeriodos, error: errorPeriodos } = useFetch<PeriodoCarga[]>('/data/periodosCarga.json');
   const { data: cargasNumericasData, loading: loadingCargasNum, error: errorCargasNum } = useFetch<CargaNumerica[]>('/data/cargasNumericas.json');
-  const { data: cargasConceptualesData, loading: loadingCargasCon, error: errorCargasCon } = useFetch<CargaConceptual[]>('/data/cargasConceptuales.json');
+  const { data: cargasValorativasData, loading: loadingCargasVal, error: errorCargasVal } = useFetch<CargaValorativa[]>('/data/cargasValorativas.json');
 
   const [estudiante, setEstudiante]           = useState<Estudiante | null>(null);
-  const [legajoSincronizado, setLegajoSincronizado] = useState<string | undefined>(undefined);
+  const [idSincronizado, setIdSincronizado] = useState<string | undefined>(undefined);
   const [confirmEliminar, setConfirmEliminar] = useState(false);
   const [certificadoAbierto, setCertificadoAbierto] = useState<TipoCertificado | null>(null);
   const [filtroEstado, setFiltroEstado]       = useState<EstadoInscripcion | 'Todos'>('Todos');
@@ -62,24 +62,23 @@ function DetalleEstudiante() {
   } = useEstudianteModal();
 
   // Ajuste de estado durante el render (no en un efecto): sincroniza `estudiante`
-  // con el registro fetcheado solo cuando cambia el legajo de la URL, ya que
+  // con el registro fetcheado solo cuando cambia el id de la URL, ya que
   // luego `estudiante` se edita localmente (handleGuardar) de forma independiente.
-  if (data && legajo !== legajoSincronizado) {
-    setLegajoSincronizado(legajo);
-    const found = data.find(est => String(est.legajo) === legajo);
+  if (data && id !== idSincronizado) {
+    setIdSincronizado(id);
+    const found = data.find(est => String(est.id) === id);
     setEstudiante(found ?? null);
   }
 
-  const contactosDelEstudiante = estudiante ? contactos.filter(c => c.legajoEstudiante === estudiante.legajo) : [];
-  const domicilioDelEstudiante = estudiante ? domicilios.find(d => d.legajoEstudiante === estudiante.legajo) : undefined;
+  const contactosDelEstudiante = estudiante ? contactos.filter(c => c.estudianteId === estudiante.id) : [];
+  const domicilioDelEstudiante = estudiante ? domicilios.find(d => d.estudianteId === estudiante.id) : undefined;
 
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = () => {
     if (!validarForm(data ?? []) || !estudiante) return;
 
-    const legajoActual = estudiante.legajo;
-    const nuevoLegajo   = Number(form.legajo);
+    const idActual = estudiante.id;
 
     setEstudiante(prev =>
       prev
@@ -90,10 +89,9 @@ function DetalleEstudiante() {
             dni:             Number(form.dni),
             cuil:            form.cuil,
             email:           form.email,
-            telefono:        form.telefono,
+            telefono:        Number(form.telefono),
             fechaNacimiento: form.fechaNacimiento,
             folio:           Number(form.folio),
-            legajo:          nuevoLegajo,
             libro:           Number(form.libro),
             nacionalidad:    form.nacionalidad,
           }
@@ -101,17 +99,13 @@ function DetalleEstudiante() {
     );
 
     setContactos(prev => {
-      const restantes = (prev ?? []).filter(c => c.legajoEstudiante !== legajoActual);
+      const restantes = (prev ?? []).filter(c => c.estudianteId !== idActual);
       const proximoId = restantes.length > 0 ? Math.max(...restantes.map(c => c.id)) + 1 : 1;
       return [
         ...restantes,
-        ...form.contactos.map((c, idx) => ({ id: proximoId + idx, legajoEstudiante: nuevoLegajo, activo: true, ...c, dni: Number(c.dni) })),
+        ...form.contactos.map((c, idx) => ({ id: proximoId + idx, estudianteId: idActual, activo: true, ...c, dni: Number(c.dni), telefono: Number(c.telefono) })),
       ];
     });
-
-    setDomicilios(prev =>
-      (prev ?? []).map(d => d.legajoEstudiante === legajoActual ? { ...d, legajoEstudiante: nuevoLegajo } : d)
-    );
 
     cerrarModal();
     mostrarToast(TOAST.ESTUDIANTE_MODIFICADO);
@@ -123,13 +117,13 @@ function DetalleEstudiante() {
     if (!estudiante) return [];
     const periodos  = periodosCargaData     ?? [];
     const cargasNum = cargasNumericasData   ?? [];
-    const cargasCon = cargasConceptualesData ?? [];
+    const cargasVal = cargasValorativasData ?? [];
     const cursadas  = cursadasData  ?? [];
     const materias  = materiasData  ?? [];
     const cursos    = cursosData    ?? [];
 
     return (inscripcionesData ?? [])
-      .filter(i => i.legajoEstudiante === estudiante.legajo)
+      .filter(i => i.estudianteId === estudiante.id)
       .map(inscripcion => {
         const cursada = cursadas.find(c => c.id === inscripcion.cursadaId);
         const materia = cursada ? materias.find(m => m.id === cursada.materiaId) : undefined;
@@ -146,8 +140,8 @@ function DetalleEstudiante() {
             : null;
           if (ultimoPeriodo) {
             const cargaNum = cargasNum.find(c => c.inscripcionId === inscripcion.id && c.periodoCargaId === ultimoPeriodo.id);
-            const cargaCon = cargasCon.find(c => c.inscripcionId === inscripcion.id && c.periodoCargaId === ultimoPeriodo.id);
-            const inasistencias = cargaNum?.inasistencias ?? cargaCon?.inasistencias ?? null;
+            const cargaVal = cargasVal.find(c => c.inscripcionId === inscripcion.id && c.periodoCargaId === ultimoPeriodo.id);
+            const inasistencias = cargaNum?.inasistencias ?? cargaVal?.inasistencias ?? null;
             if (inasistencias !== null) {
               porcentajeAsistencia = Math.round((inasistencias / cursada.cantidadClases) * 100);
             }
@@ -156,7 +150,7 @@ function DetalleEstudiante() {
 
         return { inscripcion, cursada, materia, curso, porcentajeAsistencia };
       });
-  }, [inscripcionesData, cursadasData, materiasData, cursosData, periodosCargaData, cargasNumericasData, cargasConceptualesData, estudiante]);
+  }, [inscripcionesData, cursadasData, materiasData, cursosData, periodosCargaData, cargasNumericasData, cargasValorativasData, estudiante]);
 
   const inscripcionesFiltradas = filtroEstado === 'Todos'
     ? inscripcionesEnriquecidas
@@ -166,10 +160,10 @@ function DetalleEstudiante() {
 
   const cargando = loading || loadingContactos || loadingDomicilios ||
                    loadingInscripciones || loadingCursadas || loadingMaterias ||
-                   loadingCursos || loadingPeriodos || loadingCargasNum || loadingCargasCon;
+                   loadingCursos || loadingPeriodos || loadingCargasNum || loadingCargasVal;
   const conError = error || errorContactos || errorDomicilios ||
                    errorInscripciones || errorCursadas || errorMaterias ||
-                   errorCursos || errorPeriodos || errorCargasNum || errorCargasCon;
+                   errorCursos || errorPeriodos || errorCargasNum || errorCargasVal;
   if (cargando || conError) return <EstadoCarga loading={cargando} error={conError} />;
 
   if (!estudiante) {
@@ -185,7 +179,7 @@ function DetalleEstudiante() {
         <div>
           <h1 className="font-headline text-headline-md font-bold text-on-surface">Estudiante no encontrado</h1>
           <p className="font-body text-body-sm text-on-surface-variant mt-1">
-            No existe un estudiante con el legajo {legajo}.
+            No existe un estudiante con el id {id}.
           </p>
         </div>
       </div>
@@ -234,7 +228,7 @@ function DetalleEstudiante() {
             {estudiante.apellido}, {estudiante.nombre}
           </h1>
           <p className="font-body text-body-sm text-on-surface-variant mt-1">
-            Legajo #{estudiante.legajo} · Ficha completa del estudiante
+            ID #{estudiante.id} · Ficha completa del estudiante
           </p>
         </div>
 
@@ -261,11 +255,11 @@ function DetalleEstudiante() {
 
       {/* Datos de legajo y domicilio */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-        <SeccionInfo icono="folder_open" titulo="Datos del legajo">
+        <SeccionInfo icono="folder_open" titulo="Datos administrativos">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-            <CampoDetalle label="Folio"  value={estudiante.folio} />
-            <CampoDetalle label="Legajo" value={estudiante.legajo} />
-            <CampoDetalle label="Libro"  value={estudiante.libro} />
+            <CampoDetalle label="Folio" value={estudiante.folio} />
+            <CampoDetalle label="ID"    value={estudiante.id} />
+            <CampoDetalle label="Libro" value={estudiante.libro} />
           </div>
         </SeccionInfo>
 

@@ -1,4 +1,4 @@
-export interface Especialidad {
+export interface Orientacion {
   id: number;
   nombre: string;
 }

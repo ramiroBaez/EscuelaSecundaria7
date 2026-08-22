@@ -31,7 +31,7 @@ export interface AsignacionHoraria {
   fechaFin: string;
   /**
    * Presente cuando esta asignación es una suplencia: referencia a la AsignacionHoraria
-   * titular que está cubriendo (mismo bloque horario, otra persona, durante una licencia).
+   * titular que está cubriendo (mismo bloque horario, otra persona).
    */
   asignacionHorariaCubiertaId?: number;
 }

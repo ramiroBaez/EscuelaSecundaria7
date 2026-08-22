@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { SOLO_NUMEROS } from '../../constants/regexPatterns';
-import { NOTAS_CONCEPTUALES_OPCIONES } from '../../constants/cargaForm';
+import { NOTAS_VALORATIVAS_OPCIONES } from '../../constants/cargaForm';
 import type { TipoCalificacion } from '../PeriodoCarga';
 
 // Ni la calificación ni las inasistencias son obligatorias: un campo vacío significa que
@@ -8,14 +8,14 @@ import type { TipoCalificacion } from '../PeriodoCarga';
 export const crearCargaSchema = (tipo: TipoCalificacion, cantidadClases: number) =>
   z.object({
     calificacion:
-      tipo === 'Numérica'
+      tipo === 'Numerica'
         ? z
             .string()
             .refine(val => val === '' || SOLO_NUMEROS.test(val), 'Solo se permiten números')
             .refine(val => val === '' || (Number(val) >= 1 && Number(val) <= 10), 'La calificación debe ser entre 1 y 10')
         : z
             .string()
-            .refine(val => val === '' || (NOTAS_CONCEPTUALES_OPCIONES as string[]).includes(val), 'Calificación inválida'),
+            .refine(val => val === '' || (NOTAS_VALORATIVAS_OPCIONES as string[]).includes(val), 'Calificación inválida'),
 
     inasistencias: z
       .string()

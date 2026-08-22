@@ -1,6 +1,6 @@
 export interface Domicilio {
   id: number;
-  legajoEstudiante: number;
+  estudianteId: number;
   calle: string;
   numero: number;
 }
