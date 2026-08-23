@@ -7,21 +7,24 @@ import { nombreCurso, type Curso } from '../types/Curso';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
 import type { Estudiante } from '../types/Estudiante';
-import type { Inscripcion } from '../types/Inscripcion';
+import { estadoPorNotaFinal, type Inscripcion } from '../types/Inscripcion';
 import type { PeriodoCarga } from '../types/PeriodoCarga';
 import type { CargaValorativa, NotaValorativa } from '../types/CargaValorativa';
 import type { CargaNumerica } from '../types/CargaNumerica';
 import type { CargaIntensificacion } from '../types/CargaIntensificacion';
+import type { BloqueHorario } from '../types/BloqueHorario';
+import type { AsignacionHoraria } from '../types/AsignacionHoraria';
+import type { Personal } from '../types/Personal';
 import type { ErroresCarga } from '../types/formTypes/cargaFormTypes';
 import { crearCargaSchema } from '../types/schemas/cargaSchema';
 import { NOTAS_VALORATIVAS_OPCIONES } from '../constants/cargaForm';
 import { estaVigente, diasHasta } from '../constants/fechas';
-import { abreviarPeriodo } from '../constants/periodoCargaForm';
-import { useCargaIntensificacionModal } from '../hooks/useCargaIntensificacionModal';
+import { SOLO_NUMEROS } from '../constants/regexPatterns';
+import { asignacionQueCubreCursada, asignacionPreceptorDeCurso } from '../constants/cursadasCobertura';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import PorcentajeAsistencia from '../components/elements/PorcentajeAsistencia';
-import CargaIntensificacionModal from '../components/modals/CargaIntensificacionModal';
+import DetalleInscripcionModal, { type PeriodoCargaResumen } from '../components/modals/DetalleInscripcionModal';
 import { TOAST } from '../constants/toastMessages';
 
 // Vista de solo lectura respecto de las inscripciones: no permite agregarlas, editarlas
@@ -36,11 +39,14 @@ function InscriptosCursada() {
   const { data: cursadasData, setData: setCursadas, loading: loadingCursadas, error: errorCursadas } = useFetch<Cursada[]>('/data/cursadas.json');
   const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useFetch<Materia[]>('/data/materias.json');
   const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useFetch<Estudiante[]>('/data/estudiantes.json');
-  const { data: inscripcionesData, loading: loadingInscripciones, error: errorInscripciones } = useFetch<Inscripcion[]>('/data/inscripciones.json');
+  const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useFetch<Inscripcion[]>('/data/inscripciones.json');
   const { data: periodosData, loading: loadingPeriodos, error: errorPeriodos } = useFetch<PeriodoCarga[]>('/data/periodosCarga.json');
   const { data: cargasValorativasData, setData: setCargasValorativas, loading: loadingCV, error: errorCV } = useFetch<CargaValorativa[]>('/data/cargasValorativas.json');
   const { data: cargasNumericasData, setData: setCargasNumericas, loading: loadingCN, error: errorCN } = useFetch<CargaNumerica[]>('/data/cargasNumericas.json');
   const { data: cargasIntensificacionData, setData: setCargasIntensificacion, loading: loadingCI, error: errorCI } = useFetch<CargaIntensificacion[]>('/data/cargasIntensificacion.json');
+  const { data: bloquesData, loading: loadingBloques, error: errorBloques } = useFetch<BloqueHorario[]>('/data/bloquesHorarios.json');
+  const { data: horariosData, loading: loadingHorarios, error: errorHorarios } = useFetch<AsignacionHoraria[]>('/data/asignacionesHorarias.json');
+  const { data: personalData, loading: loadingPersonal, error: errorPersonal } = useFetch<Personal[]>('/data/personal.json');
 
   const cursos = cursosData ?? [];
   const cursadas = cursadasData ?? [];
@@ -51,9 +57,22 @@ function InscriptosCursada() {
   const cargasValorativas = cargasValorativasData ?? [];
   const cargasNumericas = cargasNumericasData ?? [];
   const cargasIntensificacion = cargasIntensificacionData ?? [];
+  const bloques = bloquesData ?? [];
+  const horarios = horariosData ?? [];
+  const personal = personalData ?? [];
 
   const cursada = cursadas.find(c => String(c.id) === cursadaId);
   const curso = cursada ? cursos.find(c => c.id === cursada.cursoId) : undefined;
+
+  // Profesor a cargo: la asignación horaria de tipo Profesor, vigente, cuyos bloques cubren
+  // esta cursada (mismo criterio que se usa para no permitir cursadas duplicadas al asignar).
+  const asignacionProfesor = cursada ? asignacionQueCubreCursada(cursada.id, horarios, bloques) : undefined;
+  const profesorACargo = asignacionProfesor ? personal.find(p => p.id === asignacionProfesor.personalId) : undefined;
+
+  // Preceptor a cargo del curso de esta cursada (a diferencia del profesor, está a cargo de
+  // uno o más cursos enteros, no de una cursada puntual).
+  const asignacionPreceptor = curso ? asignacionPreceptorDeCurso(curso.id, horarios) : undefined;
+  const preceptorACargo = asignacionPreceptor ? personal.find(p => p.id === asignacionPreceptor.personalId) : undefined;
 
   // El período de carga vigente es el que, para el ciclo lectivo de esta cursada,
   // tiene hoy dentro de su rango de fechas. Solo puede haber uno a la vez.
@@ -65,8 +84,10 @@ function InscriptosCursada() {
   // (a diferencia de la numérica/valorativa, que habilita a cualquier inscripto de la cursada).
   const esIntensificacion = periodoActivo?.tipo === 'Intensificacion';
 
-  const cargaIntensificacionDe = (inscripcionId: number): CargaIntensificacion | undefined =>
-    periodoActivo ? cargasIntensificacion.find(c => c.inscripcionId === inscripcionId && c.periodoCargaId === periodoActivo.id) : undefined;
+  // Con un período de Intensificación vigente, solo los inscriptos tipo "Intensifica" pueden
+  // cargar nota; con Numérica/Valorativa, cualquier inscripto de la cursada puede hacerlo.
+  const puedeCargarEnPeriodoActivo = (inscripcion: Inscripcion): boolean =>
+    !esIntensificacion || inscripcion.tipo === 'Intensifica';
 
   const nombreMateria = (materiaId: number) => materias.find(m => m.id === materiaId)?.nombre ?? '—';
   const estudianteDe = (dni: number) => estudiantes.find(e => e.dni === dni);
@@ -85,14 +106,21 @@ function InscriptosCursada() {
     .filter(periodo => diasHasta(periodo.fechaFin) < 0)
     .sort((a, b) => a.fechaIni.localeCompare(b.fechaIni));
 
-  const cargaDeEnPeriodo = (inscripcionId: number, periodo?: PeriodoCarga): CargaValorativa | CargaNumerica | undefined => {
+  const cargaDeEnPeriodo = (inscripcionId: number, periodo?: PeriodoCarga): CargaValorativa | CargaNumerica | CargaIntensificacion | undefined => {
     if (!periodo) return undefined;
-    return periodo.tipo === 'Numerica'
-      ? cargasNumericas.find(c => c.inscripcionId === inscripcionId && c.periodoCargaId === periodo.id)
-      : cargasValorativas.find(c => c.inscripcionId === inscripcionId && c.periodoCargaId === periodo.id);
+    if (periodo.tipo === 'Numerica') return cargasNumericas.find(c => c.inscripcionId === inscripcionId && c.periodoCargaId === periodo.id);
+    if (periodo.tipo === 'Intensificacion') return cargasIntensificacion.find(c => c.inscripcionId === inscripcionId && c.periodoCargaId === periodo.id);
+    return cargasValorativas.find(c => c.inscripcionId === inscripcionId && c.periodoCargaId === periodo.id);
   };
 
-  const cargaDe = (inscripcionId: number): CargaValorativa | CargaNumerica | undefined =>
+  // La calificación vive en `calificacion` (Numérica/Valorativa) o en `calificacionFinal`
+  // (Intensificación): este helper la expone de forma uniforme para mostrarla en columnas.
+  const calificacionDe = (carga?: CargaValorativa | CargaNumerica | CargaIntensificacion): NotaValorativa | number | null => {
+    if (!carga) return null;
+    return 'calificacionFinal' in carga ? carga.calificacionFinal : carga.calificacion;
+  };
+
+  const cargaDe = (inscripcionId: number): CargaValorativa | CargaNumerica | CargaIntensificacion | undefined =>
     cargaDeEnPeriodo(inscripcionId, periodoActivo);
 
   // El % de asistencia se calcula con las inasistencias del período de carga más reciente
@@ -127,8 +155,9 @@ function InscriptosCursada() {
 
   const valoresDe = (inscripcionId: number) => {
     const carga = cargaDe(inscripcionId);
+    const calificacion = calificacionDe(carga);
     return inputsCarga[inscripcionId] ?? {
-      calificacion: carga?.calificacion != null ? String(carga.calificacion) : '',
+      calificacion: calificacion != null ? String(calificacion) : '',
       inasistencias: carga?.inasistencias != null ? String(carga.inasistencias) : '',
     };
   };
@@ -196,11 +225,17 @@ function InscriptosCursada() {
 
     let listaValorativa = cargasValorativas;
     let listaNumerica = cargasNumericas;
+    let listaIntensificacion = cargasIntensificacion;
     const nuevosErrores: Record<number, ErroresCarga> = {};
     let huboErrores = false;
 
     Object.keys(inputsCarga).forEach(idStr => {
       const inscripcionId = Number(idStr);
+      const inscripcion = inscripcionesDeCursada.find(i => i.id === inscripcionId);
+      // Con Intensificación vigente, solo se persiste la carga de quienes están habilitados
+      // a intensificar: los inputs de las demás filas ni siquiera se renderizan.
+      if (!inscripcion || !puedeCargarEnPeriodoActivo(inscripcion)) return;
+
       const valores = inputsCarga[inscripcionId];
 
       const resultado = crearCargaSchema(periodoActivo.tipo, cursada?.cantidadClases ?? 0).safeParse(valores);
@@ -227,6 +262,15 @@ function InscriptosCursada() {
               id: listaNumerica.length > 0 ? Math.max(...listaNumerica.map(c => c.id)) + 1 : 1,
               inscripcionId, periodoCargaId: periodoActivo.id, calificacion, inasistencias,
             }];
+      } else if (periodoActivo.tipo === 'Intensificacion') {
+        const calificacionFinal = valores.calificacion === '' ? null : Number(valores.calificacion);
+        const existente = listaIntensificacion.find(c => c.inscripcionId === inscripcionId && c.periodoCargaId === periodoActivo.id);
+        listaIntensificacion = existente
+          ? listaIntensificacion.map(c => (c.id === existente.id ? { ...c, calificacionFinal, inasistencias } : c))
+          : [...listaIntensificacion, {
+              id: listaIntensificacion.length > 0 ? Math.max(...listaIntensificacion.map(c => c.id)) + 1 : 1,
+              inscripcionId, periodoCargaId: periodoActivo.id, calificacionFinal, inasistencias,
+            }];
       } else {
         const calificacion = valores.calificacion === '' ? null : (valores.calificacion as NotaValorativa);
         const existente = listaValorativa.find(c => c.inscripcionId === inscripcionId && c.periodoCargaId === periodoActivo.id);
@@ -244,53 +288,9 @@ function InscriptosCursada() {
 
     setCargasValorativas(listaValorativa);
     setCargasNumericas(listaNumerica);
+    setCargasIntensificacion(listaIntensificacion);
     setInputsCarga({});
     mostrarToast(TOAST.CARGA_GUARDADA);
-  };
-
-  // ── Carga de intensificación (modal aparte: solo para inscriptos tipo "Intensifica",
-  // y la nota queda asociada a la cursada donde efectivamente se intensificó) ─────────
-
-  const {
-    modalAbierto: modalIntensificacionAbierto,
-    inscripcionId: inscripcionIdIntensificacion,
-    form: formIntensificacion,
-    errores: erroresIntensificacion,
-    abrirModal: abrirModalIntensificacion,
-    cerrarModal: cerrarModalIntensificacion,
-    handleChange: handleChangeIntensificacion,
-    validarForm: validarFormIntensificacion,
-  } = useCargaIntensificacionModal();
-
-  const inscripcionEnIntensificacion = inscripcionesDeCursada.find(i => i.id === inscripcionIdIntensificacion);
-  const estudianteEnIntensificacion = inscripcionEnIntensificacion ? estudianteDe(inscripcionEnIntensificacion.estudianteDni) : undefined;
-
-  const abrirCargaIntensificacion = (inscripcion: Inscripcion) => {
-    abrirModalIntensificacion(inscripcion.id, cargaIntensificacionDe(inscripcion.id));
-  };
-
-  const handleGuardarCargaIntensificacion = () => {
-    if (!validarFormIntensificacion() || inscripcionIdIntensificacion === null || !periodoActivo) return;
-
-    const calificacionFinal = Number(formIntensificacion.calificacionFinal);
-    const existente = cargaIntensificacionDe(inscripcionIdIntensificacion);
-
-    setCargasIntensificacion(prev => {
-      const lista = prev ?? [];
-      if (existente) {
-        return lista.map(c => (c.id === existente.id ? { ...c, calificacionFinal } : c));
-      }
-      const proximoId = lista.length > 0 ? Math.max(...lista.map(c => c.id)) + 1 : 1;
-      return [...lista, {
-        id: proximoId,
-        inscripcionId: inscripcionIdIntensificacion,
-        periodoCargaId: periodoActivo.id,
-        calificacionFinal,
-      }];
-    });
-
-    cerrarModalIntensificacion();
-    mostrarToast(TOAST.CARGA_INTENSIFICACION_GUARDADA);
   };
 
   // Cursada en la que efectivamente intensifica el inscripto: se definió una única vez al
@@ -304,12 +304,73 @@ function InscriptosCursada() {
     return `${materiaDeC?.nombre ?? '—'} · ${cursoDeC ? nombreCurso(cursoDeC) : '—'}`;
   };
 
+  // ── Detalle de inscripto: historial de períodos de carga concluidos + carga de la nota
+  // final (no está atada a ningún período puntual, es la nota de la cursada en su conjunto) ──
+
+  const [detalleAbierto, setDetalleAbierto] = useState<number | null>(null);
+  const [notaFinalInput, setNotaFinalInput] = useState('');
+  const [errorNotaFinal, setErrorNotaFinal] = useState<string | undefined>(undefined);
+
+  const inscripcionEnDetalle = inscripcionesDeCursada.find(i => i.id === detalleAbierto);
+  const estudianteEnDetalle = inscripcionEnDetalle ? estudianteDe(inscripcionEnDetalle.estudianteDni) : undefined;
+
+  const abrirDetalle = (inscripcion: Inscripcion) => {
+    setDetalleAbierto(inscripcion.id);
+    setNotaFinalInput(inscripcion.notaFinal != null ? String(inscripcion.notaFinal) : '');
+    setErrorNotaFinal(undefined);
+  };
+
+  const cerrarDetalle = () => {
+    setDetalleAbierto(null);
+    setNotaFinalInput('');
+    setErrorNotaFinal(undefined);
+  };
+
+  const handleGuardarNotaFinal = () => {
+    // La nota final se carga una única vez: si ya tiene valor, esta pantalla la bloquea
+    // (ver soloLecturaNotaFinal en el modal); esto es un resguardo extra por si igual se llega
+    // a llamar. Corregirla, si hiciera falta, se hace desde Gestión de Inscripciones.
+    if (!inscripcionEnDetalle || inscripcionEnDetalle.notaFinal != null) return;
+
+    if (notaFinalInput !== '') {
+      if (!SOLO_NUMEROS.test(notaFinalInput) || Number(notaFinalInput) < 1 || Number(notaFinalInput) > 10) {
+        setErrorNotaFinal('La nota debe ser entre 1 y 10');
+        return;
+      }
+    }
+
+    const notaFinal = notaFinalInput === '' ? null : Number(notaFinalInput);
+    setInscripciones(prev => (prev ?? []).map(i => {
+      if (i.id !== inscripcionEnDetalle.id) return i;
+      // El umbral de aprobación se evalúa con la fecha de hoy (cuándo se carga la nota), no
+      // con la fecha de inscripción: diciembre/enero/febrero aprueba con 4, el resto con 7.
+      const estado = notaFinal !== null ? estadoPorNotaFinal(notaFinal) : i.estado;
+      return { ...i, notaFinal, estado };
+    }));
+    mostrarToast(TOAST.NOTA_FINAL_GUARDADA);
+    cerrarDetalle();
+  };
+
+  // Historial de períodos de carga ya concluidos de esta cursada, con la carga (calificación
+  // e inasistencias) que le corresponde a esta inscripción en cada uno.
+  const periodosResumenDe = (inscripcionId: number): PeriodoCargaResumen[] =>
+    periodosTabla.map(periodo => {
+      const carga = cargaDeEnPeriodo(inscripcionId, periodo);
+      return {
+        id: periodo.id,
+        descripcion: periodo.descripcion,
+        tipo: periodo.tipo,
+        calificacion: calificacionDe(carga),
+        inasistencias: carga?.inasistencias ?? null,
+      };
+    });
+
   // ── Estados de carga ──────────────────────────────────────────────────────
 
   const loading = loadingCursos || loadingCursadas || loadingMaterias || loadingEstudiantes || loadingInscripciones
-    || loadingPeriodos || loadingCV || loadingCN || loadingCI;
+    || loadingPeriodos || loadingCV || loadingCN || loadingCI || loadingBloques || loadingHorarios || loadingPersonal;
   const error   = errorCursos   || errorCursadas   || errorMaterias   || errorEstudiantes   || errorInscripciones
-    || errorPeriodos   || errorCV   || errorCN   || errorCI;
+    || errorPeriodos   || errorCV   || errorCN   || errorCI   || errorBloques   || errorHorarios   || errorPersonal;
   if (loading || error) return <EstadoCarga loading={loading} error={error} />;
 
   if (!cursada) {
@@ -434,6 +495,12 @@ function InscriptosCursada() {
           <p className="font-body text-body-sm text-on-surface-variant mt-1">
             Estudiantes inscriptos en esta cursada
           </p>
+          <p className="font-body text-body-sm text-on-surface-variant mt-0.5">
+            Profesor a cargo: {profesorACargo ? `${profesorACargo.apellido}, ${profesorACargo.nombre}` : 'Sin asignar'}
+          </p>
+          <p className="font-body text-body-sm text-on-surface-variant mt-0.5">
+            Preceptor a cargo: {preceptorACargo ? `${preceptorACargo.apellido}, ${preceptorACargo.nombre}` : 'Sin asignar'}
+          </p>
         </div>
       </div>
 
@@ -442,7 +509,7 @@ function InscriptosCursada() {
         <div className="flex items-start gap-2 px-4 py-3 rounded-xl border border-outline-variant bg-surface-container font-body text-body-sm text-on-surface-variant">
           <span className="material-symbols-outlined text-[1.25rem] shrink-0">edit_calendar</span>
           {esIntensificacion
-            ? `Hay un período de carga vigente (${periodoActivo.descripcion}): podés cargar la calificación final de los estudiantes inscriptos para intensificar esta materia.`
+            ? `Hay un período de carga vigente (${periodoActivo.descripcion}): podés cargar la calificación final e inasistencias de los estudiantes inscriptos para intensificar esta materia.`
             : `Hay un período de carga vigente (${periodoActivo.descripcion}): podés cargar la calificación e inasistencias de cada estudiante.`}
         </div>
       )}
@@ -468,7 +535,7 @@ function InscriptosCursada() {
         <p className="font-body text-body-sm text-on-surface-variant">
           {inscripcionesDeCursada.length} {inscripcionesDeCursada.length === 1 ? 'inscripto' : 'inscriptos'} en total
         </p>
-        {periodoActivo && !esIntensificacion && (
+        {periodoActivo && (
           <button
             onClick={handleGuardarTodo}
             className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
@@ -494,17 +561,8 @@ function InscriptosCursada() {
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estudiante</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Tipo</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estado</th>
-                  {periodosTabla.length === 0 ? (
-                    <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Notas</th>
-                  ) : (
-                    periodosTabla.map(periodo => (
-                      <th key={periodo.id} className="text-left px-2 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">
-                        {abreviarPeriodo(periodo.descripcion)}
-                      </th>
-                    ))
-                  )}
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">% Asistencia</th>
-                  {periodoActivo && !esIntensificacion && (
+                  {periodoActivo && (
                     <>
                       <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Calificación</th>
                       <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Inasistencias Totales</th>
@@ -518,7 +576,7 @@ function InscriptosCursada() {
                   const estudiante = estudianteDe(inscripcion.estudianteDni);
                   const valores = valoresDe(inscripcion.id);
                   const erroresFila = erroresCarga[inscripcion.id] ?? {};
-                  const cargaIntensif = esIntensificacion ? cargaIntensificacionDe(inscripcion.id) : undefined;
+                  const elegible = puedeCargarEnPeriodoActivo(inscripcion);
                   return (
                     <tr key={inscripcion.id} className="hover:bg-surface-container-high transition-colors duration-150">
                       <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">
@@ -528,74 +586,76 @@ function InscriptosCursada() {
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container/50 text-on-secondary-container">
                           {inscripcion.tipo}
                         </span>
+                        {inscripcion.tipo === 'Intensifica' && (
+                          <p className="font-body text-xs text-on-surface-variant mt-1">
+                            Intensifica: {cursadaIntensificacionNombreDe(inscripcion)}
+                          </p>
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         <EstadoBadge estado={inscripcion.estado} />
                       </td>
-                      {periodosTabla.length === 0 ? (
-                        <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">—</td>
-                      ) : (
-                        periodosTabla.map(periodo => (
-                          <td key={periodo.id} className="px-2 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">
-                            {cargaDeEnPeriodo(inscripcion.id, periodo)?.calificacion ?? '—'}
-                          </td>
-                        ))
-                      )}
                       <td className="px-4 py-3">
                         <PorcentajeAsistencia porcentaje={calcularPorcentajeAsistencia(inscripcion.id)} />
                       </td>
-                      {periodoActivo && !esIntensificacion && (
+                      {periodoActivo && (
                         <>
                             <td className="px-4 py-3">
-                              <div className="flex flex-col gap-1">
-                                {periodoActivo.tipo === 'Numerica' ? (
+                              {elegible ? (
+                                <div className="flex flex-col gap-1">
+                                  {periodoActivo.tipo === 'Valorativa' ? renderSelectorValorativa(inscripcion.id, 'd') : (
+                                    <input
+                                      type="text"
+                                      inputMode="numeric"
+                                      value={valores.calificacion}
+                                      onChange={e => handleChangeCarga(inscripcion.id, 'calificacion', e.target.value)}
+                                      placeholder="Nota"
+                                      style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
+                                      className={`w-20 px-2 py-1.5 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${
+                                        erroresFila.calificacion ? 'border-error' : 'border-outline-variant'
+                                      }`}
+                                    />
+                                  )}
+                                  {erroresFila.calificacion && (
+                                    <span className="font-body text-xs text-error">{erroresFila.calificacion}</span>
+                                  )}
+                                </div>
+                              ) : (
+                                <span className="font-body text-body-sm text-on-surface-variant">—</span>
+                              )}
+                            </td>
+                            <td className="px-4 py-3">
+                              {elegible ? (
+                                <div className="flex flex-col gap-1">
                                   <input
                                     type="text"
                                     inputMode="numeric"
-                                    value={valores.calificacion}
-                                    onChange={e => handleChangeCarga(inscripcion.id, 'calificacion', e.target.value)}
-                                    placeholder="Nota"
+                                    value={valores.inasistencias}
+                                    onChange={e => handleChangeCarga(inscripcion.id, 'inasistencias', e.target.value)}
+                                    placeholder="Inasist."
                                     style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
                                     className={`w-20 px-2 py-1.5 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${
-                                      erroresFila.calificacion ? 'border-error' : 'border-outline-variant'
+                                      erroresFila.inasistencias ? 'border-error' : 'border-outline-variant'
                                     }`}
                                   />
-                                ) : renderSelectorValorativa(inscripcion.id, 'd')}
-                                {erroresFila.calificacion && (
-                                  <span className="font-body text-xs text-error">{erroresFila.calificacion}</span>
-                                )}
-                              </div>
-                            </td>
-                            <td className="px-4 py-3">
-                              <div className="flex flex-col gap-1">
-                                <input
-                                  type="text"
-                                  inputMode="numeric"
-                                  value={valores.inasistencias}
-                                  onChange={e => handleChangeCarga(inscripcion.id, 'inasistencias', e.target.value)}
-                                  placeholder="Inasist."
-                                  style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
-                                  className={`w-20 px-2 py-1.5 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${
-                                    erroresFila.inasistencias ? 'border-error' : 'border-outline-variant'
-                                  }`}
-                                />
-                                {erroresFila.inasistencias && (
-                                  <span className="font-body text-xs text-error">{erroresFila.inasistencias}</span>
-                                )}
-                              </div>
+                                  {erroresFila.inasistencias && (
+                                    <span className="font-body text-xs text-error">{erroresFila.inasistencias}</span>
+                                  )}
+                                </div>
+                              ) : (
+                                <span className="font-body text-body-sm text-on-surface-variant">—</span>
+                              )}
                             </td>
                           </>
                       )}
                       <td className="px-4 py-3">
-                        {esIntensificacion && inscripcion.tipo === 'Intensifica' ? (
-                          <button
-                            onClick={() => abrirCargaIntensificacion(inscripcion)}
-                            title={cargaIntensif ? 'Editar calificación de intensificación' : 'Cargar nota'}
-                            className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
-                          >
-                            <span className="material-symbols-outlined text-[1.25rem]">{cargaIntensif ? 'edit' : 'post_add'}</span>
-                          </button>
-                        ) : null}
+                        <button
+                          onClick={() => abrirDetalle(inscripcion)}
+                          title="Cargar nota final"
+                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                        >
+                          <span className="material-symbols-outlined text-[1.25rem]">note_alt</span>
+                        </button>
                       </td>
                     </tr>
                   );
@@ -615,7 +675,7 @@ function InscriptosCursada() {
               const estudiante = estudianteDe(inscripcion.estudianteDni);
               const valores = valoresDe(inscripcion.id);
               const erroresFila = erroresCarga[inscripcion.id] ?? {};
-              const cargaIntensif = esIntensificacion ? cargaIntensificacionDe(inscripcion.id) : undefined;
+              const elegible = puedeCargarEnPeriodoActivo(inscripcion);
               return (
                 <div
                   key={inscripcion.id}
@@ -629,74 +689,69 @@ function InscriptosCursada() {
                       <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container/50 text-on-secondary-container">
                         {inscripcion.tipo}
                       </span>
-                      {esIntensificacion && inscripcion.tipo === 'Intensifica' ? (
-                        <button
-                          onClick={() => abrirCargaIntensificacion(inscripcion)}
-                          title={cargaIntensif ? 'Editar calificación de intensificación' : 'Cargar nota'}
-                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
-                        >
-                          <span className="material-symbols-outlined text-[1.25rem]">{cargaIntensif ? 'edit' : 'post_add'}</span>
-                        </button>
-                      ) : null}
+                      <button
+                        onClick={() => abrirDetalle(inscripcion)}
+                        title="Cargar nota final"
+                        className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                      >
+                        <span className="material-symbols-outlined text-[1.25rem]">note_alt</span>
+                      </button>
                     </div>
                   </div>
+                  {inscripcion.tipo === 'Intensifica' && (
+                    <p className="font-body text-xs text-on-surface-variant -mt-2">
+                      Intensifica: {cursadaIntensificacionNombreDe(inscripcion)}
+                    </p>
+                  )}
                   <div className="flex items-center gap-3 flex-wrap border-t border-outline-variant pt-3 font-body text-xs text-on-surface-variant">
                     <EstadoBadge estado={inscripcion.estado} />
                     <PorcentajeAsistencia porcentaje={calcularPorcentajeAsistencia(inscripcion.id)} />
                   </div>
-                  {periodosTabla.length > 0 && (
-                    <div className="flex items-center gap-3 flex-wrap border-t border-outline-variant pt-3">
-                      {periodosTabla.map(periodo => (
-                        <span key={periodo.id} className="flex flex-col items-start leading-tight">
-                          <span className="text-[10px] uppercase tracking-wide text-on-surface-variant/70">
-                            {abreviarPeriodo(periodo.descripcion)}
-                          </span>
-                          <span className="font-medium text-on-surface text-xs">
-                            {cargaDeEnPeriodo(inscripcion.id, periodo)?.calificacion ?? '—'}
-                          </span>
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                  {periodoActivo && !esIntensificacion && (
-                    <div className="flex flex-col gap-3 border-t border-outline-variant pt-3">
-                      <div className="flex flex-col gap-1">
-                        <label className="font-label text-label-md text-on-surface-variant">Calificación</label>
-                        {periodoActivo.tipo === 'Numerica' ? (
+                  {periodoActivo && (
+                    elegible ? (
+                      <div className="flex flex-col gap-3 border-t border-outline-variant pt-3">
+                        <div className="flex flex-col gap-1">
+                          <label className="font-label text-label-md text-on-surface-variant">Calificación</label>
+                          {periodoActivo.tipo === 'Valorativa' ? renderSelectorValorativa(inscripcion.id, 'm') : (
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              value={valores.calificacion}
+                              onChange={e => handleChangeCarga(inscripcion.id, 'calificacion', e.target.value)}
+                              placeholder="Nota"
+                              style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
+                              className={`w-20 px-2 py-1.5 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${
+                                erroresFila.calificacion ? 'border-error' : 'border-outline-variant'
+                              }`}
+                            />
+                          )}
+                          {erroresFila.calificacion && (
+                            <span className="font-body text-xs text-error">{erroresFila.calificacion}</span>
+                          )}
+                        </div>
+                        <div className="flex flex-col gap-1">
+                          <label className="font-label text-label-md text-on-surface-variant">Inasistencias Totales</label>
                           <input
                             type="text"
                             inputMode="numeric"
-                            value={valores.calificacion}
-                            onChange={e => handleChangeCarga(inscripcion.id, 'calificacion', e.target.value)}
-                            placeholder="Nota"
+                            value={valores.inasistencias}
+                            onChange={e => handleChangeCarga(inscripcion.id, 'inasistencias', e.target.value)}
+                            placeholder="Inasist."
                             style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
                             className={`w-20 px-2 py-1.5 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${
-                              erroresFila.calificacion ? 'border-error' : 'border-outline-variant'
+                              erroresFila.inasistencias ? 'border-error' : 'border-outline-variant'
                             }`}
                           />
-                        ) : renderSelectorValorativa(inscripcion.id, 'm')}
-                        {erroresFila.calificacion && (
-                          <span className="font-body text-xs text-error">{erroresFila.calificacion}</span>
-                        )}
+                          {erroresFila.inasistencias && (
+                            <span className="font-body text-xs text-error">{erroresFila.inasistencias}</span>
+                          )}
+                        </div>
                       </div>
-                      <div className="flex flex-col gap-1">
-                        <label className="font-label text-label-md text-on-surface-variant">Inasistencias Totales</label>
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          value={valores.inasistencias}
-                          onChange={e => handleChangeCarga(inscripcion.id, 'inasistencias', e.target.value)}
-                          placeholder="Inasist."
-                          style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
-                          className={`w-20 px-2 py-1.5 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${
-                            erroresFila.inasistencias ? 'border-error' : 'border-outline-variant'
-                          }`}
-                        />
-                        {erroresFila.inasistencias && (
-                          <span className="font-body text-xs text-error">{erroresFila.inasistencias}</span>
-                        )}
-                      </div>
-                    </div>
+                    ) : (
+                      <p className="font-body text-xs text-on-surface-variant border-t border-outline-variant pt-3">
+                        No está inscripto para intensificar en este período.
+                      </p>
+                    )
                   )}
                 </div>
               );
@@ -705,16 +760,18 @@ function InscriptosCursada() {
         </>
       )}
 
-      {/* Modal de carga de intensificación */}
-      {modalIntensificacionAbierto && estudianteEnIntensificacion && (
-        <CargaIntensificacionModal
-          estudianteNombre={`${estudianteEnIntensificacion.apellido}, ${estudianteEnIntensificacion.nombre}`}
-          cursadaIntensificacionNombre={cursadaIntensificacionNombreDe(inscripcionEnIntensificacion)}
-          form={formIntensificacion}
-          errores={erroresIntensificacion}
-          onClose={cerrarModalIntensificacion}
-          onGuardar={handleGuardarCargaIntensificacion}
-          onChange={handleChangeIntensificacion}
+      {/* Modal de detalle: historial de períodos de carga concluidos + carga de la nota final */}
+      {inscripcionEnDetalle && estudianteEnDetalle && (
+        <DetalleInscripcionModal
+          estudiante={estudianteEnDetalle}
+          notaFinal={notaFinalInput}
+          errorNotaFinal={errorNotaFinal}
+          porcentajeAsistencia={calcularPorcentajeAsistencia(inscripcionEnDetalle.id)}
+          periodos={periodosResumenDe(inscripcionEnDetalle.id)}
+          soloLecturaNotaFinal={inscripcionEnDetalle.notaFinal != null}
+          onClose={cerrarDetalle}
+          onChangeNotaFinal={valor => { setNotaFinalInput(valor); setErrorNotaFinal(undefined); }}
+          onGuardarNotaFinal={handleGuardarNotaFinal}
         />
       )}
 

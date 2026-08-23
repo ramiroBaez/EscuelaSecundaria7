@@ -11,6 +11,14 @@ interface EstudianteConDisponibilidad {
   estudiante: EstudianteListado;
   // Motivo por el que no puede inscribirse a esta cursada; undefined si puede.
   motivo?: string;
+  // Motivo por el que solo puede anotarse como oyente (no bloquea, a diferencia de `motivo`).
+  soloOyente?: string;
+  // Cupo de intensificación restante de este estudiante.
+  intensificacionesRestantes: number;
+  // Avisos informativos sobre esta cursada, relevantes solo si a este estudiante le quedan
+  // pocas inscripciones disponibles / si esta cursada es de otro turno al de sus demás cursadas.
+  cargaHorariaAlta?: boolean;
+  turnoDistinto?: boolean;
 }
 
 interface SeleccionActiva {
@@ -24,6 +32,8 @@ interface SeleccionEstudianteInscripcionModalProps {
   // Cursadas donde se podría intensificar la materia de esta cursada (misma materia, mismo
   // ciclo lectivo, en cualquier curso): la cursada de destino es la misma para todo el lote.
   cursadaIntensificacionOpciones: CursadaOpcion[];
+  // Cupo del aula antes de las selecciones de este lote (todavía sin confirmar).
+  cupoAulaRestante: number;
   onClose: () => void;
   onInscribirSeleccionados: (seleccion: { id: number; tipo: TipoInscripcion; cursadaIntensificacionId?: number }[]) => void;
 }
@@ -31,6 +41,7 @@ interface SeleccionEstudianteInscripcionModalProps {
 function SeleccionEstudianteInscripcionModal({
   estudiantes,
   cursadaIntensificacionOpciones,
+  cupoAulaRestante,
   onClose,
   onInscribirSeleccionados,
 }: SeleccionEstudianteInscripcionModalProps) {
@@ -53,9 +64,12 @@ function SeleccionEstudianteInscripcionModal({
   const hayIntensificacionIncompleta = Object.values(activos).some(
     a => a.tipo === 'Intensifica' && a.cursadaIntensificacionId === undefined
   );
+  // El cupo se va consumiendo con cada estudiante agregado al lote, incluso antes de confirmar.
+  const cupoLive = cupoAulaRestante - cantidadSeleccionados;
+  const sinCupoParaNuevos = cupoLive <= 0;
 
-  const activarInscripcion = (id: number) => {
-    setActivos(prev => ({ ...prev, [id]: { tipo: 'Normal' } }));
+  const activarInscripcion = (id: number, soloOyente?: string) => {
+    setActivos(prev => ({ ...prev, [id]: { tipo: soloOyente ? 'Oyente' : 'Normal' } }));
   };
 
   const cancelarInscripcion = (id: number) => {
@@ -101,6 +115,15 @@ function SeleccionEstudianteInscripcionModal({
           >
             <span className="material-symbols-outlined text-[1.5rem]">close</span>
           </button>
+        </div>
+
+        {/* Cupo del aula */}
+        <div className="px-6 pt-4 shrink-0">
+          <span className={`w-fit px-2.5 py-1 rounded-full font-label text-xs font-medium ${
+            cupoLive <= 0 ? 'bg-error-container text-error' : 'bg-surface-container-high text-on-surface-variant'
+          }`}>
+            {cupoLive <= 0 ? 'Sin cupo disponible en el aula' : `${cupoLive} ${cupoLive === 1 ? 'cupo' : 'cupos'} disponibles en el aula`}
+          </span>
         </div>
 
         {/* Buscador + acción masiva */}
@@ -182,8 +205,13 @@ function SeleccionEstudianteInscripcionModal({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-outline-variant">
-                    {visibles.map(({ estudiante: est, motivo }) => {
+                    {visibles.map(({ estudiante: est, motivo, soloOyente, intensificacionesRestantes, cargaHorariaAlta, turnoDistinto }) => {
                       const activo = activos[est.id];
+                      const notas = [
+                        ...(soloOyente ? [`Solo puede anotarse como oyente: ${soloOyente}`] : []),
+                        ...(cargaHorariaAlta ? ['Esta cursada tiene más carga horaria que el promedio'] : []),
+                        ...(turnoDistinto ? ['Turno distinto al resto de sus cursadas'] : []),
+                      ];
                       return (
                         <tr
                           key={est.id}
@@ -194,6 +222,9 @@ function SeleccionEstudianteInscripcionModal({
                             {motivo && (
                               <span className="block font-normal text-xs text-on-surface-variant mt-0.5">{motivo}</span>
                             )}
+                            {!motivo && notas.map(nota => (
+                              <span key={nota} className="block font-normal text-xs text-on-surface-variant mt-0.5">{nota}</span>
+                            ))}
                           </td>
                           <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{est.dni}</td>
                           <td className="px-4 py-3">
@@ -209,9 +240,10 @@ function SeleccionEstudianteInscripcionModal({
                             ) : activo === undefined ? (
                               <div className="flex justify-end">
                                 <button
-                                  onClick={() => activarInscripcion(est.id)}
-                                  className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
-                                  title="Inscribir"
+                                  onClick={() => activarInscripcion(est.id, soloOyente)}
+                                  disabled={sinCupoParaNuevos}
+                                  title={sinCupoParaNuevos ? 'No hay más cupo disponible en el aula' : 'Inscribir'}
+                                  className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
                                 >
                                   <span className="material-symbols-outlined text-[1.25rem]">person_add</span>
                                 </button>
@@ -222,6 +254,8 @@ function SeleccionEstudianteInscripcionModal({
                                   <SelectTipoInscripcion
                                     valor={activo.tipo}
                                     onSelect={(tipo) => cambiarTipo(est.id, tipo)}
+                                    soloOyente={soloOyente}
+                                    intensificacionesRestantes={intensificacionesRestantes}
                                   />
                                   <button
                                     onClick={() => cancelarInscripcion(est.id)}
@@ -252,8 +286,13 @@ function SeleccionEstudianteInscripcionModal({
 
               {/* Vista mobile/tablet: cards */}
               <div className="lg:hidden flex flex-col gap-3">
-                {visibles.map(({ estudiante: est, motivo }) => {
+                {visibles.map(({ estudiante: est, motivo, soloOyente, intensificacionesRestantes, cargaHorariaAlta, turnoDistinto }) => {
                   const activo = activos[est.id];
+                  const notas = [
+                    ...(soloOyente ? [`Solo puede anotarse como oyente: ${soloOyente}`] : []),
+                    ...(cargaHorariaAlta ? ['Esta cursada tiene más carga horaria que el promedio'] : []),
+                    ...(turnoDistinto ? ['Turno distinto al resto de sus cursadas'] : []),
+                  ];
                   return (
                     <div
                       key={est.id}
@@ -269,12 +308,16 @@ function SeleccionEstudianteInscripcionModal({
                           {motivo && (
                             <p className="font-body text-xs text-on-surface-variant mt-1.5">{motivo}</p>
                           )}
+                          {!motivo && notas.map(nota => (
+                            <p key={nota} className="font-body text-xs text-on-surface-variant mt-1.5">{nota}</p>
+                          ))}
                         </div>
                         {!motivo && activo === undefined && (
                           <button
-                            onClick={() => activarInscripcion(est.id)}
-                            className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150 shrink-0"
-                            title="Inscribir"
+                            onClick={() => activarInscripcion(est.id, soloOyente)}
+                            disabled={sinCupoParaNuevos}
+                            title={sinCupoParaNuevos ? 'No hay más cupo disponible en el aula' : 'Inscribir'}
+                            className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150 shrink-0 disabled:cursor-not-allowed disabled:opacity-40"
                           >
                             <span className="material-symbols-outlined text-[1.25rem]">person_add</span>
                           </button>
@@ -286,6 +329,8 @@ function SeleccionEstudianteInscripcionModal({
                             <SelectTipoInscripcion
                               valor={activo.tipo}
                               onSelect={(tipo) => cambiarTipo(est.id, tipo)}
+                              soloOyente={soloOyente}
+                              intensificacionesRestantes={intensificacionesRestantes}
                             />
                             <button
                               onClick={() => cancelarInscripcion(est.id)}

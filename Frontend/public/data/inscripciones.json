@@ -1,5 +1,5 @@
 [
-  { "id": 1,  "estudianteDni": 43935217, "cursadaId": 1,  "tipo": "Normal",   "cursadaIntensificacionId": null, "estado": "Regular",     "fecha": "2026-03-10", "notaFinal": null },
+  { "id": 1,  "estudianteDni": 43935217, "cursadaId": 1,  "tipo": "Normal",   "cursadaIntensificacionId": null, "estado": "Regular",     "fecha": "2026-03-10", "notaFinal": 8 },
   { "id": 2,  "estudianteDni": 43935217, "cursadaId": 2,  "tipo": "Normal",   "cursadaIntensificacionId": null, "estado": "Regular",     "fecha": "2026-03-10", "notaFinal": null },
   { "id": 3,  "estudianteDni": 46236188, "cursadaId": 2,  "tipo": "Normal",   "cursadaIntensificacionId": null, "estado": "Regular",     "fecha": "2026-03-11", "notaFinal": null },
   { "id": 4,  "estudianteDni": 45030580, "cursadaId": 3,  "tipo": "Normal",   "cursadaIntensificacionId": null, "estado": "Regular",     "fecha": "2026-03-11", "notaFinal": null },

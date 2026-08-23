@@ -11,12 +11,17 @@ export interface CursadaSugerida {
   materiaNombre: string;
   cursoNombre: string;
   tipo: TipoCursada;
+  cupoAulaRestante: number;
+  cargaHorariaAlta?: boolean;
+  turnoDistinto?: boolean;
 }
 
 interface CursadaConDisponibilidad {
   cursada: CursadaSugerida;
   // Motivo por el que el estudiante no puede inscribirse a esta cursada; undefined si puede.
   motivo?: string;
+  // Motivo por el que solo puede anotarse como oyente (no bloquea, a diferencia de `motivo`).
+  soloOyente?: string;
 }
 
 interface SeleccionActiva {
@@ -32,6 +37,8 @@ interface SeleccionCursadaInscripcionModalProps {
   // Cursadas donde podría intensificar la materia de la cursada indicada (misma materia,
   // mismo ciclo lectivo, en cualquier curso).
   cursadaIntensificacionOpcionesDe: (cursadaId: number) => CursadaOpcion[];
+  // Cupo de intensificación restante del estudiante (constante: el estudiante está fijo en este modal).
+  intensificacionesRestantes: number;
   onClose: () => void;
   onInscribir: (seleccion: { cursadaId: number; tipo: TipoInscripcion; cursadaIntensificacionId?: number }) => void;
 }
@@ -43,6 +50,7 @@ function SeleccionCursadaInscripcionModal({
   estudianteNombre,
   cursadas,
   cursadaIntensificacionOpcionesDe,
+  intensificacionesRestantes,
   onClose,
   onInscribir,
 }: SeleccionCursadaInscripcionModalProps) {
@@ -60,12 +68,32 @@ function SeleccionCursadaInscripcionModal({
   const visibles = cursadas.filter(c => coincideBusqueda(c) && (busquedaActiva || c.motivo === undefined));
   const elegibles = cursadas.filter(c => c.motivo === undefined);
 
-  const activarInscripcion = (cursadaId: number) => setActiva({ cursadaId, tipo: 'Normal' });
+  const activarInscripcion = (cursadaId: number) => {
+    const soloOyente = cursadas.find(c => c.cursada.id === cursadaId)?.soloOyente;
+    setActiva({ cursadaId, tipo: soloOyente ? 'Oyente' : 'Normal' });
+  };
   const cancelarInscripcion = () => setActiva(null);
   const cambiarTipo = (tipo: TipoInscripcion) => {
     setActiva(prev => (prev ? { ...prev, tipo, cursadaIntensificacionId: tipo === 'Intensifica' ? prev.cursadaIntensificacionId : undefined } : prev));
     if (tipo === 'Intensifica') setIntensificacionAbierta(true);
   };
+
+  // Avisos informativos que se muestran debajo de los datos de la cursada, no bloquean nada.
+  const notasDe = (cursada: CursadaSugerida, soloOyente?: string): string[] => {
+    const notas: string[] = [];
+    if (soloOyente) notas.push(`Solo puede anotarse como oyente: ${soloOyente}`);
+    if (cursada.cargaHorariaAlta) notas.push('Esta cursada tiene más carga horaria que el promedio');
+    if (cursada.turnoDistinto) notas.push('Turno distinto al resto de sus cursadas');
+    return notas;
+  };
+
+  const badgeCupo = (cupo: number) => (
+    <span className={`w-fit px-2 py-0.5 rounded-full font-label text-xs font-medium ${
+      cupo <= 0 ? 'bg-error-container text-error' : 'bg-surface-container-high text-on-surface-variant'
+    }`}>
+      {cupo <= 0 ? 'Sin cupo' : `${cupo} ${cupo === 1 ? 'cupo' : 'cupos'}`}
+    </span>
+  );
 
   const handleConfirmar = () => {
     if (!activa) return;
@@ -73,7 +101,7 @@ function SeleccionCursadaInscripcionModal({
     onInscribir(activa);
   };
 
-  const filaConfirmacion = (cursada: CursadaSugerida) => {
+  const filaConfirmacion = (cursada: CursadaSugerida, soloOyente?: string) => {
     const opcionesIntensificacion = activa?.tipo === 'Intensifica' ? cursadaIntensificacionOpcionesDe(cursada.id) : [];
     const cursadaIntensifElegida = activa?.cursadaIntensificacionId !== undefined
       ? opcionesIntensificacion.find(c => c.id === activa.cursadaIntensificacionId)
@@ -86,7 +114,14 @@ function SeleccionCursadaInscripcionModal({
           ¿Confirmás inscribir a <strong>{estudianteNombre}</strong> a {cursada.materiaNombre} · {cursada.cursoNombre}?
         </span>
         <div className="flex items-center gap-1.5 shrink-0">
-          {activa && <SelectTipoInscripcion valor={activa.tipo} onSelect={cambiarTipo} />}
+          {activa && (
+            <SelectTipoInscripcion
+              valor={activa.tipo}
+              onSelect={cambiarTipo}
+              soloOyente={soloOyente}
+              intensificacionesRestantes={intensificacionesRestantes}
+            />
+          )}
           {activa?.tipo === 'Intensifica' && (
             <button
               type="button"
@@ -207,28 +242,35 @@ function SeleccionCursadaInscripcionModal({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-outline-variant">
-                    {visibles.map(({ cursada, motivo }) => {
+                    {visibles.map(({ cursada, motivo, soloOyente }) => {
                       const esActiva = activa?.cursadaId === cursada.id;
                       const otraActiva = activa !== null && !esActiva;
+                      const notas = notasDe(cursada, soloOyente);
                       return (
                         <Fragment key={cursada.id}>
                           <tr
-                            className={`transition-colors duration-150 ${motivo || otraActiva ? 'opacity-50' : 'hover:bg-surface-container-high'}`}
+                            className={`transition-colors duration-150 ${motivo ? 'opacity-50' : otraActiva ? 'opacity-50' : 'hover:bg-surface-container-high'}`}
                           >
                             <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium">
                               <span className="whitespace-nowrap">{cursada.materiaNombre} · {cursada.cursoNombre}</span>
                               {motivo && (
                                 <span className="block font-normal text-xs text-on-surface-variant mt-0.5">{motivo}</span>
                               )}
+                              {!motivo && notas.map(nota => (
+                                <span key={nota} className="block font-normal text-xs text-on-surface-variant mt-0.5">{nota}</span>
+                              ))}
                             </td>
                             <td className="px-4 py-3">
-                              <span className={`w-fit px-2.5 py-1 rounded-full font-label text-xs font-medium ${
-                                cursada.tipo === 'Extracurricular'
-                                  ? 'bg-secondary-container text-on-secondary-container'
-                                  : 'bg-surface-container-high text-on-surface'
-                              }`}>
-                                {cursada.tipo}
-                              </span>
+                              <div className="flex flex-col items-start gap-1">
+                                <span className={`w-fit px-2.5 py-1 rounded-full font-label text-xs font-medium ${
+                                  cursada.tipo === 'Extracurricular'
+                                    ? 'bg-secondary-container text-on-secondary-container'
+                                    : 'bg-surface-container-high text-on-surface'
+                                }`}>
+                                  {cursada.tipo}
+                                </span>
+                                {badgeCupo(cursada.cupoAulaRestante)}
+                              </div>
                             </td>
                             <td className="px-4 py-3">
                               {motivo ? (
@@ -254,7 +296,7 @@ function SeleccionCursadaInscripcionModal({
                           {esActiva && (
                             <tr className="bg-secondary-container/20">
                               <td colSpan={3} className="px-4 py-3">
-                                {filaConfirmacion(cursada)}
+                                {filaConfirmacion(cursada, soloOyente)}
                               </td>
                             </tr>
                           )}
@@ -268,18 +310,19 @@ function SeleccionCursadaInscripcionModal({
 
               {/* Vista mobile/tablet: cards */}
               <div className="lg:hidden flex flex-col gap-3">
-                {visibles.map(({ cursada, motivo }) => {
+                {visibles.map(({ cursada, motivo, soloOyente }) => {
                   const esActiva = activa?.cursadaId === cursada.id;
                   const otraActiva = activa !== null && !esActiva;
+                  const notas = notasDe(cursada, soloOyente);
                   return (
                     <div
                       key={cursada.id}
-                      className={`bg-background rounded-xl border border-outline-variant shadow-sm p-4 flex flex-col gap-3 ${motivo || otraActiva ? 'opacity-50' : ''}`}
+                      className={`bg-background rounded-xl border border-outline-variant shadow-sm p-4 flex flex-col gap-3 ${motivo ? 'opacity-50' : otraActiva ? 'opacity-50' : ''}`}
                     >
                       <div className="flex items-start justify-between gap-3 flex-wrap">
                         <div>
                           <p className="font-body text-body-sm text-on-surface font-medium">{cursada.materiaNombre} · {cursada.cursoNombre}</p>
-                          <div className="mt-1.5">
+                          <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
                             <span className={`w-fit px-2.5 py-1 rounded-full font-label text-xs font-medium ${
                               cursada.tipo === 'Extracurricular'
                                 ? 'bg-secondary-container text-on-secondary-container'
@@ -287,10 +330,14 @@ function SeleccionCursadaInscripcionModal({
                             }`}>
                               {cursada.tipo}
                             </span>
+                            {badgeCupo(cursada.cupoAulaRestante)}
                           </div>
                           {motivo && (
                             <p className="font-body text-xs text-on-surface-variant mt-1.5">{motivo}</p>
                           )}
+                          {!motivo && notas.map(nota => (
+                            <p key={nota} className="font-body text-xs text-on-surface-variant mt-1.5">{nota}</p>
+                          ))}
                         </div>
                         {!motivo && !esActiva && (
                           <button
@@ -305,7 +352,7 @@ function SeleccionCursadaInscripcionModal({
                       </div>
                       {esActiva && (
                         <div className="border-t border-outline-variant pt-3 flex flex-col gap-2">
-                          {filaConfirmacion(cursada)}
+                          {filaConfirmacion(cursada, soloOyente)}
                         </div>
                       )}
                     </div>

@@ -10,11 +10,14 @@ import type { Materia } from '../types/Materia';
 import type { EstudianteListado } from '../types/EstudianteListado';
 import type { Estudiante } from '../types/Estudiante';
 import type { Matricula } from '../types/Matricula';
-import type { Inscripcion, TipoInscripcion } from '../types/Inscripcion';
+import { evaluarElegibilidadCursada, promedioCargaHorariaCiclo, estadoPorNotaFinal, type Inscripcion, type TipoInscripcion } from '../types/Inscripcion';
 import type { BloqueHorario } from '../types/BloqueHorario';
 import type { PeriodoCarga } from '../types/PeriodoCarga';
 import type { CargaValorativa } from '../types/CargaValorativa';
 import type { CargaNumerica } from '../types/CargaNumerica';
+import type { AsignacionHoraria } from '../types/AsignacionHoraria';
+import type { Personal } from '../types/Personal';
+import type { Aula } from '../types/Aula';
 import { cicloLectivoActual, type CicloLectivo } from '../types/CicloLectivo';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import SeleccionEstudianteInscripcionModal from '../components/modals/SeleccionEstudianteInscripcionModal';
@@ -25,10 +28,7 @@ import { TOAST } from '../constants/toastMessages';
 import { diasHasta } from '../constants/fechas';
 import { SOLO_NUMEROS } from '../constants/regexPatterns';
 import { abreviarPeriodo } from '../constants/periodoCargaForm';
-
-// Dos bloques horarios se superponen si son del mismo día y sus franjas horarias se cruzan.
-const seSuperponenBloques = (a: Pick<BloqueHorario, 'dia' | 'horaIni' | 'horaFin'>, b: Pick<BloqueHorario, 'dia' | 'horaIni' | 'horaFin'>): boolean =>
-  a.dia === b.dia && a.horaIni < b.horaFin && b.horaIni < a.horaFin;
+import { asignacionQueCubreCursada, asignacionPreceptorDeCurso } from '../constants/cursadasCobertura';
 
 function GestionInscripcionesCursada() {
   const { cursoId, cursadaId } = useParams<{ cursoId: string; cursadaId: string }>();
@@ -46,6 +46,9 @@ function GestionInscripcionesCursada() {
   const { data: periodosData, loading: loadingPeriodos, error: errorPeriodos } = useFetch<PeriodoCarga[]>('/data/periodosCarga.json');
   const { data: cargasValorativasData, loading: loadingCV, error: errorCV } = useFetch<CargaValorativa[]>('/data/cargasValorativas.json');
   const { data: cargasNumericasData, loading: loadingCN, error: errorCN } = useFetch<CargaNumerica[]>('/data/cargasNumericas.json');
+  const { data: aulasData, loading: loadingAulas, error: errorAulas } = useFetch<Aula[]>('/data/aulas.json');
+  const { data: horariosData, loading: loadingHorarios, error: errorHorarios } = useFetch<AsignacionHoraria[]>('/data/asignacionesHorarias.json');
+  const { data: personalData, loading: loadingPersonal, error: errorPersonal } = useFetch<Personal[]>('/data/personal.json');
 
   const cursos = cursosData ?? [];
   const cursadas = cursadasData ?? [];
@@ -58,9 +61,22 @@ function GestionInscripcionesCursada() {
   const periodos = periodosData ?? [];
   const cargasValorativas = cargasValorativasData ?? [];
   const cargasNumericas = cargasNumericasData ?? [];
+  const aulas = aulasData ?? [];
+  const horarios = horariosData ?? [];
+  const personal = personalData ?? [];
 
   const curso = cursos.find(c => String(c.id) === cursoId);
   const cursada = cursadas.find(c => String(c.id) === cursadaId && String(c.cursoId) === cursoId);
+
+  // Profesor a cargo: la asignación horaria de tipo Profesor, vigente, cuyos bloques cubren
+  // esta cursada (mismo criterio que se usa para no permitir cursadas duplicadas al asignar).
+  const asignacionProfesor = cursada ? asignacionQueCubreCursada(cursada.id, horarios, bloques) : undefined;
+  const profesorACargo = asignacionProfesor ? personal.find(p => p.id === asignacionProfesor.personalId) : undefined;
+
+  // Preceptor a cargo del curso de esta cursada (a diferencia del profesor, está a cargo de
+  // uno o más cursos enteros, no de una cursada puntual).
+  const asignacionPreceptor = curso ? asignacionPreceptorDeCurso(curso.id, horarios) : undefined;
+  const preceptorACargo = asignacionPreceptor ? personal.find(p => p.id === asignacionPreceptor.personalId) : undefined;
 
   const esCicloActualEfectivo = cursada !== undefined && cursada.cicloLectivoId === cicloLectivoActual(ciclos)?.id;
 
@@ -69,7 +85,6 @@ function GestionInscripcionesCursada() {
   const estudianteCompletoDe = (dni: number) => estudiantesCompletos.find(e => e.dni === dni);
 
   const inscripcionesDeCursada = cursada ? inscripciones.filter(i => i.cursadaId === cursada.id) : [];
-  const bloquesDeCursada = cursada ? bloques.filter(b => b.cursadaId === cursada.id) : [];
 
   // Todos los períodos de carga del ciclo lectivo de esta cursada, del más reciente al más antiguo.
   const periodosDeCiclo = cursada
@@ -109,40 +124,29 @@ function GestionInscripcionesCursada() {
 
   // ── Elegibilidad para inscribirse a esta cursada ────────────────────────────
   // La matriculación ya no es un requisito previo: se deriva automáticamente
-  // de las inscripciones del estudiante (ver handleInscribirSeleccionados), así
-  // que acá solo se validan las dos reglas de compatibilidad con sus demás inscripciones.
-  // Devuelve el motivo por el que un estudiante no puede inscribirse, o undefined si puede
-  // (se usa tanto para filtrar la lista por defecto como para mostrar, cuando se lo busca
-  // puntualmente, por qué no aparece habilitado).
-  const motivoNoElegible = (est: EstudianteListado): string | undefined => {
-    if (!cursada) return undefined;
+  // de las inscripciones del estudiante (ver handleInscribirSeleccionados). Toda la lógica de
+  // elegibilidad (cupo de aula, topes de inscripciones/intensificación, horario, avisos de
+  // carga horaria y turno) vive en evaluarElegibilidadCursada para no duplicarla con
+  // DetalleEstudiante.tsx, que resuelve el mismo problema con la cursada como variable.
+  const cursadasDelCicloDeLaCursada = cursada ? cursadas.filter(c => c.cicloLectivoId === cursada.cicloLectivoId) : [];
+  const promedioCargaHoraria = promedioCargaHorariaCiclo(cursadasDelCicloDeLaCursada, bloques);
+  const aulaDeCursada = cursada ? aulas.find(a => a.id === cursada.aulaId) : undefined;
+  const cupoAulaRestante = aulaDeCursada ? aulaDeCursada.capacidad - inscripcionesDeCursada.length : Infinity;
 
-    if (inscripcionesDeCursada.some(i => i.estudianteDni === est.dni)) {
-      return 'Ya está inscripto en esta cursada';
-    }
-
-    const inscripcionesDelEstudiante = inscripciones.filter(i => i.estudianteDni === est.dni);
-
-    // 1. No debe tener la materia de esta cursada aprobada en otra inscripción.
-    const materiaYaAprobada = inscripcionesDelEstudiante.some(i => {
-      if (i.estado !== 'Aprobada') return false;
-      const cursadaDeEsaInscripcion = cursadas.find(c => c.id === i.cursadaId);
-      return cursadaDeEsaInscripcion?.materiaId === cursada.materiaId;
+  const estudiantesConDisponibilidad = !cursada ? [] : estudiantes.map(est => {
+    const elegibilidad = evaluarElegibilidadCursada({
+      estudianteDni: est.dni,
+      cursada,
+      inscripciones,
+      cursadas,
+      bloques,
+      aulas,
+      cursos,
+      cicloLectivoId: cursada.cicloLectivoId,
+      promedioCargaHoraria,
     });
-    if (materiaYaAprobada) return 'Ya tiene esta materia aprobada en otra cursada';
-
-    // 2. No debe tener, en inscripciones regulares, un bloque horario solapado con el de esta cursada.
-    const tieneSuperposicionHoraria = inscripcionesDelEstudiante.some(i => {
-      if (i.estado !== 'Regular') return false;
-      const bloquesDeEsaInscripcion = bloques.filter(b => b.cursadaId === i.cursadaId);
-      return bloquesDeEsaInscripcion.some(b1 => bloquesDeCursada.some(b2 => seSuperponenBloques(b1, b2)));
-    });
-    if (tieneSuperposicionHoraria) return 'Tiene un horario superpuesto con otra cursada regular';
-
-    return undefined;
-  };
-
-  const estudiantesConDisponibilidad = !cursada ? [] : estudiantes.map(est => ({ estudiante: est, motivo: motivoNoElegible(est) }));
+    return { estudiante: est, ...elegibilidad };
+  });
 
   const [seleccionAbierta, setSeleccionAbierta] = useState(false);
   const { mostrarToast } = useToast();
@@ -243,7 +247,14 @@ function GestionInscripcionesCursada() {
     }
 
     const notaFinal = notaFinalInput === '' ? null : Number(notaFinalInput);
-    setInscripciones(prev => (prev ?? []).map(i => (i.id === inscripcionEnDetalle.id ? { ...i, notaFinal } : i)));
+    setInscripciones(prev => (prev ?? []).map(i => {
+      if (i.id !== inscripcionEnDetalle.id) return i;
+      // Esta pantalla es la única que permite corregir una nota final ya cargada (ver
+      // soloLecturaNotaFinal en Inscriptos de Cursada); si se corrige, el estado se recalcula
+      // con el umbral vigente al momento de guardar (diciembre/enero/febrero: 4, resto: 7).
+      const estado = notaFinal !== null ? estadoPorNotaFinal(notaFinal) : i.estado;
+      return { ...i, notaFinal, estado };
+    }));
     mostrarToast(TOAST.NOTA_FINAL_GUARDADA);
     cerrarDetalle();
   };
@@ -251,9 +262,11 @@ function GestionInscripcionesCursada() {
   // ── Estados de carga ──────────────────────────────────────────────────────
 
   const cargando = loadingCursos || loadingCursadas || loadingMaterias || loadingEstudiantes || loadingEstudiantesCompletos
-    || loadingMatriculas || loadingInscripciones || loadingBloques || loadingCiclos || loadingPeriodos || loadingCV || loadingCN;
+    || loadingMatriculas || loadingInscripciones || loadingBloques || loadingCiclos || loadingPeriodos || loadingCV || loadingCN || loadingAulas
+    || loadingHorarios || loadingPersonal;
   const conError = errorCursos || errorCursadas || errorMaterias || errorEstudiantes || errorEstudiantesCompletos
-    || errorMatriculas || errorInscripciones || errorBloques || errorCiclos || errorPeriodos || errorCV || errorCN;
+    || errorMatriculas || errorInscripciones || errorBloques || errorCiclos || errorPeriodos || errorCV || errorCN || errorAulas
+    || errorHorarios || errorPersonal;
   if (cargando || conError) return <EstadoCarga loading={cargando} error={conError} />;
 
   if (!curso || !cursada) {
@@ -298,6 +311,12 @@ function GestionInscripcionesCursada() {
             </h1>
             <p className="font-body text-body-sm text-on-surface-variant mt-1">
               Cursada de {nombreCurso(curso)}
+            </p>
+            <p className="font-body text-body-sm text-on-surface-variant mt-0.5">
+              Profesor a cargo: {profesorACargo ? `${profesorACargo.apellido}, ${profesorACargo.nombre}` : 'Sin asignar'}
+            </p>
+            <p className="font-body text-body-sm text-on-surface-variant mt-0.5">
+              Preceptor a cargo: {preceptorACargo ? `${preceptorACargo.apellido}, ${preceptorACargo.nombre}` : 'Sin asignar'}
             </p>
           </div>
           <button
@@ -513,6 +532,7 @@ function GestionInscripcionesCursada() {
         <SeleccionEstudianteInscripcionModal
           estudiantes={estudiantesConDisponibilidad}
           cursadaIntensificacionOpciones={cursadaIntensificacionOpciones}
+          cupoAulaRestante={cupoAulaRestante}
           onClose={() => setSeleccionAbierta(false)}
           onInscribirSeleccionados={handleInscribirSeleccionados}
         />

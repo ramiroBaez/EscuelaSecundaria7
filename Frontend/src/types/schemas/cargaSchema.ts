@@ -5,10 +5,11 @@ import type { TipoCalificacion } from '../PeriodoCarga';
 
 // Ni la calificación ni las inasistencias son obligatorias: un campo vacío significa que
 // esa carga queda en null para ese estudiante. Si se completan, se valida su formato.
+// La calificación de un período de Intensificación se carga igual que la Numérica (1 a 10).
 export const crearCargaSchema = (tipo: TipoCalificacion, cantidadClases: number) =>
   z.object({
     calificacion:
-      tipo === 'Numerica'
+      tipo === 'Numerica' || tipo === 'Intensificacion'
         ? z
             .string()
             .refine(val => val === '' || SOLO_NUMEROS.test(val), 'Solo se permiten números')
