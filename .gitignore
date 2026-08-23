@@ -17,6 +17,9 @@ dist-ssr/
 .env.local
 .env.*.local
 
+# Prisma
+src/generated/prisma
+
 # Logs
 logs/
 *.log

@@ -2,9 +2,13 @@ services:
   api:
     build: ./backend
     ports:
-      - "3000:3000"
+      ["3000:3000", "5555:5555"]
     volumes:
       - ./backend/src:/app/src
+      - ./backend/prisma:/app/prisma
+      - ./backend/prisma.config.ts:/app/prisma.config.ts
+    depends_on:
+      db: { condition: service_healthy }
     env_file:
       - backend/.env
       
@@ -16,6 +20,11 @@ services:
       - backend/.env
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      retries: 10
+
 
 volumes:
   pgdata:
