@@ -1,4 +1,4 @@
-export type TipoCalificacion = 'Numerica' | 'Valorativa';
+export type TipoCalificacion = 'Numerica' | 'Valorativa' | 'Intensificacion';
 
 export interface PeriodoCarga {
   id: number;

@@ -291,7 +291,7 @@ function GestionPersonal() {
         </div>
 
         {/* Filtro Docentes / No Docentes */}
-        <div className="flex items-center gap-1 p-1 rounded-xl bg-surface-container border border-outline-variant">
+        <div className="flex items-center flex-wrap gap-1 p-1 rounded-xl bg-surface-container border border-outline-variant">
           {([
             { valor: '',         label: 'Todos' },
             { valor: 'docente',  label: 'Docentes' },
@@ -300,7 +300,7 @@ function GestionPersonal() {
             <button
               key={opcion.valor}
               onClick={() => setFiltroDocencia(opcion.valor)}
-              className={`cursor-pointer px-3 py-1.5 rounded-lg font-label text-label-md transition-colors duration-150 whitespace-nowrap ${
+              className={`cursor-pointer shrink-0 px-3 py-1.5 rounded-lg font-label text-label-md transition-colors duration-150 whitespace-nowrap ${
                 filtroDocencia === opcion.valor
                   ? 'bg-secondary-container/80 text-on-secondary-container'
                   : 'text-on-surface-variant hover:bg-surface-container-high'
@@ -312,7 +312,7 @@ function GestionPersonal() {
         </div>
 
         {/* Filtro Activos / Inactivos */}
-        <div className="flex items-center gap-1 p-1 rounded-xl bg-surface-container border border-outline-variant">
+        <div className="flex items-center flex-wrap gap-1 p-1 rounded-xl bg-surface-container border border-outline-variant">
           {([
             { valor: 'activo',   label: 'Activos' },
             { valor: 'inactivo', label: 'Inactivos' },
@@ -321,7 +321,7 @@ function GestionPersonal() {
             <button
               key={opcion.valor}
               onClick={() => setFiltroEstadoPersonal(opcion.valor)}
-              className={`cursor-pointer px-3 py-1.5 rounded-lg font-label text-label-md transition-colors duration-150 whitespace-nowrap ${
+              className={`cursor-pointer shrink-0 px-3 py-1.5 rounded-lg font-label text-label-md transition-colors duration-150 whitespace-nowrap ${
                 filtroEstadoPersonal === opcion.valor
                   ? 'bg-secondary-container/80 text-on-secondary-container'
                   : 'text-on-surface-variant hover:bg-surface-container-high'

@@ -300,6 +300,20 @@ function GestionCursos() {
                           <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                         </button>
                         <button
+                          onClick={() => navigate(`/estructura-institucional/cursos/${curso.id}/matriculados`)}
+                          title="Ver matriculados"
+                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                        >
+                          <span className="material-symbols-outlined text-[1.25rem]">groups</span>
+                        </button>
+                        <button
+                          onClick={() => navigate(`/estructura-institucional/cursos/${curso.id}/totalizadora`)}
+                          title="Totalizadora"
+                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                        >
+                          <span className="material-symbols-outlined text-[1.25rem]">title</span>
+                        </button>
+                        <button
                           onClick={() => abrirModalEdicion(curso)}
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                           title="Editar"
@@ -350,6 +364,20 @@ function GestionCursos() {
                     className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                   >
                     <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
+                  </button>
+                  <button
+                    onClick={() => navigate(`/estructura-institucional/cursos/${curso.id}/matriculados`)}
+                    title="Ver matriculados"
+                    className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                  >
+                    <span className="material-symbols-outlined text-[1.25rem]">groups</span>
+                  </button>
+                  <button
+                    onClick={() => navigate(`/estructura-institucional/cursos/${curso.id}/totalizadora`)}
+                    title="Totalizadora"
+                    className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                  >
+                    <span className="material-symbols-outlined text-[1.25rem]">title</span>
                   </button>
                   <button
                     onClick={() => abrirModalEdicion(curso)}

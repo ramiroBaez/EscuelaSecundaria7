@@ -51,7 +51,7 @@ function EstudianteModal({
 
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-outline-variant bg-surface-container rounded-t-xl gap-4">
-          <h2 className="font-headline text-headline-md font-bold text-on-surface shrink-0">
+          <h2 className="font-headline text-headline-md font-bold text-on-surface">
             {modoEdicion ? 'Editar Estudiante' : 'Nuevo Estudiante'}
           </h2>
           <button
@@ -80,7 +80,7 @@ function EstudianteModal({
                   onChange={onChange}
                   placeholder={campo.placeholder}
                   maxLength={campo.name === 'dni' ? 8 : campo.name === 'cuil' ? 13 : undefined}
-                  inputMode={campo.name === 'dni' || campo.name === 'telefono' || campo.name === 'cuil' ? 'numeric' : undefined}
+                  inputMode={campo.name === 'dni' || campo.name === 'telefono' || campo.name === 'cuil' || campo.name === 'numero' ? 'numeric' : undefined}
                   style={{
                     color: campo.type === 'date' && !form[campo.name]
                       ? 'color-mix(in srgb, var(--on-surface) 38%, transparent)'

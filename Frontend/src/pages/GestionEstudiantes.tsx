@@ -7,6 +7,7 @@ import { useToast } from '../hooks/useToast';
 import type { EstudianteListado } from '../types/EstudianteListado';
 import type { Estudiante } from '../types/Estudiante';
 import type { ContactoEmergencia } from '../types/ContactoEmergencia';
+import type { Domicilio } from '../types/Domicilio';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import EstudianteModal from '../components/modals/EstudianteModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
@@ -32,6 +33,7 @@ function GestionEstudiantes() {
   const { data: estudiantesData, setData: setEstudiantes, loading, error } = useFetch<EstudianteListado[]>('/data/estudiantes_listado.json');
   const { data: estudiantesCompletosData, setData: setEstudiantesCompletos } = useFetch<Estudiante[]>('/data/estudiantes.json');
   const { data: contactosData, setData: setContactos } = useFetch<ContactoEmergencia[]>('/data/contactosEmergencia.json');
+  const { data: domiciliosData, setData: setDomicilios } = useFetch<Domicilio[]>('/data/domicilios.json');
 
   const estudiantesCompletos = estudiantesCompletosData ?? [];
   const estudiantes = (estudiantesData ?? []).filter(est =>
@@ -79,8 +81,9 @@ function GestionEstudiantes() {
 
   const handleAbrirEdicion = (id: number) => {
     const completo = estudiantesCompletos.find(e => e.id === id);
-    const contactosDelEstudiante = (contactosData ?? []).filter(c => c.estudianteId === id);
-    if (completo) abrirModalEdicion(completo, contactosDelEstudiante);
+    const contactosDelEstudiante = (contactosData ?? []).filter(c => c.estudianteDni === completo?.dni);
+    const domicilioDelEstudiante = (domiciliosData ?? []).find(d => d.estudianteDni === completo?.dni);
+    if (completo) abrirModalEdicion(completo, contactosDelEstudiante, domicilioDelEstudiante);
   };
 
   // ── Guardar ───────────────────────────────────────────────────────────────
@@ -123,7 +126,7 @@ function GestionEstudiantes() {
     setEstudiantesCompletos(prev => [...(prev ?? []), nuevoEstudiante]);
     setEstudiantes(prev => [
       ...(prev ?? []),
-      { id: nuevoId, apellido: form.apellido, nombre: form.nombre, estado: 'Regular' },
+      { id: nuevoId, dni: Number(form.dni), apellido: form.apellido, nombre: form.nombre, estado: 'Regular' },
     ]);
 
     setContactos(prev => {
@@ -131,7 +134,16 @@ function GestionEstudiantes() {
       const proximoId = existentes.length > 0 ? Math.max(...existentes.map(c => c.id)) + 1 : 1;
       return [
         ...existentes,
-        ...form.contactos.map((c, idx) => ({ id: proximoId + idx, estudianteId: nuevoId, activo: true, ...c, dni: Number(c.dni), telefono: Number(c.telefono) })),
+        ...form.contactos.map((c, idx) => ({ id: proximoId + idx, estudianteDni: nuevoEstudiante.dni, activo: true, ...c, dni: Number(c.dni), telefono: Number(c.telefono) })),
+      ];
+    });
+
+    setDomicilios(prev => {
+      const existentes = prev ?? [];
+      const proximoId = existentes.length > 0 ? Math.max(...existentes.map(d => d.id)) + 1 : 1;
+      return [
+        ...existentes,
+        { id: proximoId, estudianteDni: nuevoEstudiante.dni, calle: form.calle, numero: Number(form.numero) },
       ];
     });
 
@@ -257,7 +269,7 @@ function GestionEstudiantes() {
               <thead>
                 <tr className="bg-surface-container border-b border-outline-variant">
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estudiante</th>
-                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">ID</th>
+                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">DNI</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estado</th>
                   <th className="w-full"></th>
                   <th className="w-28 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
@@ -267,7 +279,7 @@ function GestionEstudiantes() {
                 {estudiantesFiltrados.map(est => (
                   <tr key={est.id} className="hover:bg-surface-container-high transition-colors duration-150">
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{est.apellido}, {est.nombre}</td>
-                    <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{est.id}</td>
+                    <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{est.dni}</td>
                     <td className="px-4 py-3">
                       <EstadoBadge estado={est.estado} />
                     </td>
@@ -321,7 +333,7 @@ function GestionEstudiantes() {
                 <div className="flex items-start justify-between gap-3 flex-wrap">
                   <div>
                     <p className="font-body text-body-sm text-on-surface font-medium">{est.apellido}, {est.nombre}</p>
-                    <p className="font-body text-xs text-on-surface-variant mt-0.5">ID {est.id}</p>
+                    <p className="font-body text-xs text-on-surface-variant mt-0.5">DNI {est.dni}</p>
                   </div>
                   <div className="flex items-center gap-xs flex-wrap shrink-0">
                     <button

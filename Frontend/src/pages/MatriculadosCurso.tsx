@@ -1,9 +1,12 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { useFetch } from '../hooks/useFetch';
 import { useBusqueda } from '../hooks/useBusqueda';
-import { nombreCurso, type Curso } from '../types/Curso';
+import { nombreCurso, cursoEfectivoDe, type Curso } from '../types/Curso';
 import type { Matricula } from '../types/Matricula';
 import type { EstudianteListado } from '../types/EstudianteListado';
+import type { Inscripcion } from '../types/Inscripcion';
+import type { Cursada } from '../types/Cursada';
+import { cicloLectivoActual, type CicloLectivo } from '../types/CicloLectivo';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { formatFecha } from '../constants/fechas';
@@ -16,15 +19,24 @@ function MatriculadosCurso() {
   const { data: cursosData, loading: loadingCursos, error: errorCursos } = useFetch<Curso[]>('/data/cursos.json');
   const { data: matriculasData, loading: loadingMatriculas, error: errorMatriculas } = useFetch<Matricula[]>('/data/matriculas.json');
   const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useFetch<EstudianteListado[]>('/data/estudiantes_listado.json');
+  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useFetch<Cursada[]>('/data/cursadas.json');
+  const { data: inscripcionesData, loading: loadingInscripciones, error: errorInscripciones } = useFetch<Inscripcion[]>('/data/inscripciones.json');
+  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
 
   const curso = (cursosData ?? []).find(c => String(c.id) === id);
   const estudiantes = estudiantesData ?? [];
+  const cursadas = cursadasData ?? [];
+  const inscripciones = inscripcionesData ?? [];
+  const cursos = cursosData ?? [];
+  const cicloActual = cicloLectivoActual(ciclosData ?? []);
 
-  // La matrícula actual de cada estudiante indica el curso más alto entre sus inscripciones
-  // (ver GestionInscripcionesCursada), así que listar por cursoId alcanza sin depender del ciclo lectivo.
+  // Un estudiante está matriculado al curso de la cursada de curso más alto a la que está
+  // inscripto (ver cursoEfectivoDe): se recalcula a partir de sus inscripciones vigentes,
+  // no del cursoId guardado en Matricula, para no arrastrar una matrícula de un ciclo
+  // lectivo ya cerrado.
   const matriculados = (matriculasData ?? [])
-    .filter(m => curso !== undefined && m.cursoId === curso.id)
-    .map(m => ({ matricula: m, estudiante: estudiantes.find(e => e.id === m.estudianteId) }))
+    .filter(m => curso !== undefined && cursoEfectivoDe(m.estudianteDni, inscripciones, cursadas, cursos, cicloActual?.id)?.id === curso.id)
+    .map(m => ({ matricula: m, estudiante: estudiantes.find(e => e.dni === m.estudianteDni) }))
     .filter((x): x is { matricula: Matricula; estudiante: EstudianteListado } => x.estudiante !== undefined)
     .sort((a, b) => a.estudiante.apellido.localeCompare(b.estudiante.apellido));
 
@@ -35,8 +47,10 @@ function MatriculadosCurso() {
 
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  const cargando = loadingCursos || loadingMatriculas || loadingEstudiantes;
-  const conError = errorCursos || errorMatriculas || errorEstudiantes;
+  const cargando = loadingCursos || loadingMatriculas || loadingEstudiantes
+    || loadingCursadas || loadingInscripciones || loadingCiclos;
+  const conError = errorCursos || errorMatriculas || errorEstudiantes
+    || errorCursadas || errorInscripciones || errorCiclos;
   if (cargando || conError) return <EstadoCarga loading={cargando} error={conError} />;
 
   if (!curso) {
@@ -153,20 +167,30 @@ function MatriculadosCurso() {
               <thead>
                 <tr className="bg-surface-container border-b border-outline-variant">
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estudiante</th>
-                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">ID</th>
+                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">DNI</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estado</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Fecha de matriculación</th>
+                  <th className="w-16 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant">
                 {matriculadosFiltrados.map(({ matricula, estudiante }) => (
                   <tr key={matricula.id} className="hover:bg-surface-container-high transition-colors duration-150">
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{estudiante.apellido}, {estudiante.nombre}</td>
-                    <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{estudiante.id}</td>
+                    <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{estudiante.dni}</td>
                     <td className="px-4 py-3">
                       <EstadoBadge estado={estudiante.estado} />
                     </td>
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{formatFecha(matricula.fecha)}</td>
+                    <td className="px-4 py-3">
+                      <button
+                        onClick={() => navigate(`/estructura-institucional/cursos/${curso.id}/matriculados/${estudiante.id}`)}
+                        title="Ver detalle"
+                        className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                      >
+                        <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -190,9 +214,18 @@ function MatriculadosCurso() {
                 <div className="flex items-start justify-between gap-3 flex-wrap">
                   <div>
                     <p className="font-body text-body-sm text-on-surface font-medium">{estudiante.apellido}, {estudiante.nombre}</p>
-                    <p className="font-body text-xs text-on-surface-variant mt-0.5">ID {estudiante.id}</p>
+                    <p className="font-body text-xs text-on-surface-variant mt-0.5">DNI {estudiante.dni}</p>
                   </div>
-                  <EstadoBadge estado={estudiante.estado} />
+                  <div className="flex items-center gap-2 flex-wrap shrink-0">
+                    <EstadoBadge estado={estudiante.estado} />
+                    <button
+                      onClick={() => navigate(`/estructura-institucional/cursos/${curso.id}/matriculados/${estudiante.id}`)}
+                      title="Ver detalle"
+                      className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                    >
+                      <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
+                    </button>
+                  </div>
                 </div>
                 <div className="border-t border-outline-variant pt-3 font-body text-xs text-on-surface-variant">
                   Matriculado el {formatFecha(matricula.fecha)}

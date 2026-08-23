@@ -20,7 +20,7 @@ export function useMateriaModal() {
   };
 
   const abrirModalEdicion = (mat: Materia) => {
-    setForm({ nombre: mat.nombre, nivel: String(mat.nivel) });
+    setForm({ nombre: mat.nombre, nivel: String(mat.nivel), curricular: mat.curricular ? 'Curricular' : 'Extracurricular' });
     setErrores({});
     setModoEdicion(true);
     setIdEditando(mat.id);

@@ -24,5 +24,6 @@
   { "id": 23, "cantidadClases": 32, "tipo": "Curricular",      "cursoId": 3, "materiaId": 6,  "aulaId": 4, "cicloLectivoId": 3 },
   { "id": 24, "cantidadClases": 32, "tipo": "Curricular",      "cursoId": 4, "materiaId": 4,  "aulaId": 2, "cicloLectivoId": 3 },
   { "id": 25, "cantidadClases": 32, "tipo": "Curricular",      "cursoId": 4, "materiaId": 5,  "aulaId": 2, "cicloLectivoId": 3 },
-  { "id": 26, "cantidadClases": 32, "tipo": "Curricular",      "cursoId": 5, "materiaId": 9,  "aulaId": 3, "cicloLectivoId": 3 }
+  { "id": 26, "cantidadClases": 32, "tipo": "Curricular",      "cursoId": 5, "materiaId": 9,  "aulaId": 3, "cicloLectivoId": 3 },
+  { "id": 27, "cantidadClases": 32, "tipo": "Curricular",      "cursoId": 2, "materiaId": 1,  "aulaId": 2, "cicloLectivoId": 3 }
 ]

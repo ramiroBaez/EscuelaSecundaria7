@@ -28,12 +28,6 @@ function SeccionInfo({ icono, titulo, accionesHeader, children }: SeccionInfoPro
           </button>
 
           <div className="flex items-center gap-sm shrink-0">
-            {/* En escritorio, las acciones van en la misma barra que el título */}
-            {mostrarAcciones && (
-              <div className="hidden sm:block" onClick={e => e.stopPropagation()}>
-                {accionesHeader}
-              </div>
-            )}
             <button
               type="button"
               onClick={() => setExpandido(prev => !prev)}
@@ -52,9 +46,11 @@ function SeccionInfo({ icono, titulo, accionesHeader, children }: SeccionInfoPro
           </div>
         </div>
 
-        {/* En mobile, las acciones bajan a una segunda línea dentro de la misma barra */}
+        {/* Las acciones siempre van en su propia línea, nunca compartiendo fila con el
+            título: a un tamaño de letra grande o en pantallas intermedias, compartir fila
+            terminaba angostando el título hasta hacerlo ilegible o desbordando la tarjeta. */}
         {mostrarAcciones && (
-          <div className="sm:hidden" onClick={e => e.stopPropagation()}>
+          <div onClick={e => e.stopPropagation()}>
             {accionesHeader}
           </div>
         )}

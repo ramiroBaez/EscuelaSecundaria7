@@ -35,13 +35,13 @@ function InscripcionMesaModal({
   const egresadoRef = useRef<HTMLDivElement>(null);
 
   const [egresadoQuery, setEgresadoQuery] = useState(() => {
-    const actual = egresadosDisponibles.find(e => String(e.id) === form.estudianteId);
+    const actual = egresadosDisponibles.find(e => String(e.dni) === form.estudianteDni);
     return actual ? nombreEgresado(actual) : '';
   });
 
   const cerrarEgresadoDropdown = () => {
     setEgresadoOpen(false);
-    const actual = egresadosDisponibles.find(e => String(e.id) === form.estudianteId);
+    const actual = egresadosDisponibles.find(e => String(e.dni) === form.estudianteDni);
     setEgresadoQuery(actual ? nombreEgresado(actual) : '');
   };
 
@@ -52,7 +52,7 @@ function InscripcionMesaModal({
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [egresadosDisponibles, form.estudianteId]);
+  }, [egresadosDisponibles, form.estudianteDni]);
 
   const handleCancelar = () => {
     mostrarToast(modoEdicion ? TOAST.CANCELANDO_EDICION : TOAST.CANCELANDO_CARGA);
@@ -60,7 +60,7 @@ function InscripcionMesaModal({
   };
 
   const seleccionarEgresado = (e: EstudianteListado) => {
-    onChange({ target: { name: 'estudianteId', value: String(e.id) } } as React.ChangeEvent<HTMLInputElement>);
+    onChange({ target: { name: 'estudianteDni', value: String(e.dni) } } as React.ChangeEvent<HTMLInputElement>);
     setEgresadoQuery(nombreEgresado(e));
     setEgresadoOpen(false);
   };
@@ -69,11 +69,11 @@ function InscripcionMesaModal({
 
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 cursor-not-allowed">
-      <div className="bg-background rounded-xl border border-outline-variant shadow-md w-full max-w-2xl flex flex-col cursor-auto">
+      <div className="bg-background rounded-xl border border-outline-variant shadow-md w-full max-w-2xl max-h-[90vh] flex flex-col cursor-auto">
 
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-outline-variant bg-surface-container rounded-t-xl gap-4">
-          <h2 className="font-headline text-headline-md font-bold text-on-surface shrink-0">
+        <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-outline-variant bg-surface-container rounded-t-xl gap-4">
+          <h2 className="font-headline text-headline-md font-bold text-on-surface">
             {modoEdicion ? 'Cargar Nota' : 'Inscribir Egresado'}
           </h2>
           <button
@@ -85,7 +85,7 @@ function InscripcionMesaModal({
         </div>
 
         {/* Body */}
-        <div className="px-6 py-5 flex flex-col gap-4">
+        <div className="overflow-y-auto scrollbar-custom px-6 py-5 flex flex-col gap-4">
 
           {modoEdicion ? (
             <>
@@ -116,22 +116,24 @@ function InscripcionMesaModal({
                   <p className="font-body text-xs text-error">{errores.nota}</p>
                 )}
               </div>
-              <label className="flex items-center gap-2 cursor-pointer select-none w-fit">
-                <input
-                  type="checkbox"
-                  checked={form.asistio}
-                  onChange={onToggleAsistio}
-                  className="w-4 h-4 accent-primary cursor-pointer rounded border-outline-variant"
-                />
+              <div className="flex items-center justify-between gap-3">
                 <span className="font-label text-label-md text-on-surface-variant">Asistió</span>
-              </label>
+                <label className="switch-lg">
+                  <input
+                    type="checkbox"
+                    checked={form.asistio}
+                    onChange={onToggleAsistio}
+                  />
+                  <span className="switch-lg-track" />
+                </label>
+              </div>
             </>
           ) : (
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="estudianteId" className="font-label text-label-md text-on-surface-variant">Egresado</label>
+              <label htmlFor="estudianteDni" className="font-label text-label-md text-on-surface-variant">Egresado</label>
               <div ref={egresadoRef} className="relative">
                 <input
-                  id="estudianteId"
+                  id="estudianteDni"
                   type="text"
                   value={egresadoQuery}
                   onChange={e => { setEgresadoQuery(e.target.value); setEgresadoOpen(true); }}
@@ -140,7 +142,7 @@ function InscripcionMesaModal({
                   autoComplete="off"
                   style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
                   className={`w-full pl-3 pr-9 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${
-                    errores.estudianteId ? 'border-error' : 'border-outline-variant'
+                    errores.estudianteDni ? 'border-error' : 'border-outline-variant'
                   }`}
                 />
                 <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none transition-transform duration-200 ${egresadoOpen ? 'rotate-180' : ''}`}>
@@ -162,12 +164,12 @@ function InscripcionMesaModal({
                             type="button"
                             onClick={() => seleccionarEgresado(e)}
                             className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
-                              form.estudianteId === String(e.id)
+                              form.estudianteDni === String(e.dni)
                                 ? 'bg-secondary-container text-on-secondary-container font-semibold'
                                 : 'text-on-surface hover:bg-surface-container-high'
                             }`}
                           >
-                            {e.apellido}, {e.nombre} — ID {e.id}
+                            {e.apellido}, {e.nombre} — DNI {e.dni}
                           </button>
                         </li>
                       ))
@@ -175,8 +177,8 @@ function InscripcionMesaModal({
                   </ul>
                 </div>
               </div>
-              {errores.estudianteId && (
-                <p className="font-body text-xs text-error">{errores.estudianteId}</p>
+              {errores.estudianteDni && (
+                <p className="font-body text-xs text-error">{errores.estudianteDni}</p>
               )}
             </div>
           )}
@@ -184,7 +186,7 @@ function InscripcionMesaModal({
         </div>
 
         {/* Footer */}
-        <div className="flex justify-end px-6 py-4 border-t border-outline-variant bg-surface-container rounded-b-xl">
+        <div className="shrink-0 flex justify-end px-6 py-4 border-t border-outline-variant bg-surface-container rounded-b-xl">
           <button
             onClick={onGuardar}
             className="cursor-pointer px-4 py-2.5 rounded-xl bg-primary text-background font-label text-label-md hover:opacity-90 transition-all duration-200 shadow-sm"

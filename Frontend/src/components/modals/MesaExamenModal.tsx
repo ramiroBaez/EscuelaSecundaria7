@@ -90,11 +90,11 @@ function MesaExamenModal({
 
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 cursor-not-allowed">
-      <div className="bg-background rounded-xl border border-outline-variant shadow-md w-full max-w-2xl flex flex-col cursor-auto">
+      <div className="bg-background rounded-xl border border-outline-variant shadow-md w-full max-w-2xl max-h-[90vh] flex flex-col cursor-auto">
 
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-outline-variant bg-surface-container rounded-t-xl gap-4">
-          <h2 className="font-headline text-headline-md font-bold text-on-surface shrink-0">
+        <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-outline-variant bg-surface-container rounded-t-xl gap-4">
+          <h2 className="font-headline text-headline-md font-bold text-on-surface">
             {modoEdicion ? 'Editar Mesa de Examen' : 'Nueva Mesa de Examen'}
           </h2>
           <button
@@ -106,7 +106,7 @@ function MesaExamenModal({
         </div>
 
         {/* Body */}
-        <div className="px-6 py-5 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+        <div className="overflow-y-auto scrollbar-custom px-6 py-5 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
 
           {/* Materia — combobox con búsqueda en tiempo real, muestra el nivel de cada materia */}
           <div className="flex flex-col gap-1.5 sm:col-span-2">
@@ -294,7 +294,7 @@ function MesaExamenModal({
         </div>
 
         {/* Footer */}
-        <div className="flex justify-end px-6 py-4 border-t border-outline-variant bg-surface-container rounded-b-xl">
+        <div className="shrink-0 flex justify-end px-6 py-4 border-t border-outline-variant bg-surface-container rounded-b-xl">
           <button
             onClick={onGuardar}
             className="cursor-pointer px-4 py-2.5 rounded-xl bg-primary text-background font-label text-label-md hover:opacity-90 transition-all duration-200 shadow-sm"

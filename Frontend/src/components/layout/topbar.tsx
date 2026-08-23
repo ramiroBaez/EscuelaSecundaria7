@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTema } from '../../hooks/useTema';
+import { useTamanioTexto } from '../../hooks/useTamanioTexto';
 import { useAuth } from '../../hooks/useAuth';
 import LogoEscuela from '../elements/LogoEscuela';
 import CheIcon from '../elements/CheIcon';
@@ -15,6 +16,7 @@ function Topbar({ onToggleMenu, onLogout }: TopbarProps) {
     const [menuAbierto, setMenuAbierto] = useState<boolean>(false);
     const navigate = useNavigate();
     const { esOscuro, cambiarTema } = useTema();
+    const { tamanio, aumentarTamanio, disminuirTamanio } = useTamanioTexto();
     const { personalActual } = useAuth();
 
     const iniciales = personalActual
@@ -54,8 +56,30 @@ function Topbar({ onToggleMenu, onLogout }: TopbarProps) {
             </div>
 
             <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-                {/* En mobile/tablet el switch de tema se muestra al fondo del menú lateral (Sidebar). */}
-                <div className="hidden lg:block">
+                {/* En mobile/tablet, el switch de tema y el de tamaño de letra se muestran al fondo del menú lateral (Sidebar). */}
+                <div className="hidden lg:flex items-center gap-3">
+                    <div className="flex items-center gap-0.5 rounded-full border border-outline-variant p-0.5" title="Tamaño de letra">
+                        <button
+                            type="button"
+                            onClick={disminuirTamanio}
+                            disabled={tamanio === 'normal'}
+                            aria-label="Reducir tamaño de letra"
+                            className="w-6 h-6 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                        >
+                            <span className="material-symbols-outlined text-[0.9rem] leading-none">remove</span>
+                        </button>
+                        <span className="w-5 text-center font-label text-xs font-bold text-on-surface-variant select-none">A</span>
+                        <button
+                            type="button"
+                            onClick={aumentarTamanio}
+                            disabled={tamanio === 'extra-grande'}
+                            aria-label="Aumentar tamaño de letra"
+                            className="w-6 h-6 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                        >
+                            <span className="material-symbols-outlined text-[0.9rem] leading-none">add</span>
+                        </button>
+                    </div>
+
                     <label className="theme-toggle-switch" title="Cambiar tema">
                         <input
                             type="checkbox"

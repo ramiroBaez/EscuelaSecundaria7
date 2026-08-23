@@ -119,8 +119,8 @@ function GestionCiclosLectivos() {
                 esActivo ? 'border-primary ring-1 ring-primary/30' : 'border-outline-variant opacity-70'
               }`}
             >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3">
+              <div className="flex items-start justify-between gap-3 flex-wrap">
+                <div className="flex items-center gap-3 min-w-0">
                   <span className="material-symbols-outlined text-primary !text-[2rem] shrink-0 bg-surface-container-high p-2 rounded-xl">
                     calendar_month
                   </span>

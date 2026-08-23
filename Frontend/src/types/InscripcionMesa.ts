@@ -1,7 +1,7 @@
 export interface InscripcionMesa {
   id: number;
   mesaId: number;
-  estudianteId: number;
+  estudianteDni: number;
   fechaInscripcion: string;
   nota: number | null;
   asistio: boolean;

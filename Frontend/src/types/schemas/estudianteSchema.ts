@@ -79,6 +79,15 @@ export const estudianteSchema = z.object({
     .string()
     .min(1, 'La nacionalidad es obligatoria')
     .regex(SOLO_LETRAS_SIMPLE, 'Solo se permiten letras'),
+
+  calle: z
+    .string()
+    .min(1, 'La calle es obligatoria'),
+
+  numero: z
+    .string()
+    .min(1, 'El número es obligatorio')
+    .regex(SOLO_NUMEROS, 'Solo se permiten números'),
 });
 
 export type EstudianteFormData = z.infer<typeof estudianteSchema>;

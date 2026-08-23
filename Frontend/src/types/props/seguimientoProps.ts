@@ -25,4 +25,12 @@ export const seguimientoData: Module[] = [
         descripcion: "Gestión de periodos de carga",
         url: "/seguimiento-evaluacion/periodos-carga"
     },
+
+    {
+        id: 5,
+        icono: "trending_up",
+        titulo: "Intensificaciones",
+        descripcion: "Totalizadora de notas de las inscripciones de intensificación por curso",
+        url: "/seguimiento-evaluacion/intensificaciones"
+    },
 ];

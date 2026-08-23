@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useFetch } from '../hooks/useFetch';
 import { useCicloLectivo } from '../hooks/useCicloLectivo';
@@ -30,7 +31,7 @@ function GestionCursadas() {
   const cicloActivo = ciclos.find(c => c.id === cicloLectivoActivoId);
   const esCicloActual = cicloActivo !== undefined && cicloActivo.id === cicloLectivoActual(ciclos)?.id;
 
-  const cursadas = (cursadasData ?? []).filter(c => c.cicloLectivoId === cicloActivo?.id);
+  const cursadasDelCiclo = (cursadasData ?? []).filter(c => c.cicloLectivoId === cicloActivo?.id);
 
   const nombreCursoDe = (cursoId: number) => {
     const curso = cursos.find(c => c.id === cursoId);
@@ -38,6 +39,32 @@ function GestionCursadas() {
   };
   const nombreMateria = (materiaId: number) => materias.find(m => m.id === materiaId)?.nombre ?? '—';
   const nombreAula = (aulaId: number) => aulas.find(a => a.id === aulaId)?.nombre ?? '—';
+
+  // ── Filtro por curso — dropdown estilo GestionCursos: permite consultar las cursadas
+  // (y las intensificaciones que se dan dentro de ellas) por curso en vez de recorrer
+  // el listado completo. ────────────────────────────────────────────────────────────
+
+  const [filtroCurso, setFiltroCurso] = useState<number | ''>('');
+  const [filtroCursoOpen, setFiltroCursoOpen] = useState(false);
+  const filtroCursoRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (filtroCursoRef.current && !filtroCursoRef.current.contains(e.target as Node)) setFiltroCursoOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const seleccionarFiltroCurso = (valor: number | '') => {
+    setFiltroCurso(valor);
+    setFiltroCursoOpen(false);
+  };
+
+  const cursosActivos = cursos.filter(c => c.activo).sort((a, b) => a.nivel - b.nivel || a.nombre.localeCompare(b.nombre));
+  const cursoSeleccionado = filtroCurso !== '' ? cursos.find(c => c.id === filtroCurso) : undefined;
+
+  const cursadas = cursadasDelCiclo.filter(c => filtroCurso === '' || c.cursoId === filtroCurso);
 
   const bloquesDeCursada = (cursadaId: number) =>
     bloques
@@ -70,10 +97,72 @@ function GestionCursadas() {
         </p>
       </div>
 
+      {/* Filtro por curso */}
+      {cicloActivo && (
+        <div ref={filtroCursoRef} className="relative inline-block w-full max-w-55">
+          <button
+            type="button"
+            onClick={() => setFiltroCursoOpen(prev => !prev)}
+            style={filtroCurso === '' ? { backgroundColor: 'var(--background)' } : undefined}
+            className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border font-body text-body-sm text-left focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 cursor-pointer ${
+              filtroCurso !== ''
+                ? 'bg-secondary-container/80 text-on-secondary-container font-semibold border-transparent'
+                : 'border-outline-variant'
+            }`}
+          >
+            <span style={filtroCurso === '' ? { color: 'var(--on-surface-variant)' } : undefined}>
+              {cursoSeleccionado ? nombreCurso(cursoSeleccionado) : 'Todos los cursos'}
+            </span>
+            <span className={`material-symbols-outlined text-[1.1rem] leading-none transition-transform duration-200 ${
+              filtroCurso !== '' ? 'text-on-secondary-container' : 'text-on-surface-variant'
+            } ${filtroCursoOpen ? 'rotate-180' : ''}`}>
+              expand_more
+            </span>
+          </button>
+
+          <div
+            className={`absolute z-10 w-full mt-1 bg-background border border-outline-variant rounded-lg shadow-md grid transition-all duration-300 ease-in-out ${filtroCursoOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+          >
+            <ul className="overflow-hidden max-h-60 overflow-y-auto scrollbar-custom">
+              <li>
+                <button
+                  type="button"
+                  onClick={() => seleccionarFiltroCurso('')}
+                  className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
+                    filtroCurso === ''
+                      ? 'bg-secondary-container text-on-secondary-container font-semibold'
+                      : 'text-on-surface hover:bg-surface-container-high'
+                  }`}
+                >
+                  Todos los cursos
+                </button>
+              </li>
+              {cursosActivos.map(curso => (
+                <li key={curso.id}>
+                  <button
+                    type="button"
+                    onClick={() => seleccionarFiltroCurso(curso.id)}
+                    className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
+                      filtroCurso === curso.id
+                        ? 'bg-secondary-container text-on-secondary-container font-semibold'
+                        : 'text-on-surface hover:bg-surface-container-high'
+                    }`}
+                  >
+                    {nombreCurso(curso)}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+
       {/* Contador */}
       {cicloActivo && (
         <p className="font-body text-body-sm text-on-surface-variant -mt-4">
-          {cursadas.length} {cursadas.length === 1 ? 'cursada en total' : 'cursadas en total'}
+          {filtroCurso !== ''
+            ? `${cursadas.length} de ${cursadasDelCiclo.length} ${cursadasDelCiclo.length === 1 ? 'cursada encontrada' : 'cursadas encontradas'}`
+            : `${cursadas.length} ${cursadas.length === 1 ? 'cursada en total' : 'cursadas en total'}`}
         </p>
       )}
 
@@ -84,7 +173,7 @@ function GestionCursadas() {
         </div>
       ) : cursadas.length === 0 ? (
         <div className="bg-background rounded-xl border border-outline-variant shadow-sm px-4 py-10 text-center font-body text-body-sm text-on-surface-variant">
-          No hay cursadas registradas en el ciclo lectivo activo.
+          {filtroCurso !== '' ? 'No hay cursadas registradas para el curso elegido.' : 'No hay cursadas registradas en el ciclo lectivo activo.'}
         </div>
       ) : (
         <>

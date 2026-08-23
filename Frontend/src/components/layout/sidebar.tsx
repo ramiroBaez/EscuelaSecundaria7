@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTema } from '../../hooks/useTema';
+import { useTamanioTexto } from '../../hooks/useTamanioTexto';
 
 export interface SubMenuItem { name: string; href: string; }
 export interface MenuItem { id: string; label: string; icon: string; href: string; subItems?: SubMenuItem[]; }
@@ -10,6 +11,7 @@ function Sidebar({ menu, rol, isOpen, onClose }: SidebarProps) {
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const location = useLocation();
   const { esOscuro, cambiarTema } = useTema();
+  const { tamanio, aumentarTamanio, disminuirTamanio } = useTamanioTexto();
 
   // Ajuste de estado durante el render (no en un efecto): cada vez que cambia
   // la ruta, si hay un ítem padre cuyo submenú contiene la ruta activa, lo
@@ -48,7 +50,7 @@ function Sidebar({ menu, rol, isOpen, onClose }: SidebarProps) {
       )}
 
       <nav 
-        className={`fixed left-0 top-0 h-full w-[22.5rem] bg-surface-container border-r border-outline-variant py-6 pl-5 pr-1 pt-20 pb-8 z-40 transition-transform duration-300 ease-in-out flex flex-col
+        className={`fixed left-0 top-0 h-full w-[min(22.5rem,88vw)] bg-surface-container border-r border-outline-variant py-6 pl-5 pr-1 pt-20 pb-8 z-40 transition-transform duration-300 ease-in-out flex flex-col
         ${isOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0`}
       >
         {/* Botón de cierre para móviles */}
@@ -61,7 +63,7 @@ function Sidebar({ menu, rol, isOpen, onClose }: SidebarProps) {
 
         {/* Cabecera del Sidebar */}
         <div className="mb-8 pr-4 text-center mt-4 md:mt-0 shrink-0">
-          <h2 className="text-xl font-bold text-on-surface whitespace-nowrap">
+          <h2 className="text-xl font-bold text-on-surface">
             Gestión Institucional
           </h2>
           <p className="text-sm font-medium text-on-surface-variant mt-1.5">
@@ -86,8 +88,8 @@ function Sidebar({ menu, rol, isOpen, onClose }: SidebarProps) {
                         : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'
                       }`}
                   >
-                    <span className="material-symbols-outlined text-[1.5rem]">{item.icon}</span>
-                    <span className="text-base whitespace-nowrap">{item.label}</span>
+                    <span className="material-symbols-outlined text-[1.5rem] shrink-0">{item.icon}</span>
+                    <span className="text-base">{item.label}</span>
                   </Link>
                 </li>
               );
@@ -113,11 +115,11 @@ function Sidebar({ menu, rol, isOpen, onClose }: SidebarProps) {
                         : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'
                     }`}
                 >
-                  <div className="flex items-center gap-3.5">
-                    <span className="material-symbols-outlined text-[1.5rem]">{item.icon}</span>
-                    <span className="text-base font-semibold text-left whitespace-nowrap">{item.label}</span>
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <span className="material-symbols-outlined text-[1.5rem] shrink-0">{item.icon}</span>
+                    <span className="text-base font-semibold text-left">{item.label}</span>
                   </div>
-                  <span className={`material-symbols-outlined text-[1.25rem] transition-transform duration-200 ${isOpenSub ? 'rotate-180' : ''}`}>
+                  <span className={`material-symbols-outlined text-[1.25rem] shrink-0 transition-transform duration-200 ${isOpenSub ? 'rotate-180' : ''}`}>
                     expand_more
                   </span>
                 </button>
@@ -135,7 +137,7 @@ function Sidebar({ menu, rol, isOpen, onClose }: SidebarProps) {
                           <li key={subItem.name}>
                             <Link
                               to={subItem.href}
-                              className={`block px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap
+                              className={`block px-4 py-2 rounded-lg text-sm font-medium transition-colors
                                 ${isSubItemActive
                                   ? 'bg-secondary-container/50 text-primary font-bold'
                                   : 'text-on-surface-variant hover:text-primary'
@@ -154,24 +156,51 @@ function Sidebar({ menu, rol, isOpen, onClose }: SidebarProps) {
           })}
         </ul>
 
-        {/* Switch de tema: en desktop ya está en el Topbar, acá solo se muestra en mobile/tablet. */}
-        <div className="lg:hidden shrink-0 pt-4 mt-4 border-t border-outline-variant pr-4 flex items-center justify-between">
-          <span className="text-sm font-medium text-on-surface-variant">Cambiar tema</span>
-          <label className="theme-toggle-switch" title="Cambiar tema">
-            <input
-              type="checkbox"
-              checked={esOscuro}
-              onChange={cambiarTema}
-            />
-            <span className="theme-toggle-slider">
-              <span className="material-symbols-outlined theme-toggle-icon select-none" style={{ fontSize: '0.875rem', width: '0.875rem', height: '0.875rem', overflow: 'hidden' }}>
-                light_mode
+        {/* Switch de tema y tamaño de letra: en desktop ya están en el Topbar, acá solo se muestran en mobile/tablet. */}
+        <div className="lg:hidden shrink-0 pt-4 mt-4 border-t border-outline-variant pr-4 flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium text-on-surface-variant">Tamaño de letra</span>
+            <div className="flex items-center gap-0.5 rounded-full border border-outline-variant p-0.5" title="Tamaño de letra">
+              <button
+                type="button"
+                onClick={disminuirTamanio}
+                disabled={tamanio === 'normal'}
+                aria-label="Reducir tamaño de letra"
+                className="w-7 h-7 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              >
+                <span className="material-symbols-outlined text-[1rem] leading-none">remove</span>
+              </button>
+              <span className="w-5 text-center font-label text-xs font-bold text-on-surface-variant select-none">A</span>
+              <button
+                type="button"
+                onClick={aumentarTamanio}
+                disabled={tamanio === 'extra-grande'}
+                aria-label="Aumentar tamaño de letra"
+                className="w-7 h-7 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              >
+                <span className="material-symbols-outlined text-[1rem] leading-none">add</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium text-on-surface-variant">Cambiar tema</span>
+            <label className="theme-toggle-switch" title="Cambiar tema">
+              <input
+                type="checkbox"
+                checked={esOscuro}
+                onChange={cambiarTema}
+              />
+              <span className="theme-toggle-slider">
+                <span className="material-symbols-outlined theme-toggle-icon select-none" style={{ fontSize: '0.875rem', width: '0.875rem', height: '0.875rem', overflow: 'hidden' }}>
+                  light_mode
+                </span>
+                <span className="material-symbols-outlined theme-toggle-icon select-none" style={{ fontSize: '0.875rem', width: '0.875rem', height: '0.875rem', overflow: 'hidden' }}>
+                  dark_mode
+                </span>
               </span>
-              <span className="material-symbols-outlined theme-toggle-icon select-none" style={{ fontSize: '0.875rem', width: '0.875rem', height: '0.875rem', overflow: 'hidden' }}>
-                dark_mode
-              </span>
-            </span>
-          </label>
+            </label>
+          </div>
         </div>
       </nav>
     </>

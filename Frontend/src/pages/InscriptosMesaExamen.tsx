@@ -41,14 +41,14 @@ function InscriptosMesaExamen() {
   const esCicloActualEfectivo = mesa !== undefined && mesa.cicloLectivoId === cicloLectivoActual(ciclos)?.id;
 
   const egresados = estudiantes.filter(e => e.estado === 'Egresado');
-  const egresadosDisponibles = egresados.filter(e => !inscriptosMesa.some(i => i.estudianteId === e.id));
+  const egresadosDisponibles = egresados.filter(e => !inscriptosMesa.some(i => i.estudianteDni === e.dni));
 
   const nombreMateria = (materiaId: number) => materias.find(m => m.id === materiaId)?.nombre ?? '—';
   const nombreDocente = (personalId: string) => {
     const p = personal.find(p => p.id === personalId);
     return p ? `${p.apellido}, ${p.nombre}` : '—';
   };
-  const estudianteDe = (id: number) => estudiantes.find(e => e.id === id);
+  const estudianteDe = (dni: number) => estudiantes.find(e => e.dni === dni);
 
   const [inscripcionAEliminar, setInscripcionAEliminar] = useState<number | null>(null);
   const { mostrarToast } = useToast();
@@ -61,7 +61,7 @@ function InscriptosMesaExamen() {
   } = useInscripcionMesaModal();
 
   const inscripcionEditando = inscriptosMesa.find(i => i.id === idEditando);
-  const estudianteActual = inscripcionEditando ? estudianteDe(inscripcionEditando.estudianteId) : undefined;
+  const estudianteActual = inscripcionEditando ? estudianteDe(inscripcionEditando.estudianteDni) : undefined;
 
   // ── Guardar ───────────────────────────────────────────────────────────────
 
@@ -81,7 +81,7 @@ function InscriptosMesaExamen() {
         {
           id: nuevoId,
           mesaId: mesa.id,
-          estudianteId: Number(form.estudianteId),
+          estudianteDni: Number(form.estudianteDni),
           fechaInscripcion: new Date().toISOString().slice(0, 10),
           nota: null,
           asistio: false,
@@ -128,6 +128,11 @@ function InscriptosMesaExamen() {
   }
 
   const cupoLleno = inscriptosMesa.length >= mesa.cupo;
+
+  // Cantidad de veces que el estudiante se inscribió a una mesa final de esta materia, sin
+  // importar el docente o la fecha de esa mesa (incluye esta inscripción).
+  const intentosDe = (dni: number): number =>
+    inscripciones.filter(i => i.estudianteDni === dni && mesas.find(m => m.id === i.mesaId)?.materiaId === mesa.materiaId).length;
 
   // ── Render ────────────────────────────────────────────────────────────────
 
@@ -198,30 +203,24 @@ function InscriptosMesaExamen() {
               <thead>
                 <tr className="bg-surface-container border-b border-outline-variant">
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Egresado</th>
-                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">ID</th>
+                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">DNI</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Fecha de inscripción</th>
-                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Asistió</th>
+                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Intentos</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Nota</th>
                   <th className="w-24 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant">
                 {inscriptosMesa.map(inscripcion => {
-                  const estudiante = estudianteDe(inscripcion.estudianteId);
+                  const estudiante = estudianteDe(inscripcion.estudianteDni);
                   return (
                     <tr key={inscripcion.id} className="hover:bg-surface-container-high transition-colors duration-150">
                       <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">
                         {estudiante ? `${estudiante.apellido}, ${estudiante.nombre}` : '—'}
                       </td>
-                      <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{inscripcion.estudianteId}</td>
+                      <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{estudiante ? estudiante.dni : '—'}</td>
                       <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{formatFecha(inscripcion.fechaInscripcion)}</td>
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium ${
-                          inscripcion.asistio ? 'bg-secondary-container text-on-secondary-container' : 'bg-surface-variant text-on-surface-variant'
-                        }`}>
-                          {inscripcion.asistio ? 'Sí' : 'No'}
-                        </span>
-                      </td>
+                      <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{intentosDe(inscripcion.estudianteDni)}</td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         {inscripcion.nota !== null ? (
                           <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container text-on-secondary-container ${
@@ -243,7 +242,7 @@ function InscriptosMesaExamen() {
                             title={esCicloActualEfectivo ? 'Cargar nota' : 'No se puede editar: ciclo lectivo histórico'}
                             className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
                           >
-                            <span className="material-symbols-outlined text-[1.25rem]">edit</span>
+                            <span className="material-symbols-outlined text-[1.25rem]">note_add</span>
                           </button>
                           <button
                             onClick={() => setInscripcionAEliminar(inscripcion.id)}
@@ -271,7 +270,7 @@ function InscriptosMesaExamen() {
           {/* Vista mobile/tablet: cards */}
           <div className="lg:hidden flex flex-col gap-3">
             {inscriptosMesa.map(inscripcion => {
-              const estudiante = estudianteDe(inscripcion.estudianteId);
+              const estudiante = estudianteDe(inscripcion.estudianteDni);
               return (
                 <div
                   key={inscripcion.id}
@@ -282,7 +281,7 @@ function InscriptosMesaExamen() {
                       <p className="font-body text-body-sm text-on-surface font-medium">
                         {estudiante ? `${estudiante.apellido}, ${estudiante.nombre}` : '—'}
                       </p>
-                      <p className="font-body text-xs text-on-surface-variant mt-0.5">ID {inscripcion.estudianteId}</p>
+                      <p className="font-body text-xs text-on-surface-variant mt-0.5">DNI {estudiante ? estudiante.dni : '—'}</p>
                     </div>
                     <div className="flex items-center gap-xs flex-wrap shrink-0">
                       <button
@@ -305,10 +304,8 @@ function InscriptosMesaExamen() {
                   </div>
                   <div className="flex items-center justify-between gap-3 flex-wrap border-t border-outline-variant pt-3 font-body text-xs text-on-surface-variant">
                     <span>Inscripto el {formatFecha(inscripcion.fechaInscripcion)}</span>
-                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium ${
-                      inscripcion.asistio ? 'bg-secondary-container text-on-secondary-container' : 'bg-surface-variant text-on-surface-variant'
-                    }`}>
-                      Asistió: {inscripcion.asistio ? 'Sí' : 'No'}
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-surface-variant text-on-surface-variant">
+                      Intentos: {intentosDe(inscripcion.estudianteDni)}
                     </span>
                     {inscripcion.nota !== null ? (
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container text-on-secondary-container ${

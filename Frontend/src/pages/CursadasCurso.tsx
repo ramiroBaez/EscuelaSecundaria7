@@ -210,13 +210,6 @@ function CursadasCurso() {
             </p>
           </div>
           <div className="flex items-center gap-sm flex-wrap shrink-0">
-            <button
-              onClick={() => navigate(`/estructura-institucional/cursos/${curso.id}/matriculados`)}
-              className="cursor-pointer flex items-center gap-sm px-4 py-2.5 border border-outline-variant text-on-surface-variant font-label text-label-md rounded-xl hover:bg-surface-container-high hover:text-primary transition-colors duration-150 shrink-0"
-            >
-              <span className="material-symbols-outlined text-[1.25rem]">groups</span>
-              Ver Matriculados
-            </button>
             {cicloActivo && esCicloActual && (
               <button
                 onClick={abrirModalNuevoCursada}

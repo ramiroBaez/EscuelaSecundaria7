@@ -210,7 +210,7 @@ function CursadaModal({
 
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-outline-variant bg-surface-container rounded-t-xl gap-4 shrink-0">
-          <h2 className="font-headline text-headline-md font-bold text-on-surface shrink-0">
+          <h2 className="font-headline text-headline-md font-bold text-on-surface">
             {modoEdicion ? 'Editar Cursada' : 'Nueva Cursada'}
           </h2>
           <button
