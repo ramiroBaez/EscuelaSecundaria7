@@ -71,8 +71,8 @@ function GestionInscripcionesCursada() {
   const esCicloActualEfectivo = cursada !== undefined && cursada.cicloLectivoId === cicloLectivoActual(ciclos)?.id;
 
   const nombreMateria = (materiaId: number) => materias.find(m => m.id === materiaId)?.nombre ?? '—';
-  const estudianteDe = (id: number) => estudiantes.find(e => e.id === id);
-  const estudianteCompletoDe = (id: number) => estudiantesCompletos.find(e => e.id === id);
+  const estudianteDe = (dni: number) => estudiantes.find(e => e.dni === dni);
+  const estudianteCompletoDe = (dni: number) => estudiantesCompletos.find(e => e.dni === dni);
 
   const inscripcionesDeCursada = cursada ? inscripciones.filter(i => i.cursadaId === cursada.id) : [];
   const bloquesDeCursada = cursada ? bloques.filter(b => b.cursadaId === cursada.id) : [];
@@ -109,7 +109,7 @@ function GestionInscripcionesCursada() {
 
   const { busquedaInscripciones, setBusquedaInscripciones } = useBusqueda();
   const inscripcionesFiltradas = inscripcionesDeCursada.filter(i => {
-    const estudiante = estudianteDe(i.estudianteId);
+    const estudiante = estudianteDe(i.estudianteDni);
     return estudiante !== undefined && norm(`${estudiante.apellido} ${estudiante.nombre}`).includes(norm(busquedaInscripciones));
   });
 
@@ -123,11 +123,11 @@ function GestionInscripcionesCursada() {
   const motivoNoElegible = (est: EstudianteListado): string | undefined => {
     if (!cursada) return undefined;
 
-    if (inscripcionesDeCursada.some(i => i.estudianteId === est.id)) {
+    if (inscripcionesDeCursada.some(i => i.estudianteDni === est.dni)) {
       return 'Ya está inscripto en esta cursada';
     }
 
-    const inscripcionesDelEstudiante = inscripciones.filter(i => i.estudianteId === est.id);
+    const inscripcionesDelEstudiante = inscripciones.filter(i => i.estudianteDni === est.dni);
 
     // 1. No debe tener la materia de esta cursada aprobada en otra inscripción.
     const materiaYaAprobada = inscripcionesDelEstudiante.some(i => {
@@ -167,15 +167,18 @@ function GestionInscripcionesCursada() {
 
     const hoy = new Date().toISOString().slice(0, 10);
     let proximoId = (inscripcionesData ?? []).length > 0 ? Math.max(...(inscripcionesData ?? []).map(i => i.id)) + 1 : 1;
-    const nuevasInscripciones: Inscripcion[] = seleccion.map(({ id, tipo }) => ({
-      id: proximoId++,
-      estudianteId: id,
-      cursadaId: cursada.id,
-      tipo,
-      estado: 'Regular',
-      fecha: hoy,
-      notaFinal: null,
-    }));
+    const nuevasInscripciones: Inscripcion[] = seleccion
+      .map(({ id, tipo }) => ({ dni: estudiantes.find(e => e.id === id)?.dni, tipo }))
+      .filter((s): s is { dni: number; tipo: TipoInscripcion } => s.dni !== undefined)
+      .map(({ dni, tipo }) => ({
+        id: proximoId++,
+        estudianteDni: dni,
+        cursadaId: cursada.id,
+        tipo,
+        estado: 'Regular',
+        fecha: hoy,
+        notaFinal: null,
+      }));
     setInscripciones(prev => [...(prev ?? []), ...nuevasInscripciones]);
 
     // La matriculación de cada estudiante se deriva del curso más alto entre las
@@ -185,17 +188,17 @@ function GestionInscripcionesCursada() {
       let resultado = prevMatriculas ?? [];
       for (const nuevaInscripcion of nuevasInscripciones) {
         const inscripcionesDelEstudiante = [
-          ...inscripciones.filter(i => i.estudianteId === nuevaInscripcion.estudianteId),
+          ...inscripciones.filter(i => i.estudianteDni === nuevaInscripcion.estudianteDni),
           nuevaInscripcion,
         ];
         const cursoMasAlto = cursoMasAltoDe(inscripcionesDelEstudiante);
         if (!cursoMasAlto) continue;
 
-        const matriculaActual = resultado.find(m => m.estudianteId === nuevaInscripcion.estudianteId);
+        const matriculaActual = resultado.find(m => m.estudianteDni === nuevaInscripcion.estudianteDni);
         if (!matriculaActual || matriculaActual.cursoId !== cursoMasAlto.id) {
-          const restantes = resultado.filter(m => m.estudianteId !== nuevaInscripcion.estudianteId);
+          const restantes = resultado.filter(m => m.estudianteDni !== nuevaInscripcion.estudianteDni);
           const proximoIdMatricula = restantes.length > 0 ? Math.max(...restantes.map(m => m.id)) + 1 : 1;
-          resultado = [...restantes, { id: proximoIdMatricula, estudianteId: nuevaInscripcion.estudianteId, cursoId: cursoMasAlto.id, fecha: hoy }];
+          resultado = [...restantes, { id: proximoIdMatricula, estudianteDni: nuevaInscripcion.estudianteDni, cursoId: cursoMasAlto.id, fecha: hoy }];
         }
       }
       return resultado;
@@ -212,7 +215,7 @@ function GestionInscripcionesCursada() {
   const [errorNotaFinal, setErrorNotaFinal] = useState<string | undefined>(undefined);
 
   const inscripcionEnDetalle = inscripcionesDeCursada.find(i => i.id === detalleAbierto);
-  const estudianteEnDetalle = inscripcionEnDetalle ? estudianteCompletoDe(inscripcionEnDetalle.estudianteId) : undefined;
+  const estudianteEnDetalle = inscripcionEnDetalle ? estudianteCompletoDe(inscripcionEnDetalle.estudianteDni) : undefined;
 
   const abrirDetalle = (inscripcion: Inscripcion) => {
     setDetalleAbierto(inscripcion.id);
@@ -400,7 +403,7 @@ function GestionInscripcionesCursada() {
               </thead>
               <tbody className="divide-y divide-outline-variant">
                 {inscripcionesFiltradas.map(inscripcion => {
-                  const estudiante = estudianteDe(inscripcion.estudianteId);
+                  const estudiante = estudianteDe(inscripcion.estudianteDni);
                   return (
                     <tr key={inscripcion.id} className="hover:bg-surface-container-high transition-colors duration-150">
                       <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">
@@ -450,7 +453,7 @@ function GestionInscripcionesCursada() {
           {/* Vista mobile/tablet: cards */}
           <div className="lg:hidden flex flex-col gap-3">
             {inscripcionesFiltradas.map(inscripcion => {
-              const estudiante = estudianteDe(inscripcion.estudianteId);
+              const estudiante = estudianteDe(inscripcion.estudianteDni);
               return (
                 <div
                   key={inscripcion.id}

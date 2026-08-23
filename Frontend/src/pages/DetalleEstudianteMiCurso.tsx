@@ -36,7 +36,7 @@ function DetalleEstudianteMiCurso() {
 
   // A lo sumo una asistencia institucional por estudiante y por día.
   const asistenciaDelDia = estudiante && fechaBuscada
-    ? asistencias.find(a => a.estudianteId === estudiante.id && a.fecha === fechaBuscada)
+    ? asistencias.find(a => a.estudianteDni === estudiante.dni && a.fecha === fechaBuscada)
     : undefined;
 
   const esInasistencia = asistenciaDelDia !== undefined && asistenciaDelDia.tipo !== 'Asistencia Completa';

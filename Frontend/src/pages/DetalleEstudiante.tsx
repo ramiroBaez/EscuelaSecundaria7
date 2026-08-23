@@ -82,15 +82,15 @@ function DetalleEstudiante() {
     setEstudiante(found ?? null);
   }
 
-  const contactosDelEstudiante = estudiante ? contactos.filter(c => c.estudianteId === estudiante.id) : [];
-  const domicilioDelEstudiante = estudiante ? domicilios.find(d => d.estudianteId === estudiante.id) : undefined;
+  const contactosDelEstudiante = estudiante ? contactos.filter(c => c.estudianteDni === estudiante.dni) : [];
+  const domicilioDelEstudiante = estudiante ? domicilios.find(d => d.estudianteDni === estudiante.dni) : undefined;
 
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = () => {
     if (!validarForm(data ?? []) || !estudiante) return;
 
-    const idActual = estudiante.id;
+    const dniActual = estudiante.dni;
 
     setEstudiante(prev =>
       prev
@@ -111,11 +111,11 @@ function DetalleEstudiante() {
     );
 
     setContactos(prev => {
-      const restantes = (prev ?? []).filter(c => c.estudianteId !== idActual);
+      const restantes = (prev ?? []).filter(c => c.estudianteDni !== dniActual);
       const proximoId = restantes.length > 0 ? Math.max(...restantes.map(c => c.id)) + 1 : 1;
       return [
         ...restantes,
-        ...form.contactos.map((c, idx) => ({ id: proximoId + idx, estudianteId: idActual, activo: true, ...c, dni: Number(c.dni), telefono: Number(c.telefono) })),
+        ...form.contactos.map((c, idx) => ({ id: proximoId + idx, estudianteDni: dniActual, activo: true, ...c, dni: Number(c.dni), telefono: Number(c.telefono) })),
       ];
     });
 
@@ -135,7 +135,7 @@ function DetalleEstudiante() {
     const cursos    = cursosData    ?? [];
 
     return (inscripcionesData ?? [])
-      .filter(i => i.estudianteId === estudiante.id)
+      .filter(i => i.estudianteDni === estudiante.dni)
       .map(inscripcion => {
         const cursada = cursadas.find(c => c.id === inscripcion.cursadaId);
         const materia = cursada ? materias.find(m => m.id === cursada.materiaId) : undefined;
@@ -208,7 +208,7 @@ function DetalleEstudiante() {
   const cursos = cursosData ?? [];
   const cicloActual = cicloLectivoActual(ciclosData ?? []);
 
-  const inscripcionesDelEstudiante = (inscripcionesData ?? []).filter(i => i.estudianteId === estudiante.id);
+  const inscripcionesDelEstudiante = (inscripcionesData ?? []).filter(i => i.estudianteDni === estudiante.dni);
 
   const motivoNoElegibleCursada = (cursada: Cursada): string | undefined => {
     if (inscripcionesDelEstudiante.some(i => i.cursadaId === cursada.id)) {
@@ -268,7 +268,7 @@ function DetalleEstudiante() {
     const proximoId = listaInscripciones.length > 0 ? Math.max(...listaInscripciones.map(i => i.id)) + 1 : 1;
     const nuevaInscripcion: Inscripcion = {
       id: proximoId,
-      estudianteId: estudiante.id,
+      estudianteDni: estudiante.dni,
       cursadaId,
       tipo,
       estado: 'Regular',
@@ -281,11 +281,11 @@ function DetalleEstudiante() {
     if (cursoMasAlto) {
       setMatriculas(prevMatriculas => {
         const resultado = prevMatriculas ?? [];
-        const matriculaActual = resultado.find(m => m.estudianteId === estudiante.id);
+        const matriculaActual = resultado.find(m => m.estudianteDni === estudiante.dni);
         if (matriculaActual && matriculaActual.cursoId === cursoMasAlto.id) return resultado;
-        const restantes = resultado.filter(m => m.estudianteId !== estudiante.id);
+        const restantes = resultado.filter(m => m.estudianteDni !== estudiante.dni);
         const proximoIdMatricula = restantes.length > 0 ? Math.max(...restantes.map(m => m.id)) + 1 : 1;
-        return [...restantes, { id: proximoIdMatricula, estudianteId: estudiante.id, cursoId: cursoMasAlto.id, fecha: hoy }];
+        return [...restantes, { id: proximoIdMatricula, estudianteDni: estudiante.dni, cursoId: cursoMasAlto.id, fecha: hoy }];
       });
     }
 
@@ -313,7 +313,7 @@ function DetalleEstudiante() {
 
           <div className="flex items-center gap-sm flex-wrap">
             <button
-              onClick={() => abrirModalEdicion(estudiante, contactosDelEstudiante)}
+              onClick={() => abrirModalEdicion(estudiante, contactosDelEstudiante, domicilioDelEstudiante)}
               className="cursor-pointer flex items-center gap-xs px-4 py-2 border border-outline-variant text-on-surface-variant font-label text-label-md rounded-xl hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
             >
               <span className="material-symbols-outlined text-[1.25rem]">edit</span>

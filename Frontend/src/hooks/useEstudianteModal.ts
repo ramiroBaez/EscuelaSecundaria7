@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Estudiante } from '../types/Estudiante';
 import type { ContactoEmergencia } from '../types/ContactoEmergencia';
+import type { Domicilio } from '../types/Domicilio';
 import { estudianteSchema, contactoEmergenciaSchema } from '../types/schemas/estudianteSchema';
 import type {
   FormEstudiante,
@@ -19,7 +20,7 @@ export function useEstudianteModal() {
   const [errores, setErrores]                   = useState<ErroresPrincipales>({});
   const [erroresContactos, setErroresContactos] = useState<ErroresContacto[]>([{}]);
 
-  const abrirModalEdicion = (est: Estudiante, contactosExistentes: ContactoEmergencia[]) => {
+  const abrirModalEdicion = (est: Estudiante, contactosExistentes: ContactoEmergencia[], domicilioExistente?: Domicilio) => {
     const contactos = contactosExistentes.length > 0
       ? contactosExistentes.map(c => ({ nombre: c.nombre, apellido: c.apellido, dni: String(c.dni), cuil: c.cuil, email: c.email, telefono: String(c.telefono) }))
       : [{ ...contactoVacio }];
@@ -34,6 +35,8 @@ export function useEstudianteModal() {
       folio:            String(est.folio),
       libro:            String(est.libro),
       nacionalidad:     est.nacionalidad,
+      calle:            domicilioExistente?.calle ?? '',
+      numero:           domicilioExistente ? String(domicilioExistente.numero) : '',
       contactos,
     });
     setErrores({});

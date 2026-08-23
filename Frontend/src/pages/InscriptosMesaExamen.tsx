@@ -41,14 +41,14 @@ function InscriptosMesaExamen() {
   const esCicloActualEfectivo = mesa !== undefined && mesa.cicloLectivoId === cicloLectivoActual(ciclos)?.id;
 
   const egresados = estudiantes.filter(e => e.estado === 'Egresado');
-  const egresadosDisponibles = egresados.filter(e => !inscriptosMesa.some(i => i.estudianteId === e.id));
+  const egresadosDisponibles = egresados.filter(e => !inscriptosMesa.some(i => i.estudianteDni === e.dni));
 
   const nombreMateria = (materiaId: number) => materias.find(m => m.id === materiaId)?.nombre ?? '—';
   const nombreDocente = (personalId: string) => {
     const p = personal.find(p => p.id === personalId);
     return p ? `${p.apellido}, ${p.nombre}` : '—';
   };
-  const estudianteDe = (id: number) => estudiantes.find(e => e.id === id);
+  const estudianteDe = (dni: number) => estudiantes.find(e => e.dni === dni);
 
   const [inscripcionAEliminar, setInscripcionAEliminar] = useState<number | null>(null);
   const { mostrarToast } = useToast();
@@ -61,7 +61,7 @@ function InscriptosMesaExamen() {
   } = useInscripcionMesaModal();
 
   const inscripcionEditando = inscriptosMesa.find(i => i.id === idEditando);
-  const estudianteActual = inscripcionEditando ? estudianteDe(inscripcionEditando.estudianteId) : undefined;
+  const estudianteActual = inscripcionEditando ? estudianteDe(inscripcionEditando.estudianteDni) : undefined;
 
   // ── Guardar ───────────────────────────────────────────────────────────────
 
@@ -81,7 +81,7 @@ function InscriptosMesaExamen() {
         {
           id: nuevoId,
           mesaId: mesa.id,
-          estudianteId: Number(form.estudianteId),
+          estudianteDni: Number(form.estudianteDni),
           fechaInscripcion: new Date().toISOString().slice(0, 10),
           nota: null,
           asistio: false,
@@ -207,7 +207,7 @@ function InscriptosMesaExamen() {
               </thead>
               <tbody className="divide-y divide-outline-variant">
                 {inscriptosMesa.map(inscripcion => {
-                  const estudiante = estudianteDe(inscripcion.estudianteId);
+                  const estudiante = estudianteDe(inscripcion.estudianteDni);
                   return (
                     <tr key={inscripcion.id} className="hover:bg-surface-container-high transition-colors duration-150">
                       <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">
@@ -271,7 +271,7 @@ function InscriptosMesaExamen() {
           {/* Vista mobile/tablet: cards */}
           <div className="lg:hidden flex flex-col gap-3">
             {inscriptosMesa.map(inscripcion => {
-              const estudiante = estudianteDe(inscripcion.estudianteId);
+              const estudiante = estudianteDe(inscripcion.estudianteDni);
               return (
                 <div
                   key={inscripcion.id}

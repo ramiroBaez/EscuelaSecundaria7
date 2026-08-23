@@ -3,4 +3,5 @@ export interface Materia {
   nombre: string;
   nivel: number;
   activo: boolean;
+  curricular: boolean;
 }

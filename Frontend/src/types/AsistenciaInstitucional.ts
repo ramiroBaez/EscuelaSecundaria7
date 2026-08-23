@@ -2,7 +2,7 @@ export type TipoAsistencia = 'Asistencia Completa' | 'Falta Completa' | 'Media F
 
 export interface AsistenciaInstitucional {
   id: number;
-  estudianteId: number;
+  estudianteDni: number;
   fecha: string;
   tipo: TipoAsistencia;
   justificada: boolean;

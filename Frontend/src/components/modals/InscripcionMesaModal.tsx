@@ -35,13 +35,13 @@ function InscripcionMesaModal({
   const egresadoRef = useRef<HTMLDivElement>(null);
 
   const [egresadoQuery, setEgresadoQuery] = useState(() => {
-    const actual = egresadosDisponibles.find(e => String(e.id) === form.estudianteId);
+    const actual = egresadosDisponibles.find(e => String(e.dni) === form.estudianteDni);
     return actual ? nombreEgresado(actual) : '';
   });
 
   const cerrarEgresadoDropdown = () => {
     setEgresadoOpen(false);
-    const actual = egresadosDisponibles.find(e => String(e.id) === form.estudianteId);
+    const actual = egresadosDisponibles.find(e => String(e.dni) === form.estudianteDni);
     setEgresadoQuery(actual ? nombreEgresado(actual) : '');
   };
 
@@ -52,7 +52,7 @@ function InscripcionMesaModal({
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [egresadosDisponibles, form.estudianteId]);
+  }, [egresadosDisponibles, form.estudianteDni]);
 
   const handleCancelar = () => {
     mostrarToast(modoEdicion ? TOAST.CANCELANDO_EDICION : TOAST.CANCELANDO_CARGA);
@@ -60,7 +60,7 @@ function InscripcionMesaModal({
   };
 
   const seleccionarEgresado = (e: EstudianteListado) => {
-    onChange({ target: { name: 'estudianteId', value: String(e.id) } } as React.ChangeEvent<HTMLInputElement>);
+    onChange({ target: { name: 'estudianteDni', value: String(e.dni) } } as React.ChangeEvent<HTMLInputElement>);
     setEgresadoQuery(nombreEgresado(e));
     setEgresadoOpen(false);
   };
@@ -128,10 +128,10 @@ function InscripcionMesaModal({
             </>
           ) : (
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="estudianteId" className="font-label text-label-md text-on-surface-variant">Egresado</label>
+              <label htmlFor="estudianteDni" className="font-label text-label-md text-on-surface-variant">Egresado</label>
               <div ref={egresadoRef} className="relative">
                 <input
-                  id="estudianteId"
+                  id="estudianteDni"
                   type="text"
                   value={egresadoQuery}
                   onChange={e => { setEgresadoQuery(e.target.value); setEgresadoOpen(true); }}
@@ -140,7 +140,7 @@ function InscripcionMesaModal({
                   autoComplete="off"
                   style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
                   className={`w-full pl-3 pr-9 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${
-                    errores.estudianteId ? 'border-error' : 'border-outline-variant'
+                    errores.estudianteDni ? 'border-error' : 'border-outline-variant'
                   }`}
                 />
                 <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none transition-transform duration-200 ${egresadoOpen ? 'rotate-180' : ''}`}>
@@ -162,7 +162,7 @@ function InscripcionMesaModal({
                             type="button"
                             onClick={() => seleccionarEgresado(e)}
                             className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
-                              form.estudianteId === String(e.id)
+                              form.estudianteDni === String(e.dni)
                                 ? 'bg-secondary-container text-on-secondary-container font-semibold'
                                 : 'text-on-surface hover:bg-surface-container-high'
                             }`}
@@ -175,8 +175,8 @@ function InscripcionMesaModal({
                   </ul>
                 </div>
               </div>
-              {errores.estudianteId && (
-                <p className="font-body text-xs text-error">{errores.estudianteId}</p>
+              {errores.estudianteDni && (
+                <p className="font-body text-xs text-error">{errores.estudianteDni}</p>
               )}
             </div>
           )}

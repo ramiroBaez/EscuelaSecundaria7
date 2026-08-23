@@ -6,7 +6,7 @@ export const contactoVacio: ContactoForm = {
 
 export const formVacio: FormEstudiante = {
   apellido: '', nombre: '', dni: '', cuil: '', email: '', telefono: '', fechaNacimiento: '',
-  folio: '', libro: '', nacionalidad: '',
+  folio: '', libro: '', nacionalidad: '', calle: '', numero: '',
   contactos: [{ ...contactoVacio }],
 };
 
@@ -26,6 +26,8 @@ export const CAMPOS_FORM: {
   { label: 'Folio',               name: 'folio',            type: 'text',  placeholder: 'Ej: 154'           },
   { label: 'Libro',               name: 'libro',            type: 'text',  placeholder: 'Ej: 11'            },
   { label: 'Nacionalidad',        name: 'nacionalidad',     type: 'text',  placeholder: 'Ej: Argentina'     },
+  { label: 'Calle',               name: 'calle',            type: 'text',  placeholder: 'Ej: Calle 25'      },
+  { label: 'Número',              name: 'numero',           type: 'text',  placeholder: 'Ej: 1520'          },
 ];
 
 export const CAMPOS_CONTACTO: {

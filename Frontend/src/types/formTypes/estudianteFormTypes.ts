@@ -16,7 +16,7 @@ export type ContactoForm = {
 
 export type CamposPrincipales =
   | 'apellido' | 'nombre' | 'dni' | 'cuil' | 'email' | 'telefono' | 'fechaNacimiento'
-  | 'folio' | 'libro' | 'nacionalidad';
+  | 'folio' | 'libro' | 'nacionalidad' | 'calle' | 'numero';
 
 export type FormEstudiante = Record<CamposPrincipales, string> & {
   contactos: ContactoForm[];

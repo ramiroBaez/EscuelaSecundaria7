@@ -24,7 +24,7 @@ function MatriculadosCurso() {
   // (ver GestionInscripcionesCursada), así que listar por cursoId alcanza sin depender del ciclo lectivo.
   const matriculados = (matriculasData ?? [])
     .filter(m => curso !== undefined && m.cursoId === curso.id)
-    .map(m => ({ matricula: m, estudiante: estudiantes.find(e => e.id === m.estudianteId) }))
+    .map(m => ({ matricula: m, estudiante: estudiantes.find(e => e.dni === m.estudianteDni) }))
     .filter((x): x is { matricula: Matricula; estudiante: EstudianteListado } => x.estudiante !== undefined)
     .sort((a, b) => a.estudiante.apellido.localeCompare(b.estudiante.apellido));
 

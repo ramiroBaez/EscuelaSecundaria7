@@ -69,7 +69,7 @@ function InscriptosCursada() {
     periodoActivo ? cargasIntensificacion.find(c => c.inscripcionId === inscripcionId && c.periodoCargaId === periodoActivo.id) : undefined;
 
   const nombreMateria = (materiaId: number) => materias.find(m => m.id === materiaId)?.nombre ?? '—';
-  const estudianteDe = (id: number) => estudiantes.find(e => e.id === id);
+  const estudianteDe = (dni: number) => estudiantes.find(e => e.dni === dni);
 
   const inscripcionesDeCursada = cursada ? inscripciones.filter(i => i.cursadaId === cursada.id) : [];
 
@@ -262,7 +262,7 @@ function InscriptosCursada() {
   const [errorNotaFinal, setErrorNotaFinal] = useState<string | undefined>(undefined);
 
   const inscripcionEnDetalle = inscripcionesDeCursada.find(i => i.id === detalleAbierto);
-  const estudianteEnDetalle = inscripcionEnDetalle ? estudianteDe(inscripcionEnDetalle.estudianteId) : undefined;
+  const estudianteEnDetalle = inscripcionEnDetalle ? estudianteDe(inscripcionEnDetalle.estudianteDni) : undefined;
 
   const abrirDetalle = (inscripcion: Inscripcion) => {
     setDetalleAbierto(inscripcion.id);
@@ -307,7 +307,7 @@ function InscriptosCursada() {
   } = useCargaIntensificacionModal();
 
   const inscripcionEnIntensificacion = inscripcionesDeCursada.find(i => i.id === inscripcionIdIntensificacion);
-  const estudianteEnIntensificacion = inscripcionEnIntensificacion ? estudianteDe(inscripcionEnIntensificacion.estudianteId) : undefined;
+  const estudianteEnIntensificacion = inscripcionEnIntensificacion ? estudianteDe(inscripcionEnIntensificacion.estudianteDni) : undefined;
 
   const abrirCargaIntensificacion = (inscripcion: Inscripcion) => {
     abrirModalIntensificacion(inscripcion.id, cargaIntensificacionDe(inscripcion.id));
@@ -560,7 +560,7 @@ function InscriptosCursada() {
               </thead>
               <tbody className="divide-y divide-outline-variant">
                 {inscripcionesDeCursada.map(inscripcion => {
-                  const estudiante = estudianteDe(inscripcion.estudianteId);
+                  const estudiante = estudianteDe(inscripcion.estudianteDni);
                   const valores = valoresDe(inscripcion.id);
                   const erroresFila = erroresCarga[inscripcion.id] ?? {};
                   const cargaIntensif = esIntensificacion ? cargaIntensificacionDe(inscripcion.id) : undefined;
@@ -671,7 +671,7 @@ function InscriptosCursada() {
           {/* Vista mobile/tablet: cards */}
           <div className="lg:hidden flex flex-col gap-3">
             {inscripcionesDeCursada.map(inscripcion => {
-              const estudiante = estudianteDe(inscripcion.estudianteId);
+              const estudiante = estudianteDe(inscripcion.estudianteDni);
               const valores = valoresDe(inscripcion.id);
               const erroresFila = erroresCarga[inscripcion.id] ?? {};
               const cargaIntensif = esIntensificacion ? cargaIntensificacionDe(inscripcion.id) : undefined;

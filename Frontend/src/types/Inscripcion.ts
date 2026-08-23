@@ -4,7 +4,7 @@ export type EstadoInscripcion = 'Aprobada' | 'Libre' | 'Regular' | 'Desaprobado'
 
 export interface Inscripcion {
   id: number;
-  estudianteId: number;
+  estudianteDni: number;
   cursadaId: number;
   tipo: TipoInscripcion;
   estado: EstadoInscripcion;

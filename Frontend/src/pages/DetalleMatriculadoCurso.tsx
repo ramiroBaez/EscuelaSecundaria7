@@ -51,7 +51,7 @@ function DetalleMatriculadoCurso() {
   // más de un ciclo lectivo si nunca se desinscribió de las anteriores).
   const cursadasDelCurso = estudiante && curso
     ? inscripciones
-        .filter(i => i.estudianteId === estudiante.id)
+        .filter(i => i.estudianteDni === estudiante.dni)
         .map(inscripcion => {
           const cursada = cursadasTodas.find(c => c.id === inscripcion.cursadaId);
           return cursada && cursada.cursoId === curso.id ? { inscripcion, cursada } : null;
@@ -73,7 +73,7 @@ function DetalleMatriculadoCurso() {
     if (inscripcionAEliminar === null || !estudiante) return;
 
     const inscripcionesRestantes = inscripciones.filter(
-      i => i.estudianteId === estudiante.id && i.id !== inscripcionAEliminar
+      i => i.estudianteDni === estudiante.dni && i.id !== inscripcionAEliminar
     );
     setInscripciones(prev => (prev ?? []).filter(i => i.id !== inscripcionAEliminar));
 
@@ -84,19 +84,19 @@ function DetalleMatriculadoCurso() {
     const cursoMasAlto = cursoMasAltoDe(inscripcionesRestantes);
     setMatriculas(prevMatriculas => {
       const resultado = prevMatriculas ?? [];
-      const matriculaActual = resultado.find(m => m.estudianteId === estudiante.id);
+      const matriculaActual = resultado.find(m => m.estudianteDni === estudiante.dni);
 
       if (matriculaActual && cursoMasAlto && matriculaActual.cursoId === cursoMasAlto.id) {
         return resultado;
       }
 
-      const restantes = resultado.filter(m => m.estudianteId !== estudiante.id);
+      const restantes = resultado.filter(m => m.estudianteDni !== estudiante.dni);
       if (!cursoMasAlto) return restantes;
 
       const proximoId = restantes.length > 0 ? Math.max(...restantes.map(m => m.id)) + 1 : 1;
       return [
         ...restantes,
-        { id: proximoId, estudianteId: estudiante.id, cursoId: cursoMasAlto.id, fecha: new Date().toISOString().slice(0, 10) },
+        { id: proximoId, estudianteDni: estudiante.dni, cursoId: cursoMasAlto.id, fecha: new Date().toISOString().slice(0, 10) },
       ];
     });
 

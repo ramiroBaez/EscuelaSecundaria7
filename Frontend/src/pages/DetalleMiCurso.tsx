@@ -27,7 +27,7 @@ function DetalleMiCurso() {
 
   const matriculados = (matriculasData ?? [])
     .filter(m => curso !== undefined && m.cursoId === curso.id)
-    .map(m => ({ matricula: m, estudiante: estudiantes.find(e => e.id === m.estudianteId) }))
+    .map(m => ({ matricula: m, estudiante: estudiantes.find(e => e.dni === m.estudianteDni) }))
     .filter((x): x is { matricula: Matricula; estudiante: EstudianteListado } => x.estudiante !== undefined)
     .sort((a, b) => a.estudiante.apellido.localeCompare(b.estudiante.apellido));
 
@@ -39,7 +39,7 @@ function DetalleMiCurso() {
   // Ya se pasó lista hoy si al menos uno de los matriculados tiene un registro de hoy.
   const hoy = hoyISO();
   const yaPasoListaHoy = matriculados.length > 0 && matriculados.some(({ estudiante }) =>
-    (asistenciasData ?? []).some(a => a.estudianteId === estudiante.id && a.fecha === hoy)
+    (asistenciasData ?? []).some(a => a.estudianteDni === estudiante.dni && a.fecha === hoy)
   );
 
   // ── Estados de carga ──────────────────────────────────────────────────────
