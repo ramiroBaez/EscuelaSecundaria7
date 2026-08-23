@@ -8,13 +8,12 @@ import type { Domicilio } from '../types/Domicilio';
 import type { Inscripcion, EstadoInscripcion, TipoInscripcion } from '../types/Inscripcion';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
-import type { Curso } from '../types/Curso';
 import type { PeriodoCarga } from '../types/PeriodoCarga';
 import type { CargaNumerica } from '../types/CargaNumerica';
 import type { CargaValorativa } from '../types/CargaValorativa';
 import type { BloqueHorario } from '../types/BloqueHorario';
 import type { Matricula } from '../types/Matricula';
-import { nombreCurso } from '../types/Curso';
+import { nombreCurso, cursoEfectivoDe, type Curso } from '../types/Curso';
 import { cicloLectivoActual, type CicloLectivo } from '../types/CicloLectivo';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import SeccionInfo from '../components/elements/SeccionInfo';
@@ -23,6 +22,7 @@ import EstudianteModal from '../components/modals/EstudianteModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import CertificadoModal, { type TipoCertificado } from '../components/modals/CertificadoModal';
 import SeleccionCursadaInscripcionModal, { type CursadaSugerida } from '../components/modals/SeleccionCursadaInscripcionModal';
+import type { CursadaOpcion } from '../components/modals/CargaIntensificacionModal';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { useToast } from '../hooks/useToast';
 import { TOAST } from '../constants/toastMessages';
@@ -254,15 +254,21 @@ function DetalleEstudiante() {
         })
     : [];
 
-  // Curso más alto entre un conjunto de inscripciones (según el nivel del curso de su cursada);
-  // la matrícula del estudiante se deriva de ese curso, igual que en GestionInscripcionesCursada.
-  const cursoMasAltoDe = (inscripcionesDelEst: Inscripcion[]): Curso | undefined =>
-    inscripcionesDelEst
-      .map(i => cursadasTodas.find(c => c.id === i.cursadaId))
-      .map(c => (c ? cursos.find(cur => cur.id === c.cursoId) : undefined))
-      .reduce<Curso | undefined>((max, c) => (c && (!max || c.nivel > max.nivel) ? c : max), undefined);
+  // Cursadas donde se podría intensificar la materia de `cursadaId` (misma materia, mismo
+  // ciclo lectivo, en cualquier curso): puede ser distinta de la cursada de la inscripción.
+  const cursadaIntensificacionOpcionesDe = (cursadaId: number): CursadaOpcion[] => {
+    const cursadaBase = cursadasTodas.find(c => c.id === cursadaId);
+    if (!cursadaBase) return [];
+    return cursadasTodas
+      .filter(c => c.materiaId === cursadaBase.materiaId && c.cicloLectivoId === cursadaBase.cicloLectivoId)
+      .map(c => {
+        const materiaDeC = (materiasData ?? []).find(m => m.id === c.materiaId);
+        const cursoDeC = cursos.find(cur => cur.id === c.cursoId);
+        return { id: c.id, materiaNombre: materiaDeC?.nombre ?? '—', cursoNombre: cursoDeC ? nombreCurso(cursoDeC) : '—' };
+      });
+  };
 
-  const handleInscribirCursada = ({ cursadaId, tipo }: { cursadaId: number; tipo: TipoInscripcion }) => {
+  const handleInscribirCursada = ({ cursadaId, tipo, cursadaIntensificacionId }: { cursadaId: number; tipo: TipoInscripcion; cursadaIntensificacionId?: number }) => {
     const hoy = new Date().toISOString().slice(0, 10);
     const listaInscripciones = inscripcionesData ?? [];
     const proximoId = listaInscripciones.length > 0 ? Math.max(...listaInscripciones.map(i => i.id)) + 1 : 1;
@@ -271,13 +277,14 @@ function DetalleEstudiante() {
       estudianteDni: estudiante.dni,
       cursadaId,
       tipo,
+      cursadaIntensificacionId: cursadaIntensificacionId ?? null,
       estado: 'Regular',
       fecha: hoy,
       notaFinal: null,
     };
     setInscripciones(prev => [...(prev ?? []), nuevaInscripcion]);
 
-    const cursoMasAlto = cursoMasAltoDe([...inscripcionesDelEstudiante, nuevaInscripcion]);
+    const cursoMasAlto = cursoEfectivoDe(estudiante.dni, [...inscripcionesDelEstudiante, nuevaInscripcion], cursadasTodas, cursos, cicloActual?.id);
     if (cursoMasAlto) {
       setMatriculas(prevMatriculas => {
         const resultado = prevMatriculas ?? [];
@@ -411,7 +418,7 @@ function DetalleEstudiante() {
         icono="school"
         titulo={`Inscripciones (${inscripcionesEnriquecidas.length})`}
         accionesHeader={
-          <div className="flex items-center justify-between gap-sm flex-wrap min-w-[28rem]">
+          <div className="flex items-center justify-between gap-sm flex-wrap">
             <div className="flex items-center gap-xs flex-wrap">
               {ESTADOS_INSCRIPCION.map(estado => (
                 <button
@@ -551,6 +558,7 @@ function DetalleEstudiante() {
         <SeleccionCursadaInscripcionModal
           estudianteNombre={`${estudiante.apellido}, ${estudiante.nombre}`}
           cursadas={cursadasSugeridas}
+          cursadaIntensificacionOpcionesDe={cursadaIntensificacionOpcionesDe}
           onClose={() => setSeleccionCursadaAbierta(false)}
           onInscribir={handleInscribirCursada}
         />

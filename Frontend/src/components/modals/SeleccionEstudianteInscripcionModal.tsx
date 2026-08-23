@@ -4,6 +4,8 @@ import type { TipoInscripcion } from '../../types/Inscripcion';
 import { normalizarBusqueda as norm } from '../../constants/normalizarTexto';
 import EstadoBadge from '../elements/EstadoBadge';
 import SelectTipoInscripcion from '../elements/SelectTipoInscripcion';
+import ComboboxCursadaIntensificacion from '../elements/ComboboxCursadaIntensificacion';
+import type { CursadaOpcion } from './CargaIntensificacionModal';
 
 interface EstudianteConDisponibilidad {
   estudiante: EstudianteListado;
@@ -11,14 +13,24 @@ interface EstudianteConDisponibilidad {
   motivo?: string;
 }
 
+interface SeleccionActiva {
+  tipo: TipoInscripcion;
+  // Solo aplica cuando tipo es 'Intensifica': cursada en la que efectivamente intensificará.
+  cursadaIntensificacionId?: number;
+}
+
 interface SeleccionEstudianteInscripcionModalProps {
   estudiantes: EstudianteConDisponibilidad[];
+  // Cursadas donde se podría intensificar la materia de esta cursada (misma materia, mismo
+  // ciclo lectivo, en cualquier curso): la cursada de destino es la misma para todo el lote.
+  cursadaIntensificacionOpciones: CursadaOpcion[];
   onClose: () => void;
-  onInscribirSeleccionados: (seleccion: { id: number; tipo: TipoInscripcion }[]) => void;
+  onInscribirSeleccionados: (seleccion: { id: number; tipo: TipoInscripcion; cursadaIntensificacionId?: number }[]) => void;
 }
 
 function SeleccionEstudianteInscripcionModal({
   estudiantes,
+  cursadaIntensificacionOpciones,
   onClose,
   onInscribirSeleccionados,
 }: SeleccionEstudianteInscripcionModalProps) {
@@ -26,7 +38,7 @@ function SeleccionEstudianteInscripcionModal({
   // Un estudiante solo queda "seleccionado" para la inscripción masiva cuando se
   // toca su ícono de inscribir (lo que muestra el select acá abajo); mientras no
   // se toque, no forma parte del lote y no se inscribe.
-  const [activos, setActivos] = useState<Record<number, TipoInscripcion>>({});
+  const [activos, setActivos] = useState<Record<number, SeleccionActiva>>({});
 
   const busquedaActiva = busqueda.trim() !== '';
   const coincideBusqueda = ({ estudiante }: EstudianteConDisponibilidad) =>
@@ -38,9 +50,12 @@ function SeleccionEstudianteInscripcionModal({
   const visibles = estudiantes.filter(e => coincideBusqueda(e) && (busquedaActiva || e.motivo === undefined));
   const elegibles = estudiantes.filter(e => e.motivo === undefined);
   const cantidadSeleccionados = Object.keys(activos).length;
+  const hayIntensificacionIncompleta = Object.values(activos).some(
+    a => a.tipo === 'Intensifica' && a.cursadaIntensificacionId === undefined
+  );
 
   const activarInscripcion = (id: number) => {
-    setActivos(prev => ({ ...prev, [id]: 'Normal' }));
+    setActivos(prev => ({ ...prev, [id]: { tipo: 'Normal' } }));
   };
 
   const cancelarInscripcion = (id: number) => {
@@ -52,12 +67,21 @@ function SeleccionEstudianteInscripcionModal({
   };
 
   const cambiarTipo = (id: number, tipo: TipoInscripcion) => {
-    setActivos(prev => ({ ...prev, [id]: tipo }));
+    setActivos(prev => ({
+      ...prev,
+      [id]: { tipo, cursadaIntensificacionId: tipo === 'Intensifica' ? prev[id]?.cursadaIntensificacionId : undefined },
+    }));
+  };
+
+  const seleccionarCursadaIntensificacion = (id: number, cursadaIntensificacionId: number) => {
+    setActivos(prev => (prev[id] ? { ...prev, [id]: { ...prev[id], cursadaIntensificacionId } } : prev));
   };
 
   const handleInscribirSeleccionados = () => {
-    if (cantidadSeleccionados === 0) return;
-    onInscribirSeleccionados(Object.entries(activos).map(([id, tipo]) => ({ id: Number(id), tipo })));
+    if (cantidadSeleccionados === 0 || hayIntensificacionIncompleta) return;
+    onInscribirSeleccionados(
+      Object.entries(activos).map(([id, { tipo, cursadaIntensificacionId }]) => ({ id: Number(id), tipo, cursadaIntensificacionId }))
+    );
   };
 
   return (
@@ -123,7 +147,7 @@ function SeleccionEstudianteInscripcionModal({
           </div>
           <button
             onClick={handleInscribirSeleccionados}
-            disabled={cantidadSeleccionados === 0}
+            disabled={cantidadSeleccionados === 0 || hayIntensificacionIncompleta}
             className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <span className="material-symbols-outlined text-[1.25rem]">how_to_reg</span>
@@ -193,18 +217,28 @@ function SeleccionEstudianteInscripcionModal({
                                 </button>
                               </div>
                             ) : (
-                              <div className="flex items-center justify-end gap-1.5">
-                                <SelectTipoInscripcion
-                                  valor={activo}
-                                  onSelect={(tipo) => cambiarTipo(est.id, tipo)}
-                                />
-                                <button
-                                  onClick={() => cancelarInscripcion(est.id)}
-                                  className="cursor-pointer p-0.5 rounded text-on-surface-variant hover:text-error transition-colors duration-150"
-                                  title="Cancelar inscripción"
-                                >
-                                  <span className="material-symbols-outlined text-[0.9rem] leading-none">close</span>
-                                </button>
+                              <div className="flex flex-col items-end gap-1.5">
+                                <div className="flex items-center justify-end gap-1.5">
+                                  <SelectTipoInscripcion
+                                    valor={activo.tipo}
+                                    onSelect={(tipo) => cambiarTipo(est.id, tipo)}
+                                  />
+                                  <button
+                                    onClick={() => cancelarInscripcion(est.id)}
+                                    className="cursor-pointer p-0.5 rounded text-on-surface-variant hover:text-error transition-colors duration-150"
+                                    title="Cancelar inscripción"
+                                  >
+                                    <span className="material-symbols-outlined text-[0.9rem] leading-none">close</span>
+                                  </button>
+                                </div>
+                                {activo.tipo === 'Intensifica' && (
+                                  <ComboboxCursadaIntensificacion
+                                    opciones={cursadaIntensificacionOpciones}
+                                    valor={activo.cursadaIntensificacionId}
+                                    onSeleccionar={(cursadaId) => seleccionarCursadaIntensificacion(est.id, cursadaId)}
+                                    error={activo.cursadaIntensificacionId === undefined}
+                                  />
+                                )}
                               </div>
                             )}
                           </td>
@@ -247,18 +281,28 @@ function SeleccionEstudianteInscripcionModal({
                         )}
                       </div>
                       {!motivo && activo !== undefined && (
-                        <div className="border-t border-outline-variant pt-3 flex items-center gap-1.5">
-                          <SelectTipoInscripcion
-                            valor={activo}
-                            onSelect={(tipo) => cambiarTipo(est.id, tipo)}
-                          />
-                          <button
-                            onClick={() => cancelarInscripcion(est.id)}
-                            className="cursor-pointer p-0.5 rounded text-on-surface-variant hover:text-error transition-colors duration-150"
-                            title="Cancelar inscripción"
-                          >
-                            <span className="material-symbols-outlined text-[0.9rem] leading-none">close</span>
-                          </button>
+                        <div className="border-t border-outline-variant pt-3 flex flex-col gap-2">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <SelectTipoInscripcion
+                              valor={activo.tipo}
+                              onSelect={(tipo) => cambiarTipo(est.id, tipo)}
+                            />
+                            <button
+                              onClick={() => cancelarInscripcion(est.id)}
+                              className="cursor-pointer p-0.5 rounded text-on-surface-variant hover:text-error transition-colors duration-150"
+                              title="Cancelar inscripción"
+                            >
+                              <span className="material-symbols-outlined text-[0.9rem] leading-none">close</span>
+                            </button>
+                          </div>
+                          {activo.tipo === 'Intensifica' && (
+                            <ComboboxCursadaIntensificacion
+                              opciones={cursadaIntensificacionOpciones}
+                              valor={activo.cursadaIntensificacionId}
+                              onSeleccionar={(cursadaId) => seleccionarCursadaIntensificacion(est.id, cursadaId)}
+                              error={activo.cursadaIntensificacionId === undefined}
+                            />
+                          )}
                         </div>
                       )}
                     </div>

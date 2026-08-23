@@ -4,7 +4,7 @@ import { useFetch } from '../hooks/useFetch';
 import { useToast } from '../hooks/useToast';
 import { useBusqueda } from '../hooks/useBusqueda';
 import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
-import { nombreCurso, type Curso } from '../types/Curso';
+import { nombreCurso, cursoEfectivoDe, type Curso } from '../types/Curso';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
 import type { EstudianteListado } from '../types/EstudianteListado';
@@ -18,23 +18,17 @@ import type { CargaNumerica } from '../types/CargaNumerica';
 import { cicloLectivoActual, type CicloLectivo } from '../types/CicloLectivo';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import SeleccionEstudianteInscripcionModal from '../components/modals/SeleccionEstudianteInscripcionModal';
+import type { CursadaOpcion } from '../components/modals/CargaIntensificacionModal';
 import DetalleInscripcionModal from '../components/modals/DetalleInscripcionModal';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
 import { diasHasta } from '../constants/fechas';
 import { SOLO_NUMEROS } from '../constants/regexPatterns';
+import { abreviarPeriodo } from '../constants/periodoCargaForm';
 
 // Dos bloques horarios se superponen si son del mismo día y sus franjas horarias se cruzan.
 const seSuperponenBloques = (a: Pick<BloqueHorario, 'dia' | 'horaIni' | 'horaFin'>, b: Pick<BloqueHorario, 'dia' | 'horaIni' | 'horaFin'>): boolean =>
   a.dia === b.dia && a.horaIni < b.horaFin && b.horaIni < a.horaFin;
-
-// "1er Cuatrimestre" -> "1°C", "2do Bimestre" -> "2°B": número del período + inicial de su unidad.
-const abreviarPeriodo = (descripcion: string): string => {
-  const partes = descripcion.trim().split(/\s+/);
-  const numero = partes[0]?.match(/\d+/)?.[0] ?? '';
-  const letra = (partes[partes.length - 1]?.charAt(0) ?? '').toUpperCase();
-  return `${numero}°${letra}`;
-};
 
 function GestionInscripcionesCursada() {
   const { cursoId, cursadaId } = useParams<{ cursoId: string; cursadaId: string }>();
@@ -153,36 +147,45 @@ function GestionInscripcionesCursada() {
   const [seleccionAbierta, setSeleccionAbierta] = useState(false);
   const { mostrarToast } = useToast();
 
-  // Curso más alto entre un conjunto de inscripciones (según el nivel del curso de su cursada).
-  const cursoMasAltoDe = (inscripcionesDelEstudiante: Inscripcion[]): Curso | undefined =>
-    inscripcionesDelEstudiante
-      .map(i => cursadas.find(c => c.id === i.cursadaId))
-      .map(c => (c ? cursos.find(cur => cur.id === c.cursoId) : undefined))
-      .reduce<Curso | undefined>((max, c) => (c && (!max || c.nivel > max.nivel) ? c : max), undefined);
-
   // ── Inscribir seleccionados ─────────────────────────────────────────────────
 
-  const handleInscribirSeleccionados = (seleccion: { id: number; tipo: TipoInscripcion }[]) => {
+  // Cursadas donde se podría intensificar la materia de esta cursada (misma materia, mismo
+  // ciclo lectivo, en cualquier curso): la cursada de destino es la misma para todo el lote.
+  const cursadaIntensificacionOpciones: CursadaOpcion[] = cursada
+    ? cursadas
+        .filter(c => c.materiaId === cursada.materiaId && c.cicloLectivoId === cursada.cicloLectivoId)
+        .map(c => {
+          const materiaDeC = materias.find(m => m.id === c.materiaId);
+          const cursoDeC = cursos.find(cur => cur.id === c.cursoId);
+          return { id: c.id, materiaNombre: materiaDeC?.nombre ?? '—', cursoNombre: cursoDeC ? nombreCurso(cursoDeC) : '—' };
+        })
+    : [];
+
+  const handleInscribirSeleccionados = (seleccion: { id: number; tipo: TipoInscripcion; cursadaIntensificacionId?: number }[]) => {
     if (!cursada || seleccion.length === 0 || !esCicloActualEfectivo) return;
 
     const hoy = new Date().toISOString().slice(0, 10);
     let proximoId = (inscripcionesData ?? []).length > 0 ? Math.max(...(inscripcionesData ?? []).map(i => i.id)) + 1 : 1;
     const nuevasInscripciones: Inscripcion[] = seleccion
-      .map(({ id, tipo }) => ({ dni: estudiantes.find(e => e.id === id)?.dni, tipo }))
-      .filter((s): s is { dni: number; tipo: TipoInscripcion } => s.dni !== undefined)
-      .map(({ dni, tipo }) => ({
+      .map(({ id, tipo, cursadaIntensificacionId }) => {
+        const dni = estudiantes.find(e => e.id === id)?.dni;
+        return dni === undefined ? null : { dni, tipo, cursadaIntensificacionId };
+      })
+      .filter((s): s is { dni: number; tipo: TipoInscripcion; cursadaIntensificacionId: number | undefined } => s !== null)
+      .map(({ dni, tipo, cursadaIntensificacionId }) => ({
         id: proximoId++,
         estudianteDni: dni,
         cursadaId: cursada.id,
         tipo,
+        cursadaIntensificacionId: cursadaIntensificacionId ?? null,
         estado: 'Regular',
         fecha: hoy,
         notaFinal: null,
       }));
     setInscripciones(prev => [...(prev ?? []), ...nuevasInscripciones]);
 
-    // La matriculación de cada estudiante se deriva del curso más alto entre las
-    // cursadas a las que quede inscripto (incluyendo esta nueva inscripción). Solo
+    // La matriculación de cada estudiante se deriva del curso más alto entre las cursadas del
+    // ciclo lectivo actual a las que quede inscripto (incluyendo esta nueva inscripción). Solo
     // se actualiza la fecha de matriculación si ese curso más alto cambia.
     setMatriculas(prevMatriculas => {
       let resultado = prevMatriculas ?? [];
@@ -191,7 +194,7 @@ function GestionInscripcionesCursada() {
           ...inscripciones.filter(i => i.estudianteDni === nuevaInscripcion.estudianteDni),
           nuevaInscripcion,
         ];
-        const cursoMasAlto = cursoMasAltoDe(inscripcionesDelEstudiante);
+        const cursoMasAlto = cursoEfectivoDe(nuevaInscripcion.estudianteDni, inscripcionesDelEstudiante, cursadas, cursos, cicloLectivoActual(ciclos)?.id);
         if (!cursoMasAlto) continue;
 
         const matriculaActual = resultado.find(m => m.estudianteDni === nuevaInscripcion.estudianteDni);
@@ -509,6 +512,7 @@ function GestionInscripcionesCursada() {
       {seleccionAbierta && (
         <SeleccionEstudianteInscripcionModal
           estudiantes={estudiantesConDisponibilidad}
+          cursadaIntensificacionOpciones={cursadaIntensificacionOpciones}
           onClose={() => setSeleccionAbierta(false)}
           onInscribirSeleccionados={handleInscribirSeleccionados}
         />

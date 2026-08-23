@@ -39,6 +39,7 @@
   --color-on-secondary-container: var(--on-secondary-container);
   --color-error: var(--error);
   --color-error-container: var(--error-container);
+  --color-success-container: var(--success-container);
   --color-login-hero: var(--login-hero);
   --color-on-login-hero: var(--on-login-hero);
 }
@@ -58,6 +59,9 @@
     --on-secondary-container: #710e09;
     --error: #ba1a1a;
     --error-container: #ffdad6;
+    /* Verde pensado a la misma altura tonal que error-container: mismo criterio de
+       "superficie pastel muy sutil", solo que en la punta opuesta (positivo/presente). */
+    --success-container: #d3f2d8;
     --on-background: #281714;
     /* Panel institucional del login: en claro coincide con primary/background */
     --login-hero: var(--primary);
@@ -77,6 +81,7 @@
     --on-secondary-container: #ffdad5;
     --error: #ffb4ab;
     --error-container: #93000a;
+    --success-container: #0f4b1c;
     --on-background: #ffedea;
     /* En oscuro, primary pasa a ser un tono claro (pensado para texto/acentos,
        no para superficies grandes). Para el panel institucional del login
@@ -89,6 +94,19 @@
     background-color: var(--background);
     color: var(--on-background);
     font-family: 'Inter', sans-serif;
+  }
+
+  /* Escala de zoom de la interfaz: como el resto del sistema (texto, íconos,
+     espaciados) está definido en rem, agrandar el font-size de la raíz
+     escala todo junto en vez de solo el texto. */
+  html {
+    transition: font-size 200ms ease;
+  }
+  html.texto-grande {
+    font-size: 112.5%; /* 18px base */
+  }
+  html.texto-extra-grande {
+    font-size: 125%; /* 20px base */
   }
 
   /* El popup del calendario nativo no se puede estilizar con CSS custom,
@@ -191,6 +209,62 @@ html.theme-switching .theme-toggle-slider::before {
 
 input:checked + .theme-toggle-slider:before {
     transform: translateX(1.75rem); /* 28px */
+}
+
+/* Deslizador grande genérico (mismo tamaño que theme-toggle-switch, 56x28) para
+   estados on/off binarios que necesitan más superficie de toque que un checkbox
+   nativo, p.ej. Presente/Ausente en Pasar Lista. */
+.switch-lg {
+    position: relative;
+    display: inline-block;
+    width: 3.5rem;  /* 56px */
+    height: 1.75rem; /* 28px */
+    flex-shrink: 0;
+}
+
+.switch-lg input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.switch-lg-track {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: var(--color-surface-container-high);
+    transition: .4s;
+    border-radius: 2.125rem; /* 34px */
+    border: 1px solid var(--color-outline-variant);
+}
+
+.switch-lg-track:before {
+    position: absolute;
+    content: "";
+    height: 1.25rem; /* 20px */
+    width: 1.25rem;  /* 20px */
+    left: 0.1875rem; /* 3px */
+    bottom: 0.1875rem; /* 3px */
+    background-color: var(--color-background);
+    transition: .4s;
+    border-radius: 50%;
+}
+
+input:checked + .switch-lg-track {
+    background-color: var(--color-primary);
+    border-color: var(--color-primary);
+}
+
+input:checked + .switch-lg-track:before {
+    transform: translateX(1.75rem); /* 28px */
+}
+
+input:disabled + .switch-lg-track {
+    cursor: not-allowed;
+    opacity: .5;
 }
 
 .theme-toggle-icon {

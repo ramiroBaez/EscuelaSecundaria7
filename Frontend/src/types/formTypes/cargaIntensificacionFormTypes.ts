@@ -1,4 +1,4 @@
-export type CamposCargaIntensificacion = 'cursadaId' | 'calificacionFinal';
+export type CamposCargaIntensificacion = 'calificacionFinal';
 
 export type FormCargaIntensificacion = Record<CamposCargaIntensificacion, string>;
 

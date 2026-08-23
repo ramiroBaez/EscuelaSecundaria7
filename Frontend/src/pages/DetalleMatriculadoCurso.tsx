@@ -7,8 +7,8 @@ import type { Inscripcion } from '../types/Inscripcion';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
 import type { Matricula } from '../types/Matricula';
-import { nombreCurso, type Curso } from '../types/Curso';
-import { nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
+import { nombreCurso, cursoEfectivoDe, type Curso } from '../types/Curso';
+import { cicloLectivoActual, nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import SeccionInfo from '../components/elements/SeccionInfo';
 import CampoDetalle from '../components/elements/CampoDetalle';
@@ -59,14 +59,6 @@ function DetalleMatriculadoCurso() {
         .filter((x): x is { inscripcion: Inscripcion; cursada: Cursada } => x !== null)
     : [];
 
-  // Curso más alto entre un conjunto de inscripciones (según el nivel del curso de su
-  // cursada): la matrícula del estudiante se deriva de este cálculo, igual que al inscribir.
-  const cursoMasAltoDe = (inscripcionesDelEstudiante: Inscripcion[]): Curso | undefined =>
-    inscripcionesDelEstudiante
-      .map(i => cursadasTodas.find(c => c.id === i.cursadaId))
-      .map(c => (c ? cursos.find(cur => cur.id === c.cursoId) : undefined))
-      .reduce<Curso | undefined>((max, c) => (c && (!max || c.nivel > max.nivel) ? c : max), undefined);
-
   const [inscripcionAEliminar, setInscripcionAEliminar] = useState<number | null>(null);
 
   const handleDesinscribir = () => {
@@ -77,11 +69,12 @@ function DetalleMatriculadoCurso() {
     );
     setInscripciones(prev => (prev ?? []).filter(i => i.id !== inscripcionAEliminar));
 
-    // La matrícula se recalcula sobre las inscripciones restantes: si el curso más alto
-    // no cambió, se conserva tal cual (con su fecha original); si cambió, pasa al nuevo
-    // curso más alto (el "próximo más bajo" tras sacar la matrícula que tenía); y si ya
-    // no quedan inscripciones en ningún curso, se elimina la matrícula por completo.
-    const cursoMasAlto = cursoMasAltoDe(inscripcionesRestantes);
+    // La matrícula se recalcula sobre las inscripciones restantes del ciclo lectivo actual:
+    // si el curso más alto no cambió, se conserva tal cual (con su fecha original); si
+    // cambió, pasa al nuevo curso más alto (el "próximo más bajo" tras sacar la matrícula
+    // que tenía); y si ya no quedan inscripciones vigentes en ningún curso, se elimina la
+    // matrícula por completo.
+    const cursoMasAlto = cursoEfectivoDe(estudiante.dni, inscripcionesRestantes, cursadasTodas, cursos, cicloLectivoActual(ciclos)?.id);
     setMatriculas(prevMatriculas => {
       const resultado = prevMatriculas ?? [];
       const matriculaActual = resultado.find(m => m.estudianteDni === estudiante.dni);

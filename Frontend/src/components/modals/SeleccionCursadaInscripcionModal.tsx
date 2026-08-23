@@ -3,6 +3,8 @@ import type { TipoCursada } from '../../types/Cursada';
 import type { TipoInscripcion } from '../../types/Inscripcion';
 import { normalizarBusqueda as norm } from '../../constants/normalizarTexto';
 import SelectTipoInscripcion from '../elements/SelectTipoInscripcion';
+import SeleccionCursadaIntensificacionModal from './SeleccionCursadaIntensificacionModal';
+import type { CursadaOpcion } from './CargaIntensificacionModal';
 
 export interface CursadaSugerida {
   id: number;
@@ -17,11 +19,21 @@ interface CursadaConDisponibilidad {
   motivo?: string;
 }
 
+interface SeleccionActiva {
+  cursadaId: number;
+  tipo: TipoInscripcion;
+  // Solo aplica cuando tipo es 'Intensifica': cursada en la que efectivamente intensificará.
+  cursadaIntensificacionId?: number;
+}
+
 interface SeleccionCursadaInscripcionModalProps {
   estudianteNombre: string;
   cursadas: CursadaConDisponibilidad[];
+  // Cursadas donde podría intensificar la materia de la cursada indicada (misma materia,
+  // mismo ciclo lectivo, en cualquier curso).
+  cursadaIntensificacionOpcionesDe: (cursadaId: number) => CursadaOpcion[];
   onClose: () => void;
-  onInscribir: (seleccion: { cursadaId: number; tipo: TipoInscripcion }) => void;
+  onInscribir: (seleccion: { cursadaId: number; tipo: TipoInscripcion; cursadaIntensificacionId?: number }) => void;
 }
 
 // A diferencia de SeleccionEstudianteInscripcionModal (que inscribe varios estudiantes a
@@ -30,11 +42,13 @@ interface SeleccionCursadaInscripcionModalProps {
 function SeleccionCursadaInscripcionModal({
   estudianteNombre,
   cursadas,
+  cursadaIntensificacionOpcionesDe,
   onClose,
   onInscribir,
 }: SeleccionCursadaInscripcionModalProps) {
   const [busqueda, setBusqueda] = useState('');
-  const [activa, setActiva] = useState<{ cursadaId: number; tipo: TipoInscripcion } | null>(null);
+  const [activa, setActiva] = useState<SeleccionActiva | null>(null);
+  const [intensificacionAbierta, setIntensificacionAbierta] = useState(false);
 
   const busquedaActiva = busqueda.trim() !== '';
   const coincideBusqueda = ({ cursada }: CursadaConDisponibilidad) =>
@@ -48,38 +62,64 @@ function SeleccionCursadaInscripcionModal({
 
   const activarInscripcion = (cursadaId: number) => setActiva({ cursadaId, tipo: 'Normal' });
   const cancelarInscripcion = () => setActiva(null);
-  const cambiarTipo = (tipo: TipoInscripcion) => setActiva(prev => (prev ? { ...prev, tipo } : prev));
+  const cambiarTipo = (tipo: TipoInscripcion) => {
+    setActiva(prev => (prev ? { ...prev, tipo, cursadaIntensificacionId: tipo === 'Intensifica' ? prev.cursadaIntensificacionId : undefined } : prev));
+    if (tipo === 'Intensifica') setIntensificacionAbierta(true);
+  };
 
   const handleConfirmar = () => {
     if (!activa) return;
+    if (activa.tipo === 'Intensifica' && activa.cursadaIntensificacionId === undefined) return;
     onInscribir(activa);
   };
 
-  const filaConfirmacion = (cursada: CursadaSugerida) => (
-    <div className="flex items-center justify-between gap-3 flex-wrap">
-      <span className="font-body text-body-sm text-on-surface">
-        ¿Confirmás inscribir a <strong>{estudianteNombre}</strong> a {cursada.materiaNombre} · {cursada.cursoNombre}?
-      </span>
-      <div className="flex items-center gap-1.5 shrink-0">
-        {activa && <SelectTipoInscripcion valor={activa.tipo} onSelect={cambiarTipo} />}
-        <button
-          onClick={handleConfirmar}
-          className="cursor-pointer flex items-center gap-xs px-3 py-2 bg-primary text-background font-label text-label-md rounded-lg hover:opacity-90 transition-all duration-200 shrink-0"
-        >
-          Confirmar
-        </button>
-        <button
-          onClick={cancelarInscripcion}
-          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:text-error transition-colors duration-150"
-          title="Cancelar"
-        >
-          <span className="material-symbols-outlined text-[1.1rem] leading-none">close</span>
-        </button>
+  const filaConfirmacion = (cursada: CursadaSugerida) => {
+    const opcionesIntensificacion = activa?.tipo === 'Intensifica' ? cursadaIntensificacionOpcionesDe(cursada.id) : [];
+    const cursadaIntensifElegida = activa?.cursadaIntensificacionId !== undefined
+      ? opcionesIntensificacion.find(c => c.id === activa.cursadaIntensificacionId)
+      : undefined;
+    const faltaCursadaIntensificacion = activa?.tipo === 'Intensifica' && activa.cursadaIntensificacionId === undefined;
+
+    return (
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <span className="font-body text-body-sm text-on-surface">
+          ¿Confirmás inscribir a <strong>{estudianteNombre}</strong> a {cursada.materiaNombre} · {cursada.cursoNombre}?
+        </span>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {activa && <SelectTipoInscripcion valor={activa.tipo} onSelect={cambiarTipo} />}
+          {activa?.tipo === 'Intensifica' && (
+            <button
+              type="button"
+              onClick={() => setIntensificacionAbierta(true)}
+              className={`cursor-pointer px-2.5 py-2 rounded-lg border font-body text-body-sm transition-colors duration-150 ${
+                faltaCursadaIntensificacion ? 'border-error text-error' : 'border-outline-variant text-on-surface hover:bg-surface-container-high'
+              }`}
+              title="Elegir la cursada en la que intensificará"
+            >
+              {cursadaIntensifElegida ? `Intensifica en ${cursadaIntensifElegida.materiaNombre} · ${cursadaIntensifElegida.cursoNombre}` : 'Elegir cursada de intensificación'}
+            </button>
+          )}
+          <button
+            onClick={handleConfirmar}
+            disabled={faltaCursadaIntensificacion}
+            className="cursor-pointer flex items-center gap-xs px-3 py-2 bg-primary text-background font-label text-label-md rounded-lg hover:opacity-90 transition-all duration-200 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            Confirmar
+          </button>
+          <button
+            onClick={cancelarInscripcion}
+            className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:text-error transition-colors duration-150"
+            title="Cancelar"
+          >
+            <span className="material-symbols-outlined text-[1.1rem] leading-none">close</span>
+          </button>
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
+    <Fragment>
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 cursor-not-allowed">
       <div className="bg-background rounded-xl border border-outline-variant shadow-md w-full max-w-4xl h-[90vh] flex flex-col cursor-auto">
 
@@ -278,6 +318,20 @@ function SeleccionCursadaInscripcionModal({
 
       </div>
     </div>
+
+    {intensificacionAbierta && activa && (
+      <SeleccionCursadaIntensificacionModal
+        estudianteNombre={estudianteNombre}
+        cursadaOpciones={cursadaIntensificacionOpcionesDe(activa.cursadaId)}
+        valorInicial={activa.cursadaIntensificacionId}
+        onConfirmar={cursadaIntensificacionId => {
+          setActiva(prev => (prev ? { ...prev, cursadaIntensificacionId } : prev));
+          setIntensificacionAbierta(false);
+        }}
+        onClose={() => setIntensificacionAbierta(false)}
+      />
+    )}
+    </Fragment>
   );
 }
 

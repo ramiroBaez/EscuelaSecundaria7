@@ -16,6 +16,7 @@ import GestionCursos from './pages/GestionCursos';
 import CursadasCurso from './pages/CursadasCurso';
 import MatriculadosCurso from './pages/MatriculadosCurso';
 import DetalleMatriculadoCurso from './pages/DetalleMatriculadoCurso';
+import TotalizadoraCurso from './pages/TotalizadoraCurso';
 import MisCursos from './pages/MisCursos';
 import DetalleMiCurso from './pages/DetalleMiCurso';
 import DetalleEstudianteMiCurso from './pages/DetalleEstudianteMiCurso';
@@ -23,6 +24,7 @@ import PasarListaCurso from './pages/PasarListaCurso';
 import GestionCursadas from './pages/GestionCursadas';
 import GestionInscripcionesCursada from './pages/GestionInscripcionesCursada';
 import InscriptosCursada from './pages/InscriptosCursada';
+import Intensificaciones from './pages/Intensificaciones';
 import GestionAulas from './pages/GestionAulas';
 import GestionCiclosLectivos from './pages/GestionCiclosLectivos';
 import GestionPersonal from './pages/GestionPersonal';
@@ -33,6 +35,7 @@ import GestionPeriodosCarga from './pages/GestionPeriodosCarga';
 import MiPerfil from './pages/MiPerfil';
 import Login from './pages/Login.tsx';
 import { TemaProvider } from './context/TemaContext';
+import { TamanioTextoProvider } from './context/TamanioTextoContext';
 import { BusquedaProvider } from './context/BusquedaContext';
 import { ToastProvider } from './context/ToastContext';
 import { CicloLectivoProvider } from './context/CicloLectivoContext';
@@ -74,6 +77,7 @@ function AppRoutes() {
                 <Route path="/estructura-institucional/cursos" element={<GestionCursos />} />
                 <Route path="/estructura-institucional/cursos/:id/cursadas" element={<CursadasCurso />} />
                 <Route path="/estructura-institucional/cursos/:id/matriculados" element={<MatriculadosCurso />} />
+                <Route path="/estructura-institucional/cursos/:id/totalizadora" element={<TotalizadoraCurso />} />
                 <Route path="/estructura-institucional/cursos/:cursoId/matriculados/:id" element={<DetalleMatriculadoCurso />} />
                 <Route path="/estructura-institucional/cursos/:cursoId/cursadas/:cursadaId/inscripciones" element={<GestionInscripcionesCursada />} />
                 <Route path="/estructura-institucional/aulas" element={<GestionAulas />} />
@@ -81,6 +85,7 @@ function AppRoutes() {
                 <Route path="/seguimiento-evaluacion/cursadas" element={<GestionCursadas />} />
                 <Route path="/seguimiento-evaluacion/cursadas/:cursadaId/inscriptos" element={<InscriptosCursada />} />
                 <Route path="/seguimiento-evaluacion/periodos-carga" element={<GestionPeriodosCarga />} />
+                <Route path="/seguimiento-evaluacion/intensificaciones" element={<Intensificaciones />} />
                 <Route path="/seguimiento-evaluacion/mis-cursos" element={<MisCursos />} />
                 <Route path="/seguimiento-evaluacion/mis-cursos/:id" element={<DetalleMiCurso />} />
                 <Route path="/seguimiento-evaluacion/mis-cursos/:cursoId/estudiantes/:id" element={<DetalleEstudianteMiCurso />} />
@@ -99,6 +104,7 @@ function AppRoutes() {
 function App() {
   return (
     <TemaProvider>
+    <TamanioTextoProvider>
     <ToastProvider>
     <BusquedaProvider>
     <CicloLectivoProvider>
@@ -108,6 +114,7 @@ function App() {
     </CicloLectivoProvider>
     </BusquedaProvider>
     </ToastProvider>
+    </TamanioTextoProvider>
     </TemaProvider>
   );
 }

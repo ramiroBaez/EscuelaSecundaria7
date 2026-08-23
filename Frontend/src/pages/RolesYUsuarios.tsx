@@ -105,12 +105,12 @@ function RolesYUsuarios() {
       <div className="bg-background rounded-xl border border-outline-variant shadow-sm overflow-hidden">
 
         {/* Nav de pestañas — mismo fondo que el header de tabla */}
-        <div className="flex border-b border-outline-variant bg-surface-container">
+        <div className="flex overflow-x-auto scrollbar-custom border-b border-outline-variant bg-surface-container">
           {(['usuarios', 'permisos'] as const).map(tab => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
-              className="py-3 px-4 font-label text-label-md transition-colors duration-200 border-b-2 cursor-pointer border-transparent text-on-surface-variant hover:text-on-surface data-[active=true]:border-primary data-[active=true]:text-primary whitespace-nowrap"
+              className="shrink-0 py-3 px-4 font-label text-label-md transition-colors duration-200 border-b-2 cursor-pointer border-transparent text-on-surface-variant hover:text-on-surface data-[active=true]:border-primary data-[active=true]:text-primary whitespace-nowrap"
               data-active={activeTab === tab}
             >
               {tab === 'usuarios' ? 'Usuarios' : 'Roles y Permisos'}

@@ -15,10 +15,7 @@ export function useCargaIntensificacionModal() {
   const abrirModal = (idInscripcion: number, cargaExistente?: CargaIntensificacion) => {
     setForm(
       cargaExistente
-        ? {
-            cursadaId:         String(cargaExistente.cursadaId),
-            calificacionFinal: String(cargaExistente.calificacionFinal),
-          }
+        ? { calificacionFinal: String(cargaExistente.calificacionFinal) }
         : { ...formVacioCargaIntensificacion }
     );
     setErrores({});

@@ -3,10 +3,7 @@ import type { NotaValorativa } from '../../types/CargaValorativa';
 import { useToast } from '../../hooks/useToast';
 import { TOAST } from '../../constants/toastMessages';
 import { formatFecha } from '../../constants/fechas';
-
-// A partir de este umbral (el mínimo habitual para conservar la regularidad) la
-// asistencia se destaca como positiva; por debajo, como alerta.
-const UMBRAL_ASISTENCIA_REGULAR = 75;
+import PorcentajeAsistencia from '../elements/PorcentajeAsistencia';
 
 export interface PeriodoCargaResumen {
   id: number;
@@ -19,7 +16,8 @@ interface DetalleInscripcionModalProps {
   estudiante: Estudiante;
   notaFinal: string;
   errorNotaFinal?: string;
-  porcentajeAsistencia: number | null;
+  // % de asistencia: se muestra solo si se pasa (algunos listados ya lo muestran aparte).
+  porcentajeAsistencia?: number | null;
   // Fecha de inscripción: se muestra solo si se pasa (algunos listados ya la muestran aparte).
   fecha?: string;
   // Notas de períodos previos: se muestra solo si se pasa (algunos listados ya las muestran aparte).
@@ -72,8 +70,14 @@ function DetalleInscripcionModal({
         {/* Body */}
         <div className="px-6 py-5 overflow-y-auto scrollbar-custom flex flex-col gap-6">
 
-          {/* Nota final, % de asistencia y, si se pasa, fecha de inscripción */}
-          <div className={`grid grid-cols-1 ${fecha !== undefined ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-x-6 gap-y-4`}>
+          {/* Nota final y, si se pasan, % de asistencia y fecha de inscripción */}
+          <div className={`grid grid-cols-1 ${
+            porcentajeAsistencia !== undefined && fecha !== undefined
+              ? 'sm:grid-cols-3'
+              : porcentajeAsistencia !== undefined || fecha !== undefined
+              ? 'sm:grid-cols-2'
+              : ''
+          } gap-x-6 gap-y-4`}>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="notaFinal" className="font-label text-label-md text-on-surface-variant">
                 Nota Final
@@ -94,27 +98,12 @@ function DetalleInscripcionModal({
                 <p className="font-body text-xs text-error">{errorNotaFinal}</p>
               )}
             </div>
-            <div className="flex flex-col gap-1.5">
-              <span className="font-label text-label-md text-on-surface-variant">% de Asistencia</span>
-              {porcentajeAsistencia !== null ? (
-                <span
-                  className={`w-fit inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label text-label-md font-bold ${
-                    porcentajeAsistencia >= UMBRAL_ASISTENCIA_REGULAR
-                      ? 'bg-secondary-container text-on-secondary-container'
-                      : 'bg-error-container text-error'
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[1.1rem]">
-                    {porcentajeAsistencia >= UMBRAL_ASISTENCIA_REGULAR ? 'event_available' : 'event_busy'}
-                  </span>
-                  {porcentajeAsistencia}%
-                </span>
-              ) : (
-                <span className="w-fit inline-flex items-center px-3 py-1 rounded-full font-label text-label-md font-medium bg-surface-variant text-on-surface-variant">
-                  Sin datos
-                </span>
-              )}
-            </div>
+            {porcentajeAsistencia !== undefined && (
+              <div className="flex flex-col gap-1.5">
+                <span className="font-label text-label-md text-on-surface-variant">% de Asistencia</span>
+                <PorcentajeAsistencia porcentaje={porcentajeAsistencia} />
+              </div>
+            )}
             {fecha !== undefined && (
               <div className="flex flex-col gap-1.5">
                 <span className="font-label text-label-md text-on-surface-variant">Fecha de inscripción</span>

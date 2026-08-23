@@ -2,7 +2,7 @@ import { Fragment, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useFetch } from '../hooks/useFetch';
 import { useToast } from '../hooks/useToast';
-import { nombreCurso, type Curso } from '../types/Curso';
+import { nombreCurso, cursoEfectivoDe, type Curso } from '../types/Curso';
 import type { Matricula } from '../types/Matricula';
 import type { EstudianteListado } from '../types/EstudianteListado';
 import type { AsistenciaInstitucional, TipoAsistencia } from '../types/AsistenciaInstitucional';
@@ -11,6 +11,7 @@ import type { Cursada } from '../types/Cursada';
 import type { BloqueHorario } from '../types/BloqueHorario';
 import type { Aula } from '../types/Aula';
 import type { Materia } from '../types/Materia';
+import { cicloLectivoActual, type CicloLectivo } from '../types/CicloLectivo';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { formatFecha, hoyISO } from '../constants/fechas';
 import { DIAS_SEMANA_OPCIONES } from '../constants/bloqueHorarioForm';
@@ -40,6 +41,7 @@ function PasarListaCurso() {
   const { data: bloquesData, loading: loadingBloques, error: errorBloques } = useFetch<BloqueHorario[]>('/data/bloquesHorarios.json');
   const { data: aulasData, loading: loadingAulas, error: errorAulas } = useFetch<Aula[]>('/data/aulas.json');
   const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useFetch<Materia[]>('/data/materias.json');
+  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
 
   const curso = (cursosData ?? []).find(c => String(c.id) === id);
   const estudiantes = estudiantesData ?? [];
@@ -48,10 +50,16 @@ function PasarListaCurso() {
   const bloques = bloquesData ?? [];
   const aulas = aulasData ?? [];
   const materias = materiasData ?? [];
+  const cursos = cursosData ?? [];
+  const cicloActual = cicloLectivoActual(ciclosData ?? []);
   const hoy = hoyISO();
 
+  // Un estudiante está matriculado al curso de la cursada de curso más alto a la que está
+  // inscripto (ver cursoEfectivoDe): se recalcula a partir de sus inscripciones vigentes,
+  // no del cursoId guardado en Matricula, para no arrastrar una matrícula de un ciclo
+  // lectivo ya cerrado.
   const matriculados = (matriculasData ?? [])
-    .filter(m => curso !== undefined && m.cursoId === curso.id)
+    .filter(m => curso !== undefined && cursoEfectivoDe(m.estudianteDni, inscripciones, cursadas, cursos, cicloActual?.id)?.id === curso.id)
     .map(m => estudiantes.find(e => e.dni === m.estudianteDni))
     .filter((e): e is EstudianteListado => e !== undefined)
     .sort((a, b) => a.apellido.localeCompare(b.apellido));
@@ -210,9 +218,9 @@ function PasarListaCurso() {
   // ── Estados de carga ──────────────────────────────────────────────────────
 
   const cargando = loadingCursos || loadingMatriculas || loadingEstudiantes || loadingAsistencias
-    || loadingInscripciones || loadingCursadas || loadingBloques || loadingAulas || loadingMaterias;
+    || loadingInscripciones || loadingCursadas || loadingBloques || loadingAulas || loadingMaterias || loadingCiclos;
   const conError = errorCursos || errorMatriculas || errorEstudiantes || errorAsistencias
-    || errorInscripciones || errorCursadas || errorBloques || errorAulas || errorMaterias;
+    || errorInscripciones || errorCursadas || errorBloques || errorAulas || errorMaterias || errorCiclos;
   if (cargando || conError) return <EstadoCarga loading={cargando} error={conError} />;
 
   if (!curso) {
@@ -290,7 +298,6 @@ function PasarListaCurso() {
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estudiante</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">DNI</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Aula actual</th>
-                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estado</th>
                   <th className="w-24 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Presente</th>
                 </tr>
               </thead>
@@ -300,6 +307,7 @@ function PasarListaCurso() {
                   const ubicacion = ubicacionActualDe(est.dni);
                   const accesible = estaAccesible(est.dni);
                   const tipoGuardado = accesible ? undefined : registroDeHoy(est.dni)?.tipo;
+                  const esPresenteFinal = accesible ? presente : tipoGuardado === 'Asistencia Completa';
                   return (
                     <Fragment key={est.id}>
                       <tr
@@ -307,36 +315,26 @@ function PasarListaCurso() {
                         title={accesible ? undefined : 'Ya se le tomó asistencia hoy en este curso; no tiene una materia extracurricular en curso ahora mismo.'}
                         className={`transition-colors duration-150 ${
                           accesible ? 'cursor-pointer hover:bg-surface-container-high' : 'opacity-50 cursor-not-allowed'
-                        }`}
+                        } ${esPresenteFinal ? 'bg-success-container/30' : ''}`}
                       >
                         <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{est.apellido}, {est.nombre}</td>
                         <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{est.dni}</td>
                         <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{ubicacion?.aula ?? '—'}</td>
-                        <td className="px-4 py-3 whitespace-nowrap">
-                          {tipoGuardado ? (
-                            <span className={`font-label text-xs font-medium ${tipoGuardado === 'Falta Completa' ? 'text-error' : 'text-on-surface-variant'}`}>
-                              {tipoGuardado}
-                            </span>
-                          ) : (
-                            <span className={`font-label text-xs font-medium ${presente ? 'text-on-surface-variant' : 'text-error'}`}>
-                              {presente ? 'Presente' : 'Ausente'}
-                            </span>
-                          )}
-                        </td>
                         <td className="px-4 py-3">
-                          <input
-                            type="checkbox"
-                            checked={presente}
-                            disabled={!accesible}
-                            onChange={() => toggleAsistencia(est.id)}
-                            onClick={(e) => e.stopPropagation()}
-                            className="w-4 h-4 accent-primary rounded border-outline-variant disabled:cursor-not-allowed cursor-pointer"
-                          />
+                          <label onClick={(e) => e.stopPropagation()} className="switch-lg">
+                            <input
+                              type="checkbox"
+                              checked={presente}
+                              disabled={!accesible}
+                              onChange={() => toggleAsistencia(est.id)}
+                            />
+                            <span className="switch-lg-track" />
+                          </label>
                         </td>
                       </tr>
                       {ubicacion && (
                         <tr className="bg-surface-container">
-                          <td colSpan={5} className="px-4 py-2">
+                          <td colSpan={4} className="px-4 py-2">
                             <p className="flex items-center gap-xs font-body text-xs text-on-surface-variant">
                               <span className="material-symbols-outlined text-[1rem] shrink-0">info</span>
                               Actualmente en el salón {ubicacion.aula}, {ACCION_INSCRIPCION[ubicacion.tipo]} {ubicacion.materia}.
@@ -346,10 +344,10 @@ function PasarListaCurso() {
                       )}
                       {!accesible && (
                         <tr className="bg-surface-container">
-                          <td colSpan={5} className="px-4 py-2">
+                          <td colSpan={4} className="px-4 py-2">
                             <p className="flex items-center gap-xs font-body text-xs text-on-surface-variant">
                               <span className="material-symbols-outlined text-[1rem] shrink-0">lock</span>
-                              Inaccesible: ya se le tomó asistencia hoy y no tiene una materia extracurricular en curso ahora mismo.
+                              Inaccesible: ya se le tomó asistencia hoy ({tipoGuardado}) y no tiene una materia extracurricular en curso ahora mismo.
                             </p>
                           </td>
                         </tr>
@@ -369,32 +367,28 @@ function PasarListaCurso() {
               const ubicacion = ubicacionActualDe(est.dni);
               const accesible = estaAccesible(est.dni);
               const tipoGuardado = accesible ? undefined : registroDeHoy(est.dni)?.tipo;
+              const esPresenteFinal = accesible ? presente : tipoGuardado === 'Asistencia Completa';
               return (
                 <div
                   key={est.id}
-                  className={`bg-background rounded-xl border border-outline-variant shadow-sm overflow-hidden ${accesible ? '' : 'opacity-50'}`}
+                  className={`rounded-xl border border-outline-variant shadow-sm overflow-hidden ${accesible ? '' : 'opacity-50'} ${
+                    esPresenteFinal ? 'bg-success-container/30' : 'bg-background'
+                  }`}
                 >
                   <label className={`p-4 flex items-center justify-between gap-3 ${accesible ? 'cursor-pointer' : 'cursor-not-allowed'}`}>
                     <div>
                       <p className="font-body text-body-sm text-on-surface font-medium">{est.apellido}, {est.nombre}</p>
                       <p className="font-body text-xs text-on-surface-variant mt-0.5">DNI {est.dni} · Aula: {ubicacion?.aula ?? '—'}</p>
-                      {tipoGuardado ? (
-                        <span className={`font-label text-xs font-medium ${tipoGuardado === 'Falta Completa' ? 'text-error' : 'text-on-surface-variant'}`}>
-                          {tipoGuardado}
-                        </span>
-                      ) : (
-                        <span className={`font-label text-xs font-medium ${presente ? 'text-on-surface-variant' : 'text-error'}`}>
-                          {presente ? 'Presente' : 'Ausente'}
-                        </span>
-                      )}
                     </div>
-                    <input
-                      type="checkbox"
-                      checked={presente}
-                      disabled={!accesible}
-                      onChange={() => toggleAsistencia(est.id)}
-                      className="w-4 h-4 accent-primary rounded border-outline-variant shrink-0 disabled:cursor-not-allowed cursor-pointer"
-                    />
+                    <span className="switch-lg">
+                      <input
+                        type="checkbox"
+                        checked={presente}
+                        disabled={!accesible}
+                        onChange={() => toggleAsistencia(est.id)}
+                      />
+                      <span className="switch-lg-track" />
+                    </span>
                   </label>
                   {ubicacion && (
                     <p className="flex items-center gap-xs px-4 py-2 border-t border-outline-variant bg-surface-container font-body text-xs text-on-surface-variant">
@@ -405,7 +399,7 @@ function PasarListaCurso() {
                   {!accesible && (
                     <p className="flex items-center gap-xs px-4 py-2 border-t border-outline-variant bg-surface-container font-body text-xs text-on-surface-variant">
                       <span className="material-symbols-outlined text-[1rem] shrink-0">lock</span>
-                      Inaccesible: ya se le tomó asistencia hoy y no tiene una materia extracurricular en curso ahora mismo.
+                      Inaccesible: ya se le tomó asistencia hoy ({tipoGuardado}) y no tiene una materia extracurricular en curso ahora mismo.
                     </p>
                   )}
                 </div>

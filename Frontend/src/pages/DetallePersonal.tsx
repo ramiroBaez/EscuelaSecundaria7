@@ -283,7 +283,7 @@ function DetallePersonal() {
         icono="work_history"
         titulo={`Asignaciones Horarias (${horarios.length})`}
         accionesHeader={horarios.length > 0 && (
-          <div className="flex items-center gap-1 p-1 rounded-xl bg-surface-container border border-outline-variant">
+          <div className="flex items-center flex-wrap gap-1 p-1 rounded-xl bg-surface-container border border-outline-variant">
             {([
               { valor: '',           label: 'Todas' },
               { valor: 'vigente',    label: 'Vigentes' },
@@ -292,7 +292,7 @@ function DetallePersonal() {
               <button
                 key={opcion.valor}
                 onClick={() => setFiltroVigenciaAsignacion(opcion.valor)}
-                className={`cursor-pointer px-3 py-1.5 rounded-lg font-label text-label-md transition-colors duration-150 whitespace-nowrap ${
+                className={`cursor-pointer shrink-0 px-3 py-1.5 rounded-lg font-label text-label-md transition-colors duration-150 whitespace-nowrap ${
                   filtroVigenciaAsignacion === opcion.valor
                     ? 'bg-secondary-container/80 text-on-secondary-container'
                     : 'text-on-surface-variant hover:bg-surface-container-high'

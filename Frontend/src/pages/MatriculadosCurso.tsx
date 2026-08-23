@@ -1,9 +1,12 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { useFetch } from '../hooks/useFetch';
 import { useBusqueda } from '../hooks/useBusqueda';
-import { nombreCurso, type Curso } from '../types/Curso';
+import { nombreCurso, cursoEfectivoDe, type Curso } from '../types/Curso';
 import type { Matricula } from '../types/Matricula';
 import type { EstudianteListado } from '../types/EstudianteListado';
+import type { Inscripcion } from '../types/Inscripcion';
+import type { Cursada } from '../types/Cursada';
+import { cicloLectivoActual, type CicloLectivo } from '../types/CicloLectivo';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { formatFecha } from '../constants/fechas';
@@ -16,14 +19,23 @@ function MatriculadosCurso() {
   const { data: cursosData, loading: loadingCursos, error: errorCursos } = useFetch<Curso[]>('/data/cursos.json');
   const { data: matriculasData, loading: loadingMatriculas, error: errorMatriculas } = useFetch<Matricula[]>('/data/matriculas.json');
   const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useFetch<EstudianteListado[]>('/data/estudiantes_listado.json');
+  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useFetch<Cursada[]>('/data/cursadas.json');
+  const { data: inscripcionesData, loading: loadingInscripciones, error: errorInscripciones } = useFetch<Inscripcion[]>('/data/inscripciones.json');
+  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
 
   const curso = (cursosData ?? []).find(c => String(c.id) === id);
   const estudiantes = estudiantesData ?? [];
+  const cursadas = cursadasData ?? [];
+  const inscripciones = inscripcionesData ?? [];
+  const cursos = cursosData ?? [];
+  const cicloActual = cicloLectivoActual(ciclosData ?? []);
 
-  // La matrícula actual de cada estudiante indica el curso más alto entre sus inscripciones
-  // (ver GestionInscripcionesCursada), así que listar por cursoId alcanza sin depender del ciclo lectivo.
+  // Un estudiante está matriculado al curso de la cursada de curso más alto a la que está
+  // inscripto (ver cursoEfectivoDe): se recalcula a partir de sus inscripciones vigentes,
+  // no del cursoId guardado en Matricula, para no arrastrar una matrícula de un ciclo
+  // lectivo ya cerrado.
   const matriculados = (matriculasData ?? [])
-    .filter(m => curso !== undefined && m.cursoId === curso.id)
+    .filter(m => curso !== undefined && cursoEfectivoDe(m.estudianteDni, inscripciones, cursadas, cursos, cicloActual?.id)?.id === curso.id)
     .map(m => ({ matricula: m, estudiante: estudiantes.find(e => e.dni === m.estudianteDni) }))
     .filter((x): x is { matricula: Matricula; estudiante: EstudianteListado } => x.estudiante !== undefined)
     .sort((a, b) => a.estudiante.apellido.localeCompare(b.estudiante.apellido));
@@ -35,8 +47,10 @@ function MatriculadosCurso() {
 
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  const cargando = loadingCursos || loadingMatriculas || loadingEstudiantes;
-  const conError = errorCursos || errorMatriculas || errorEstudiantes;
+  const cargando = loadingCursos || loadingMatriculas || loadingEstudiantes
+    || loadingCursadas || loadingInscripciones || loadingCiclos;
+  const conError = errorCursos || errorMatriculas || errorEstudiantes
+    || errorCursadas || errorInscripciones || errorCiclos;
   if (cargando || conError) return <EstadoCarga loading={cargando} error={conError} />;
 
   if (!curso) {
