@@ -1,6 +1,1 @@
-export interface Materia {
-  id: number;
-  nombre: string;
-  nivel: number;
-  activo: boolean;
-}
+export type { MateriaModel as Materia } from '../generated/prisma/models';
