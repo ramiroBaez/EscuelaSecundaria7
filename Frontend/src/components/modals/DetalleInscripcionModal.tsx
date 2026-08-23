@@ -1,5 +1,6 @@
 import type { Estudiante } from '../../types/Estudiante';
 import type { NotaValorativa } from '../../types/CargaValorativa';
+import type { TipoCalificacion } from '../../types/PeriodoCarga';
 import { useToast } from '../../hooks/useToast';
 import { TOAST } from '../../constants/toastMessages';
 import { formatFecha } from '../../constants/fechas';
@@ -8,6 +9,7 @@ import PorcentajeAsistencia from '../elements/PorcentajeAsistencia';
 export interface PeriodoCargaResumen {
   id: number;
   descripcion: string;
+  tipo: TipoCalificacion;
   calificacion: NotaValorativa | number | null;
   inasistencias: number | null;
 }
@@ -22,6 +24,10 @@ interface DetalleInscripcionModalProps {
   fecha?: string;
   // Notas de períodos previos: se muestra solo si se pasa (algunos listados ya las muestran aparte).
   periodos?: PeriodoCargaResumen[];
+  // La nota final se carga una única vez: si ya tiene un valor, esta pantalla la muestra de
+  // solo lectura (no se puede pisar). La corrección manual, si hace falta, se hace desde
+  // Gestión de Inscripciones, que no pasa esta prop.
+  soloLecturaNotaFinal?: boolean;
   onClose: () => void;
   onChangeNotaFinal: (valor: string) => void;
   onGuardarNotaFinal: () => void;
@@ -34,6 +40,7 @@ function DetalleInscripcionModal({
   porcentajeAsistencia,
   fecha,
   periodos,
+  soloLecturaNotaFinal = false,
   onClose,
   onChangeNotaFinal,
   onGuardarNotaFinal,
@@ -89,13 +96,19 @@ function DetalleInscripcionModal({
                 value={notaFinal}
                 onChange={e => onChangeNotaFinal(e.target.value)}
                 placeholder="Ej: 8"
-                style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
-                className={`w-full px-3 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${
+                disabled={soloLecturaNotaFinal}
+                style={{ color: 'var(--on-surface)', backgroundColor: soloLecturaNotaFinal ? 'var(--surface-container)' : 'var(--background)' }}
+                className={`w-full px-3 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 disabled:cursor-not-allowed ${
                   errorNotaFinal ? 'border-error' : 'border-outline-variant'
                 }`}
               />
               {errorNotaFinal && (
                 <p className="font-body text-xs text-error">{errorNotaFinal}</p>
+              )}
+              {soloLecturaNotaFinal && (
+                <p className="font-body text-xs text-on-surface-variant">
+                  La nota final ya fue cargada y no puede modificarse desde acá.
+                </p>
               )}
             </div>
             {porcentajeAsistencia !== undefined && (
@@ -124,7 +137,12 @@ function DetalleInscripcionModal({
                 <div className="flex flex-col divide-y divide-outline-variant border border-outline-variant rounded-lg overflow-hidden">
                   {periodos.map(periodo => (
                     <div key={periodo.id} className="flex items-center justify-between gap-3 px-4 py-2.5 flex-wrap">
-                      <span className="font-body text-body-sm text-on-surface font-medium">{periodo.descripcion}</span>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-body text-body-sm text-on-surface font-medium">{periodo.descripcion}</span>
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container/50 text-on-secondary-container">
+                          {periodo.tipo}
+                        </span>
+                      </div>
                       <div className="flex items-center gap-4 font-body text-body-sm text-on-surface-variant">
                         <span>Calificación: {periodo.calificacion ?? 'Sin cargar'}</span>
                         <span>Inasistencias: {periodo.inasistencias ?? '—'}</span>
@@ -140,12 +158,21 @@ function DetalleInscripcionModal({
 
         {/* Footer */}
         <div className="flex justify-end px-6 py-4 border-t border-outline-variant bg-surface-container rounded-b-xl">
-          <button
-            onClick={onGuardarNotaFinal}
-            className="cursor-pointer px-4 py-2.5 rounded-xl bg-primary text-background font-label text-label-md hover:opacity-90 transition-all duration-200 shadow-sm"
-          >
-            Guardar
-          </button>
+          {soloLecturaNotaFinal ? (
+            <button
+              onClick={onClose}
+              className="cursor-pointer px-4 py-2.5 rounded-xl border border-outline-variant text-on-surface-variant font-label text-label-md hover:bg-surface-container-high transition-colors duration-150"
+            >
+              Cerrar
+            </button>
+          ) : (
+            <button
+              onClick={onGuardarNotaFinal}
+              className="cursor-pointer px-4 py-2.5 rounded-xl bg-primary text-background font-label text-label-md hover:opacity-90 transition-all duration-200 shadow-sm"
+            >
+              Guardar
+            </button>
+          )}
         </div>
 
       </div>

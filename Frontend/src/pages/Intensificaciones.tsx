@@ -94,10 +94,14 @@ function Intensificaciones() {
   // Un estudiante está matriculado al curso de la cursada de curso más alto a la que está
   // inscripto (ver cursoEfectivoDe): se recalcula siempre a partir de sus inscripciones
   // vigentes, no del cursoId guardado en Matricula (mismo criterio que en Totalizadora de Cursadas).
+  // Por default se muestran los matriculados de todos los cursos (mismo criterio que en Mis
+  // Cursadas); el filtro por curso solo acota el listado cuando se elige uno puntual.
   const matriculados = (matriculasData ?? [])
-    .filter(m => cursoSeleccionado !== undefined && cursoEfectivoDe(m.estudianteDni, inscripciones, cursadas, cursos, cicloActual?.id)?.id === cursoSeleccionado.id)
-    .map(m => ({ matricula: m, estudiante: estudiantes.find(e => e.dni === m.estudianteDni) }))
-    .filter((x): x is { matricula: Matricula; estudiante: EstudianteListado } => x.estudiante !== undefined)
+    .map(m => ({ matricula: m, curso: cursoEfectivoDe(m.estudianteDni, inscripciones, cursadas, cursos, cicloActual?.id) }))
+    .filter((x): x is { matricula: Matricula; curso: Curso } => x.curso !== undefined)
+    .filter(({ curso }) => filtroCurso === '' || curso.id === filtroCurso)
+    .map(({ matricula, curso }) => ({ matricula, curso, estudiante: estudiantes.find(e => e.dni === matricula.estudianteDni) }))
+    .filter((x): x is { matricula: Matricula; curso: Curso; estudiante: EstudianteListado } => x.estudiante !== undefined)
     // Solo interesan a esta pantalla los matriculados con al menos una inscripción de intensificación.
     .filter(({ estudiante }) => intensificacionesDelEstudiante(estudiante.dni).length > 0)
     .sort((a, b) => a.estudiante.apellido.localeCompare(b.estudiante.apellido));
@@ -128,7 +132,8 @@ function Intensificaciones() {
           Intensificaciones
         </h1>
         <p className="font-body text-body-sm text-on-surface-variant mt-1">
-          Notas por período de carga de las inscripciones de intensificación de los matriculados del curso elegido
+          Notas por período de carga de las inscripciones de intensificación de los matriculados
+          {cursoSeleccionado ? ` de ${nombreCurso(cursoSeleccionado)}` : ''}
           {cicloActual ? `, ciclo lectivo ${nombreCicloLectivo(cicloActual)}` : ''}.
         </p>
       </div>
@@ -146,7 +151,7 @@ function Intensificaciones() {
           }`}
         >
           <span style={filtroCurso === '' ? { color: 'var(--on-surface-variant)' } : undefined}>
-            {cursoSeleccionado ? nombreCurso(cursoSeleccionado) : 'Elegí un curso'}
+            {cursoSeleccionado ? nombreCurso(cursoSeleccionado) : 'Todos los cursos'}
           </span>
           <span className={`material-symbols-outlined text-[1.1rem] leading-none transition-transform duration-200 ${
             filtroCurso !== '' ? 'text-on-secondary-container' : 'text-on-surface-variant'
@@ -159,6 +164,19 @@ function Intensificaciones() {
           className={`absolute z-10 w-full mt-1 bg-background border border-outline-variant rounded-lg shadow-md grid transition-all duration-300 ease-in-out ${filtroCursoOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
         >
           <ul className="overflow-hidden max-h-60 overflow-y-auto scrollbar-custom">
+            <li>
+              <button
+                type="button"
+                onClick={() => seleccionarFiltroCurso('')}
+                className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
+                  filtroCurso === ''
+                    ? 'bg-secondary-container text-on-secondary-container font-semibold'
+                    : 'text-on-surface hover:bg-surface-container-high'
+                }`}
+              >
+                Todos los cursos
+              </button>
+            </li>
             {cursosActivos.map(curso => (
               <li key={curso.id}>
                 <button
@@ -178,14 +196,8 @@ function Intensificaciones() {
         </div>
       </div>
 
-      {!cursoSeleccionado ? (
-        <div className="bg-background rounded-xl border border-outline-variant shadow-sm px-4 py-10 text-center font-body text-body-sm text-on-surface-variant">
-          Elegí un curso para ver sus intensificaciones.
-        </div>
-      ) : (
-        <>
-          {/* Buscador */}
-          {matriculados.length > 0 && (
+      {/* Buscador */}
+      {matriculados.length > 0 && (
             <div style={{ position: 'relative', width: '100%', maxWidth: '480px' }}>
               <span
                 className="material-symbols-outlined"
@@ -238,7 +250,9 @@ function Intensificaciones() {
           {/* Listado */}
           {matriculados.length === 0 ? (
             <div className="bg-background rounded-xl border border-outline-variant shadow-sm px-4 py-10 text-center font-body text-body-sm text-on-surface-variant">
-              {nombreCurso(cursoSeleccionado)} no tiene matriculados con inscripciones de intensificación este ciclo lectivo.
+              {cursoSeleccionado
+                ? `${nombreCurso(cursoSeleccionado)} no tiene matriculados con inscripciones de intensificación este ciclo lectivo.`
+                : 'No hay matriculados con inscripciones de intensificación este ciclo lectivo.'}
             </div>
           ) : matriculadosFiltrados.length === 0 ? (
             <div className="bg-background rounded-xl border border-outline-variant shadow-sm px-4 py-10 text-center font-body text-body-sm text-on-surface-variant">
@@ -254,6 +268,7 @@ function Intensificaciones() {
                     <tr className="bg-surface-container border-b border-outline-variant">
                       <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estudiante / Materia</th>
                       <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">DNI</th>
+                      <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Curso</th>
                       {periodosTabla.length === 0 ? (
                         <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Notas</th>
                       ) : (
@@ -266,13 +281,14 @@ function Intensificaciones() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-outline-variant">
-                    {matriculadosFiltrados.map(({ estudiante }) => (
+                    {matriculadosFiltrados.map(({ estudiante, curso }) => (
                       <Fragment key={estudiante.id}>
                         <tr className="bg-surface-container/60">
                           <td className="px-4 py-3 font-body text-body-sm text-on-surface font-semibold whitespace-nowrap">
                             {estudiante.apellido}, {estudiante.nombre}
                           </td>
                           <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{estudiante.dni}</td>
+                          <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{nombreCurso(curso)}</td>
                           <td colSpan={cantColumnasNotas}></td>
                         </tr>
                         {intensificacionesDelEstudiante(estudiante.dni).map(({ inscripcion, cursadaIntensificacion }) => {
@@ -287,6 +303,7 @@ function Intensificaciones() {
                                   <span className="text-on-surface-variant"> · {nombreCurso(cursoIntensificacion)}</span>
                                 )}
                               </td>
+                              <td></td>
                               <td></td>
                               {periodosTabla.length === 0 ? (
                                 <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">—</td>
@@ -315,14 +332,14 @@ function Intensificaciones() {
 
               {/* Vista mobile/tablet: cards */}
               <div className="lg:hidden flex flex-col gap-3">
-                {matriculadosFiltrados.map(({ estudiante }) => (
+                {matriculadosFiltrados.map(({ estudiante, curso }) => (
                   <div
                     key={estudiante.id}
                     className="bg-background rounded-xl border border-outline-variant shadow-sm p-4 flex flex-col gap-3"
                   >
                     <div>
                       <p className="font-body text-body-sm text-on-surface font-medium">{estudiante.apellido}, {estudiante.nombre}</p>
-                      <p className="font-body text-xs text-on-surface-variant mt-0.5">DNI {estudiante.dni}</p>
+                      <p className="font-body text-xs text-on-surface-variant mt-0.5">DNI {estudiante.dni} · {nombreCurso(curso)}</p>
                     </div>
                     {intensificacionesDelEstudiante(estudiante.dni).map(({ inscripcion, cursadaIntensificacion }) => {
                       const cursoIntensificacion = cursadaIntensificacion
@@ -358,8 +375,6 @@ function Intensificaciones() {
               </div>
             </>
           )}
-        </>
-      )}
 
     </div>
   );

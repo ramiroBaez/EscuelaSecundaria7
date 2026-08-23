@@ -5,7 +5,7 @@ import { useEstudianteModal } from '../hooks/useEstudianteModal';
 import type { Estudiante } from '../types/Estudiante';
 import type { ContactoEmergencia } from '../types/ContactoEmergencia';
 import type { Domicilio } from '../types/Domicilio';
-import type { Inscripcion, EstadoInscripcion, TipoInscripcion } from '../types/Inscripcion';
+import { evaluarElegibilidadCursada, promedioCargaHorariaCiclo, TOPE_INTENSIFICACIONES_SIMULTANEAS, type Inscripcion, type EstadoInscripcion, type TipoInscripcion } from '../types/Inscripcion';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
 import type { PeriodoCarga } from '../types/PeriodoCarga';
@@ -13,8 +13,9 @@ import type { CargaNumerica } from '../types/CargaNumerica';
 import type { CargaValorativa } from '../types/CargaValorativa';
 import type { BloqueHorario } from '../types/BloqueHorario';
 import type { Matricula } from '../types/Matricula';
+import type { Aula } from '../types/Aula';
 import { nombreCurso, cursoEfectivoDe, type Curso } from '../types/Curso';
-import { cicloLectivoActual, type CicloLectivo } from '../types/CicloLectivo';
+import { cicloLectivoActual, nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import SeccionInfo from '../components/elements/SeccionInfo';
 import CampoDetalle from '../components/elements/CampoDetalle';
@@ -27,10 +28,6 @@ import EstadoCarga from '../components/elements/EstadoCarga';
 import { useToast } from '../hooks/useToast';
 import { TOAST } from '../constants/toastMessages';
 import { formatFecha } from '../constants/fechas';
-
-// Dos bloques horarios se superponen si son del mismo día y sus franjas horarias se cruzan.
-const seSuperponenBloques = (a: Pick<BloqueHorario, 'dia' | 'horaIni' | 'horaFin'>, b: Pick<BloqueHorario, 'dia' | 'horaIni' | 'horaFin'>): boolean =>
-  a.dia === b.dia && a.horaIni < b.horaFin && b.horaIni < a.horaFin;
 
 const ESTADOS_INSCRIPCION: Array<EstadoInscripcion | 'Todos'> = [
   'Todos', 'Regular', 'Aprobada', 'Libre', 'Desaprobado', 'Discontinuo',
@@ -52,6 +49,7 @@ function DetalleEstudiante() {
   const { data: bloquesData, loading: loadingBloques, error: errorBloques } = useFetch<BloqueHorario[]>('/data/bloquesHorarios.json');
   const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
   const { setData: setMatriculas, loading: loadingMatriculas, error: errorMatriculas } = useFetch<Matricula[]>('/data/matriculas.json');
+  const { data: aulasData, loading: loadingAulas, error: errorAulas } = useFetch<Aula[]>('/data/aulas.json');
 
   const [estudiante, setEstudiante]           = useState<Estudiante | null>(null);
   const [idSincronizado, setIdSincronizado] = useState<string | undefined>(undefined);
@@ -62,6 +60,7 @@ function DetalleEstudiante() {
 
   const contactos  = contactosData  ?? [];
   const domicilios = domiciliosData ?? [];
+  const cicloActual = cicloLectivoActual(ciclosData ?? []);
 
   const { mostrarToast } = useToast();
 
@@ -125,6 +124,9 @@ function DetalleEstudiante() {
 
   // ── Inscripciones enriquecidas ────────────────────────────────────────────
 
+  // Historial completo: incluye inscripciones de cualquier ciclo lectivo, no solo el vigente
+  // (cada una lleva su propio ciclo, derivado de la cursada, para poder distinguirlas). Se
+  // ordenan del ciclo lectivo más reciente al más antiguo, y dentro de cada uno por fecha.
   const inscripcionesEnriquecidas = useMemo(() => {
     if (!estudiante) return [];
     const periodos  = periodosCargaData     ?? [];
@@ -133,6 +135,7 @@ function DetalleEstudiante() {
     const cursadas  = cursadasData  ?? [];
     const materias  = materiasData  ?? [];
     const cursos    = cursosData    ?? [];
+    const ciclos    = ciclosData    ?? [];
 
     return (inscripcionesData ?? [])
       .filter(i => i.estudianteDni === estudiante.dni)
@@ -140,6 +143,7 @@ function DetalleEstudiante() {
         const cursada = cursadas.find(c => c.id === inscripcion.cursadaId);
         const materia = cursada ? materias.find(m => m.id === cursada.materiaId) : undefined;
         const curso   = cursada ? cursos.find(c => c.id === cursada.cursoId)    : undefined;
+        const ciclo   = cursada ? ciclos.find(c => c.id === cursada.cicloLectivoId) : undefined;
 
         let porcentajeAsistencia: number | null = null;
         if (cursada && cursada.cantidadClases > 0) {
@@ -160,24 +164,37 @@ function DetalleEstudiante() {
           }
         }
 
-        return { inscripcion, cursada, materia, curso, porcentajeAsistencia };
+        return { inscripcion, cursada, materia, curso, ciclo, porcentajeAsistencia };
+      })
+      .sort((a, b) => {
+        const cicloDiff = (b.ciclo?.fechaIni ?? '').localeCompare(a.ciclo?.fechaIni ?? '');
+        return cicloDiff !== 0 ? cicloDiff : b.inscripcion.fecha.localeCompare(a.inscripcion.fecha);
       });
-  }, [inscripcionesData, cursadasData, materiasData, cursosData, periodosCargaData, cargasNumericasData, cargasValorativasData, estudiante]);
+  }, [inscripcionesData, cursadasData, materiasData, cursosData, periodosCargaData, cargasNumericasData, cargasValorativasData, ciclosData, estudiante]);
+
+  // Inscripciones vigentes (del ciclo lectivo actual) vs. historial (de ciclos anteriores):
+  // se muestran en dos secciones separadas para no mezclar lo activo con lo histórico.
+  const inscripcionesActuales = cicloActual
+    ? inscripcionesEnriquecidas.filter(item => item.ciclo?.id === cicloActual.id)
+    : [];
+  const inscripcionesHistoricas = cicloActual
+    ? inscripcionesEnriquecidas.filter(item => item.ciclo?.id !== cicloActual.id)
+    : inscripcionesEnriquecidas;
 
   const inscripcionesFiltradas = filtroEstado === 'Todos'
-    ? inscripcionesEnriquecidas
-    : inscripcionesEnriquecidas.filter(item => item.inscripcion.estado === filtroEstado);
+    ? inscripcionesActuales
+    : inscripcionesActuales.filter(item => item.inscripcion.estado === filtroEstado);
 
   // ── Estados de carga ──────────────────────────────────────────────────────
 
   const cargando = loading || loadingContactos || loadingDomicilios ||
                    loadingInscripciones || loadingCursadas || loadingMaterias ||
                    loadingCursos || loadingPeriodos || loadingCargasNum || loadingCargasVal ||
-                   loadingBloques || loadingCiclos || loadingMatriculas;
+                   loadingBloques || loadingCiclos || loadingMatriculas || loadingAulas;
   const conError = error || errorContactos || errorDomicilios ||
                    errorInscripciones || errorCursadas || errorMaterias ||
                    errorCursos || errorPeriodos || errorCargasNum || errorCargasVal ||
-                   errorBloques || errorCiclos || errorMatriculas;
+                   errorBloques || errorCiclos || errorMatriculas || errorAulas;
   if (cargando || conError) return <EstadoCarga loading={cargando} error={conError} />;
 
   if (!estudiante) {
@@ -206,53 +223,52 @@ function DetalleEstudiante() {
   const bloques = bloquesData ?? [];
   const cursadasTodas = cursadasData ?? [];
   const cursos = cursosData ?? [];
-  const cicloActual = cicloLectivoActual(ciclosData ?? []);
+  const aulas = aulasData ?? [];
 
   const inscripcionesDelEstudiante = (inscripcionesData ?? []).filter(i => i.estudianteDni === estudiante.dni);
 
-  const motivoNoElegibleCursada = (cursada: Cursada): string | undefined => {
-    if (inscripcionesDelEstudiante.some(i => i.cursadaId === cursada.id)) {
-      return 'Ya está inscripto en esta cursada';
-    }
-
-    // 1. No debe tener la materia de esta cursada aprobada en otra inscripción.
-    const materiaYaAprobada = inscripcionesDelEstudiante.some(i => {
-      if (i.estado !== 'Aprobada') return false;
-      const cursadaDeEsaInscripcion = cursadasTodas.find(c => c.id === i.cursadaId);
-      return cursadaDeEsaInscripcion?.materiaId === cursada.materiaId;
-    });
-    if (materiaYaAprobada) return 'Ya tiene esta materia aprobada en otra cursada';
-
-    // 2. No debe tener, en inscripciones regulares, un bloque horario solapado con el de esta cursada.
-    const bloquesDeCursada = bloques.filter(b => b.cursadaId === cursada.id);
-    const tieneSuperposicionHoraria = inscripcionesDelEstudiante.some(i => {
-      if (i.estado !== 'Regular') return false;
-      const bloquesDeEsaInscripcion = bloques.filter(b => b.cursadaId === i.cursadaId);
-      return bloquesDeEsaInscripcion.some(b1 => bloquesDeCursada.some(b2 => seSuperponenBloques(b1, b2)));
-    });
-    if (tieneSuperposicionHoraria) return 'Tiene un horario superpuesto con otra cursada regular';
-
-    return undefined;
-  };
-
   // Solo cursadas del ciclo lectivo vigente: no tiene sentido inscribirse a una histórica.
-  const cursadasSugeridas: { cursada: CursadaSugerida; motivo?: string }[] = cicloActual
-    ? cursadasTodas
-        .filter(c => c.cicloLectivoId === cicloActual.id)
-        .map(cursada => {
-          const materia = (materiasData ?? []).find(m => m.id === cursada.materiaId);
-          const curso = cursos.find(c => c.id === cursada.cursoId);
-          return {
-            cursada: {
-              id: cursada.id,
-              materiaNombre: materia?.nombre ?? '—',
-              cursoNombre: curso ? nombreCurso(curso) : '—',
-              tipo: cursada.tipo,
-            },
-            motivo: motivoNoElegibleCursada(cursada),
-          };
-        })
+  const cursadasDelCicloActual = cicloActual ? cursadasTodas.filter(c => c.cicloLectivoId === cicloActual.id) : [];
+  const promedioCargaHoraria = promedioCargaHorariaCiclo(cursadasDelCicloActual, bloques);
+
+  const evaluacionesCursadas = cicloActual
+    ? cursadasDelCicloActual.map(cursada => ({
+        cursada,
+        elegibilidad: evaluarElegibilidadCursada({
+          estudianteDni: estudiante.dni,
+          cursada,
+          inscripciones: inscripcionesData ?? [],
+          cursadas: cursadasTodas,
+          bloques,
+          aulas,
+          cursos,
+          cicloLectivoId: cicloActual.id,
+          promedioCargaHoraria,
+        }),
+      }))
     : [];
+
+  // El cupo de intensificación es una propiedad del estudiante, no de la cursada: es el mismo
+  // para todas las filas de evaluacionesCursadas, así que alcanza con tomarlo de la primera.
+  const intensificacionesRestantes = evaluacionesCursadas[0]?.elegibilidad.intensificacionesRestantes ?? TOPE_INTENSIFICACIONES_SIMULTANEAS;
+
+  const cursadasSugeridas: { cursada: CursadaSugerida; motivo?: string; soloOyente?: string }[] = evaluacionesCursadas.map(({ cursada, elegibilidad }) => {
+    const materia = (materiasData ?? []).find(m => m.id === cursada.materiaId);
+    const curso = cursos.find(c => c.id === cursada.cursoId);
+    return {
+      cursada: {
+        id: cursada.id,
+        materiaNombre: materia?.nombre ?? '—',
+        cursoNombre: curso ? nombreCurso(curso) : '—',
+        tipo: cursada.tipo,
+        cupoAulaRestante: elegibilidad.cupoAulaRestante,
+        cargaHorariaAlta: elegibilidad.cargaHorariaAlta,
+        turnoDistinto: elegibilidad.turnoDistinto,
+      },
+      motivo: elegibilidad.motivo,
+      soloOyente: elegibilidad.soloOyente,
+    };
+  });
 
   // Cursadas donde se podría intensificar la materia de `cursadaId` (misma materia, mismo
   // ciclo lectivo, en cualquier curso): puede ser distinta de la cursada de la inscripción.
@@ -413,10 +429,10 @@ function DetalleEstudiante() {
         </div>
       </SeccionInfo>
 
-      {/* Inscripciones */}
+      {/* Inscripciones vigentes: solo las del ciclo lectivo actual */}
       <SeccionInfo
         icono="school"
-        titulo={`Inscripciones (${inscripcionesEnriquecidas.length})`}
+        titulo={`Inscripciones (${inscripcionesActuales.length})`}
         accionesHeader={
           <div className="flex items-center justify-between gap-sm flex-wrap">
             <div className="flex items-center gap-xs flex-wrap">
@@ -449,7 +465,9 @@ function DetalleEstudiante() {
         {inscripcionesFiltradas.length === 0 ? (
           <p className="font-body text-body-sm text-on-surface-variant">
             {filtroEstado === 'Todos'
-              ? 'Sin inscripciones registradas.'
+              ? cicloActual
+                ? 'Sin inscripciones registradas en el ciclo lectivo actual.'
+                : 'No hay un ciclo lectivo activo configurado.'
               : `Sin inscripciones con estado "${filtroEstado}".`}
           </p>
         ) : (
@@ -463,6 +481,60 @@ function DetalleEstudiante() {
                   <span className="font-label text-label-md text-on-surface-variant">Cursada</span>
                   <span className="font-body text-body-sm text-on-surface font-medium">
                     {materia?.nombre ?? '—'}{curso ? ` · ${nombreCurso(curso)}` : ''}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="font-label text-label-md text-on-surface-variant">Tipo de cursada</span>
+                  <span className={`w-fit px-2.5 py-1 rounded-full font-label text-xs font-medium ${
+                    cursada?.tipo === 'Extracurricular'
+                      ? 'bg-secondary-container text-on-secondary-container'
+                      : 'bg-surface-container-high text-on-surface'
+                  }`}>
+                    {cursada?.tipo ?? '—'}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="font-label text-label-md text-on-surface-variant">Estado</span>
+                  <EstadoBadge estado={inscripcion.estado} />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="font-label text-label-md text-on-surface-variant">Asistencia</span>
+                  <span className="font-body text-body-sm text-on-surface font-medium">
+                    {porcentajeAsistencia !== null ? `${porcentajeAsistencia}%` : '—'}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </SeccionInfo>
+
+      {/* Historial: inscripciones de ciclos lectivos anteriores al actual */}
+      <SeccionInfo
+        icono="history"
+        titulo={`Historial de Inscripciones (${inscripcionesHistoricas.length})`}
+      >
+        {inscripcionesHistoricas.length === 0 ? (
+          <p className="font-body text-body-sm text-on-surface-variant">
+            Sin inscripciones registradas en ciclos lectivos anteriores.
+          </p>
+        ) : (
+          <div className="flex flex-col divide-y divide-outline-variant">
+            {inscripcionesHistoricas.map(({ inscripcion, cursada, materia, curso, ciclo, porcentajeAsistencia }) => (
+              <div
+                key={inscripcion.id}
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-x-6 gap-y-4 py-4 first:pt-0 last:pb-0 items-start"
+              >
+                <div className="flex flex-col gap-1">
+                  <span className="font-label text-label-md text-on-surface-variant">Cursada</span>
+                  <span className="font-body text-body-sm text-on-surface font-medium">
+                    {materia?.nombre ?? '—'}{curso ? ` · ${nombreCurso(curso)}` : ''}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="font-label text-label-md text-on-surface-variant">Ciclo lectivo</span>
+                  <span className="font-body text-body-sm text-on-surface font-medium">
+                    {ciclo ? nombreCicloLectivo(ciclo) : '—'}
                   </span>
                 </div>
                 <div className="flex flex-col gap-1">
@@ -559,6 +631,7 @@ function DetalleEstudiante() {
           estudianteNombre={`${estudiante.apellido}, ${estudiante.nombre}`}
           cursadas={cursadasSugeridas}
           cursadaIntensificacionOpcionesDe={cursadaIntensificacionOpcionesDe}
+          intensificacionesRestantes={intensificacionesRestantes}
           onClose={() => setSeleccionCursadaAbierta(false)}
           onInscribir={handleInscribirCursada}
         />

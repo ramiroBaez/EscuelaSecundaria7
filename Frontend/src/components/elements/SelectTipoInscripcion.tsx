@@ -5,11 +5,17 @@ import { TIPOS_INSCRIPCION_OPCIONES } from '../../constants/inscripcionForm';
 interface SelectTipoInscripcionProps {
   valor: TipoInscripcion;
   onSelect: (valor: TipoInscripcion) => void;
+  // Cuando está presente, el estudiante solo puede anotarse como 'Oyente' (tope de
+  // inscripciones u horario superpuesto): el select queda fijo, sin poder abrirse.
+  soloOyente?: string;
+  // Cupo de intensificación restante del estudiante: si es 0, esa opción queda deshabilitada;
+  // si está definido, se muestra al lado de la opción "Intensifica" en la lista.
+  intensificacionesRestantes?: number;
 }
 
 // Select del tipo de inscripción — mismo dropdown que se usa en el resto de la app
 // (ver el campo "Tipo" de CursadaModal), montado por fila cuando se activa la inscripción.
-function SelectTipoInscripcion({ valor, onSelect }: SelectTipoInscripcionProps) {
+function SelectTipoInscripcion({ valor, onSelect, soloOyente, intensificacionesRestantes }: SelectTipoInscripcionProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -20,6 +26,18 @@ function SelectTipoInscripcion({ valor, onSelect }: SelectTipoInscripcionProps) 
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  if (soloOyente) {
+    return (
+      <div
+        className="w-44 flex items-center justify-between px-3 py-2 rounded-lg border border-outline-variant font-body text-body-sm text-left bg-surface-container text-on-surface-variant cursor-not-allowed"
+        title={soloOyente}
+      >
+        <span>Oyente</span>
+        <span className="material-symbols-outlined text-[1.1rem] leading-none">lock</span>
+      </div>
+    );
+  }
 
   return (
     <div ref={ref} className="relative w-44">
@@ -41,19 +59,30 @@ function SelectTipoInscripcion({ valor, onSelect }: SelectTipoInscripcionProps) 
         }`}
       >
         <ul className="max-h-48 overflow-y-auto scrollbar-custom">
-          {TIPOS_INSCRIPCION_OPCIONES.map(t => (
-            <li key={t}>
-              <button
-                type="button"
-                onClick={() => { onSelect(t); setOpen(false); }}
-                className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
-                  valor === t ? 'bg-secondary-container text-on-secondary-container font-semibold' : 'text-on-surface hover:bg-surface-container-high'
-                }`}
-              >
-                {t}
-              </button>
-            </li>
-          ))}
+          {TIPOS_INSCRIPCION_OPCIONES.map(t => {
+            const sinCupoIntensificacion = t === 'Intensifica' && intensificacionesRestantes === 0;
+            return (
+              <li key={t}>
+                <button
+                  type="button"
+                  disabled={sinCupoIntensificacion}
+                  onClick={() => { onSelect(t); setOpen(false); }}
+                  className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 flex items-center justify-between gap-2 ${
+                    sinCupoIntensificacion
+                      ? 'text-on-surface-variant/50 cursor-not-allowed'
+                      : `cursor-pointer ${valor === t ? 'bg-secondary-container text-on-secondary-container font-semibold' : 'text-on-surface hover:bg-surface-container-high'}`
+                  }`}
+                >
+                  <span>{t}</span>
+                  {t === 'Intensifica' && intensificacionesRestantes !== undefined && (
+                    <span className="text-xs shrink-0">
+                      {intensificacionesRestantes > 0 ? `(${intensificacionesRestantes} disponibles)` : '(sin cupo)'}
+                    </span>
+                  )}
+                </button>
+              </li>
+            );
+          })}
         </ul>
       </div>
     </div>

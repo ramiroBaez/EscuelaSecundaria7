@@ -33,7 +33,8 @@ export const menuData: MenuItem[] = [
     subItems: [
       { name: 'Mis Cursadas', href: '/seguimiento-evaluacion/cursadas' },
       { name: 'Mis Cursos', href: '/seguimiento-evaluacion/mis-cursos' },
-      { name: 'Períodos de Carga', href: '/seguimiento-evaluacion/periodos-carga' }
+      { name: 'Períodos de Carga', href: '/seguimiento-evaluacion/periodos-carga' },
+      { name: 'Intensificaciones', href: '/seguimiento-evaluacion/intensificaciones' }
     ],
     href: '/seguimiento-evaluacion'
   },
