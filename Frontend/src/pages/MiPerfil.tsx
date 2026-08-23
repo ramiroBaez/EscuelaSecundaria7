@@ -237,7 +237,7 @@ function MiPerfil() {
       </SeccionInfo>
 
       {/* Usuario asociado */}
-      <SeccionInfo icono="account_circle" titulo="Usuario asociado">
+      <SeccionInfo icono="account_circle" titulo="Roles asociados">
         {usuario ? (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
             <div className="flex flex-col gap-1">

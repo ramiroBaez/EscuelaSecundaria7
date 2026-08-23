@@ -15,6 +15,7 @@ import GestionMaterias from './pages/GestionMaterias';
 import GestionCursos from './pages/GestionCursos';
 import CursadasCurso from './pages/CursadasCurso';
 import MatriculadosCurso from './pages/MatriculadosCurso';
+import DetalleMatriculadoCurso from './pages/DetalleMatriculadoCurso';
 import MisCursos from './pages/MisCursos';
 import DetalleMiCurso from './pages/DetalleMiCurso';
 import DetalleEstudianteMiCurso from './pages/DetalleEstudianteMiCurso';
@@ -73,6 +74,7 @@ function AppRoutes() {
                 <Route path="/estructura-institucional/cursos" element={<GestionCursos />} />
                 <Route path="/estructura-institucional/cursos/:id/cursadas" element={<CursadasCurso />} />
                 <Route path="/estructura-institucional/cursos/:id/matriculados" element={<MatriculadosCurso />} />
+                <Route path="/estructura-institucional/cursos/:cursoId/matriculados/:id" element={<DetalleMatriculadoCurso />} />
                 <Route path="/estructura-institucional/cursos/:cursoId/cursadas/:cursadaId/inscripciones" element={<GestionInscripcionesCursada />} />
                 <Route path="/estructura-institucional/aulas" element={<GestionAulas />} />
                 <Route path="/estructura-institucional/ciclos-lectivos" element={<GestionCiclosLectivos />} />

@@ -156,6 +156,7 @@ function MatriculadosCurso() {
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">DNI</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Estado</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Fecha de matriculación</th>
+                  <th className="w-16 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant">
@@ -167,6 +168,15 @@ function MatriculadosCurso() {
                       <EstadoBadge estado={estudiante.estado} />
                     </td>
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{formatFecha(matricula.fecha)}</td>
+                    <td className="px-4 py-3">
+                      <button
+                        onClick={() => navigate(`/estructura-institucional/cursos/${curso.id}/matriculados/${estudiante.id}`)}
+                        title="Ver detalle"
+                        className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                      >
+                        <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -192,7 +202,16 @@ function MatriculadosCurso() {
                     <p className="font-body text-body-sm text-on-surface font-medium">{estudiante.apellido}, {estudiante.nombre}</p>
                     <p className="font-body text-xs text-on-surface-variant mt-0.5">DNI {estudiante.dni}</p>
                   </div>
-                  <EstadoBadge estado={estudiante.estado} />
+                  <div className="flex items-center gap-2 flex-wrap shrink-0">
+                    <EstadoBadge estado={estudiante.estado} />
+                    <button
+                      onClick={() => navigate(`/estructura-institucional/cursos/${curso.id}/matriculados/${estudiante.id}`)}
+                      title="Ver detalle"
+                      className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                    >
+                      <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
+                    </button>
+                  </div>
                 </div>
                 <div className="border-t border-outline-variant pt-3 font-body text-xs text-on-surface-variant">
                   Matriculado el {formatFecha(matricula.fecha)}
