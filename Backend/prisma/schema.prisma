@@ -6,3 +6,302 @@ datasource db {
  provider = "postgresql"
 }
 
+enum SituacionRevista {
+  Titular
+  Provisional
+  Suplente
+  TitularInterino    @map("Titular Interino")
+  ServicioProvisorio @map("Servicio Provisorio")
+}
+
+enum TipoCargo {
+  Auxiliar
+  Directivo
+  EMATP
+  Preceptor
+  Profesor
+  Prosecretario
+  Secretario
+  Vicedirectivo
+}
+
+enum TipoAsistencia {
+  AsistenciaCompleta @map("Asistencia Completa")
+  FaltaCompleta      @map("Falta Completa")
+  MediaFalta         @map("Media Falta")
+}
+
+enum DiaSemana {
+  Lunes
+  Martes
+  Miercoles
+  Jueves
+  Viernes
+  Sabado
+}
+
+enum TipoCursada {
+  Curricular
+  Extracurricular
+}
+
+enum Turno {
+  Maniana
+  Tarde
+  Noche
+}
+
+enum EstadoEstudiante {
+  Regular
+  Libre
+  Desertor
+  Egresado
+}
+
+enum TipoInscripcion {
+  Normal
+  Recupera
+  Intensifica
+  Oyente
+}
+
+enum EstadoInscripcion {
+  Aprobada
+  Libre
+  Regular
+  Desaprobado
+  Discontinuo
+}
+
+enum NotaValorativa {
+  TEA
+  TEP
+  TED
+}
+
+enum TipoCalificacion {
+  Numerica
+  Valorativa
+  Intensificacion
+}
+
+model AsignacionHoraria {
+  id                          Int              @id @default(autoincrement())
+  personalId                  String
+  bloqueHorarioIds            Int[]
+  tipoCargo                   TipoCargo
+  situacionRevista            SituacionRevista
+  cursoIds                    Int[]
+  fechaIni                    String
+  fechaFin                    String
+  asignacionHorariaCubiertaId Int?
+}
+
+model AsistenciaInstitucional {
+  id            Int            @id @default(autoincrement())
+  estudianteDni Int
+  fecha         String
+  tipo          TipoAsistencia
+  justificada   Boolean
+}
+
+model Aula {
+  id        Int     @id @default(autoincrement())
+  nombre    String
+  capacidad Int
+  activo    Boolean
+}
+
+model BloqueHorario {
+  id        Int       @id @default(autoincrement())
+  cursadaId Int?
+  dia       DiaSemana
+  horaIni   String
+  horaFin   String
+}
+
+model CargaIntensificacion {
+  id                Int @id @default(autoincrement())
+  inscripcionId     Int
+  periodoCargaId    Int
+  calificacionFinal Int
+}
+
+model CargaNumerica {
+  id             Int    @id @default(autoincrement())
+  inscripcionId  Int
+  periodoCargaId Int
+  calificacion   Float?
+  inasistencias  Int?
+}
+
+model CargaValorativa {
+  id             Int             @id @default(autoincrement())
+  inscripcionId  Int
+  periodoCargaId Int
+  calificacion   NotaValorativa?
+  inasistencias  Int?
+}
+
+model CicloLectivo {
+  id       Int     @id @default(autoincrement())
+  fechaIni String
+  fechaFin String
+  activo   Boolean
+}
+
+model ContactoEmergencia {
+  id            Int     @id @default(autoincrement())
+  estudianteDni Int
+  activo        Boolean
+  apellido      String
+  cuil          String
+  dni           Int
+  email         String
+  nombre        String
+  telefono      Int
+}
+
+model Cursada {
+  id             Int         @id @default(autoincrement())
+  cantidadClases Int
+  tipo           TipoCursada
+  cursoId        Int
+  materiaId      Int
+  aulaId         Int
+  cicloLectivoId Int
+}
+
+model Curso {
+  id            Int     @id @default(autoincrement())
+  nivel         Int
+  nombre        String
+  turno         Turno
+  activo        Boolean
+  orientacionId Int?
+}
+
+model Domicilio {
+  id            Int    @id @default(autoincrement())
+  estudianteDni Int
+  calle         String
+  numero        Int
+}
+
+model Estudiante {
+  id              Int              @id @default(autoincrement())
+  activo          Boolean
+  apellido        String
+  cuil            String
+  dni             Int
+  email           String
+  nombre          String
+  telefono        Int
+  folio           Int
+  libro           Int
+  estado          EstadoEstudiante
+  fechaNacimiento String
+  nacionalidad    String
+  edad            Int
+}
+
+model Inscripcion {
+  id                       Int               @id @default(autoincrement())
+  estudianteDni            Int
+  cursadaId                Int
+  tipo                     TipoInscripcion
+  cursadaIntensificacionId Int?
+  estado                   EstadoInscripcion
+  fecha                    String
+  notaFinal                Int?
+}
+
+model InscripcionMesa {
+  id               Int     @id @default(autoincrement())
+  mesaId           Int
+  estudianteDni    Int
+  fechaInscripcion String
+  nota             Int?
+  asistio          Boolean
+}
+
+model Materia {
+  id         Int     @id @default(autoincrement())
+  nombre     String
+  nivel      Int
+  activo     Boolean
+  curricular Boolean
+}
+
+model Matricula {
+  id            Int    @id @default(autoincrement())
+  estudianteDni Int
+  cursoId       Int
+  fecha         String
+}
+
+model MesasDeExamen {
+  id             Int    @id @default(autoincrement())
+  materiaId      Int
+  personalId     String
+  cicloLectivoId Int
+  fecha          String
+  hora           String
+  cupo           Int
+}
+
+model Orientacion {
+  id     Int    @id @default(autoincrement())
+  nombre String
+}
+
+model PeriodoCarga {
+  id             Int              @id @default(autoincrement())
+  descripcion    String
+  fechaIni       String
+  fechaFin       String
+  tipo           TipoCalificacion
+  cicloLectivoId Int
+}
+
+model Permiso {
+  id          Int    @id @default(autoincrement())
+  descripcion String
+}
+
+model Persona {
+  id       Int     @id @default(autoincrement())
+  activo   Boolean
+  apellido String
+  cuil     String
+  dni      Int
+  email    String
+  nombre   String
+  telefono Int
+}
+
+model Personal {
+  id           Int     @id @default(autoincrement())
+  activo       Boolean
+  apellido     String
+  cuil         String
+  dni          Int
+  email        String
+  nombre       String
+  telefono     Int
+  fechaIngreso String
+}
+
+model Rol {
+  id       Int      @id @default(autoincrement())
+  nombre   String
+  permisos String[]
+}
+
+model Usuario {
+  id          Int      @id @default(autoincrement())
+  personalId  String
+  roles       String[]
+  activo      Boolean
+  contrasenia String
+}

@@ -7,7 +7,6 @@ router.get("/", materiaController.getAll);
 router.get("/:id", materiaController.getById);
 router.post("/", materiaController.create);
 router.put("/:id", materiaController.update);
-router.patch("/:id", materiaController.deactivate);
+router.delete("/:id", materiaController.remove);
 
 export default router;
-
