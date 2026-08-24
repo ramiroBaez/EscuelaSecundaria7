@@ -1,12 +1,12 @@
 services:
   api:
-    build: ./backend
+    build: ./Backend
     ports:
       ["3000:3000", "5555:5555"]
     volumes:
-      - ./backend/src:/app/src
-      - ./backend/prisma:/app/prisma
-      - ./backend/prisma.config.ts:/app/prisma.config.ts
+      - ./Backend/src:/app/src
+      - ./Backend/prisma:/app/prisma
+      - ./Backend/prisma.config.ts:/app/prisma.config.ts
     depends_on:
       db: { condition: service_healthy }
     env_file:
