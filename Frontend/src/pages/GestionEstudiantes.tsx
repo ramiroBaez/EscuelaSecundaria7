@@ -114,7 +114,7 @@ function GestionEstudiantes() {
       dni: Number(form.dni),
       cuil: form.cuil,
       email: form.email,
-      telefono: Number(form.telefono),
+      telefono: form.telefono,
       fechaNacimiento: form.fechaNacimiento,
       folio: Number(form.folio),
       libro: Number(form.libro),
@@ -134,7 +134,7 @@ function GestionEstudiantes() {
       const proximoId = existentes.length > 0 ? Math.max(...existentes.map(c => c.id)) + 1 : 1;
       return [
         ...existentes,
-        ...form.contactos.map((c, idx) => ({ id: proximoId + idx, estudianteDni: nuevoEstudiante.dni, activo: true, ...c, dni: Number(c.dni), telefono: Number(c.telefono) })),
+        ...form.contactos.map((c, idx) => ({ id: proximoId + idx, estudianteDni: nuevoEstudiante.dni, activo: true, ...c, dni: Number(c.dni), telefono: c.telefono })),
       ];
     });
 

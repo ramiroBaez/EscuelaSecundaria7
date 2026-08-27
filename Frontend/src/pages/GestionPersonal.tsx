@@ -116,7 +116,7 @@ function GestionPersonal() {
       email:    form.email,
       dni:      Number(form.dni),
       cuil:     form.cuil,
-      telefono: Number(form.telefono),
+      telefono: form.telefono,
     };
 
     const rolesAsignados = rolesDeCargos(form.horarios.map(h => h.tipoCargo as AsignacionHoraria['tipoCargo']));

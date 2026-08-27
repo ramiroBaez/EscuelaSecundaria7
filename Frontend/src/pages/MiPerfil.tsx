@@ -180,7 +180,7 @@ function MiPerfil() {
       return;
     }
 
-    const valorGuardado = campoEditando === 'telefono' ? Number(valorTemp) : valorTemp;
+    const valorGuardado = valorTemp;
     setPersonalData(prev => (prev ?? []).map(p => p.id === personalIdActual ? { ...p, [campoEditando]: valorGuardado } : p));
     setCampoEditando(null);
     setValorTemp('');
