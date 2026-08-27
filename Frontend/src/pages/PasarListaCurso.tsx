@@ -314,8 +314,12 @@ function PasarListaCurso() {
                         onClick={accesible ? () => toggleAsistencia(est.id) : undefined}
                         title={accesible ? undefined : 'Ya se le tomó asistencia hoy en este curso; no tiene una materia extracurricular en curso ahora mismo.'}
                         className={`transition-colors duration-150 ${
-                          accesible ? 'cursor-pointer hover:bg-surface-container-high' : 'opacity-50 cursor-not-allowed'
-                        } ${esPresenteFinal ? 'bg-success-container/30' : ''}`}
+                          accesible ? 'cursor-pointer' : 'opacity-50 cursor-not-allowed'
+                        } ${
+                          esPresenteFinal
+                            ? `bg-success-container/30 ${accesible ? 'hover:bg-surface-container-high' : ''}`
+                            : 'bg-error-container'
+                        }`}
                       >
                         <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{est.apellido}, {est.nombre}</td>
                         <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{est.dni}</td>
@@ -372,7 +376,7 @@ function PasarListaCurso() {
                 <div
                   key={est.id}
                   className={`rounded-xl border border-outline-variant shadow-sm overflow-hidden ${accesible ? '' : 'opacity-50'} ${
-                    esPresenteFinal ? 'bg-success-container/30' : 'bg-background'
+                    esPresenteFinal ? 'bg-success-container/30' : 'bg-error-container'
                   }`}
                 >
                   <label className={`p-4 flex items-center justify-between gap-3 ${accesible ? 'cursor-pointer' : 'cursor-not-allowed'}`}>
