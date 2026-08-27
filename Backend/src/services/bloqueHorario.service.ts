@@ -1,12 +1,41 @@
+import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
 import { BloqueHorario } from "../types/bloqueHorario.types";
 
-export async function getAll(): Promise<BloqueHorario[]> {
-  return prisma.bloqueHorario.findMany();
+/**
+ * Relaciones cargadas en el LISTADO general (getAll):
+ * solo la entidad "padre" a la que pertenece (cursada es opcional).
+ */
+const bloqueHorarioListadoInclude = {
+  cursada: true,
+} satisfies Prisma.BloqueHorarioInclude;
+
+/**
+ * Relaciones cargadas en el DETALLE (getById):
+ * padre + asignaciones horarias (N:M).
+ */
+const bloqueHorarioDetalleInclude = {
+  cursada: true,
+  asignaciones: true,
+} satisfies Prisma.BloqueHorarioInclude;
+
+export type BloqueHorarioListado = Prisma.BloqueHorarioGetPayload<{
+  include: typeof bloqueHorarioListadoInclude;
+}>;
+
+export type BloqueHorarioDetalle = Prisma.BloqueHorarioGetPayload<{
+  include: typeof bloqueHorarioDetalleInclude;
+}>;
+
+export async function getAll(): Promise<BloqueHorarioListado[]> {
+  return prisma.bloqueHorario.findMany({ include: bloqueHorarioListadoInclude });
 }
 
-export async function getById(id: number): Promise<BloqueHorario | null> {
-  return prisma.bloqueHorario.findUnique({ where: { id } });
+export async function getById(id: number): Promise<BloqueHorarioDetalle | null> {
+  return prisma.bloqueHorario.findUnique({
+    where: { id },
+    include: bloqueHorarioDetalleInclude,
+  });
 }
 
 export async function create(datos: Omit<BloqueHorario, "id">): Promise<BloqueHorario> {

@@ -1,12 +1,45 @@
+import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
 import { MesasDeExamen } from "../types/mesasDeExamen.types";
 
-export async function getAll(): Promise<MesasDeExamen[]> {
-  return prisma.mesasDeExamen.findMany();
+/**
+ * Relaciones cargadas en el LISTADO general (getAll):
+ * solo las entidades "padre" a las que pertenece.
+ */
+const mesasDeExamenListadoInclude = {
+  materia: true,
+  personal: true,
+  cicloLectivo: true,
+} satisfies Prisma.MesasDeExamenInclude;
+
+/**
+ * Relaciones cargadas en el DETALLE (getById):
+ * padres + inscripciones a la mesa (1:N).
+ */
+const mesasDeExamenDetalleInclude = {
+  materia: true,
+  personal: true,
+  cicloLectivo: true,
+  inscripciones: true,
+} satisfies Prisma.MesasDeExamenInclude;
+
+export type MesasDeExamenListado = Prisma.MesasDeExamenGetPayload<{
+  include: typeof mesasDeExamenListadoInclude;
+}>;
+
+export type MesasDeExamenDetalle = Prisma.MesasDeExamenGetPayload<{
+  include: typeof mesasDeExamenDetalleInclude;
+}>;
+
+export async function getAll(): Promise<MesasDeExamenListado[]> {
+  return prisma.mesasDeExamen.findMany({ include: mesasDeExamenListadoInclude });
 }
 
-export async function getById(id: number): Promise<MesasDeExamen | null> {
-  return prisma.mesasDeExamen.findUnique({ where: { id } });
+export async function getById(id: number): Promise<MesasDeExamenDetalle | null> {
+  return prisma.mesasDeExamen.findUnique({
+    where: { id },
+    include: mesasDeExamenDetalleInclude,
+  });
 }
 
 export async function create(datos: Omit<MesasDeExamen, "id">): Promise<MesasDeExamen> {

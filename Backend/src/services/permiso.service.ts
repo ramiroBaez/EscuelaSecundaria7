@@ -1,12 +1,30 @@
+import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
 import { Permiso } from "../types/permiso.types";
 
-export async function getAll(): Promise<Permiso[]> {
+/**
+ * Permiso no pertenece a ninguna entidad "padre": el listado no requiere include.
+ */
+export type PermisoListado = Permiso;
+
+/**
+ * Relaciones cargadas en el DETALLE (getById):
+ * roles asociados (N:M).
+ */
+const permisoDetalleInclude = {
+  roles: true,
+} satisfies Prisma.PermisoInclude;
+
+export type PermisoDetalle = Prisma.PermisoGetPayload<{
+  include: typeof permisoDetalleInclude;
+}>;
+
+export async function getAll(): Promise<PermisoListado[]> {
   return prisma.permiso.findMany();
 }
 
-export async function getById(id: number): Promise<Permiso | null> {
-  return prisma.permiso.findUnique({ where: { id } });
+export async function getById(id: number): Promise<PermisoDetalle | null> {
+  return prisma.permiso.findUnique({ where: { id }, include: permisoDetalleInclude });
 }
 
 export async function create(datos: Omit<Permiso, "id">): Promise<Permiso> {

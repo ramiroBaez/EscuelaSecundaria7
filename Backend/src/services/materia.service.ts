@@ -1,12 +1,31 @@
+import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
 import { Materia } from "../types/materia.types";
 
-export async function getAll(): Promise<Materia[]> {
+/**
+ * Materia no pertenece a ninguna entidad "padre": el listado no requiere include.
+ */
+export type MateriaListado = Materia;
+
+/**
+ * Relaciones cargadas en el DETALLE (getById):
+ * listas de hijos (1:N).
+ */
+const materiaDetalleInclude = {
+  cursadas: true,
+  mesasDeExamen: true,
+} satisfies Prisma.MateriaInclude;
+
+export type MateriaDetalle = Prisma.MateriaGetPayload<{
+  include: typeof materiaDetalleInclude;
+}>;
+
+export async function getAll(): Promise<MateriaListado[]> {
   return prisma.materia.findMany();
 }
 
-export async function getById(id: number): Promise<Materia | null> {
-  return prisma.materia.findUnique({ where: { id } });
+export async function getById(id: number): Promise<MateriaDetalle | null> {
+  return prisma.materia.findUnique({ where: { id }, include: materiaDetalleInclude });
 }
 
 export async function create(datos: Omit<Materia, "id">): Promise<Materia> {

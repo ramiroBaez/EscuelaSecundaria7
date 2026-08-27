@@ -1,9 +1,10 @@
 generator client {
- provider = "prisma-client"
- output = "../src/generated/prisma"
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
 }
+
 datasource db {
- provider = "postgresql"
+  provider = "postgresql"
 }
 
 enum SituacionRevista {
@@ -87,14 +88,22 @@ enum TipoCalificacion {
 
 model AsignacionHoraria {
   id                          Int              @id @default(autoincrement())
-  personalId                  String
-  bloqueHorarioIds            Int[]
+  personalId                  Int
   tipoCargo                   TipoCargo
   situacionRevista            SituacionRevista
-  cursoIds                    Int[]
   fechaIni                    String
   fechaFin                    String
   asignacionHorariaCubiertaId Int?
+
+  personal                  Personal            @relation(fields: [personalId], references: [id], onDelete: Restrict)
+  asignacionHorariaCubierta AsignacionHoraria?  @relation("CoberturaAsignacion", fields: [asignacionHorariaCubiertaId], references: [id], onDelete: SetNull)
+  coberturas                AsignacionHoraria[] @relation("CoberturaAsignacion")
+
+  bloquesHorarios BloqueHorario[] @relation("AsignacionBloque")
+  cursos          Curso[]         @relation("AsignacionCurso")
+
+  @@index([personalId])
+  @@index([asignacionHorariaCubiertaId])
 }
 
 model AsistenciaInstitucional {
@@ -103,6 +112,10 @@ model AsistenciaInstitucional {
   fecha         String
   tipo          TipoAsistencia
   justificada   Boolean
+
+  estudiante Estudiante @relation(fields: [estudianteDni], references: [dni], onDelete: Restrict)
+
+  @@index([estudianteDni])
 }
 
 model Aula {
@@ -110,6 +123,8 @@ model Aula {
   nombre    String
   capacidad Int
   activo    Boolean
+
+  cursadas Cursada[]
 }
 
 model BloqueHorario {
@@ -118,6 +133,11 @@ model BloqueHorario {
   dia       DiaSemana
   horaIni   String
   horaFin   String
+
+  cursada      Cursada?            @relation(fields: [cursadaId], references: [id], onDelete: SetNull)
+  asignaciones AsignacionHoraria[] @relation("AsignacionBloque")
+
+  @@index([cursadaId])
 }
 
 model CargaIntensificacion {
@@ -125,6 +145,12 @@ model CargaIntensificacion {
   inscripcionId     Int
   periodoCargaId    Int
   calificacionFinal Int
+
+  inscripcion  Inscripcion  @relation(fields: [inscripcionId], references: [id], onDelete: Cascade)
+  periodoCarga PeriodoCarga @relation(fields: [periodoCargaId], references: [id], onDelete: Restrict)
+
+  @@index([inscripcionId])
+  @@index([periodoCargaId])
 }
 
 model CargaNumerica {
@@ -133,6 +159,12 @@ model CargaNumerica {
   periodoCargaId Int
   calificacion   Float?
   inasistencias  Int?
+
+  inscripcion  Inscripcion  @relation(fields: [inscripcionId], references: [id], onDelete: Cascade)
+  periodoCarga PeriodoCarga @relation(fields: [periodoCargaId], references: [id], onDelete: Restrict)
+
+  @@index([inscripcionId])
+  @@index([periodoCargaId])
 }
 
 model CargaValorativa {
@@ -141,6 +173,12 @@ model CargaValorativa {
   periodoCargaId Int
   calificacion   NotaValorativa?
   inasistencias  Int?
+
+  inscripcion  Inscripcion  @relation(fields: [inscripcionId], references: [id], onDelete: Cascade)
+  periodoCarga PeriodoCarga @relation(fields: [periodoCargaId], references: [id], onDelete: Restrict)
+
+  @@index([inscripcionId])
+  @@index([periodoCargaId])
 }
 
 model CicloLectivo {
@@ -148,6 +186,10 @@ model CicloLectivo {
   fechaIni String
   fechaFin String
   activo   Boolean
+
+  cursadas      Cursada[]
+  periodosCarga PeriodoCarga[]
+  mesasDeExamen MesasDeExamen[]
 }
 
 model ContactoEmergencia {
@@ -160,6 +202,10 @@ model ContactoEmergencia {
   email         String
   nombre        String
   telefono      String
+
+  estudiante Estudiante @relation(fields: [estudianteDni], references: [dni], onDelete: Cascade)
+
+  @@index([estudianteDni])
 }
 
 model Cursada {
@@ -170,6 +216,20 @@ model Cursada {
   materiaId      Int
   aulaId         Int
   cicloLectivoId Int
+
+  curso        Curso        @relation(fields: [cursoId], references: [id], onDelete: Restrict)
+  materia      Materia      @relation(fields: [materiaId], references: [id], onDelete: Restrict)
+  aula         Aula         @relation(fields: [aulaId], references: [id], onDelete: Restrict)
+  cicloLectivo CicloLectivo @relation(fields: [cicloLectivoId], references: [id], onDelete: Restrict)
+
+  bloquesHorarios          BloqueHorario[]
+  inscripciones            Inscripcion[]   @relation("InscripcionCursada")
+  inscripcionesIntensifica Inscripcion[]   @relation("InscripcionIntensificacion")
+
+  @@index([cursoId])
+  @@index([materiaId])
+  @@index([aulaId])
+  @@index([cicloLectivoId])
 }
 
 model Curso {
@@ -179,6 +239,14 @@ model Curso {
   turno         Turno
   activo        Boolean
   orientacionId Int?
+
+  orientacion Orientacion? @relation(fields: [orientacionId], references: [id], onDelete: SetNull)
+
+  cursadas     Cursada[]
+  matriculas   Matricula[]
+  asignaciones AsignacionHoraria[] @relation("AsignacionCurso")
+
+  @@index([orientacionId])
 }
 
 model Domicilio {
@@ -186,6 +254,10 @@ model Domicilio {
   estudianteDni Int
   calle         String
   numero        Int
+
+  estudiante Estudiante @relation(fields: [estudianteDni], references: [dni], onDelete: Cascade)
+
+  @@index([estudianteDni])
 }
 
 model Estudiante {
@@ -193,7 +265,7 @@ model Estudiante {
   activo          Boolean
   apellido        String
   cuil            String
-  dni             Int
+  dni             Int              @unique
   email           String
   nombre          String
   telefono        String
@@ -203,6 +275,13 @@ model Estudiante {
   fechaNacimiento String
   nacionalidad    String
   edad            Int
+
+  asistencias         AsistenciaInstitucional[]
+  contactosEmergencia ContactoEmergencia[]
+  domicilios          Domicilio[]
+  inscripciones       Inscripcion[]
+  inscripcionesMesa   InscripcionMesa[]
+  matriculas          Matricula[]
 }
 
 model Inscripcion {
@@ -214,6 +293,18 @@ model Inscripcion {
   estado                   EstadoInscripcion
   fecha                    String
   notaFinal                Int?
+
+  estudiante             Estudiante @relation(fields: [estudianteDni], references: [dni], onDelete: Restrict)
+  cursada                Cursada    @relation("InscripcionCursada", fields: [cursadaId], references: [id], onDelete: Restrict)
+  cursadaIntensificacion Cursada?   @relation("InscripcionIntensificacion", fields: [cursadaIntensificacionId], references: [id], onDelete: SetNull)
+
+  cargasIntensificacion CargaIntensificacion[]
+  cargasNumericas       CargaNumerica[]
+  cargasValorativas     CargaValorativa[]
+
+  @@index([estudianteDni])
+  @@index([cursadaId])
+  @@index([cursadaIntensificacionId])
 }
 
 model InscripcionMesa {
@@ -223,6 +314,12 @@ model InscripcionMesa {
   fechaInscripcion String
   nota             Int?
   asistio          Boolean
+
+  mesa       MesasDeExamen @relation(fields: [mesaId], references: [id], onDelete: Cascade)
+  estudiante Estudiante    @relation(fields: [estudianteDni], references: [dni], onDelete: Restrict)
+
+  @@index([mesaId])
+  @@index([estudianteDni])
 }
 
 model Materia {
@@ -231,6 +328,9 @@ model Materia {
   nivel      Int
   activo     Boolean
   curricular Boolean
+
+  cursadas      Cursada[]
+  mesasDeExamen MesasDeExamen[]
 }
 
 model Matricula {
@@ -238,21 +338,39 @@ model Matricula {
   estudianteDni Int
   cursoId       Int
   fecha         String
+
+  estudiante Estudiante @relation(fields: [estudianteDni], references: [dni], onDelete: Restrict)
+  curso      Curso      @relation(fields: [cursoId], references: [id], onDelete: Restrict)
+
+  @@index([estudianteDni])
+  @@index([cursoId])
 }
 
 model MesasDeExamen {
   id             Int    @id @default(autoincrement())
   materiaId      Int
-  personalId     String
+  personalId     Int
   cicloLectivoId Int
   fecha          String
   hora           String
   cupo           Int
+
+  materia      Materia      @relation(fields: [materiaId], references: [id], onDelete: Restrict)
+  personal     Personal     @relation(fields: [personalId], references: [id], onDelete: Restrict)
+  cicloLectivo CicloLectivo @relation(fields: [cicloLectivoId], references: [id], onDelete: Restrict)
+
+  inscripciones InscripcionMesa[]
+
+  @@index([materiaId])
+  @@index([personalId])
+  @@index([cicloLectivoId])
 }
 
 model Orientacion {
   id     Int    @id @default(autoincrement())
   nombre String
+
+  cursos Curso[]
 }
 
 model PeriodoCarga {
@@ -262,11 +380,21 @@ model PeriodoCarga {
   fechaFin       String
   tipo           TipoCalificacion
   cicloLectivoId Int
+
+  cicloLectivo CicloLectivo @relation(fields: [cicloLectivoId], references: [id], onDelete: Restrict)
+
+  cargasIntensificacion CargaIntensificacion[]
+  cargasNumericas       CargaNumerica[]
+  cargasValorativas     CargaValorativa[]
+
+  @@index([cicloLectivoId])
 }
 
 model Permiso {
   id          Int    @id @default(autoincrement())
-  descripcion String
+  descripcion String @unique
+
+  roles Rol[] @relation("RolPermiso")
 }
 
 model Persona {
@@ -286,22 +414,30 @@ model Personal {
   apellido     String
   cuil         String
   dni          Int
-  email        String
+  email        String  @unique
   nombre       String
   telefono     String
   fechaIngreso String
+
+  asignaciones  AsignacionHoraria[]
+  mesasDeExamen MesasDeExamen[]
+  usuario       Usuario?
 }
 
 model Rol {
-  id       Int      @id @default(autoincrement())
-  nombre   String
-  permisos String[]
+  id     Int    @id @default(autoincrement())
+  nombre String @unique
+
+  permisos Permiso[] @relation("RolPermiso")
+  usuarios Usuario[] @relation("UsuarioRol")
 }
 
 model Usuario {
-  id          Int      @id @default(autoincrement())
-  personalId  String
-  roles       String[]
+  id          Int     @id @default(autoincrement())
+  personalId  Int     @unique
   activo      Boolean
   contrasenia String
+
+  personal Personal @relation(fields: [personalId], references: [id], onDelete: Cascade)
+  roles    Rol[]    @relation("UsuarioRol")
 }

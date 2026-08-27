@@ -1,12 +1,32 @@
+import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
 import { Personal } from "../types/personal.types";
 
-export async function getAll(): Promise<Personal[]> {
+/**
+ * Personal no pertenece a ninguna entidad "padre": el listado no requiere include.
+ */
+export type PersonalListado = Personal;
+
+/**
+ * Relaciones cargadas en el DETALLE (getById):
+ * asignaciones horarias, mesas de examen (1:N) y usuario (1:1 opcional).
+ */
+const personalDetalleInclude = {
+  asignaciones: true,
+  mesasDeExamen: true,
+  usuario: true,
+} satisfies Prisma.PersonalInclude;
+
+export type PersonalDetalle = Prisma.PersonalGetPayload<{
+  include: typeof personalDetalleInclude;
+}>;
+
+export async function getAll(): Promise<PersonalListado[]> {
   return prisma.personal.findMany();
 }
 
-export async function getById(id: number): Promise<Personal | null> {
-  return prisma.personal.findUnique({ where: { id } });
+export async function getById(id: number): Promise<PersonalDetalle | null> {
+  return prisma.personal.findUnique({ where: { id }, include: personalDetalleInclude });
 }
 
 export async function create(datos: Omit<Personal, "id">): Promise<Personal> {

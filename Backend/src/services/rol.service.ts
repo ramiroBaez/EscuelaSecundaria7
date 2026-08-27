@@ -1,12 +1,29 @@
+import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
 import { Rol } from "../types/rol.types";
 
-export async function getAll(): Promise<Rol[]> {
+/**
+ * Rol no pertenece a ninguna entidad "padre": el listado no requiere include.
+ */
+export type RolListado = Rol;
+
+/**
+ * Relaciones cargadas en el DETALLE (getById):
+ * permisos y usuarios asociados (N:M).
+ */
+const rolDetalleInclude = {
+  permisos: true,
+  usuarios: true,
+} satisfies Prisma.RolInclude;
+
+export type RolDetalle = Prisma.RolGetPayload<{ include: typeof rolDetalleInclude }>;
+
+export async function getAll(): Promise<RolListado[]> {
   return prisma.rol.findMany();
 }
 
-export async function getById(id: number): Promise<Rol | null> {
-  return prisma.rol.findUnique({ where: { id } });
+export async function getById(id: number): Promise<RolDetalle | null> {
+  return prisma.rol.findUnique({ where: { id }, include: rolDetalleInclude });
 }
 
 export async function create(datos: Omit<Rol, "id">): Promise<Rol> {

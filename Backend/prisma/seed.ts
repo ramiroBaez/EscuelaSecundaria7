@@ -21,9 +21,47 @@ import { Orientacion } from "../src/types/orientacion.types";
 import { PeriodoCarga } from "../src/types/periodoCarga.types";
 import { Permiso } from "../src/types/permiso.types";
 import { Personal } from "../src/types/personal.types";
-import { Rol } from "../src/types/rol.types";
-import { Usuario } from "../src/types/usuario.types";
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Tipos de entrada del seed.
+// Las tablas con relaciones se describen con campos "ref" que se traducen a la
+// sintaxis `connect` de Prisma dentro de main(), usando SIEMPRE una clave
+// natural @unique del padre:
+//   - personalRef  -> Personal.email      (@unique)
+//   - rolesRef     -> Rol.nombre          (@unique)
+//   - permisosRef  -> Permiso.descripcion (@unique)
+//   - estudianteDni -> Estudiante.dni     (@unique, ya es columna FK escalar)
+// bloqueHorarioIds / cursoIds usan el id autoincremental (base recién reseteada).
+// ─────────────────────────────────────────────────────────────────────────────
+type BloqueSeed = Omit<BloqueHorario, "id" | "cursadaId"> & { cursadaId?: number };
+
+type CursoSeed = Omit<Curso, "id" | "orientacionId"> & { orientacionId?: number };
+
+type RolSeed = { nombre: string; permisosRef: string[] };
+
+type UsuarioSeed = {
+  personalRef: string;
+  rolesRef: string[];
+  activo: boolean;
+  contrasenia: string;
+};
+
+type MesaSeed = Omit<MesasDeExamen, "id" | "personalId"> & { personalRef: string };
+
+type AsignacionSeed = Omit<
+  AsignacionHoraria,
+  "id" | "personalId" | "asignacionHorariaCubiertaId"
+> & {
+  personalRef: string;
+  bloqueHorarioIds: number[];
+  cursoIds?: number[];
+  /** Posición (1-based) de la asignación cubierta dentro de `asignacionesHorarias`. */
+  asignacionHorariaCubiertaId?: number;
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Datos
+// ─────────────────────────────────────────────────────────────────────────────
 const aulas: Omit<Aula, "id">[] = [
   { nombre: "Aula 1", capacidad: 30, activo: true },
   { nombre: "Aula 2", capacidad: 30, activo: true },
@@ -33,7 +71,7 @@ const aulas: Omit<Aula, "id">[] = [
   { nombre: "Biblioteca", capacidad: 40, activo: true },
 ];
 
-const bloquesHorarios: Omit<BloqueHorario, "id">[] = [
+const bloquesHorarios: BloqueSeed[] = [
   { cursadaId: 1, dia: "Lunes", horaIni: "08:00", horaFin: "09:30" },
   { cursadaId: 2, dia: "Lunes", horaIni: "09:30", horaFin: "11:00" },
   { cursadaId: 9, dia: "Martes", horaIni: "08:00", horaFin: "09:30" },
@@ -78,7 +116,7 @@ const orientaciones: Omit<Orientacion, "id">[] = [
   { nombre: "Agropecuaria" },
 ];
 
-const cursos: Omit<Curso, "id">[] = [
+const cursos: CursoSeed[] = [
   { nivel: 1, nombre: "A", turno: "Maniana", activo: true },
   { nivel: 1, nombre: "B", turno: "Tarde", activo: true },
   { nivel: 2, nombre: "A", turno: "Maniana", activo: true },
@@ -342,60 +380,67 @@ const permisos: Omit<Permiso, "id">[] = [
   { descripcion: "Eliminar Ciclos Lectivos" },
 ];
 
-const roles: Omit<Rol, "id">[] = [
-  { nombre: "Administrador", permisos: ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11", "p12", "p13", "p14", "p15", "p16", "p17", "p18", "p19", "p20"] },
-  { nombre: "Directivo", permisos: ["p1", "p2", "p10", "p11"] },
-  { nombre: "Preceptor", permisos: ["p1", "p2"] },
-  { nombre: "Docente", permisos: ["p4", "p5"] },
-  { nombre: "Vicedirectivo", permisos: ["p1", "p2", "p10"] },
-  { nombre: "Secretario", permisos: ["p1", "p13", "p14"] },
-  { nombre: "Prosecretario", permisos: ["p1", "p13"] },
-  { nombre: "EMATP", permisos: ["p1", "p4"] },
+const TODOS_LOS_PERMISOS: string[] = permisos.map((p) => p.descripcion);
+
+// permisosRef => Permiso.descripcion (@unique)
+const roles: RolSeed[] = [
+  { nombre: "Administrador", permisosRef: TODOS_LOS_PERMISOS },
+  { nombre: "Directivo", permisosRef: ["Ver Estudiantes", "Editar Estudiantes", "Ver Personal", "Editar Personal"] },
+  { nombre: "Preceptor", permisosRef: ["Ver Estudiantes", "Editar Estudiantes"] },
+  { nombre: "Docente", permisosRef: ["Ver Calificaciones", "Editar Calificaciones"] },
+  { nombre: "Vicedirectivo", permisosRef: ["Ver Estudiantes", "Editar Estudiantes", "Ver Personal"] },
+  { nombre: "Secretario", permisosRef: ["Ver Estudiantes", "Ver Matriculas", "Editar Matriculas"] },
+  { nombre: "Prosecretario", permisosRef: ["Ver Estudiantes", "Ver Matriculas"] },
+  { nombre: "EMATP", permisosRef: ["Ver Estudiantes", "Ver Calificaciones"] },
 ];
 
-const usuarios: Omit<Usuario, "id">[] = [
-  { personalId: "per1", roles: ["Administrador"], activo: true, contrasenia: "adiaz1" },
-  { personalId: "per2", roles: ["Preceptor"], activo: true, contrasenia: "cgomez" },
-  { personalId: "per3", roles: ["Secretario", "Vicedirectivo"], activo: false, contrasenia: "mrodriguez" },
-  { personalId: "per4", roles: ["Docente"], activo: true, contrasenia: "lfernandez" },
-  { personalId: "per5", roles: ["Preceptor"], activo: true, contrasenia: "vsosa1" },
-  { personalId: "per6", roles: ["Docente"], activo: true, contrasenia: "ralvarez" },
-  { personalId: "per7", roles: ["Docente"], activo: true, contrasenia: "mtorres" },
-  { personalId: "per8", roles: ["Docente"], activo: true, contrasenia: "drios1" },
-  { personalId: "per9", roles: ["EMATP"], activo: true, contrasenia: "pnunez" },
-  { personalId: "per10", roles: ["Prosecretario"], activo: true, contrasenia: "jmedina" },
-  { personalId: "per11", roles: ["Docente", "Preceptor"], activo: true, contrasenia: "spaz12" },
-  { personalId: "per12", roles: ["Docente"], activo: false, contrasenia: "fibanez" },
-  { personalId: "per13", roles: ["Docente"], activo: true, contrasenia: "lacosta" },
-  { personalId: "per14", roles: ["Docente"], activo: true, contrasenia: "gmolina" },
-  { personalId: "per15", roles: ["Docente"], activo: true, contrasenia: "cbenitez" },
-  { personalId: "per16", roles: ["Docente"], activo: true, contrasenia: "hcastro" },
-  { personalId: "per17", roles: ["Preceptor"], activo: true, contrasenia: "nvega1" },
-  { personalId: "per18", roles: ["Docente"], activo: true, contrasenia: "jherrera" },
+// personalRef => Personal.email (@unique) ; rolesRef => Rol.nombre (@unique)
+const usuarios: UsuarioSeed[] = [
+  { personalRef: "adiaz@ees7.edu.ar", rolesRef: ["Administrador"], activo: true, contrasenia: "adiaz1" },
+  { personalRef: "cgomez@ees7.edu.ar", rolesRef: ["Preceptor"], activo: true, contrasenia: "cgomez" },
+  { personalRef: "mrodriguez@ees7.edu.ar", rolesRef: ["Secretario", "Vicedirectivo"], activo: false, contrasenia: "mrodriguez" },
+  { personalRef: "lfernandez@ees7.edu.ar", rolesRef: ["Docente"], activo: true, contrasenia: "lfernandez" },
+  { personalRef: "vsosa@ees7.edu.ar", rolesRef: ["Preceptor"], activo: true, contrasenia: "vsosa1" },
+  { personalRef: "ralvarez@ees7.edu.ar", rolesRef: ["Docente"], activo: true, contrasenia: "ralvarez" },
+  { personalRef: "mtorres@ees7.edu.ar", rolesRef: ["Docente"], activo: true, contrasenia: "mtorres" },
+  { personalRef: "drios@ees7.edu.ar", rolesRef: ["Docente"], activo: true, contrasenia: "drios1" },
+  { personalRef: "pnunez@ees7.edu.ar", rolesRef: ["EMATP"], activo: true, contrasenia: "pnunez" },
+  { personalRef: "jmedina@ees7.edu.ar", rolesRef: ["Prosecretario"], activo: true, contrasenia: "jmedina" },
+  { personalRef: "spaz@ees7.edu.ar", rolesRef: ["Docente", "Preceptor"], activo: true, contrasenia: "spaz12" },
+  { personalRef: "fibanez@ees7.edu.ar", rolesRef: ["Docente"], activo: false, contrasenia: "fibanez" },
+  { personalRef: "lacosta@ees7.edu.ar", rolesRef: ["Docente"], activo: true, contrasenia: "lacosta" },
+  { personalRef: "gmolina@ees7.edu.ar", rolesRef: ["Docente"], activo: true, contrasenia: "gmolina" },
+  { personalRef: "cbenitez@ees7.edu.ar", rolesRef: ["Docente"], activo: true, contrasenia: "cbenitez" },
+  { personalRef: "hcastro@ees7.edu.ar", rolesRef: ["Docente"], activo: true, contrasenia: "hcastro" },
+  { personalRef: "nvega@ees7.edu.ar", rolesRef: ["Preceptor"], activo: true, contrasenia: "nvega1" },
+  { personalRef: "jherrera@ees7.edu.ar", rolesRef: ["Docente"], activo: true, contrasenia: "jherrera" },
 ];
 
-const asignacionesHorarias: Omit<AsignacionHoraria, "id">[] = [
-  { personalId: "per4", bloqueHorarioIds: [1], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2019-04-22", fechaFin: "" },
-  { personalId: "per6", bloqueHorarioIds: [3], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2018-03-05", fechaFin: "" },
-  { personalId: "per7", bloqueHorarioIds: [4], tipoCargo: "Profesor", situacionRevista: "Provisional", fechaIni: "2020-08-10", fechaFin: "" },
-  { personalId: "per11", bloqueHorarioIds: [5], tipoCargo: "Profesor", situacionRevista: "TitularInterino", fechaIni: "2021-09-01", fechaFin: "" },
-  { personalId: "per1", bloqueHorarioIds: [7, 17, 18, 19, 20], tipoCargo: "Directivo", situacionRevista: "Titular", fechaIni: "2015-03-01", fechaFin: "" },
-  { personalId: "per2", bloqueHorarioIds: [8], tipoCargo: "Preceptor", situacionRevista: "Titular", fechaIni: "2017-08-15", fechaFin: "", cursoIds: [1] },
-  { personalId: "per3", bloqueHorarioIds: [9], tipoCargo: "Secretario", situacionRevista: "Titular", fechaIni: "2010-02-10", fechaFin: "" },
-  { personalId: "per3", bloqueHorarioIds: [10], tipoCargo: "Vicedirectivo", situacionRevista: "Suplente", fechaIni: "2022-03-01", fechaFin: "" },
-  { personalId: "per5", bloqueHorarioIds: [11], tipoCargo: "Preceptor", situacionRevista: "Provisional", fechaIni: "2021-06-01", fechaFin: "", cursoIds: [3] },
-  { personalId: "per8", bloqueHorarioIds: [12], tipoCargo: "Profesor", situacionRevista: "Suplente", fechaIni: "2023-02-20", fechaFin: "" },
-  { personalId: "per9", bloqueHorarioIds: [13], tipoCargo: "EMATP", situacionRevista: "Titular", fechaIni: "2016-05-12", fechaFin: "" },
-  { personalId: "per10", bloqueHorarioIds: [14], tipoCargo: "Prosecretario", situacionRevista: "Titular", fechaIni: "2012-11-03", fechaFin: "" },
-  { personalId: "per11", bloqueHorarioIds: [15], tipoCargo: "Preceptor", situacionRevista: "Suplente", fechaIni: "2023-03-01", fechaFin: "", cursoIds: [2] },
-  { personalId: "per12", bloqueHorarioIds: [16], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2011-04-18", fechaFin: "" },
-  { personalId: "per8", bloqueHorarioIds: [1], tipoCargo: "Profesor", situacionRevista: "Suplente", fechaIni: "2026-06-15", fechaFin: "2026-07-15", asignacionHorariaCubiertaId: 1 },
-  { personalId: "per13", bloqueHorarioIds: [21], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2026-03-02", fechaFin: "" },
-  { personalId: "per14", bloqueHorarioIds: [23], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2020-03-01", fechaFin: "" },
-  { personalId: "per15", bloqueHorarioIds: [23], tipoCargo: "Profesor", situacionRevista: "Suplente", fechaIni: "2026-06-20", fechaFin: "2026-08-20", asignacionHorariaCubiertaId: 17 },
-  { personalId: "per16", bloqueHorarioIds: [24], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2019-03-01", fechaFin: "" },
-  { personalId: "per17", bloqueHorarioIds: [26, 27], tipoCargo: "Preceptor", situacionRevista: "Titular", fechaIni: "2024-02-01", fechaFin: "", cursoIds: [4, 6] },
-  { personalId: "per18", bloqueHorarioIds: [25], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2022-03-01", fechaFin: "" },
+// personalRef => Personal.email (@unique)
+// bloqueHorarioIds / cursoIds => id autoincremental (BloqueHorario y Curso ya insertados)
+// asignacionHorariaCubiertaId => posición (1-based) en este mismo array (autorrelación)
+const asignacionesHorarias: AsignacionSeed[] = [
+  { personalRef: "lfernandez@ees7.edu.ar", bloqueHorarioIds: [1], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2019-04-22", fechaFin: "" },
+  { personalRef: "ralvarez@ees7.edu.ar", bloqueHorarioIds: [3], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2018-03-05", fechaFin: "" },
+  { personalRef: "mtorres@ees7.edu.ar", bloqueHorarioIds: [4], tipoCargo: "Profesor", situacionRevista: "Provisional", fechaIni: "2020-08-10", fechaFin: "" },
+  { personalRef: "spaz@ees7.edu.ar", bloqueHorarioIds: [5], tipoCargo: "Profesor", situacionRevista: "TitularInterino", fechaIni: "2021-09-01", fechaFin: "" },
+  { personalRef: "adiaz@ees7.edu.ar", bloqueHorarioIds: [7, 17, 18, 19, 20], tipoCargo: "Directivo", situacionRevista: "Titular", fechaIni: "2015-03-01", fechaFin: "" },
+  { personalRef: "cgomez@ees7.edu.ar", bloqueHorarioIds: [8], tipoCargo: "Preceptor", situacionRevista: "Titular", fechaIni: "2017-08-15", fechaFin: "", cursoIds: [1] },
+  { personalRef: "mrodriguez@ees7.edu.ar", bloqueHorarioIds: [9], tipoCargo: "Secretario", situacionRevista: "Titular", fechaIni: "2010-02-10", fechaFin: "" },
+  { personalRef: "mrodriguez@ees7.edu.ar", bloqueHorarioIds: [10], tipoCargo: "Vicedirectivo", situacionRevista: "Suplente", fechaIni: "2022-03-01", fechaFin: "" },
+  { personalRef: "vsosa@ees7.edu.ar", bloqueHorarioIds: [11], tipoCargo: "Preceptor", situacionRevista: "Provisional", fechaIni: "2021-06-01", fechaFin: "", cursoIds: [3] },
+  { personalRef: "drios@ees7.edu.ar", bloqueHorarioIds: [12], tipoCargo: "Profesor", situacionRevista: "Suplente", fechaIni: "2023-02-20", fechaFin: "" },
+  { personalRef: "pnunez@ees7.edu.ar", bloqueHorarioIds: [13], tipoCargo: "EMATP", situacionRevista: "Titular", fechaIni: "2016-05-12", fechaFin: "" },
+  { personalRef: "jmedina@ees7.edu.ar", bloqueHorarioIds: [14], tipoCargo: "Prosecretario", situacionRevista: "Titular", fechaIni: "2012-11-03", fechaFin: "" },
+  { personalRef: "spaz@ees7.edu.ar", bloqueHorarioIds: [15], tipoCargo: "Preceptor", situacionRevista: "Suplente", fechaIni: "2023-03-01", fechaFin: "", cursoIds: [2] },
+  { personalRef: "fibanez@ees7.edu.ar", bloqueHorarioIds: [16], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2011-04-18", fechaFin: "" },
+  { personalRef: "drios@ees7.edu.ar", bloqueHorarioIds: [1], tipoCargo: "Profesor", situacionRevista: "Suplente", fechaIni: "2026-06-15", fechaFin: "2026-07-15", asignacionHorariaCubiertaId: 1 },
+  { personalRef: "lacosta@ees7.edu.ar", bloqueHorarioIds: [21], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2026-03-02", fechaFin: "" },
+  { personalRef: "gmolina@ees7.edu.ar", bloqueHorarioIds: [23], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2020-03-01", fechaFin: "" },
+  { personalRef: "cbenitez@ees7.edu.ar", bloqueHorarioIds: [23], tipoCargo: "Profesor", situacionRevista: "Suplente", fechaIni: "2026-06-20", fechaFin: "2026-08-20", asignacionHorariaCubiertaId: 17 },
+  { personalRef: "hcastro@ees7.edu.ar", bloqueHorarioIds: [24], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2019-03-01", fechaFin: "" },
+  { personalRef: "nvega@ees7.edu.ar", bloqueHorarioIds: [26, 27], tipoCargo: "Preceptor", situacionRevista: "Titular", fechaIni: "2024-02-01", fechaFin: "", cursoIds: [4, 6] },
+  { personalRef: "jherrera@ees7.edu.ar", bloqueHorarioIds: [25], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2022-03-01", fechaFin: "" },
 ];
 
 const asistenciasInstitucionales: Omit<AsistenciaInstitucional, "id">[] = [
@@ -637,17 +682,18 @@ const matriculas: Omit<Matricula, "id">[] = [
   { estudianteDni: 45381840, cursoId: 3, fecha: "2026-03-15" },
 ];
 
-const mesasDeExamen: Omit<MesasDeExamen, "id">[] = [
-  { materiaId: 1, personalId: "per1", cicloLectivoId: 3, fecha: "2026-07-15", hora: "09:00", cupo: 15 },
-  { materiaId: 6, personalId: "per6", cicloLectivoId: 3, fecha: "2026-07-16", hora: "10:30", cupo: 10 },
-  { materiaId: 9, personalId: "per9", cicloLectivoId: 3, fecha: "2026-07-17", hora: "14:00", cupo: 12 },
-  { materiaId: 11, personalId: "per11", cicloLectivoId: 3, fecha: "2026-07-20", hora: "08:30", cupo: 8 },
-  { materiaId: 4, personalId: "per4", cicloLectivoId: 2, fecha: "2025-11-10", hora: "09:30", cupo: 10 },
-  { materiaId: 3, personalId: "per6", cicloLectivoId: 2, fecha: "2025-11-15", hora: "09:00", cupo: 10 },
-  { materiaId: 7, personalId: "per7", cicloLectivoId: 2, fecha: "2025-07-12", hora: "10:00", cupo: 8 },
-  { materiaId: 2, personalId: "per3", cicloLectivoId: 3, fecha: "2026-08-05", hora: "08:30", cupo: 15 },
-  { materiaId: 10, personalId: "per1", cicloLectivoId: 3, fecha: "2026-08-10", hora: "09:00", cupo: 10 },
-  { materiaId: 5, personalId: "per4", cicloLectivoId: 3, fecha: "2026-08-12", hora: "11:00", cupo: 12 },
+// personalRef => Personal.email (@unique)
+const mesasDeExamen: MesaSeed[] = [
+  { materiaId: 1, personalRef: "adiaz@ees7.edu.ar", cicloLectivoId: 3, fecha: "2026-07-15", hora: "09:00", cupo: 15 },
+  { materiaId: 6, personalRef: "ralvarez@ees7.edu.ar", cicloLectivoId: 3, fecha: "2026-07-16", hora: "10:30", cupo: 10 },
+  { materiaId: 9, personalRef: "pnunez@ees7.edu.ar", cicloLectivoId: 3, fecha: "2026-07-17", hora: "14:00", cupo: 12 },
+  { materiaId: 11, personalRef: "spaz@ees7.edu.ar", cicloLectivoId: 3, fecha: "2026-07-20", hora: "08:30", cupo: 8 },
+  { materiaId: 4, personalRef: "lfernandez@ees7.edu.ar", cicloLectivoId: 2, fecha: "2025-11-10", hora: "09:30", cupo: 10 },
+  { materiaId: 3, personalRef: "ralvarez@ees7.edu.ar", cicloLectivoId: 2, fecha: "2025-11-15", hora: "09:00", cupo: 10 },
+  { materiaId: 7, personalRef: "mtorres@ees7.edu.ar", cicloLectivoId: 2, fecha: "2025-07-12", hora: "10:00", cupo: 8 },
+  { materiaId: 2, personalRef: "mrodriguez@ees7.edu.ar", cicloLectivoId: 3, fecha: "2026-08-05", hora: "08:30", cupo: 15 },
+  { materiaId: 10, personalRef: "adiaz@ees7.edu.ar", cicloLectivoId: 3, fecha: "2026-08-10", hora: "09:00", cupo: 10 },
+  { materiaId: 5, personalRef: "lfernandez@ees7.edu.ar", cicloLectivoId: 3, fecha: "2026-08-12", hora: "11:00", cupo: 12 },
 ];
 
 const periodosCarga: Omit<PeriodoCarga, "id">[] = [
@@ -666,31 +712,122 @@ const periodosCarga: Omit<PeriodoCarga, "id">[] = [
   { descripcion: "2do Bimestre", tipo: "Valorativa", cicloLectivoId: 1, fechaIni: "2024-07-13", fechaFin: "2024-07-26" },
 ];
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Inserción
+// Orden: primero las tablas independientes (padres), luego las dependientes
+// (hijos), para no violar las Foreign Keys (error P2003).
+// ─────────────────────────────────────────────────────────────────────────────
 async function main() {
+  // ── Tablas independientes (padres) ─────────────────────────────────────
   await prisma.aula.createMany({ data: aulas });
-  await prisma.bloqueHorario.createMany({ data: bloquesHorarios });
   await prisma.cicloLectivo.createMany({ data: ciclosLectivos });
   await prisma.orientacion.createMany({ data: orientaciones });
-  await prisma.curso.createMany({ data: cursos });
   await prisma.materia.createMany({ data: materias });
-  await prisma.cursada.createMany({ data: cursadas });
-  await prisma.domicilio.createMany({ data: domicilios });
-  await prisma.contactoEmergencia.createMany({ data: contactosEmergencia });
   await prisma.estudiante.createMany({ data: estudiantes });
   await prisma.personal.createMany({ data: personal });
   await prisma.permiso.createMany({ data: permisos });
-  await prisma.rol.createMany({ data: roles });
-  await prisma.usuario.createMany({ data: usuarios });
-  await prisma.asignacionHoraria.createMany({ data: asignacionesHorarias });
+
+  // ── Nivel 1 ───────────────────────────────────────────────────────────
+  await prisma.curso.createMany({ data: cursos });
+
+  // Rol: M-N con Permiso, conectando por Permiso.descripcion (@unique).
+  for (const rol of roles) {
+    await prisma.rol.create({
+      data: {
+        nombre: rol.nombre,
+        permisos: {
+          connect: rol.permisosRef.map((descripcion) => ({ descripcion })),
+        },
+      },
+    });
+  }
+
+  // Usuario: FK a Personal por email (@unique) + M-N con Rol por nombre (@unique).
+  for (const usuario of usuarios) {
+    await prisma.usuario.create({
+      data: {
+        activo: usuario.activo,
+        contrasenia: usuario.contrasenia,
+        personal: { connect: { email: usuario.personalRef } },
+        roles: {
+          connect: usuario.rolesRef.map((nombre) => ({ nombre })),
+        },
+      },
+    });
+  }
+
+  // ── Nivel 2 ───────────────────────────────────────────────────────────
+  await prisma.cursada.createMany({ data: cursadas });
+  await prisma.periodoCarga.createMany({ data: periodosCarga });
+
+  // MesasDeExamen: FK a Personal por email (@unique).
+  for (const mesa of mesasDeExamen) {
+    await prisma.mesasDeExamen.create({
+      data: {
+        fecha: mesa.fecha,
+        hora: mesa.hora,
+        cupo: mesa.cupo,
+        materia: { connect: { id: mesa.materiaId } },
+        cicloLectivo: { connect: { id: mesa.cicloLectivoId } },
+        personal: { connect: { email: mesa.personalRef } },
+      },
+    });
+  }
+
+  await prisma.domicilio.createMany({ data: domicilios });
+  await prisma.contactoEmergencia.createMany({ data: contactosEmergencia });
   await prisma.asistenciaInstitucional.createMany({ data: asistenciasInstitucionales });
-  await prisma.cargaIntensificacion.createMany({ data: cargasIntensificacion });
-  await prisma.cargaNumerica.createMany({ data: cargasNumericas });
-  await prisma.cargaValorativa.createMany({ data: cargasValorativas });
+  await prisma.matricula.createMany({ data: matriculas });
+
+  // ── Nivel 3 ───────────────────────────────────────────────────────────
+  // BloqueHorario depende de Cursada (FK opcional cursadaId).
+  await prisma.bloqueHorario.createMany({ data: bloquesHorarios });
   await prisma.inscripcion.createMany({ data: inscripciones });
   await prisma.inscripcionMesa.createMany({ data: inscripcionesMesa });
-  await prisma.matricula.createMany({ data: matriculas });
-  await prisma.mesasDeExamen.createMany({ data: mesasDeExamen });
-  await prisma.periodoCarga.createMany({ data: periodosCarga });
+
+  // ── Nivel 4 ───────────────────────────────────────────────────────────
+  // AsignacionHoraria: FK a Personal por email, M-N con BloqueHorario y Curso
+  // por id, y autorrelación (asignacionHorariaCubierta) resuelta por posición.
+  const asignacionIdPorPosicion: number[] = [];
+  for (let i = 0; i < asignacionesHorarias.length; i++) {
+    const a = asignacionesHorarias[i];
+    const creada = await prisma.asignacionHoraria.create({
+      data: {
+        tipoCargo: a.tipoCargo,
+        situacionRevista: a.situacionRevista,
+        fechaIni: a.fechaIni,
+        fechaFin: a.fechaFin,
+        personal: { connect: { email: a.personalRef } },
+        bloquesHorarios: { connect: a.bloqueHorarioIds.map((id) => ({ id })) },
+        ...(a.cursoIds && a.cursoIds.length > 0
+          ? { cursos: { connect: a.cursoIds.map((id) => ({ id })) } }
+          : {}),
+        ...(a.asignacionHorariaCubiertaId
+          ? {
+              asignacionHorariaCubierta: {
+                connect: { id: asignacionIdPorPosicion[a.asignacionHorariaCubiertaId - 1] },
+              },
+            }
+          : {}),
+      },
+    });
+    asignacionIdPorPosicion[i] = creada.id;
+  }
+
+  // Cargas: dependen de Inscripcion y PeriodoCarga.
+  if (cargasIntensificacion.length > 0) {
+    await prisma.cargaIntensificacion.createMany({ data: cargasIntensificacion });
+  }
+  await prisma.cargaNumerica.createMany({ data: cargasNumericas });
+  await prisma.cargaValorativa.createMany({ data: cargasValorativas });
 }
 
-main();
+main()
+  .then(async () => {
+    await prisma.$disconnect();
+  })
+  .catch(async (e) => {
+    console.error(e);
+    await prisma.$disconnect();
+    process.exit(1);
+  });
