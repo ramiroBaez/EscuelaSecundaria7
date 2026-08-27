@@ -1,12 +1,35 @@
+import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
 import { CicloLectivo } from "../types/cicloLectivo.types";
 
-export async function getAll(): Promise<CicloLectivo[]> {
+/**
+ * CicloLectivo no pertenece a ninguna entidad "padre": el listado no requiere include.
+ */
+export type CicloLectivoListado = CicloLectivo;
+
+/**
+ * Relaciones cargadas en el DETALLE (getById):
+ * listas de hijos (1:N).
+ */
+const cicloLectivoDetalleInclude = {
+  cursadas: true,
+  periodosCarga: true,
+  mesasDeExamen: true,
+} satisfies Prisma.CicloLectivoInclude;
+
+export type CicloLectivoDetalle = Prisma.CicloLectivoGetPayload<{
+  include: typeof cicloLectivoDetalleInclude;
+}>;
+
+export async function getAll(): Promise<CicloLectivoListado[]> {
   return prisma.cicloLectivo.findMany();
 }
 
-export async function getById(id: number): Promise<CicloLectivo | null> {
-  return prisma.cicloLectivo.findUnique({ where: { id } });
+export async function getById(id: number): Promise<CicloLectivoDetalle | null> {
+  return prisma.cicloLectivo.findUnique({
+    where: { id },
+    include: cicloLectivoDetalleInclude,
+  });
 }
 
 export async function create(datos: Omit<CicloLectivo, "id">): Promise<CicloLectivo> {

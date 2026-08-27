@@ -1,12 +1,46 @@
+import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
 import { Cursada } from "../types/cursada.types";
 
-export async function getAll(): Promise<Cursada[]> {
-  return prisma.cursada.findMany();
+/**
+ * Relaciones cargadas en el LISTADO general (getAll):
+ * solo las entidades "padre" a las que pertenece.
+ */
+const cursadaListadoInclude = {
+  curso: true,
+  materia: true,
+  aula: true,
+  cicloLectivo: true,
+} satisfies Prisma.CursadaInclude;
+
+/**
+ * Relaciones cargadas en el DETALLE (getById):
+ * padres + listas de hijos (bloques horarios e inscripciones, incluidas las de intensificación).
+ */
+const cursadaDetalleInclude = {
+  curso: true,
+  materia: true,
+  aula: true,
+  cicloLectivo: true,
+  bloquesHorarios: true,
+  inscripciones: true,
+  inscripcionesIntensifica: true,
+} satisfies Prisma.CursadaInclude;
+
+export type CursadaListado = Prisma.CursadaGetPayload<{
+  include: typeof cursadaListadoInclude;
+}>;
+
+export type CursadaDetalle = Prisma.CursadaGetPayload<{
+  include: typeof cursadaDetalleInclude;
+}>;
+
+export async function getAll(): Promise<CursadaListado[]> {
+  return prisma.cursada.findMany({ include: cursadaListadoInclude });
 }
 
-export async function getById(id: number): Promise<Cursada | null> {
-  return prisma.cursada.findUnique({ where: { id } });
+export async function getById(id: number): Promise<CursadaDetalle | null> {
+  return prisma.cursada.findUnique({ where: { id }, include: cursadaDetalleInclude });
 }
 
 export async function create(datos: Omit<Cursada, "id">): Promise<Cursada> {

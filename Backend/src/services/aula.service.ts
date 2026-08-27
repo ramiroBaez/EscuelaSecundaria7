@@ -1,12 +1,28 @@
+import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
 import { Aula } from "../types/aula.types";
 
-export async function getAll(): Promise<Aula[]> {
+/**
+ * Aula no pertenece a ninguna entidad "padre": el listado no requiere include.
+ */
+export type AulaListado = Aula;
+
+/**
+ * Relaciones cargadas en el DETALLE (getById):
+ * lista de hijos (1:N).
+ */
+const aulaDetalleInclude = {
+  cursadas: true,
+} satisfies Prisma.AulaInclude;
+
+export type AulaDetalle = Prisma.AulaGetPayload<{ include: typeof aulaDetalleInclude }>;
+
+export async function getAll(): Promise<AulaListado[]> {
   return prisma.aula.findMany();
 }
 
-export async function getById(id: number): Promise<Aula | null> {
-  return prisma.aula.findUnique({ where: { id } });
+export async function getById(id: number): Promise<AulaDetalle | null> {
+  return prisma.aula.findUnique({ where: { id }, include: aulaDetalleInclude });
 }
 
 export async function create(datos: Omit<Aula, "id">): Promise<Aula> {
