@@ -1,6 +1,7 @@
 import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
 import { Materia } from "../types/materia.types";
+import { MateriaQuery } from "../validations/materia.validation";
 
 /**
  * Materia no pertenece a ninguna entidad "padre": el listado no requiere include.
@@ -20,8 +21,14 @@ export type MateriaDetalle = Prisma.MateriaGetPayload<{
   include: typeof materiaDetalleInclude;
 }>;
 
-export async function getAll(): Promise<MateriaListado[]> {
-  return prisma.materia.findMany();
+export async function getAll(filtros: MateriaQuery = {}): Promise<MateriaListado[]> {
+  return prisma.materia.findMany({
+    where: {
+      nivel: filtros.nivel,
+      activo: filtros.activo,
+      curricular: filtros.curricular,
+    },
+  });
 }
 
 export async function getById(id: number): Promise<MateriaDetalle | null> {

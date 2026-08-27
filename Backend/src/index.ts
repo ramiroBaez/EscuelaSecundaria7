@@ -24,6 +24,7 @@ import personaRoutes from "./routes/persona.routes";
 import personalRoutes from "./routes/personal.routes";
 import rolRoutes from "./routes/rol.routes";
 import usuarioRoutes from "./routes/usuario.routes";
+import { errorHandler } from "./middlewares/error.middleware";
 
 const app = express();
 const PORT = 3000;
@@ -59,6 +60,9 @@ app.use("/api/usuarios", usuarioRoutes);
 app.get("/api", (_req, res) => {
   res.json({ mensaje: "API de la Escuela de Educación Secundaria N°7" });
 });
+
+// Middleware global de manejo de errores: debe ir después de todas las rutas.
+app.use(errorHandler);
 
 app.listen(PORT, () => {
   console.log(`Servidor en http://localhost:${PORT}`);

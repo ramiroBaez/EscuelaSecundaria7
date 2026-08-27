@@ -1,52 +1,306 @@
+###############################################################################
+# api.http — Pruebas de endpoints 
+#
+# Entidades cubiertas: Personal, Curso, Estudiante
+# Arquitectura de errores: validación con Zod (validate / validateParams) +
+# errorHandler global que mapea ZodError -> 400 y códigos de Prisma:
+#   P2002 -> 409 "Ya existe un registro con ese valor"
+#   P2025 -> 404 "No encontrado"
+#   P2003 -> 409 "Hay registros relacionados"
+#
+# Requisitos para que los 404/409 den el resultado esperado:
+#   1. Levantar la API:      cd Backend && npm run dev
+#   2. Base de datos con el seed aplicado: cd Backend && npx prisma db seed
+#
+# Los valores "existentes" usados abajo salen del seed:
+#   Personal id 1  -> email adiaz@ees7.edu.ar  (tiene asignaciones y mesas -> onDelete: Restrict)
+#   Curso    id 1  -> tiene cursadas/matriculas asociadas (onDelete: Restrict)
+#   Estudiante id 1 -> dni 43935217 (tiene inscripciones y asistencias -> onDelete: Restrict)
+#
+# El método de actualización en este proyecto es PUT (las rutas NO definen PATCH).
+# El body puede ser parcial: los esquemas *UpdateSchema son .partial().
+###############################################################################
+
 @baseURL = http://localhost:3000
 
-### Hello
-GET {{baseURL}}/api/
 
-### Listar materias
-GET {{baseURL}}/api/materias
+###############################################################################
+#                                 PERSONAL
+###############################################################################
 
-### Obtener materia por ID
-GET {{baseURL}}/api/materias/1
+### [EXITO] GET general — lista todo el personal (200)
+GET {{baseURL}}/api/personal
 
-### Obtener materia que no existe
-GET {{baseURL}}/api/materias/999
+### [EXITO] GET por ID válido — personal existente del seed (200)
+GET {{baseURL}}/api/personal/1
 
-### Crear materia
-POST {{baseURL}}/api/materias
+### [EXITO] POST — alta con datos estructuralmente correctos (201)
+# email y dni NUEVOS (no chocan con el seed). Si se corre dos veces, la 2da vez
+# dará 409 P2002 porque email es @unique.
+POST {{baseURL}}/api/personal
 Content-Type: application/json
 
 {
-  "nombre": "Educación Física",
-  "nivel": 4,
+  "activo": true,
+  "apellido": "Prueba",
+  "cuil": "20-40000001-2",
+  "dni": 40000001,
+  "email": "qa.personal@ees7.edu.ar",
+  "nombre": "QA",
+  "telefono": "2211234567",
+  "fechaIngreso": "2026-08-27"
+}
+
+### [EXITO] PUT — actualización parcial de un registro existente (200)
+# body parcial válido (personalUpdateSchema = personalCreateSchema.partial()).
+# Caso típico: "desactivar" el registro.
+PUT {{baseURL}}/api/personal/1
+Content-Type: application/json
+
+{
+  "activo": false
+}
+
+### [ERROR 400 — body mal formado] Fuerza la validación de Zod
+# nombre vacío, dni con tipo incorrecto (string), email sin formato válido.
+# Esperado: 400 { "mensaje": "Datos inválidos", "detalles": [ { "campo": "...", "mensaje": "..." } ] }
+POST {{baseURL}}/api/personal
+Content-Type: application/json
+
+{
+  "activo": true,
+  "apellido": "X",
+  "cuil": "20-1-2",
+  "dni": "no-soy-un-numero",
+  "email": "correo-invalido",
+  "nombre": "",
+  "telefono": "1",
+  "fechaIngreso": "2026-01-01"
+}
+
+### [ERROR 400 — ID inválido] Texto en la URL en lugar de número
+# validateParams(idParamSchema) rechaza porque z.coerce.number() produce NaN.
+# Esperado: 400 "Datos inválidos"
+GET {{baseURL}}/api/personal/abc
+
+### [ERROR 404 — no encontrado / P2025] PUT a un ID numérico inexistente
+# El body es un parcial válido (personalUpdateSchema.partial()) para pasar la
+# validación y llegar a prisma.personal.update, que lanza P2025.
+# Esperado: 404 { "mensaje": "No encontrado" }
+# NOTA: un GET /api/personal/9999 ahora devuelve 200 con null (se quitó el guard
+# manual del happy-path); para forzar P2025 hay que usar PUT o DELETE.
+PUT {{baseURL}}/api/personal/9999
+Content-Type: application/json
+
+{
+  "activo": false
+}
+
+### [ERROR 409 — @unique / P2002] POST con un email que YA existe en el seed
+# Personal.email es @unique. adiaz@ees7.edu.ar ya está cargado.
+# Esperado: 409 { "mensaje": "Ya existe un registro con ese valor" }
+POST {{baseURL}}/api/personal
+Content-Type: application/json
+
+{
+  "activo": true,
+  "apellido": "Duplicado",
+  "cuil": "20-40000009-9",
+  "dni": 40000009,
+  "email": "adiaz@ees7.edu.ar",
+  "nombre": "Colision",
+  "telefono": "2211111111",
+  "fechaIngreso": "2026-08-27"
+}
+
+### [ERROR 409 — FK / P2003] DELETE de un padre con hijos (onDelete: Restrict)
+# Personal id 1 tiene AsignacionHoraria y MesasDeExamen asociadas (Restrict).
+# Esperado: 409 { "mensaje": "Hay registros relacionados" }
+DELETE {{baseURL}}/api/personal/1
+
+
+###############################################################################
+#                                  CURSO
+###############################################################################
+
+### [EXITO] GET general — lista todos los cursos (200)
+GET {{baseURL}}/api/cursos
+
+### [EXITO] GET por ID válido — curso existente del seed (200)
+GET {{baseURL}}/api/cursos/1
+
+### [EXITO] POST — alta con datos estructuralmente correctos (201)
+# turno debe ser uno de: "Maniana" | "Tarde" | "Noche" (nombres del enum Prisma).
+POST {{baseURL}}/api/cursos
+Content-Type: application/json
+
+{
+  "nivel": 3,
+  "nombre": "QA",
+  "turno": "Maniana",
   "activo": true
 }
 
-### Listar materias filtradas por nivel
-GET {{baseURL}}/api/materias?nivel=1
-
-### Modificar materia
-PUT {{baseURL}}/api/materias/1
+### [EXITO] PUT — actualización parcial de un curso existente (200)
+# body parcial válido (cursoUpdateSchema = cursoCreateSchema.partial()).
+# Caso típico: "desactivar" el curso.
+PUT {{baseURL}}/api/cursos/1
 Content-Type: application/json
 
 {
-  "nombre": "Matemática Avanzada",
+  "activo": false
+}
+
+### [ERROR 400 — body mal formado] Fuerza la validación de Zod
+# "nombre" omitido (requerido) y "turno" con valor fuera del enum ("Mañana" con ñ).
+# Esperado: 400 "Datos inválidos"
+POST {{baseURL}}/api/cursos
+Content-Type: application/json
+
+{
+  "nivel": 2,
+  "turno": "Mañana",
+  "activo": true
+}
+
+### [ERROR 400 — ID inválido] Texto en la URL en lugar de número
+# Esperado: 400 "Datos inválidos"
+GET {{baseURL}}/api/cursos/abc
+
+### [ERROR 404 — no encontrado / P2025] PUT a un ID numérico inexistente
+# body parcial válido (cursoUpdateSchema.partial()) -> llega a prisma.curso.update -> P2025.
+# Esperado: 404 { "mensaje": "No encontrado" }
+PUT {{baseURL}}/api/cursos/9999
+Content-Type: application/json
+
+{
+  "nombre": "Inexistente"
+}
+
+### [ERROR 409 — @unique / P2002] *** NO APLICABLE CON EL SCHEMA ACTUAL ***
+# El modelo Curso NO tiene ninguna columna @unique en schema.prisma, por lo que
+# NO es posible disparar P2002 sobre esta entidad: esta petición creará una fila
+# "duplicada" y responderá 201, no 409.
+# Para poder testear el conflicto habría que agregar en el schema, por ejemplo:
+#   @@unique([nombre, nivel, turno])
+# (P2002 sí es testeable en Personal por email y en Estudiante por dni — ver arriba/abajo.)
+POST {{baseURL}}/api/cursos
+Content-Type: application/json
+
+{
   "nivel": 1,
+  "nombre": "A",
+  "turno": "Maniana",
   "activo": true
 }
 
-### Modificar materia que no existe
-PUT {{baseURL}}/api/materias/999
+### [ERROR 409 — FK / P2003] DELETE de un padre con hijos (onDelete: Restrict)
+# Curso id 1 tiene Cursada y Matricula asociadas (Restrict).
+# Esperado: 409 { "mensaje": "Hay registros relacionados" }
+DELETE {{baseURL}}/api/cursos/1
+
+
+###############################################################################
+#                                ESTUDIANTE
+###############################################################################
+
+### [EXITO] GET general — lista todos los estudiantes (200)
+GET {{baseURL}}/api/estudiantes
+
+### [EXITO] GET por ID válido — estudiante existente del seed (200)
+GET {{baseURL}}/api/estudiantes/1
+
+### [EXITO] POST — alta con datos estructuralmente correctos (201)
+# dni NUEVO (no choca con el seed). Si se corre dos veces, la 2da vez dará
+# 409 P2002 porque dni es @unique.
+POST {{baseURL}}/api/estudiantes
 Content-Type: application/json
 
 {
-  "nombre": "No existe",
-  "nivel": 1,
-  "activo": true
+  "activo": true,
+  "apellido": "QA",
+  "cuil": "27-40000002-3",
+  "dni": 40000002,
+  "email": "qa.estudiante@test.com",
+  "nombre": "Testing",
+  "telefono": "2210000000",
+  "folio": 999,
+  "libro": 1,
+  "estado": "Regular",
+  "fechaNacimiento": "2006-01-15",
+  "nacionalidad": "Argentina",
+  "edad": 19
 }
 
-### Desactivar materia
-PATCH {{baseURL}}/api/materias/2
+### [EXITO] PUT — actualización parcial de un estudiante existente (200)
+# body parcial válido (estudianteUpdateSchema = estudianteCreateSchema.partial()).
+# Caso típico: cambiar el estado o "desactivar".
+PUT {{baseURL}}/api/estudiantes/1
+Content-Type: application/json
 
-### Desactivar materia que no existe
-PATCH {{baseURL}}/api/materias/999
+{
+  "activo": false
+}
+
+### [ERROR 400 — body mal formado] Fuerza la validación de Zod
+# edad con tipo incorrecto (string), estado fuera del enum, email sin formato.
+# Esperado: 400 "Datos inválidos"
+POST {{baseURL}}/api/estudiantes
+Content-Type: application/json
+
+{
+  "activo": true,
+  "apellido": "QA",
+  "cuil": "x",
+  "dni": 123,
+  "email": "no-mail",
+  "nombre": "Test",
+  "telefono": "1",
+  "folio": 1,
+  "libro": 1,
+  "estado": "SuperRegular",
+  "fechaNacimiento": "2000-01-01",
+  "nacionalidad": "AR",
+  "edad": "veinte"
+}
+
+### [ERROR 400 — ID inválido] Texto en la URL en lugar de número
+# Esperado: 400 "Datos inválidos"
+GET {{baseURL}}/api/estudiantes/xyz
+
+### [ERROR 404 — no encontrado / P2025] PUT a un ID numérico inexistente
+# body parcial válido (estudianteUpdateSchema.partial()) -> prisma.estudiante.update -> P2025.
+# Esperado: 404 { "mensaje": "No encontrado" }
+PUT {{baseURL}}/api/estudiantes/9999
+Content-Type: application/json
+
+{
+  "estado": "Egresado"
+}
+
+### [ERROR 409 — @unique / P2002] POST con un dni que YA existe en el seed
+# Estudiante.dni es @unique. 43935217 ya está cargado (Carolina Ramos).
+# Esperado: 409 { "mensaje": "Ya existe un registro con ese valor" }
+POST {{baseURL}}/api/estudiantes
+Content-Type: application/json
+
+{
+  "activo": true,
+  "apellido": "Duplicado",
+  "cuil": "27-43935217-7",
+  "dni": 43935217,
+  "email": "colision.dni@test.com",
+  "nombre": "Colision",
+  "telefono": "2210000001",
+  "folio": 1,
+  "libro": 1,
+  "estado": "Regular",
+  "fechaNacimiento": "2005-05-05",
+  "nacionalidad": "Argentina",
+  "edad": 20
+}
+
+### [ERROR 409 — FK / P2003] DELETE de un padre con hijos (onDelete: Restrict)
+# Estudiante id 1 (dni 43935217) tiene Inscripcion y AsistenciaInstitucional (Restrict).
+# Esperado: 409 { "mensaje": "Hay registros relacionados" }
+DELETE {{baseURL}}/api/estudiantes/1
