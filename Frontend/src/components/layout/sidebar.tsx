@@ -30,7 +30,11 @@ function Sidebar({ menu, rol, isOpen, onClose }: SidebarProps) {
   }
 
   useEffect(() => {
-    onClose();
+    // En mobile/tablet el menú es un drawer: se cierra al navegar para no tapar el
+    // contenido. En escritorio se respeta el estado que dejó el usuario (minimizado o no).
+    if (window.matchMedia('(max-width: 1023px)').matches) {
+      onClose();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname]);
 
@@ -49,14 +53,15 @@ function Sidebar({ menu, rol, isOpen, onClose }: SidebarProps) {
         />
       )}
 
-      <nav 
+      <nav
         className={`fixed left-0 top-0 h-full w-[min(22.5rem,88vw)] bg-surface-container border-r border-outline-variant py-6 pl-5 pr-1 pt-20 pb-8 z-40 transition-transform duration-300 ease-in-out flex flex-col
-        ${isOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0`}
+        ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}
       >
-        {/* Botón de cierre para móviles */}
-        <button 
-          onClick={onClose} 
-          className="md:hidden absolute top-20 right-4 text-on-surface hover:text-primary transition-colors cursor-pointer"
+        {/* Botón para minimizar la sidebar (disponible en todos los tamaños) */}
+        <button
+          onClick={onClose}
+          aria-label="Minimizar menú"
+          className="absolute top-20 right-4 text-on-surface hover:text-primary transition-colors cursor-pointer"
         >
           <span className="material-symbols-outlined text-[1.75rem]">close</span>
         </button>
