@@ -159,7 +159,7 @@ model ContactoEmergencia {
   dni           Int
   email         String
   nombre        String
-  telefono      Int
+  telefono      String
 }
 
 model Cursada {
@@ -196,7 +196,7 @@ model Estudiante {
   dni             Int
   email           String
   nombre          String
-  telefono        Int
+  telefono        String
   folio           Int
   libro           Int
   estado          EstadoEstudiante
@@ -277,7 +277,7 @@ model Persona {
   dni      Int
   email    String
   nombre   String
-  telefono Int
+  telefono String
 }
 
 model Personal {
@@ -288,7 +288,7 @@ model Personal {
   dni          Int
   email        String
   nombre       String
-  telefono     Int
+  telefono     String
   fechaIngreso String
 }
 

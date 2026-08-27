@@ -100,7 +100,7 @@ function DetalleEstudiante() {
             dni:             Number(form.dni),
             cuil:            form.cuil,
             email:           form.email,
-            telefono:        Number(form.telefono),
+            telefono:        form.telefono,
             fechaNacimiento: form.fechaNacimiento,
             folio:           Number(form.folio),
             libro:           Number(form.libro),
@@ -114,7 +114,7 @@ function DetalleEstudiante() {
       const proximoId = restantes.length > 0 ? Math.max(...restantes.map(c => c.id)) + 1 : 1;
       return [
         ...restantes,
-        ...form.contactos.map((c, idx) => ({ id: proximoId + idx, estudianteDni: dniActual, activo: true, ...c, dni: Number(c.dni), telefono: Number(c.telefono) })),
+        ...form.contactos.map((c, idx) => ({ id: proximoId + idx, estudianteDni: dniActual, activo: true, ...c, dni: Number(c.dni), telefono: c.telefono })),
       ];
     });
 

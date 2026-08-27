@@ -5,5 +5,5 @@ export interface Persona {
   dni: number;
   email: string;
   nombre: string;
-  telefono: number;
+  telefono: string;
 }

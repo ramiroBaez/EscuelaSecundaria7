@@ -125,7 +125,7 @@ function DetallePersonal() {
 
     setPersonalData(prev => (prev ?? []).map(p =>
       p.id === personal.id
-        ? { ...p, apellido: form.apellido, nombre: form.nombre, email: form.email, dni: Number(form.dni), cuil: form.cuil, telefono: Number(form.telefono) }
+        ? { ...p, apellido: form.apellido, nombre: form.nombre, email: form.email, dni: Number(form.dni), cuil: form.cuil, telefono: form.telefono }
         : p
     ));
 
