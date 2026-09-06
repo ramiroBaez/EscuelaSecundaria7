@@ -2,52 +2,29 @@ import { Request, Response } from "express";
 import * as cargaNumericaService from "../services/cargaNumerica.service";
 
 export async function getAll(req: Request, res: Response) {
-  try {
-    const cargas = await cargaNumericaService.getAll();
-    return res.json(cargas);
-  } catch (error) {
-    return res.status(500).json({ error: "Error interno del servidor" });
-  }
+  const datos = await cargaNumericaService.getAll();
+  return res.status(200).json(datos);
 }
 
 export async function getById(req: Request, res: Response) {
-  try {
-    const id = Number(req.params.id);
-    const carga = await cargaNumericaService.getById(id);
-    if (!carga) {
-      return res.status(404).json({ error: "No encontrado" });
-    }
-    return res.json(carga);
-  } catch (error) {
-    return res.status(500).json({ error: "Error interno del servidor" });
-  }
+  const id = Number(req.params.id);
+  const dato = await cargaNumericaService.getById(id);
+  return res.status(200).json(dato);
 }
 
 export async function create(req: Request, res: Response) {
-  try {
-    const nuevo = await cargaNumericaService.create(req.body);
-    return res.status(201).json(nuevo);
-  } catch (error) {
-    return res.status(500).json({ error: "Error interno del servidor" });
-  }
+  const creado = await cargaNumericaService.create(req.body);
+  return res.status(201).json(creado);
 }
 
 export async function update(req: Request, res: Response) {
-  try {
-    const id = Number(req.params.id);
-    const actualizado = await cargaNumericaService.update(id, req.body);
-    return res.json(actualizado);
-  } catch (error) {
-    return res.status(500).json({ error: "Error interno del servidor" });
-  }
+  const id = Number(req.params.id);
+  const actualizado = await cargaNumericaService.update(id, req.body);
+  return res.status(200).json(actualizado);
 }
 
 export async function remove(req: Request, res: Response) {
-  try {
-    const id = Number(req.params.id);
-    const eliminado = await cargaNumericaService.remove(id);
-    return res.json(eliminado);
-  } catch (error) {
-    return res.status(500).json({ error: "Error interno del servidor" });
-  }
+  const id = Number(req.params.id);
+  const eliminado = await cargaNumericaService.remove(id);
+  return res.status(200).json(eliminado);
 }

@@ -1,53 +1,34 @@
 import { Request, Response } from "express";
 import * as materiaService from "../services/materia.service";
+import { materiaQuerySchema } from "../validations/materia.validation";
 
 export async function getAll(req: Request, res: Response) {
-  try {
-    const materias = await materiaService.getAll();
-    return res.json(materias);
-  } catch (error) {
-    return res.status(500).json({ error: "Error interno del servidor" });
-  }
+  // Valida y coerciona los filtros del query string (?nivel=1&activo=true...).
+  // Si son inválidos, lanza ZodError -> errorHandler -> 400.
+  const filtros = materiaQuerySchema.parse(req.query);
+  const datos = await materiaService.getAll(filtros);
+  return res.status(200).json(datos);
 }
 
 export async function getById(req: Request, res: Response) {
-  try {
-    const id = Number(req.params.id);
-    const materia = await materiaService.getById(id);
-    if (!materia) {
-      return res.status(404).json({ error: "No encontrado" });
-    }
-    return res.json(materia);
-  } catch (error) {
-    return res.status(500).json({ error: "Error interno del servidor" });
-  }
+  const id = Number(req.params.id);
+  const dato = await materiaService.getById(id);
+  return res.status(200).json(dato);
 }
 
 export async function create(req: Request, res: Response) {
-  try {
-    const nuevo = await materiaService.create(req.body);
-    return res.status(201).json(nuevo);
-  } catch (error) {
-    return res.status(500).json({ error: "Error interno del servidor" });
-  }
+  const creado = await materiaService.create(req.body);
+  return res.status(201).json(creado);
 }
 
 export async function update(req: Request, res: Response) {
-  try {
-    const id = Number(req.params.id);
-    const actualizado = await materiaService.update(id, req.body);
-    return res.json(actualizado);
-  } catch (error) {
-    return res.status(500).json({ error: "Error interno del servidor" });
-  }
+  const id = Number(req.params.id);
+  const actualizado = await materiaService.update(id, req.body);
+  return res.status(200).json(actualizado);
 }
 
 export async function remove(req: Request, res: Response) {
-  try {
-    const id = Number(req.params.id);
-    const eliminado = await materiaService.remove(id);
-    return res.json(eliminado);
-  } catch (error) {
-    return res.status(500).json({ error: "Error interno del servidor" });
-  }
+  const id = Number(req.params.id);
+  const eliminado = await materiaService.remove(id);
+  return res.status(200).json(eliminado);
 }
