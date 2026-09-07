@@ -1,20 +1,32 @@
 import { Router } from "express";
 import * as usuarioController from "../controllers/usuario.controller";
 import { validate, validateParams } from "../middlewares/validate.middleware";
+import { authorize } from "../middlewares/auth.middleware";
+import { PERMISOS } from "../constants/permisos";
 import { usuarioCreateSchema, usuarioUpdateSchema } from "../validations/usuario.validation";
 import { idParamSchema } from "../validations/common.validation";
 
 const router = Router();
 
-router.get("/", usuarioController.getAll);
-router.get("/:id", validateParams(idParamSchema), usuarioController.getById);
-router.post("/", validate(usuarioCreateSchema), usuarioController.create);
+// La autenticacion (authenticate) se aplica de forma global en index.ts; aca
+// solo se declara el permiso que exige cada operacion. `authorize` va antes de
+// `validate`: no tiene sentido validar el body de quien no puede ejecutar la
+// accion, y evita filtrar reglas de negocio en los mensajes de validacion.
+const P = PERMISOS.USUARIOS;
+
+router.get("/", authorize(P.ver), usuarioController.getAll);
+router.get("/:id", authorize(P.ver), validateParams(idParamSchema), usuarioController.getById);
+router.post("/", authorize(P.crear), validate(usuarioCreateSchema), usuarioController.create);
 router.put(
   "/:id",
+  authorize(P.editar),
   validateParams(idParamSchema),
   validate(usuarioUpdateSchema),
   usuarioController.update,
 );
-router.delete("/:id", validateParams(idParamSchema), usuarioController.remove);
+// Baja logica: exige el mismo permiso que Editar.
+router.patch("/:id", authorize(P.editar), validateParams(idParamSchema), usuarioController.desactivar);
+// Borrado fisico: solo el Administrador tiene este permiso.
+router.delete("/:id", authorize(P.eliminar), validateParams(idParamSchema), usuarioController.remove);
 
 export default router;

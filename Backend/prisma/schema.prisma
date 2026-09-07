@@ -94,16 +94,21 @@ model AsignacionHoraria {
   fechaIni                    String
   fechaFin                    String
   asignacionHorariaCubiertaId Int?
+  // Solo se completa en las asignaciones de tipoCargo Profesor: junto con
+  // `cursos` determina exactamente que cursadas dicta (curso + materia).
+  materiaId                   Int?
 
   personal                  Personal            @relation(fields: [personalId], references: [id], onDelete: Restrict)
   asignacionHorariaCubierta AsignacionHoraria?  @relation("CoberturaAsignacion", fields: [asignacionHorariaCubiertaId], references: [id], onDelete: SetNull)
   coberturas                AsignacionHoraria[] @relation("CoberturaAsignacion")
+  materia                   Materia?            @relation(fields: [materiaId], references: [id], onDelete: SetNull)
 
   bloquesHorarios BloqueHorario[] @relation("AsignacionBloque")
   cursos          Curso[]         @relation("AsignacionCurso")
 
   @@index([personalId])
   @@index([asignacionHorariaCubiertaId])
+  @@index([materiaId])
 }
 
 model AsistenciaInstitucional {
@@ -331,6 +336,7 @@ model Materia {
 
   cursadas      Cursada[]
   mesasDeExamen MesasDeExamen[]
+  asignaciones  AsignacionHoraria[]
 }
 
 model Matricula {
@@ -367,8 +373,9 @@ model MesasDeExamen {
 }
 
 model Orientacion {
-  id     Int    @id @default(autoincrement())
+  id     Int     @id @default(autoincrement())
   nombre String
+  activo Boolean @default(true)
 
   cursos Curso[]
 }
@@ -392,6 +399,7 @@ model PeriodoCarga {
 
 model Permiso {
   id          Int    @id @default(autoincrement())
+  codigo      String @unique
   descripcion String @unique
 
   roles Rol[] @relation("RolPermiso")

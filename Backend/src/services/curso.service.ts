@@ -1,5 +1,6 @@
 import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
+import { NoEncontradoError } from "../errors/app.error";
 import { Curso } from "../types/curso.types";
 
 /**
@@ -29,8 +30,14 @@ export async function getAll(): Promise<CursoListado[]> {
   return prisma.curso.findMany({ include: cursoListadoInclude });
 }
 
-export async function getById(id: number): Promise<CursoDetalle | null> {
-  return prisma.curso.findUnique({ where: { id }, include: cursoDetalleInclude });
+export async function getById(id: number): Promise<CursoDetalle> {
+  const dato = await prisma.curso.findUnique({ where: { id }, include: cursoDetalleInclude });
+
+  if (!dato) {
+    throw new NoEncontradoError();
+  }
+
+  return dato;
 }
 
 export async function create(datos: Omit<Curso, "id">): Promise<Curso> {
@@ -39,6 +46,11 @@ export async function create(datos: Omit<Curso, "id">): Promise<Curso> {
 
 export async function update(id: number, datos: Omit<Curso, "id">): Promise<Curso> {
   return prisma.curso.update({ where: { id }, data: datos });
+}
+
+/** Baja logica: marca la fila como inactiva sin borrarla del historial. */
+export async function desactivar(id: number): Promise<Curso> {
+  return prisma.curso.update({ where: { id }, data: { activo: false } });
 }
 
 export async function remove(id: number): Promise<Curso> {

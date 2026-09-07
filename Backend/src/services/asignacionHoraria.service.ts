@@ -1,5 +1,6 @@
 import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
+import { NoEncontradoError } from "../errors/app.error";
 import { AsignacionHoraria } from "../types/asignacionHoraria.types";
 
 /**
@@ -35,11 +36,17 @@ export async function getAll(): Promise<AsignacionHorariaListado[]> {
   return prisma.asignacionHoraria.findMany({ include: asignacionHorariaListadoInclude });
 }
 
-export async function getById(id: number): Promise<AsignacionHorariaDetalle | null> {
-  return prisma.asignacionHoraria.findUnique({
+export async function getById(id: number): Promise<AsignacionHorariaDetalle> {
+  const dato = await prisma.asignacionHoraria.findUnique({
     where: { id },
     include: asignacionHorariaDetalleInclude,
   });
+
+  if (!dato) {
+    throw new NoEncontradoError();
+  }
+
+  return dato;
 }
 
 export async function create(datos: Omit<AsignacionHoraria, "id">): Promise<AsignacionHoraria> {

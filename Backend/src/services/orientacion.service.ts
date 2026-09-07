@@ -1,5 +1,6 @@
 import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
+import { NoEncontradoError } from "../errors/app.error";
 import { Orientacion } from "../types/orientacion.types";
 
 /**
@@ -23,11 +24,17 @@ export async function getAll(): Promise<OrientacionListado[]> {
   return prisma.orientacion.findMany();
 }
 
-export async function getById(id: number): Promise<OrientacionDetalle | null> {
-  return prisma.orientacion.findUnique({
+export async function getById(id: number): Promise<OrientacionDetalle> {
+  const dato = await prisma.orientacion.findUnique({
     where: { id },
     include: orientacionDetalleInclude,
   });
+
+  if (!dato) {
+    throw new NoEncontradoError();
+  }
+
+  return dato;
 }
 
 export async function create(datos: Omit<Orientacion, "id">): Promise<Orientacion> {
@@ -36,6 +43,11 @@ export async function create(datos: Omit<Orientacion, "id">): Promise<Orientacio
 
 export async function update(id: number, datos: Omit<Orientacion, "id">): Promise<Orientacion> {
   return prisma.orientacion.update({ where: { id }, data: datos });
+}
+
+/** Baja logica: marca la fila como inactiva sin borrarla del historial. */
+export async function desactivar(id: number): Promise<Orientacion> {
+  return prisma.orientacion.update({ where: { id }, data: { activo: false } });
 }
 
 export async function remove(id: number): Promise<Orientacion> {

@@ -24,12 +24,29 @@ import personaRoutes from "./routes/persona.routes";
 import personalRoutes from "./routes/personal.routes";
 import rolRoutes from "./routes/rol.routes";
 import usuarioRoutes from "./routes/usuario.routes";
+import authRoutes from "./routes/auth.routes";
 import { errorHandler } from "./middlewares/error.middleware";
+import { authenticate } from "./middlewares/auth.middleware";
+import { env } from "./config/env";
 
 const app = express();
-const PORT = 3000;
 
 app.use(express.json());
+
+// ─── Rutas PÚBLICAS (no requieren token) ────────────────────────────────────
+app.get("/api", (_req, res) => {
+  res.json({ mensaje: "API de la Escuela de Educación Secundaria N°7" });
+});
+
+// El router de auth se monta antes del middleware global porque /login es
+// público. Las rutas de auth que sí requieren token (/register, /yo) declaran
+// `authenticate` dentro de auth.routes.ts.
+app.use("/api/auth", authRoutes);
+
+// ─── A partir de acá, TODO requiere un JWT válido ───────────────────────────
+// Se monta una sola vez, antes de los routers de recursos: así cualquier router
+// que se agregue debajo nace protegido (no se puede olvidar de ponerlo).
+app.use("/api", authenticate);
 
 app.use("/api/asignaciones-horarias", asignacionHorariaRoutes);
 app.use("/api/asistencias-institucionales", asistenciaInstitucionalRoutes);
@@ -57,13 +74,9 @@ app.use("/api/personal", personalRoutes);
 app.use("/api/roles", rolRoutes);
 app.use("/api/usuarios", usuarioRoutes);
 
-app.get("/api", (_req, res) => {
-  res.json({ mensaje: "API de la Escuela de Educación Secundaria N°7" });
-});
-
 // Middleware global de manejo de errores: debe ir después de todas las rutas.
 app.use(errorHandler);
 
-app.listen(PORT, () => {
-  console.log(`Servidor en http://localhost:${PORT}`);
+app.listen(env.PORT, () => {
+  console.log(`Servidor en http://localhost:${env.PORT}`);
 });

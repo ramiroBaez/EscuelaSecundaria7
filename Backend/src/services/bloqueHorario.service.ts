@@ -1,5 +1,6 @@
 import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
+import { NoEncontradoError } from "../errors/app.error";
 import { BloqueHorario } from "../types/bloqueHorario.types";
 
 /**
@@ -31,11 +32,17 @@ export async function getAll(): Promise<BloqueHorarioListado[]> {
   return prisma.bloqueHorario.findMany({ include: bloqueHorarioListadoInclude });
 }
 
-export async function getById(id: number): Promise<BloqueHorarioDetalle | null> {
-  return prisma.bloqueHorario.findUnique({
+export async function getById(id: number): Promise<BloqueHorarioDetalle> {
+  const dato = await prisma.bloqueHorario.findUnique({
     where: { id },
     include: bloqueHorarioDetalleInclude,
   });
+
+  if (!dato) {
+    throw new NoEncontradoError();
+  }
+
+  return dato;
 }
 
 export async function create(datos: Omit<BloqueHorario, "id">): Promise<BloqueHorario> {
