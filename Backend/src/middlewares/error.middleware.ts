@@ -1,12 +1,14 @@
 import { Request, Response, NextFunction } from "express";
 import { ZodError } from "zod";
 import { Prisma } from "../generated/prisma/client";
+import { AppError } from "../errors/app.error";
 
 /**
  * Middleware global de manejo de errores.
  *
- * Traduce los errores de Zod y de Prisma a los códigos HTTP correctos.
- * Debe montarse en la app DESPUÉS de todas las rutas: `app.use(errorHandler)`.
+ * Traduce los errores de aplicación, de Zod y de Prisma a los códigos HTTP
+ * correctos. Debe montarse en la app DESPUÉS de todas las rutas:
+ * `app.use(errorHandler)`.
  */
 export function errorHandler(
   err: unknown,
@@ -14,6 +16,16 @@ export function errorHandler(
   res: Response,
   next: NextFunction,
 ) {
+  // --- Errores de aplicación (401, 403, 404, 409, 400 lanzados a mano) ---
+  // Van primero porque son los más específicos: los lanzan los middlewares de
+  // autenticación/autorización y los services.
+  if (err instanceof AppError) {
+    return res.status(err.estado).json({
+      mensaje: err.message,
+      ...(err.detalles !== undefined ? { detalles: err.detalles } : {}),
+    });
+  }
+
   // --- Errores de validación de Zod ---
   if (err instanceof ZodError) {
     return res.status(400).json({

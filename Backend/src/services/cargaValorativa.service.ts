@@ -1,5 +1,7 @@
 import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
+import { ALCANCE_TOTAL, filtroCargaPorCursada, type Alcance } from "./alcance.service";
+import { NoEncontradoError } from "../errors/app.error";
 import { CargaValorativa } from "../types/cargaValorativa.types";
 
 /**
@@ -28,25 +30,57 @@ export type CargaValorativaDetalle = Prisma.CargaValorativaGetPayload<{
   include: typeof cargaValorativaDetalleInclude;
 }>;
 
-export async function getAll(): Promise<CargaValorativaListado[]> {
-  return prisma.cargaValorativa.findMany({ include: cargaValorativaListadoInclude });
+/**
+ * Corta con 404 si la fila no existe o queda fuera del alcance del usuario.
+ *
+ * Se responde 404 y no 403 a proposito: a alguien que no deberia ver la fila no
+ * se le confirma que exista.
+ */
+async function asegurarEnAlcance(id: number, alcance: Alcance): Promise<void> {
+  const enAlcance = await prisma.cargaValorativa.findFirst({
+    where: { id, ...filtroCargaPorCursada(alcance) },
+    select: { id: true },
+  });
+
+  if (!enAlcance) {
+    throw new NoEncontradoError();
+  }
 }
 
-export async function getById(id: number): Promise<CargaValorativaDetalle | null> {
-  return prisma.cargaValorativa.findUnique({
-    where: { id },
+export async function getAll(alcance: Alcance = ALCANCE_TOTAL): Promise<CargaValorativaListado[]> {
+  return prisma.cargaValorativa.findMany({ where: filtroCargaPorCursada(alcance), include: cargaValorativaListadoInclude });
+}
+
+export async function getById(
+  id: number,
+  alcance: Alcance = ALCANCE_TOTAL,
+): Promise<CargaValorativaDetalle> {
+  const dato = await prisma.cargaValorativa.findFirst({
+    where: { id, ...filtroCargaPorCursada(alcance) },
     include: cargaValorativaDetalleInclude,
   });
+
+  if (!dato) {
+    throw new NoEncontradoError();
+  }
+
+  return dato;
 }
 
 export async function create(datos: Omit<CargaValorativa, "id">): Promise<CargaValorativa> {
   return prisma.cargaValorativa.create({ data: datos });
 }
 
-export async function update(id: number, datos: Omit<CargaValorativa, "id">): Promise<CargaValorativa> {
+export async function update(
+  id: number,
+  datos: Partial<Omit<CargaValorativa, "id">>,
+  alcance: Alcance = ALCANCE_TOTAL,
+): Promise<CargaValorativa> {
+  await asegurarEnAlcance(id, alcance);
   return prisma.cargaValorativa.update({ where: { id }, data: datos });
 }
 
-export async function remove(id: number): Promise<CargaValorativa> {
+export async function remove(id: number, alcance: Alcance = ALCANCE_TOTAL): Promise<CargaValorativa> {
+  await asegurarEnAlcance(id, alcance);
   return prisma.cargaValorativa.delete({ where: { id } });
 }

@@ -6,6 +6,9 @@ import { z } from "zod";
  */
 export const orientacionCreateSchema = z.object({
   nombre: z.string("El nombre debe ser texto").trim().min(1, "El nombre es obligatorio"),
+  // Opcional: el schema tiene @default(true). Solo hace falta enviarlo para dar
+  // de alta una orientación ya inactiva.
+  activo: z.boolean("El campo activo debe ser verdadero o falso").optional(),
 });
 
 export const orientacionUpdateSchema = orientacionCreateSchema.partial();

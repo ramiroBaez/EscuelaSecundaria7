@@ -1,5 +1,6 @@
 import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
+import { NoEncontradoError } from "../errors/app.error";
 import { CicloLectivo } from "../types/cicloLectivo.types";
 
 /**
@@ -25,11 +26,17 @@ export async function getAll(): Promise<CicloLectivoListado[]> {
   return prisma.cicloLectivo.findMany();
 }
 
-export async function getById(id: number): Promise<CicloLectivoDetalle | null> {
-  return prisma.cicloLectivo.findUnique({
+export async function getById(id: number): Promise<CicloLectivoDetalle> {
+  const dato = await prisma.cicloLectivo.findUnique({
     where: { id },
     include: cicloLectivoDetalleInclude,
   });
+
+  if (!dato) {
+    throw new NoEncontradoError();
+  }
+
+  return dato;
 }
 
 export async function create(datos: Omit<CicloLectivo, "id">): Promise<CicloLectivo> {
@@ -38,6 +45,11 @@ export async function create(datos: Omit<CicloLectivo, "id">): Promise<CicloLect
 
 export async function update(id: number, datos: Omit<CicloLectivo, "id">): Promise<CicloLectivo> {
   return prisma.cicloLectivo.update({ where: { id }, data: datos });
+}
+
+/** Baja logica: marca la fila como inactiva sin borrarla del historial. */
+export async function desactivar(id: number): Promise<CicloLectivo> {
+  return prisma.cicloLectivo.update({ where: { id }, data: { activo: false } });
 }
 
 export async function remove(id: number): Promise<CicloLectivo> {

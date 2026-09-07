@@ -1,5 +1,6 @@
 import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
+import { NoEncontradoError } from "../errors/app.error";
 import { Cursada } from "../types/cursada.types";
 
 /**
@@ -39,8 +40,14 @@ export async function getAll(): Promise<CursadaListado[]> {
   return prisma.cursada.findMany({ include: cursadaListadoInclude });
 }
 
-export async function getById(id: number): Promise<CursadaDetalle | null> {
-  return prisma.cursada.findUnique({ where: { id }, include: cursadaDetalleInclude });
+export async function getById(id: number): Promise<CursadaDetalle> {
+  const dato = await prisma.cursada.findUnique({ where: { id }, include: cursadaDetalleInclude });
+
+  if (!dato) {
+    throw new NoEncontradoError();
+  }
+
+  return dato;
 }
 
 export async function create(datos: Omit<Cursada, "id">): Promise<Cursada> {

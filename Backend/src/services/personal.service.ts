@@ -1,5 +1,6 @@
 import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
+import { NoEncontradoError } from "../errors/app.error";
 import { Personal } from "../types/personal.types";
 
 /**
@@ -25,8 +26,14 @@ export async function getAll(): Promise<PersonalListado[]> {
   return prisma.personal.findMany();
 }
 
-export async function getById(id: number): Promise<PersonalDetalle | null> {
-  return prisma.personal.findUnique({ where: { id }, include: personalDetalleInclude });
+export async function getById(id: number): Promise<PersonalDetalle> {
+  const dato = await prisma.personal.findUnique({ where: { id }, include: personalDetalleInclude });
+
+  if (!dato) {
+    throw new NoEncontradoError();
+  }
+
+  return dato;
 }
 
 export async function create(datos: Omit<Personal, "id">): Promise<Personal> {
@@ -35,6 +42,11 @@ export async function create(datos: Omit<Personal, "id">): Promise<Personal> {
 
 export async function update(id: number, datos: Omit<Personal, "id">): Promise<Personal> {
   return prisma.personal.update({ where: { id }, data: datos });
+}
+
+/** Baja logica: marca la fila como inactiva sin borrarla del historial. */
+export async function desactivar(id: number): Promise<Personal> {
+  return prisma.personal.update({ where: { id }, data: { activo: false } });
 }
 
 export async function remove(id: number): Promise<Personal> {

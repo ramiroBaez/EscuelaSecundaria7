@@ -1,5 +1,6 @@
 import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
+import { NoEncontradoError } from "../errors/app.error";
 import { Permiso } from "../types/permiso.types";
 
 /**
@@ -23,8 +24,14 @@ export async function getAll(): Promise<PermisoListado[]> {
   return prisma.permiso.findMany();
 }
 
-export async function getById(id: number): Promise<PermisoDetalle | null> {
-  return prisma.permiso.findUnique({ where: { id }, include: permisoDetalleInclude });
+export async function getById(id: number): Promise<PermisoDetalle> {
+  const dato = await prisma.permiso.findUnique({ where: { id }, include: permisoDetalleInclude });
+
+  if (!dato) {
+    throw new NoEncontradoError();
+  }
+
+  return dato;
 }
 
 export async function create(datos: Omit<Permiso, "id">): Promise<Permiso> {

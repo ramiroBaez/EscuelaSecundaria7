@@ -1,5 +1,6 @@
 import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
+import { NoEncontradoError } from "../errors/app.error";
 import { PeriodoCarga } from "../types/periodoCarga.types";
 
 /**
@@ -33,11 +34,17 @@ export async function getAll(): Promise<PeriodoCargaListado[]> {
   return prisma.periodoCarga.findMany({ include: periodoCargaListadoInclude });
 }
 
-export async function getById(id: number): Promise<PeriodoCargaDetalle | null> {
-  return prisma.periodoCarga.findUnique({
+export async function getById(id: number): Promise<PeriodoCargaDetalle> {
+  const dato = await prisma.periodoCarga.findUnique({
     where: { id },
     include: periodoCargaDetalleInclude,
   });
+
+  if (!dato) {
+    throw new NoEncontradoError();
+  }
+
+  return dato;
 }
 
 export async function create(datos: Omit<PeriodoCarga, "id">): Promise<PeriodoCarga> {

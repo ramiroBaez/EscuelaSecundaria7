@@ -1,4 +1,8 @@
+import bcrypt from "bcrypt";
 import { prisma } from "../src/config/prisma";
+import { env } from "../src/config/env";
+import { CATALOGO_PERMISOS } from "../src/constants/permisos";
+import { PERMISOS_POR_ROL } from "../src/constants/roles";
 import { AsignacionHoraria } from "../src/types/asignacionHoraria.types";
 import { AsistenciaInstitucional } from "../src/types/asistenciaInstitucional.types";
 import { Aula } from "../src/types/aula.types";
@@ -29,7 +33,7 @@ import { Personal } from "../src/types/personal.types";
 // natural @unique del padre:
 //   - personalRef  -> Personal.email      (@unique)
 //   - rolesRef     -> Rol.nombre          (@unique)
-//   - permisosRef  -> Permiso.descripcion (@unique)
+//   - permisosRef  -> Permiso.codigo      (@unique)
 //   - estudianteDni -> Estudiante.dni     (@unique, ya es columna FK escalar)
 // bloqueHorarioIds / cursoIds usan el id autoincremental (base recién reseteada).
 // ─────────────────────────────────────────────────────────────────────────────
@@ -50,11 +54,13 @@ type MesaSeed = Omit<MesasDeExamen, "id" | "personalId"> & { personalRef: string
 
 type AsignacionSeed = Omit<
   AsignacionHoraria,
-  "id" | "personalId" | "asignacionHorariaCubiertaId"
+  "id" | "personalId" | "asignacionHorariaCubiertaId" | "materiaId"
 > & {
   personalRef: string;
   bloqueHorarioIds: number[];
   cursoIds?: number[];
+  /** Solo en tipoCargo Profesor: junto con cursoIds determina que cursadas dicta. */
+  materiaId?: number;
   /** Posición (1-based) de la asignación cubierta dentro de `asignacionesHorarias`. */
   asignacionHorariaCubiertaId?: number;
 };
@@ -108,12 +114,12 @@ const ciclosLectivos: Omit<CicloLectivo, "id">[] = [
 ];
 
 const orientaciones: Omit<Orientacion, "id">[] = [
-  { nombre: "Ciencias Naturales" },
-  { nombre: "Ciencias Sociales" },
-  { nombre: "Economía" },
-  { nombre: "Arte" },
-  { nombre: "Informática" },
-  { nombre: "Agropecuaria" },
+  { nombre: "Ciencias Naturales", activo: true },
+  { nombre: "Ciencias Sociales", activo: true },
+  { nombre: "Economía", activo: true },
+  { nombre: "Arte", activo: true },
+  { nombre: "Informática", activo: true },
+  { nombre: "Agropecuaria", activo: true },
 ];
 
 const cursos: CursoSeed[] = [
@@ -355,92 +361,77 @@ const personal: Omit<Personal, "id">[] = [
   { activo: true, apellido: "Castro", cuil: "20-24567891-0", dni: 24567891, email: "hcastro@ees7.edu.ar", nombre: "Hugo", telefono: "2213456716", fechaIngreso: "2019-03-01" },
   { activo: true, apellido: "Vega", cuil: "27-38901567-8", dni: 38901567, email: "nvega@ees7.edu.ar", nombre: "Natalia", telefono: "2213456717", fechaIngreso: "2024-02-01" },
   { activo: true, apellido: "Herrera", cuil: "20-23456912-7", dni: 23456912, email: "jherrera@ees7.edu.ar", nombre: "Julián", telefono: "2213456718", fechaIngreso: "2022-03-01" },
+  // Cubre el rol Directivo, que no tenia ningun usuario asociado.
+  { activo: true, apellido: "Quiroga", cuil: "27-30111222-3", dni: 30111222, email: "squiroga@ees7.edu.ar", nombre: "Silvia", telefono: "2213456719", fechaIngreso: "2016-03-01" },
+  // Personal SIN Usuario a proposito: es el fixture del 201 de POST /api/auth/register.
+  { activo: true, apellido: "Ledesma", cuil: "20-31222333-4", dni: 31222333, email: "tledesma@ees7.edu.ar", nombre: "Tomás", telefono: "2213456720", fechaIngreso: "2026-03-01" },
 ];
 
-const permisos: Omit<Permiso, "id">[] = [
-  { descripcion: "Ver Estudiantes" },
-  { descripcion: "Editar Estudiantes" },
-  { descripcion: "Eliminar Estudiantes" },
-  { descripcion: "Ver Calificaciones" },
-  { descripcion: "Editar Calificaciones" },
-  { descripcion: "Eliminar Calificaciones" },
-  { descripcion: "Ver Asistencias" },
-  { descripcion: "Editar Asistencias" },
-  { descripcion: "Eliminar Asistencias" },
-  { descripcion: "Ver Personal" },
-  { descripcion: "Editar Personal" },
-  { descripcion: "Eliminar Personal" },
-  { descripcion: "Ver Matriculas" },
-  { descripcion: "Editar Matriculas" },
-  { descripcion: "Eliminar Matriculas" },
-  { descripcion: "Ver Mesas de Examen" },
-  { descripcion: "Editar Mesas de Examen" },
-  { descripcion: "Eliminar Mesas de Examen" },
-  { descripcion: "Editar Ciclos Lectivos" },
-  { descripcion: "Eliminar Ciclos Lectivos" },
-];
+// Los 100 permisos (25 recursos x 4 acciones) salen de src/constants/permisos.ts,
+// para que el seed y el authorize() de los routers compartan una unica fuente.
+const permisos: Omit<Permiso, "id">[] = CATALOGO_PERMISOS;
 
-const TODOS_LOS_PERMISOS: string[] = permisos.map((p) => p.descripcion);
-
-// permisosRef => Permiso.descripcion (@unique)
-const roles: RolSeed[] = [
-  { nombre: "Administrador", permisosRef: TODOS_LOS_PERMISOS },
-  { nombre: "Directivo", permisosRef: ["Ver Estudiantes", "Editar Estudiantes", "Ver Personal", "Editar Personal"] },
-  { nombre: "Preceptor", permisosRef: ["Ver Estudiantes", "Editar Estudiantes"] },
-  { nombre: "Docente", permisosRef: ["Ver Calificaciones", "Editar Calificaciones"] },
-  { nombre: "Vicedirectivo", permisosRef: ["Ver Estudiantes", "Editar Estudiantes", "Ver Personal"] },
-  { nombre: "Secretario", permisosRef: ["Ver Estudiantes", "Ver Matriculas", "Editar Matriculas"] },
-  { nombre: "Prosecretario", permisosRef: ["Ver Estudiantes", "Ver Matriculas"] },
-  { nombre: "EMATP", permisosRef: ["Ver Estudiantes", "Ver Calificaciones"] },
-];
+// permisosRef => Permiso.codigo (@unique). El reparto vive en
+// src/constants/roles.ts, derivado de la seccion "Roles del sistema" de
+// matriz-permisos.md.
+const roles: RolSeed[] = Object.entries(PERMISOS_POR_ROL).map(([nombre, permisosRef]) => ({
+  nombre,
+  permisosRef,
+}));
 
 // personalRef => Personal.email (@unique) ; rolesRef => Rol.nombre (@unique)
+// La contrasenia de cada usuario es la parte local de su email + "2026".
+// Se guardan en claro SOLO aca, para poder documentarlas como credenciales de
+// prueba: main() las hashea con bcrypt antes de insertarlas.
 const usuarios: UsuarioSeed[] = [
-  { personalRef: "adiaz@ees7.edu.ar", rolesRef: ["Administrador"], activo: true, contrasenia: "adiaz1" },
-  { personalRef: "cgomez@ees7.edu.ar", rolesRef: ["Preceptor"], activo: true, contrasenia: "cgomez" },
-  { personalRef: "mrodriguez@ees7.edu.ar", rolesRef: ["Secretario", "Vicedirectivo"], activo: false, contrasenia: "mrodriguez" },
-  { personalRef: "lfernandez@ees7.edu.ar", rolesRef: ["Docente"], activo: true, contrasenia: "lfernandez" },
-  { personalRef: "vsosa@ees7.edu.ar", rolesRef: ["Preceptor"], activo: true, contrasenia: "vsosa1" },
-  { personalRef: "ralvarez@ees7.edu.ar", rolesRef: ["Docente"], activo: true, contrasenia: "ralvarez" },
-  { personalRef: "mtorres@ees7.edu.ar", rolesRef: ["Docente"], activo: true, contrasenia: "mtorres" },
-  { personalRef: "drios@ees7.edu.ar", rolesRef: ["Docente"], activo: true, contrasenia: "drios1" },
-  { personalRef: "pnunez@ees7.edu.ar", rolesRef: ["EMATP"], activo: true, contrasenia: "pnunez" },
-  { personalRef: "jmedina@ees7.edu.ar", rolesRef: ["Prosecretario"], activo: true, contrasenia: "jmedina" },
-  { personalRef: "spaz@ees7.edu.ar", rolesRef: ["Docente", "Preceptor"], activo: true, contrasenia: "spaz12" },
-  { personalRef: "fibanez@ees7.edu.ar", rolesRef: ["Docente"], activo: false, contrasenia: "fibanez" },
-  { personalRef: "lacosta@ees7.edu.ar", rolesRef: ["Docente"], activo: true, contrasenia: "lacosta" },
-  { personalRef: "gmolina@ees7.edu.ar", rolesRef: ["Docente"], activo: true, contrasenia: "gmolina" },
-  { personalRef: "cbenitez@ees7.edu.ar", rolesRef: ["Docente"], activo: true, contrasenia: "cbenitez" },
-  { personalRef: "hcastro@ees7.edu.ar", rolesRef: ["Docente"], activo: true, contrasenia: "hcastro" },
-  { personalRef: "nvega@ees7.edu.ar", rolesRef: ["Preceptor"], activo: true, contrasenia: "nvega1" },
-  { personalRef: "jherrera@ees7.edu.ar", rolesRef: ["Docente"], activo: true, contrasenia: "jherrera" },
+  { personalRef: "adiaz@ees7.edu.ar", rolesRef: ["Administrador"], activo: true, contrasenia: "adiaz2026" },
+  { personalRef: "cgomez@ees7.edu.ar", rolesRef: ["Preceptor"], activo: true, contrasenia: "cgomez2026" },
+  { personalRef: "mrodriguez@ees7.edu.ar", rolesRef: ["Secretario", "Vicedirectivo"], activo: true, contrasenia: "mrodriguez2026" },
+  { personalRef: "lfernandez@ees7.edu.ar", rolesRef: ["Docente"], activo: true, contrasenia: "lfernandez2026" },
+  { personalRef: "vsosa@ees7.edu.ar", rolesRef: ["Preceptor"], activo: true, contrasenia: "vsosa2026" },
+  { personalRef: "ralvarez@ees7.edu.ar", rolesRef: ["Docente"], activo: true, contrasenia: "ralvarez2026" },
+  { personalRef: "mtorres@ees7.edu.ar", rolesRef: ["Docente"], activo: true, contrasenia: "mtorres2026" },
+  { personalRef: "drios@ees7.edu.ar", rolesRef: ["Docente"], activo: true, contrasenia: "drios2026" },
+  { personalRef: "pnunez@ees7.edu.ar", rolesRef: ["EMATP"], activo: true, contrasenia: "pnunez2026" },
+  { personalRef: "jmedina@ees7.edu.ar", rolesRef: ["Prosecretario"], activo: true, contrasenia: "jmedina2026" },
+  { personalRef: "spaz@ees7.edu.ar", rolesRef: ["Docente", "Preceptor"], activo: true, contrasenia: "spaz2026" },
+  // Unico usuario inactivo: es el fixture del 401 "El usuario esta inactivo".
+  { personalRef: "fibanez@ees7.edu.ar", rolesRef: ["Docente"], activo: false, contrasenia: "fibanez2026" },
+  { personalRef: "lacosta@ees7.edu.ar", rolesRef: ["Docente"], activo: true, contrasenia: "lacosta2026" },
+  { personalRef: "gmolina@ees7.edu.ar", rolesRef: ["Docente"], activo: true, contrasenia: "gmolina2026" },
+  { personalRef: "cbenitez@ees7.edu.ar", rolesRef: ["Docente"], activo: true, contrasenia: "cbenitez2026" },
+  { personalRef: "hcastro@ees7.edu.ar", rolesRef: ["Docente"], activo: true, contrasenia: "hcastro2026" },
+  { personalRef: "nvega@ees7.edu.ar", rolesRef: ["Preceptor"], activo: true, contrasenia: "nvega2026" },
+  { personalRef: "jherrera@ees7.edu.ar", rolesRef: ["Docente"], activo: true, contrasenia: "jherrera2026" },
+  // Cubre el rol Directivo, que antes no tenia ningun usuario.
+  { personalRef: "squiroga@ees7.edu.ar", rolesRef: ["Directivo"], activo: true, contrasenia: "squiroga2026" },
 ];
 
 // personalRef => Personal.email (@unique)
 // bloqueHorarioIds / cursoIds => id autoincremental (BloqueHorario y Curso ya insertados)
 // asignacionHorariaCubiertaId => posición (1-based) en este mismo array (autorrelación)
 const asignacionesHorarias: AsignacionSeed[] = [
-  { personalRef: "lfernandez@ees7.edu.ar", bloqueHorarioIds: [1], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2019-04-22", fechaFin: "" },
-  { personalRef: "ralvarez@ees7.edu.ar", bloqueHorarioIds: [3], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2018-03-05", fechaFin: "" },
-  { personalRef: "mtorres@ees7.edu.ar", bloqueHorarioIds: [4], tipoCargo: "Profesor", situacionRevista: "Provisional", fechaIni: "2020-08-10", fechaFin: "" },
-  { personalRef: "spaz@ees7.edu.ar", bloqueHorarioIds: [5], tipoCargo: "Profesor", situacionRevista: "TitularInterino", fechaIni: "2021-09-01", fechaFin: "" },
+  { personalRef: "lfernandez@ees7.edu.ar", bloqueHorarioIds: [1], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2019-04-22", fechaFin: "", cursoIds: [1], materiaId: 1 },
+  { personalRef: "ralvarez@ees7.edu.ar", bloqueHorarioIds: [3], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2018-03-05", fechaFin: "", cursoIds: [1], materiaId: 2 },
+  { personalRef: "mtorres@ees7.edu.ar", bloqueHorarioIds: [4], tipoCargo: "Profesor", situacionRevista: "Provisional", fechaIni: "2020-08-10", fechaFin: "", cursoIds: [1], materiaId: 3 },
+  { personalRef: "spaz@ees7.edu.ar", bloqueHorarioIds: [5], tipoCargo: "Profesor", situacionRevista: "TitularInterino", fechaIni: "2021-09-01", fechaFin: "", cursoIds: [2], materiaId: 2 },
   { personalRef: "adiaz@ees7.edu.ar", bloqueHorarioIds: [7, 17, 18, 19, 20], tipoCargo: "Directivo", situacionRevista: "Titular", fechaIni: "2015-03-01", fechaFin: "" },
   { personalRef: "cgomez@ees7.edu.ar", bloqueHorarioIds: [8], tipoCargo: "Preceptor", situacionRevista: "Titular", fechaIni: "2017-08-15", fechaFin: "", cursoIds: [1] },
   { personalRef: "mrodriguez@ees7.edu.ar", bloqueHorarioIds: [9], tipoCargo: "Secretario", situacionRevista: "Titular", fechaIni: "2010-02-10", fechaFin: "" },
   { personalRef: "mrodriguez@ees7.edu.ar", bloqueHorarioIds: [10], tipoCargo: "Vicedirectivo", situacionRevista: "Suplente", fechaIni: "2022-03-01", fechaFin: "" },
   { personalRef: "vsosa@ees7.edu.ar", bloqueHorarioIds: [11], tipoCargo: "Preceptor", situacionRevista: "Provisional", fechaIni: "2021-06-01", fechaFin: "", cursoIds: [3] },
-  { personalRef: "drios@ees7.edu.ar", bloqueHorarioIds: [12], tipoCargo: "Profesor", situacionRevista: "Suplente", fechaIni: "2023-02-20", fechaFin: "" },
+  { personalRef: "drios@ees7.edu.ar", bloqueHorarioIds: [12], tipoCargo: "Profesor", situacionRevista: "Suplente", fechaIni: "2023-02-20", fechaFin: "", cursoIds: [3], materiaId: 4 },
   { personalRef: "pnunez@ees7.edu.ar", bloqueHorarioIds: [13], tipoCargo: "EMATP", situacionRevista: "Titular", fechaIni: "2016-05-12", fechaFin: "" },
   { personalRef: "jmedina@ees7.edu.ar", bloqueHorarioIds: [14], tipoCargo: "Prosecretario", situacionRevista: "Titular", fechaIni: "2012-11-03", fechaFin: "" },
   { personalRef: "spaz@ees7.edu.ar", bloqueHorarioIds: [15], tipoCargo: "Preceptor", situacionRevista: "Suplente", fechaIni: "2023-03-01", fechaFin: "", cursoIds: [2] },
-  { personalRef: "fibanez@ees7.edu.ar", bloqueHorarioIds: [16], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2011-04-18", fechaFin: "" },
-  { personalRef: "drios@ees7.edu.ar", bloqueHorarioIds: [1], tipoCargo: "Profesor", situacionRevista: "Suplente", fechaIni: "2026-06-15", fechaFin: "2026-07-15", asignacionHorariaCubiertaId: 1 },
-  { personalRef: "lacosta@ees7.edu.ar", bloqueHorarioIds: [21], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2026-03-02", fechaFin: "" },
-  { personalRef: "gmolina@ees7.edu.ar", bloqueHorarioIds: [23], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2020-03-01", fechaFin: "" },
-  { personalRef: "cbenitez@ees7.edu.ar", bloqueHorarioIds: [23], tipoCargo: "Profesor", situacionRevista: "Suplente", fechaIni: "2026-06-20", fechaFin: "2026-08-20", asignacionHorariaCubiertaId: 17 },
-  { personalRef: "hcastro@ees7.edu.ar", bloqueHorarioIds: [24], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2019-03-01", fechaFin: "" },
+  { personalRef: "fibanez@ees7.edu.ar", bloqueHorarioIds: [16], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2011-04-18", fechaFin: "", cursoIds: [3], materiaId: 5 },
+  { personalRef: "drios@ees7.edu.ar", bloqueHorarioIds: [1], tipoCargo: "Profesor", situacionRevista: "Suplente", fechaIni: "2026-06-15", fechaFin: "2026-07-15", asignacionHorariaCubiertaId: 1, cursoIds: [1], materiaId: 1 },
+  { personalRef: "lacosta@ees7.edu.ar", bloqueHorarioIds: [21], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2026-03-02", fechaFin: "", cursoIds: [5], materiaId: 7 },
+  { personalRef: "gmolina@ees7.edu.ar", bloqueHorarioIds: [23], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2020-03-01", fechaFin: "", cursoIds: [6], materiaId: 10 },
+  { personalRef: "cbenitez@ees7.edu.ar", bloqueHorarioIds: [23], tipoCargo: "Profesor", situacionRevista: "Suplente", fechaIni: "2026-06-20", fechaFin: "2026-08-20", asignacionHorariaCubiertaId: 17, cursoIds: [6], materiaId: 10 },
+  { personalRef: "hcastro@ees7.edu.ar", bloqueHorarioIds: [24], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2019-03-01", fechaFin: "", cursoIds: [7], materiaId: 11 },
   { personalRef: "nvega@ees7.edu.ar", bloqueHorarioIds: [26, 27], tipoCargo: "Preceptor", situacionRevista: "Titular", fechaIni: "2024-02-01", fechaFin: "", cursoIds: [4, 6] },
-  { personalRef: "jherrera@ees7.edu.ar", bloqueHorarioIds: [25], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2022-03-01", fechaFin: "" },
+  { personalRef: "jherrera@ees7.edu.ar", bloqueHorarioIds: [25], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2022-03-01", fechaFin: "", cursoIds: [8], materiaId: 12 },
 ];
 
 const asistenciasInstitucionales: Omit<AsistenciaInstitucional, "id">[] = [
@@ -730,24 +721,26 @@ async function main() {
   // ── Nivel 1 ───────────────────────────────────────────────────────────
   await prisma.curso.createMany({ data: cursos });
 
-  // Rol: M-N con Permiso, conectando por Permiso.descripcion (@unique).
+  // Rol: M-N con Permiso, conectando por Permiso.codigo (@unique).
   for (const rol of roles) {
     await prisma.rol.create({
       data: {
         nombre: rol.nombre,
         permisos: {
-          connect: rol.permisosRef.map((descripcion) => ({ descripcion })),
+          connect: rol.permisosRef.map((codigo) => ({ codigo })),
         },
       },
     });
   }
 
   // Usuario: FK a Personal por email (@unique) + M-N con Rol por nombre (@unique).
+  // La contrasenia se hashea con bcrypt: en la base nunca queda texto plano.
   for (const usuario of usuarios) {
+    const contraseniaHasheada = await bcrypt.hash(usuario.contrasenia, env.BCRYPT_ROUNDS);
     await prisma.usuario.create({
       data: {
         activo: usuario.activo,
-        contrasenia: usuario.contrasenia,
+        contrasenia: contraseniaHasheada,
         personal: { connect: { email: usuario.personalRef } },
         roles: {
           connect: usuario.rolesRef.map((nombre) => ({ nombre })),
@@ -802,6 +795,7 @@ async function main() {
         ...(a.cursoIds && a.cursoIds.length > 0
           ? { cursos: { connect: a.cursoIds.map((id) => ({ id })) } }
           : {}),
+        ...(a.materiaId ? { materia: { connect: { id: a.materiaId } } } : {}),
         ...(a.asignacionHorariaCubiertaId
           ? {
               asignacionHorariaCubierta: {

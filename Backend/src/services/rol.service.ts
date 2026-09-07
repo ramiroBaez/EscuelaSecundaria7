@@ -1,5 +1,6 @@
 import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
+import { NoEncontradoError } from "../errors/app.error";
 import { Rol } from "../types/rol.types";
 
 /**
@@ -22,8 +23,14 @@ export async function getAll(): Promise<RolListado[]> {
   return prisma.rol.findMany();
 }
 
-export async function getById(id: number): Promise<RolDetalle | null> {
-  return prisma.rol.findUnique({ where: { id }, include: rolDetalleInclude });
+export async function getById(id: number): Promise<RolDetalle> {
+  const dato = await prisma.rol.findUnique({ where: { id }, include: rolDetalleInclude });
+
+  if (!dato) {
+    throw new NoEncontradoError();
+  }
+
+  return dato;
 }
 
 export async function create(datos: Omit<Rol, "id">): Promise<Rol> {

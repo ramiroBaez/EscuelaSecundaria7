@@ -33,6 +33,14 @@ export const asignacionHorariaCreateSchema = z.object({
     .int("El asignacionHorariaCubiertaId debe ser un número entero")
     .positive("Debe ser un número positivo")
     .optional(),
+  // Solo se completa en las asignaciones de tipoCargo Profesor: junto con los
+  // cursos determina qué cursadas dicta, y es lo que permite acotar por fila
+  // las calificaciones que carga.
+  materiaId: z
+    .number("El materiaId debe ser un número")
+    .int("El materiaId debe ser un número entero")
+    .positive("Debe ser un número positivo")
+    .optional(),
 });
 
 export const asignacionHorariaUpdateSchema = asignacionHorariaCreateSchema.partial();

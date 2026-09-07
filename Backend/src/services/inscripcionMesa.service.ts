@@ -1,5 +1,6 @@
 import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
+import { NoEncontradoError } from "../errors/app.error";
 import { InscripcionMesa } from "../types/inscripcionMesa.types";
 
 /**
@@ -32,11 +33,17 @@ export async function getAll(): Promise<InscripcionMesaListado[]> {
   return prisma.inscripcionMesa.findMany({ include: inscripcionMesaListadoInclude });
 }
 
-export async function getById(id: number): Promise<InscripcionMesaDetalle | null> {
-  return prisma.inscripcionMesa.findUnique({
+export async function getById(id: number): Promise<InscripcionMesaDetalle> {
+  const dato = await prisma.inscripcionMesa.findUnique({
     where: { id },
     include: inscripcionMesaDetalleInclude,
   });
+
+  if (!dato) {
+    throw new NoEncontradoError();
+  }
+
+  return dato;
 }
 
 export async function create(datos: Omit<InscripcionMesa, "id">): Promise<InscripcionMesa> {
