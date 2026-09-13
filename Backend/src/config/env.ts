@@ -1,17 +1,6 @@
 import "dotenv/config";
 import { z } from "zod";
 
-/**
- * Validación de las variables de entorno.
- *
- * `import "dotenv/config"` carga el archivo Backend/.env cuando se corre fuera
- * de Docker (npm run dev). Dentro de Docker el .env no está en la imagen
- * (.dockerignore) y las variables llegan por `env_file` de docker-compose;
- * dotenv simplemente no encuentra el archivo y no pisa nada.
- *
- * Si falta alguna variable obligatoria el proceso termina: es preferible que la
- * API no arranque a que arranque firmando tokens con un secreto indefinido.
- */
 const envSchema = z.object({
   DATABASE_URL: z
     .string("DATABASE_URL debe ser texto")
