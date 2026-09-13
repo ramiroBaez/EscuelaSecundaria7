@@ -1,4 +1,5 @@
 import express from "express";
+import cors from "cors";
 import asignacionHorariaRoutes from "./routes/asignacionHoraria.routes";
 import asistenciaInstitucionalRoutes from "./routes/asistenciaInstitucional.routes";
 import aulaRoutes from "./routes/aula.routes";
@@ -30,6 +31,12 @@ import { authenticate } from "./middlewares/auth.middleware";
 import { env } from "./config/env";
 
 const app = express();
+
+const origenesPermitidos = env.FRONTEND_URL.split(",").map((origen) =>
+  origen.trim(),
+);
+
+app.use(cors({ origin: origenesPermitidos }));
 
 app.use(express.json());
 
@@ -73,6 +80,10 @@ app.use("/api/personas", personaRoutes);
 app.use("/api/personal", personalRoutes);
 app.use("/api/roles", rolRoutes);
 app.use("/api/usuarios", usuarioRoutes);
+
+app.use((req, res) => {
+  res.status(404).json({ mensaje: "Recurso no encontrado" });
+});
 
 // Middleware global de manejo de errores: debe ir después de todas las rutas.
 app.use(errorHandler);
