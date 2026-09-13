@@ -18,14 +18,14 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useState, type ReactNode } from 'react';
-import { useFetch } from '../hooks/useFetch';
+import { useApiFetch } from '../hooks/useApiFetch';
 import { CicloLectivoContext } from '../hooks/useCicloLectivo';
 import { cicloLectivoActual, type CicloLectivo } from '../types/CicloLectivo';
 
 const CLAVE_SESSION = 'cicloLectivoActivoId';
 
 export function CicloLectivoProvider({ children }: { children: ReactNode }) {
-  const { data: ciclosData } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
+  const { data: ciclosData } = useApiFetch<CicloLectivo[]>('/api/ciclos-lectivos');
   const ciclos = ciclosData ?? [];
 
   const [cicloLectivoActivoIdSesion, setCicloLectivoActivoIdSesion] = useState<number | null>(() => {

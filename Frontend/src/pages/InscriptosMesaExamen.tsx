@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useFetch } from '../hooks/useFetch';
+import { useApiFetch } from '../hooks/useApiFetch';
 import { useInscripcionMesaModal } from '../hooks/useInscripcionMesaModal';
 import { useToast } from '../hooks/useToast';
 import type { MesasDeExamen } from '../types/MesasDeExamen';
 import type { InscripcionMesa } from '../types/InscripcionMesa';
 import type { Materia } from '../types/Materia';
 import type { Personal } from '../types/Personal';
-import type { EstudianteListado } from '../types/EstudianteListado';
+import type { Estudiante } from '../types/Estudiante';
 import { cicloLectivoActual, type CicloLectivo } from '../types/CicloLectivo';
 import InscripcionMesaModal from '../components/modals/InscripcionMesaModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
@@ -19,12 +19,12 @@ function InscriptosMesaExamen() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const { data: mesasData, loading: loadingMesas, error: errorMesas } = useFetch<MesasDeExamen[]>('/data/mesasDeExamen.json');
-  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useFetch<Materia[]>('/data/materias.json');
-  const { data: personalData, loading: loadingPersonal, error: errorPersonal } = useFetch<Personal[]>('/data/personal.json');
-  const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useFetch<EstudianteListado[]>('/data/estudiantes_listado.json');
-  const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useFetch<InscripcionMesa[]>('/data/inscripcionesMesa.json');
-  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
+  const { data: mesasData, loading: loadingMesas, error: errorMesas } = useApiFetch<MesasDeExamen[]>('/api/mesas-examen');
+  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/api/materias');
+  const { data: personalData, loading: loadingPersonal, error: errorPersonal } = useApiFetch<Personal[]>('/api/personal');
+  const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useApiFetch<Estudiante[]>('/api/estudiantes');
+  const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useApiFetch<InscripcionMesa[]>('/api/inscripciones-mesa');
+  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/api/ciclos-lectivos');
 
   const mesas = mesasData ?? [];
   const materias = materiasData ?? [];
@@ -44,7 +44,7 @@ function InscriptosMesaExamen() {
   const egresadosDisponibles = egresados.filter(e => !inscriptosMesa.some(i => i.estudianteDni === e.dni));
 
   const nombreMateria = (materiaId: number) => materias.find(m => m.id === materiaId)?.nombre ?? '—';
-  const nombreDocente = (personalId: string) => {
+  const nombreDocente = (personalId: number) => {
     const p = personal.find(p => p.id === personalId);
     return p ? `${p.apellido}, ${p.nombre}` : '—';
   };
@@ -76,12 +76,15 @@ function InscriptosMesaExamen() {
       mostrarToast(TOAST.INSCRIPCION_MESA_MODIFICADA);
     } else {
       const nuevoId = (inscripcionesData ?? []).length > 0 ? Math.max(...(inscripcionesData ?? []).map(i => i.id)) + 1 : 1;
+      const estudianteElegido = estudiantes.find(e => e.dni === Number(form.estudianteDni))!;
       setInscripciones(prev => [
         ...(prev ?? []),
         {
           id: nuevoId,
           mesaId: mesa.id,
+          mesa,
           estudianteDni: Number(form.estudianteDni),
+          estudiante: estudianteElegido,
           fechaInscripcion: new Date().toISOString().slice(0, 10),
           nota: null,
           asistio: false,

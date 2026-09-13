@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useFetch } from '../hooks/useFetch';
+import { useApiFetch } from '../hooks/useApiFetch';
 import { useMesaExamenModal } from '../hooks/useMesaExamenModal';
 import { useToast } from '../hooks/useToast';
 import { useCicloLectivo } from '../hooks/useCicloLectivo';
@@ -18,12 +18,12 @@ import { formatFecha } from '../constants/fechas';
 
 function GestionMesasExamen() {
   const navigate = useNavigate();
-  const { data: mesasData, setData: setMesas, loading: loadingMesas, error: errorMesas } = useFetch<MesasDeExamen[]>('/data/mesasDeExamen.json');
-  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useFetch<Materia[]>('/data/materias.json');
-  const { data: personalData, loading: loadingPersonal, error: errorPersonal } = useFetch<Personal[]>('/data/personal.json');
-  const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useFetch<InscripcionMesa[]>('/data/inscripcionesMesa.json');
-  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
-  const { data: horariosData, loading: loadingHorarios, error: errorHorarios } = useFetch<AsignacionHoraria[]>('/data/asignacionesHorarias.json');
+  const { data: mesasData, setData: setMesas, loading: loadingMesas, error: errorMesas } = useApiFetch<MesasDeExamen[]>('/api/mesas-examen');
+  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/api/materias');
+  const { data: personalData, loading: loadingPersonal, error: errorPersonal } = useApiFetch<Personal[]>('/api/personal');
+  const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useApiFetch<InscripcionMesa[]>('/api/inscripciones-mesa');
+  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/api/ciclos-lectivos');
+  const { data: horariosData, loading: loadingHorarios, error: errorHorarios } = useApiFetch<AsignacionHoraria[]>('/api/asignaciones-horarias');
 
   const materias = (materiasData ?? []).filter(m => m.activo);
   const personal = (personalData ?? []).filter(p => p.activo);
@@ -32,9 +32,9 @@ function GestionMesasExamen() {
   const horarios = horariosData ?? [];
 
   // El docente a cargo de una mesa debe tener cargo de Profesor.
-  const esDocente = (personalId: string) => horarios.some(h => h.personalId === personalId && h.tipoCargo === 'Profesor');
+  const esDocente = (personalId: number) => horarios.some(h => h.personalId === personalId && h.tipoCargo === 'Profesor');
 
-  const esDocenteDisponible = (personalId: string): boolean => esDocente(personalId);
+  const esDocenteDisponible = (personalId: string): boolean => esDocente(Number(personalId));
 
   // El ciclo activo de esta sesión (ver CicloLectivoContext).
   const { cicloLectivoActivoId } = useCicloLectivo();
@@ -63,7 +63,7 @@ function GestionMesasExamen() {
     const materia = materias.find(m => m.id === materiaId);
     return materia ? `${materia.nombre} ${materia.nivel}°` : '—';
   };
-  const nombreDocente = (personalId: string) => {
+  const nombreDocente = (personalId: number) => {
     const p = personal.find(p => p.id === personalId);
     return p ? `${p.apellido}, ${p.nombre}` : '—';
   };
@@ -77,11 +77,14 @@ function GestionMesasExamen() {
   const handleGuardar = () => {
     if (!validarForm(esDocenteDisponible) || !cicloActivo || !esCicloActualEfectivo) return;
 
+    const materiaElegida = materias.find(m => m.id === Number(form.materiaId))!;
+    const personalElegido = personal.find(p => p.id === Number(form.personalId))!;
+
     if (modoEdicion && idEditando !== null) {
       setMesas(prev =>
         (prev ?? []).map(m =>
           m.id === idEditando
-            ? { ...m, materiaId: Number(form.materiaId), personalId: form.personalId, fecha: form.fecha, hora: form.hora, cupo: Number(form.cupo) }
+            ? { ...m, materiaId: Number(form.materiaId), materia: materiaElegida, personalId: Number(form.personalId), personal: personalElegido, fecha: form.fecha, hora: form.hora, cupo: Number(form.cupo) }
             : m
         )
       );
@@ -94,8 +97,11 @@ function GestionMesasExamen() {
         {
           id: nuevoId,
           materiaId: Number(form.materiaId),
-          personalId: form.personalId,
+          materia: materiaElegida,
+          personalId: Number(form.personalId),
+          personal: personalElegido,
           cicloLectivoId: cicloActivo.id,
+          cicloLectivo: cicloActivo,
           fecha: form.fecha,
           hora: form.hora,
           cupo: Number(form.cupo),

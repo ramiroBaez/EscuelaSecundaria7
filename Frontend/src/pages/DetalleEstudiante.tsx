@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useFetch } from '../hooks/useFetch';
+import { useApiFetch } from '../hooks/useApiFetch';
 import { useEstudianteModal } from '../hooks/useEstudianteModal';
 import type { Estudiante } from '../types/Estudiante';
 import type { ContactoEmergencia } from '../types/ContactoEmergencia';
@@ -36,20 +36,20 @@ const ESTADOS_INSCRIPCION: Array<EstadoInscripcion | 'Todos'> = [
 function DetalleEstudiante() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { data, loading, error } = useFetch<Estudiante[]>('/data/estudiantes.json');
-  const { data: contactosData, setData: setContactos, loading: loadingContactos, error: errorContactos } = useFetch<ContactoEmergencia[]>('/data/contactosEmergencia.json');
-  const { data: domiciliosData, loading: loadingDomicilios, error: errorDomicilios } = useFetch<Domicilio[]>('/data/domicilios.json');
-  const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useFetch<Inscripcion[]>('/data/inscripciones.json');
-  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useFetch<Cursada[]>('/data/cursadas.json');
-  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useFetch<Materia[]>('/data/materias.json');
-  const { data: cursosData, loading: loadingCursos, error: errorCursos } = useFetch<Curso[]>('/data/cursos.json');
-  const { data: periodosCargaData, loading: loadingPeriodos, error: errorPeriodos } = useFetch<PeriodoCarga[]>('/data/periodosCarga.json');
-  const { data: cargasNumericasData, loading: loadingCargasNum, error: errorCargasNum } = useFetch<CargaNumerica[]>('/data/cargasNumericas.json');
-  const { data: cargasValorativasData, loading: loadingCargasVal, error: errorCargasVal } = useFetch<CargaValorativa[]>('/data/cargasValorativas.json');
-  const { data: bloquesData, loading: loadingBloques, error: errorBloques } = useFetch<BloqueHorario[]>('/data/bloquesHorarios.json');
-  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
-  const { setData: setMatriculas, loading: loadingMatriculas, error: errorMatriculas } = useFetch<Matricula[]>('/data/matriculas.json');
-  const { data: aulasData, loading: loadingAulas, error: errorAulas } = useFetch<Aula[]>('/data/aulas.json');
+  const { data, loading, error } = useApiFetch<Estudiante[]>('/api/estudiantes');
+  const { data: contactosData, setData: setContactos, loading: loadingContactos, error: errorContactos } = useApiFetch<ContactoEmergencia[]>('/api/contactos-emergencia');
+  const { data: domiciliosData, loading: loadingDomicilios, error: errorDomicilios } = useApiFetch<Domicilio[]>('/api/domicilios');
+  const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useApiFetch<Inscripcion[]>('/api/inscripciones');
+  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/api/cursadas');
+  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/api/materias');
+  const { data: cursosData, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/api/cursos');
+  const { data: periodosCargaData, loading: loadingPeriodos, error: errorPeriodos } = useApiFetch<PeriodoCarga[]>('/api/periodos-carga');
+  const { data: cargasNumericasData, loading: loadingCargasNum, error: errorCargasNum } = useApiFetch<CargaNumerica[]>('/api/cargas-numericas');
+  const { data: cargasValorativasData, loading: loadingCargasVal, error: errorCargasVal } = useApiFetch<CargaValorativa[]>('/api/cargas-valorativas');
+  const { data: bloquesData, loading: loadingBloques, error: errorBloques } = useApiFetch<BloqueHorario[]>('/api/bloques-horarios');
+  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/api/ciclos-lectivos');
+  const { setData: setMatriculas, loading: loadingMatriculas, error: errorMatriculas } = useApiFetch<Matricula[]>('/api/matriculas');
+  const { data: aulasData, loading: loadingAulas, error: errorAulas } = useApiFetch<Aula[]>('/api/aulas');
 
   const [estudiante, setEstudiante]           = useState<Estudiante | null>(null);
   const [idSincronizado, setIdSincronizado] = useState<string | undefined>(undefined);
@@ -114,7 +114,7 @@ function DetalleEstudiante() {
       const proximoId = restantes.length > 0 ? Math.max(...restantes.map(c => c.id)) + 1 : 1;
       return [
         ...restantes,
-        ...form.contactos.map((c, idx) => ({ id: proximoId + idx, estudianteDni: dniActual, activo: true, ...c, dni: Number(c.dni), telefono: c.telefono })),
+        ...form.contactos.map((c, idx) => ({ id: proximoId + idx, estudianteDni: dniActual, estudiante, activo: true, ...c, dni: Number(c.dni), telefono: c.telefono })),
       ];
     });
 
@@ -288,12 +288,19 @@ function DetalleEstudiante() {
     const hoy = new Date().toISOString().slice(0, 10);
     const listaInscripciones = inscripcionesData ?? [];
     const proximoId = listaInscripciones.length > 0 ? Math.max(...listaInscripciones.map(i => i.id)) + 1 : 1;
+    const cursadaElegida = cursadasTodas.find(c => c.id === cursadaId)!;
+    const cursadaIntensifElegida = cursadaIntensificacionId !== undefined
+      ? cursadasTodas.find(c => c.id === cursadaIntensificacionId) ?? null
+      : null;
     const nuevaInscripcion: Inscripcion = {
       id: proximoId,
       estudianteDni: estudiante.dni,
+      estudiante,
       cursadaId,
+      cursada: cursadaElegida,
       tipo,
       cursadaIntensificacionId: cursadaIntensificacionId ?? null,
+      cursadaIntensificacion: cursadaIntensifElegida,
       estado: 'Regular',
       fecha: hoy,
       notaFinal: null,
@@ -308,7 +315,7 @@ function DetalleEstudiante() {
         if (matriculaActual && matriculaActual.cursoId === cursoMasAlto.id) return resultado;
         const restantes = resultado.filter(m => m.estudianteDni !== estudiante.dni);
         const proximoIdMatricula = restantes.length > 0 ? Math.max(...restantes.map(m => m.id)) + 1 : 1;
-        return [...restantes, { id: proximoIdMatricula, estudianteDni: estudiante.dni, cursoId: cursoMasAlto.id, fecha: hoy }];
+        return [...restantes, { id: proximoIdMatricula, estudianteDni: estudiante.dni, estudiante, cursoId: cursoMasAlto.id, curso: cursoMasAlto, fecha: hoy }];
       });
     }
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useFetch } from '../hooks/useFetch';
+import { useApiFetch } from '../hooks/useApiFetch';
 import { useToast } from '../hooks/useToast';
 import type { Estudiante } from '../types/Estudiante';
 import type { Inscripcion } from '../types/Inscripcion';
@@ -24,13 +24,13 @@ function DetalleMatriculadoCurso() {
   const { cursoId, id } = useParams<{ cursoId: string; id: string }>();
   const navigate = useNavigate();
 
-  const { data: cursosData, loading: loadingCursos, error: errorCursos } = useFetch<Curso[]>('/data/cursos.json');
-  const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useFetch<Estudiante[]>('/data/estudiantes.json');
-  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useFetch<Cursada[]>('/data/cursadas.json');
-  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useFetch<Materia[]>('/data/materias.json');
-  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
-  const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useFetch<Inscripcion[]>('/data/inscripciones.json');
-  const { setData: setMatriculas, loading: loadingMatriculas, error: errorMatriculas } = useFetch<Matricula[]>('/data/matriculas.json');
+  const { data: cursosData, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/api/cursos');
+  const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useApiFetch<Estudiante[]>('/api/estudiantes');
+  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/api/cursadas');
+  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/api/materias');
+  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/api/ciclos-lectivos');
+  const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useApiFetch<Inscripcion[]>('/api/inscripciones');
+  const { setData: setMatriculas, loading: loadingMatriculas, error: errorMatriculas } = useApiFetch<Matricula[]>('/api/matriculas');
   const { mostrarToast } = useToast();
 
   const curso = (cursosData ?? []).find(c => String(c.id) === cursoId);
@@ -89,7 +89,7 @@ function DetalleMatriculadoCurso() {
       const proximoId = restantes.length > 0 ? Math.max(...restantes.map(m => m.id)) + 1 : 1;
       return [
         ...restantes,
-        { id: proximoId, estudianteDni: estudiante.dni, cursoId: cursoMasAlto.id, fecha: new Date().toISOString().slice(0, 10) },
+        { id: proximoId, estudianteDni: estudiante.dni, estudiante, cursoId: cursoMasAlto.id, curso: cursoMasAlto, fecha: new Date().toISOString().slice(0, 10) },
       ];
     });
 

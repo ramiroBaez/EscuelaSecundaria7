@@ -1,10 +1,10 @@
 import { Fragment, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useFetch } from '../hooks/useFetch';
+import { useApiFetch } from '../hooks/useApiFetch';
 import { useToast } from '../hooks/useToast';
 import { nombreCurso, cursoEfectivoDe, type Curso } from '../types/Curso';
 import type { Matricula } from '../types/Matricula';
-import type { EstudianteListado } from '../types/EstudianteListado';
+import type { Estudiante } from '../types/Estudiante';
 import type { AsistenciaInstitucional, TipoAsistencia } from '../types/AsistenciaInstitucional';
 import type { Inscripcion } from '../types/Inscripcion';
 import type { Cursada } from '../types/Cursada';
@@ -32,16 +32,16 @@ function PasarListaCurso() {
   const navigate = useNavigate();
   const { mostrarToast } = useToast();
 
-  const { data: cursosData, loading: loadingCursos, error: errorCursos } = useFetch<Curso[]>('/data/cursos.json');
-  const { data: matriculasData, loading: loadingMatriculas, error: errorMatriculas } = useFetch<Matricula[]>('/data/matriculas.json');
-  const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useFetch<EstudianteListado[]>('/data/estudiantes_listado.json');
-  const { data: asistenciasData, setData: setAsistencias, loading: loadingAsistencias, error: errorAsistencias } = useFetch<AsistenciaInstitucional[]>('/data/asistenciasInstitucionales.json');
-  const { data: inscripcionesData, loading: loadingInscripciones, error: errorInscripciones } = useFetch<Inscripcion[]>('/data/inscripciones.json');
-  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useFetch<Cursada[]>('/data/cursadas.json');
-  const { data: bloquesData, loading: loadingBloques, error: errorBloques } = useFetch<BloqueHorario[]>('/data/bloquesHorarios.json');
-  const { data: aulasData, loading: loadingAulas, error: errorAulas } = useFetch<Aula[]>('/data/aulas.json');
-  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useFetch<Materia[]>('/data/materias.json');
-  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
+  const { data: cursosData, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/api/cursos');
+  const { data: matriculasData, loading: loadingMatriculas, error: errorMatriculas } = useApiFetch<Matricula[]>('/api/matriculas');
+  const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useApiFetch<Estudiante[]>('/api/estudiantes');
+  const { data: asistenciasData, setData: setAsistencias, loading: loadingAsistencias, error: errorAsistencias } = useApiFetch<AsistenciaInstitucional[]>('/api/asistencias-institucionales');
+  const { data: inscripcionesData, loading: loadingInscripciones, error: errorInscripciones } = useApiFetch<Inscripcion[]>('/api/inscripciones');
+  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/api/cursadas');
+  const { data: bloquesData, loading: loadingBloques, error: errorBloques } = useApiFetch<BloqueHorario[]>('/api/bloques-horarios');
+  const { data: aulasData, loading: loadingAulas, error: errorAulas } = useApiFetch<Aula[]>('/api/aulas');
+  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/api/materias');
+  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/api/ciclos-lectivos');
 
   const curso = (cursosData ?? []).find(c => String(c.id) === id);
   const estudiantes = estudiantesData ?? [];
@@ -61,7 +61,7 @@ function PasarListaCurso() {
   const matriculados = (matriculasData ?? [])
     .filter(m => curso !== undefined && cursoEfectivoDe(m.estudianteDni, inscripciones, cursadas, cursos, cicloActual?.id)?.id === curso.id)
     .map(m => estudiantes.find(e => e.dni === m.estudianteDni))
-    .filter((e): e is EstudianteListado => e !== undefined)
+    .filter((e): e is Estudiante => e !== undefined)
     .sort((a, b) => a.apellido.localeCompare(b.apellido));
 
   interface UbicacionActual {
@@ -173,7 +173,7 @@ function PasarListaCurso() {
   // cuenta media falta; falta en las dos completa la falta entera; si no falta en ninguna, o el
   // estudiante no tiene materias extracurriculares hoy (una sola apertura define todo el día),
   // el resultado es directo.
-  const tipoParaHoy = (est: EstudianteListado, registroExistente: AsistenciaInstitucional | undefined): TipoAsistencia => {
+  const tipoParaHoy = (est: Estudiante, registroExistente: AsistenciaInstitucional | undefined): TipoAsistencia => {
     const faltoEstaApertura = !presentes[est.id];
 
     if (!tieneExtracurricularHoy(est.dni)) {
@@ -204,6 +204,7 @@ function PasarListaCurso() {
         return {
           id: proximoId++,
           estudianteDni: est.dni,
+          estudiante: est,
           fecha: hoy,
           tipo: tipoParaHoy(est, registroExistente),
           justificada: registroExistente?.justificada ?? false,

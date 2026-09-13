@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { EstudianteListado } from '../../types/EstudianteListado';
+import type { Estudiante } from '../../types/Estudiante';
 import type { TipoInscripcion } from '../../types/Inscripcion';
 import { normalizarBusqueda as norm } from '../../constants/normalizarTexto';
 import EstadoBadge from '../elements/EstadoBadge';
@@ -8,7 +8,7 @@ import ComboboxCursadaIntensificacion from '../elements/ComboboxCursadaIntensifi
 import type { CursadaOpcion } from './CargaIntensificacionModal';
 
 interface EstudianteConDisponibilidad {
-  estudiante: EstudianteListado;
+  estudiante: Estudiante;
   // Motivo por el que no puede inscribirse a esta cursada; undefined si puede.
   motivo?: string;
   // Motivo por el que solo puede anotarse como oyente (no bloquea, a diferencia de `motivo`).

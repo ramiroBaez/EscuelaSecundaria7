@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useFetch } from '../hooks/useFetch';
+import { useApiFetch } from '../hooks/useApiFetch';
 import { usePeriodoCargaModal } from '../hooks/usePeriodoCargaModal';
 import { useToast } from '../hooks/useToast';
 import { useCicloLectivo } from '../hooks/useCicloLectivo';
@@ -13,8 +13,8 @@ import { TOAST } from '../constants/toastMessages';
 import { formatFecha, estaVigente } from '../constants/fechas';
 
 function GestionPeriodosCarga() {
-  const { data: periodosData, setData: setPeriodos, loading: loadingPeriodos, error: errorPeriodos } = useFetch<PeriodoCarga[]>('/data/periodosCarga.json');
-  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
+  const { data: periodosData, setData: setPeriodos, loading: loadingPeriodos, error: errorPeriodos } = useApiFetch<PeriodoCarga[]>('/api/periodos-carga');
+  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/api/ciclos-lectivos');
 
   const ciclos = ciclosData ?? [];
 
@@ -69,6 +69,7 @@ function GestionPeriodosCarga() {
           descripcion: form.descripcion,
           tipo: form.tipo as PeriodoCarga['tipo'],
           cicloLectivoId: cicloActivo.id,
+          cicloLectivo: cicloActivo,
           fechaIni: form.fechaIni,
           fechaFin: form.fechaFin,
         },

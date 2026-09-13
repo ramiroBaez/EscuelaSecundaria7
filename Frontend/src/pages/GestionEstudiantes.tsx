@@ -1,10 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { useFetch } from '../hooks/useFetch';
 import { useEstudianteModal } from '../hooks/useEstudianteModal';
 import { useBusqueda } from '../hooks/useBusqueda';
 import { useToast } from '../hooks/useToast';
-import type { EstudianteListado } from '../types/EstudianteListado';
+import { useApiFetch } from '../hooks/useApiFetch';
 import type { Estudiante } from '../types/Estudiante';
 import type { ContactoEmergencia } from '../types/ContactoEmergencia';
 import type { Domicilio } from '../types/Domicilio';
@@ -30,15 +29,14 @@ function GestionEstudiantes() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const { data: estudiantesData, setData: setEstudiantes, loading, error } = useFetch<EstudianteListado[]>('/data/estudiantes_listado.json');
-  const { data: estudiantesCompletosData, setData: setEstudiantesCompletos } = useFetch<Estudiante[]>('/data/estudiantes.json');
-  const { data: contactosData, setData: setContactos } = useFetch<ContactoEmergencia[]>('/data/contactosEmergencia.json');
-  const { data: domiciliosData, setData: setDomicilios } = useFetch<Domicilio[]>('/data/domicilios.json');
+  const { data: estudiantesData, setData: setEstudiantes, loading, error } = useApiFetch<Estudiante[]>('/api/estudiantes');
+  const { data: contactosData, setData: setContactos } = useApiFetch<ContactoEmergencia[]>('/api/contactos-emergencia');
+  const { data: domiciliosData, setData: setDomicilios } = useApiFetch<Domicilio[]>('/api/domicilios');
 
-  const estudiantesCompletos = estudiantesCompletosData ?? [];
-  const estudiantes = (estudiantesData ?? []).filter(est =>
-    estudiantesCompletos.find(e => e.id === est.id)?.activo !== false
-  );
+  // El listado y el detalle de Estudiante tienen la misma forma en la API real (a diferencia
+  // de los mocks, que los separaba en dos archivos distintos) — una sola fuente alcanza.
+  const estudiantesCompletos = estudiantesData ?? [];
+  const estudiantes = estudiantesCompletos.filter(est => est.activo !== false);
 
   const [estudianteAEliminar, setEstudianteAEliminar] = useState<number | null>(null);
 
@@ -123,18 +121,14 @@ function GestionEstudiantes() {
       edad: calcularEdad(form.fechaNacimiento),
     };
 
-    setEstudiantesCompletos(prev => [...(prev ?? []), nuevoEstudiante]);
-    setEstudiantes(prev => [
-      ...(prev ?? []),
-      { id: nuevoId, dni: Number(form.dni), apellido: form.apellido, nombre: form.nombre, estado: 'Regular' },
-    ]);
+    setEstudiantes(prev => [...(prev ?? []), nuevoEstudiante]);
 
     setContactos(prev => {
       const existentes = prev ?? [];
       const proximoId = existentes.length > 0 ? Math.max(...existentes.map(c => c.id)) + 1 : 1;
       return [
         ...existentes,
-        ...form.contactos.map((c, idx) => ({ id: proximoId + idx, estudianteDni: nuevoEstudiante.dni, activo: true, ...c, dni: Number(c.dni), telefono: c.telefono })),
+        ...form.contactos.map((c, idx) => ({ id: proximoId + idx, estudianteDni: nuevoEstudiante.dni, estudiante: nuevoEstudiante, activo: true, ...c, dni: Number(c.dni), telefono: c.telefono })),
       ];
     });
 
@@ -143,7 +137,7 @@ function GestionEstudiantes() {
       const proximoId = existentes.length > 0 ? Math.max(...existentes.map(d => d.id)) + 1 : 1;
       return [
         ...existentes,
-        { id: proximoId, estudianteDni: nuevoEstudiante.dni, calle: form.calle, numero: Number(form.numero) },
+        { id: proximoId, estudianteDni: nuevoEstudiante.dni, estudiante: nuevoEstudiante, calle: form.calle, numero: Number(form.numero) },
       ];
     });
 
@@ -155,7 +149,7 @@ function GestionEstudiantes() {
 
   const handleEliminar = () => {
     if (estudianteAEliminar === null) return;
-    setEstudiantesCompletos(prev => (prev ?? []).map(e => e.id === estudianteAEliminar ? { ...e, activo: false } : e));
+    setEstudiantes(prev => (prev ?? []).map(e => e.id === estudianteAEliminar ? { ...e, activo: false } : e));
     setEstudianteAEliminar(null);
     mostrarToast(TOAST.ESTUDIANTE_ELIMINADO);
   };

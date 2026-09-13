@@ -1,3 +1,7 @@
+import type { Personal } from './Personal';
+import type { BloqueHorario } from './BloqueHorario';
+import type { Curso } from './Curso';
+
 // La situación de revista y el tipo de cargo se definen por asignación horaria (no por un cargo
 // aparte): un mismo profesor puede ser, por ejemplo, titular en una cursada y suplente en otra a la vez.
 export type SituacionRevista =
@@ -19,13 +23,10 @@ export type TipoCargo =
 
 export interface AsignacionHoraria {
   id: number;
-  personalId: string;
-  /** Uno o más bloques (ej. un Directivo puede tener un horario distinto cada día). */
-  bloqueHorarioIds: number[];
+  personalId: number;
+  personal: Personal;
   tipoCargo: TipoCargo;
   situacionRevista: SituacionRevista;
-  /** Solo para Preceptor: uno o más cursos a cargo. */
-  cursoIds?: number[];
   fechaIni: string;
   /** Vacío mientras la asignación sigue vigente. */
   fechaFin: string;
@@ -34,4 +35,15 @@ export interface AsignacionHoraria {
    * titular que está cubriendo (mismo bloque horario, otra persona).
    */
   asignacionHorariaCubiertaId?: number;
+  asignacionHorariaCubierta: AsignacionHoraria | null;
+  /** Solo para Profesor: junto con `cursos` (en el detalle) determina qué cursadas dicta. */
+  materiaId: number | null;
+}
+
+export interface AsignacionHorariaDetalle extends AsignacionHoraria {
+  coberturas: AsignacionHoraria[];
+  /** Uno o más bloques (ej. un Directivo puede tener un horario distinto cada día). */
+  bloquesHorarios: BloqueHorario[];
+  /** Solo para Preceptor: uno o más cursos a cargo. */
+  cursos: Curso[];
 }

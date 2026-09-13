@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useFetch } from '../hooks/useFetch';
+import { useApiFetch } from '../hooks/useApiFetch';
+import { useApiFetchMany } from '../hooks/useApiFetchMany';
 import { usePersonalModal } from '../hooks/usePersonalModal';
 import { useBusqueda } from '../hooks/useBusqueda';
 import { useToast } from '../hooks/useToast';
 import type { Personal } from '../types/Personal';
 import type { Usuario } from '../types/Usuario';
-import type { AsignacionHoraria } from '../types/AsignacionHoraria';
+import type { AsignacionHoraria, AsignacionHorariaDetalle } from '../types/AsignacionHoraria';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
 import { nombreCurso, type Curso } from '../types/Curso';
@@ -26,17 +27,16 @@ import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
 
 function GestionPersonal() {
   const navigate = useNavigate();
-  const { data: personalData, setData: setPersonal, loading: loadingPersonal, error: errorPersonal } = useFetch<Personal[]>('/data/personal.json');
-  const { setData: setUsuarios, loading: loadingUsuarios, error: errorUsuarios } = useFetch<Usuario[]>('/data/usuarios.json');
-  const { data: horariosData, setData: setHorarios, loading: loadingHorarios, error: errorHorarios } = useFetch<AsignacionHoraria[]>('/data/asignacionesHorarias.json');
-  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useFetch<Cursada[]>('/data/cursadas.json');
-  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useFetch<Materia[]>('/data/materias.json');
-  const { data: cursosData,   loading: loadingCursos,   error: errorCursos   } = useFetch<Curso[]>('/data/cursos.json');
-  const { data: ciclosData,   loading: loadingCiclos,   error: errorCiclos   } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
-  const { data: bloquesData, setData: setBloques, loading: loadingBloques,  error: errorBloques  } = useFetch<BloqueHorario[]>('/data/bloquesHorarios.json');
+  const { data: personalData, setData: setPersonal, loading: loadingPersonal, error: errorPersonal } = useApiFetch<Personal[]>('/api/personal');
+  const { setData: setUsuarios, loading: loadingUsuarios, error: errorUsuarios } = useApiFetch<Usuario[]>('/api/usuarios');
+  const { data: horariosData, setData: setHorarios, loading: loadingHorarios, error: errorHorarios } = useApiFetch<AsignacionHoraria[]>('/api/asignaciones-horarias');
+  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/api/cursadas');
+  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/api/materias');
+  const { data: cursosData,   loading: loadingCursos,   error: errorCursos   } = useApiFetch<Curso[]>('/api/cursos');
+  const { data: ciclosData,   loading: loadingCiclos,   error: errorCiclos   } = useApiFetch<CicloLectivo[]>('/api/ciclos-lectivos');
+  const { data: bloquesData, setData: setBloques, loading: loadingBloques,  error: errorBloques  } = useApiFetch<BloqueHorario[]>('/api/bloques-horarios');
 
   const personal = personalData ?? [];
-  const horarios = horariosData ?? [];
   const cursadas = cursadasData ?? [];
   const materias = materiasData ?? [];
   const cursosLista = cursosData ?? [];
@@ -44,10 +44,16 @@ function GestionPersonal() {
   const bloques = bloquesData ?? [];
   const cicloActualId = cicloLectivoActual(ciclos)?.id;
 
-  const horariosDe = (personalId: string) => horarios.filter(h => h.personalId === personalId);
-  const esDocente = (personalId: string) => horariosDe(personalId).some(h => h.tipoCargo === 'Profesor');
+  // El listado de AsignacionHoraria no trae bloquesHorarios/cursos: hace falta el detalle de
+  // cada una para poder editar/mostrar coberturas.
+  const { data: horariosDetalleData } =
+    useApiFetchMany<AsignacionHorariaDetalle>('/api/asignaciones-horarias', (horariosData ?? []).map(h => h.id));
+  const horarios = horariosDetalleData ?? [];
+
+  const horariosDe = (personalId: number) => horarios.filter(h => h.personalId === personalId);
+  const esDocente = (personalId: number) => horariosDe(personalId).some(h => h.tipoCargo === 'Profesor');
   // Fecha en que cesó su último cargo: la más reciente entre las fechas de fin de sus asignaciones.
-  const fechaCese = (personalId: string): string | null => {
+  const fechaCese = (personalId: number): string | null => {
     const fechasFin = horariosDe(personalId).map(h => h.fechaFin).filter(f => f !== '');
     if (fechasFin.length === 0) return null;
     return fechasFin.reduce((max, f) => (f > max ? f : max));
@@ -61,7 +67,7 @@ function GestionPersonal() {
     return `${materia} — ${curso ? nombreCurso(curso) : '—'}`;
   };
 
-  const [personalAEliminar, setPersonalAEliminar] = useState<string | null>(null);
+  const [personalAEliminar, setPersonalAEliminar] = useState<number | null>(null);
   const {
     busquedaPersonal, setBusquedaPersonal,
     filtroDocencia, setFiltroDocencia,
@@ -97,7 +103,7 @@ function GestionPersonal() {
   // cubierta por otro profesor vigente.
   const cursadaOpciones = (horario: HorarioForm) => {
     const disponibles = cursadasDisponiblesParaHorario(
-      cursadas, cicloActualId, horarios, bloques, personalIdEditando ?? undefined
+      cursadas, cicloActualId, horarios, personalIdEditando ?? undefined
     );
     // La cursada ya asignada a este horario debe seguir apareciendo aunque esté temporalmente cubierta.
     const actual = horario.cursadaId ? cursadas.find(c => c.id === Number(horario.cursadaId)) : undefined;
@@ -127,20 +133,25 @@ function GestionPersonal() {
 
     if (modoEdicion && personalIdEditando) {
       setPersonal(prev => (prev ?? []).map(p => p.id === personalIdEditando ? { ...p, ...datosPersonal } : p));
+      const personalEditado = personal.find(p => p.id === personalIdEditando);
 
       const baseIdHorarioEdicion = (horariosData ?? []).length > 0 ? Math.max(...(horariosData ?? []).map(h => h.id)) + 1 : 1;
       setHorarios(prev => [
         ...(prev ?? []).filter(h => h.personalId !== personalIdEditando),
-        ...form.horarios.map((h, idx) => ({
-          id: baseIdHorarioEdicion + idx,
-          personalId: personalIdEditando,
-          bloqueHorarioIds: resolverBloques(h),
-          tipoCargo: h.tipoCargo as AsignacionHoraria['tipoCargo'],
-          situacionRevista: h.situacionRevista as AsignacionHoraria['situacionRevista'],
-          fechaIni: h.fechaIni,
-          fechaFin: h.fechaFin,
-          ...(h.tipoCargo === 'Preceptor' ? { cursoIds: h.cursoIds } : {}),
-        })),
+        ...form.horarios.map((h, idx) => {
+          resolverBloques(h);
+          return {
+            id: baseIdHorarioEdicion + idx,
+            personalId: personalIdEditando,
+            personal: personalEditado!,
+            tipoCargo: h.tipoCargo as AsignacionHoraria['tipoCargo'],
+            situacionRevista: h.situacionRevista as AsignacionHoraria['situacionRevista'],
+            fechaIni: h.fechaIni,
+            fechaFin: h.fechaFin,
+            asignacionHorariaCubierta: null,
+            materiaId: null,
+          };
+        }),
       ]);
 
       if (bloquesNuevos.length > 0) setBloques(prev => [...(prev ?? []), ...bloquesNuevos]);
@@ -149,55 +160,63 @@ function GestionPersonal() {
         // Auxiliar no tiene usuario asociado: si los cargos ya no incluyen ninguno con rol, se elimina su usuario.
         if (rolesAsignados.length === 0) return lista.filter(u => u.personalId !== personalIdEditando);
         if (lista.some(u => u.personalId === personalIdEditando)) {
-          return lista.map(u => u.personalId === personalIdEditando ? { ...u, roles: rolesAsignados } : u);
+          // Los roles ya no viven en Usuario (solo en el detalle de Rol vía usuarios): no hay
+          // nada que actualizar acá más que la existencia del usuario, que ya está garantizada.
+          return lista;
         }
         // Antes solo tenía cargos sin rol (ej. Auxiliar) y los nuevos cargos sí requieren uno.
         return [...lista, {
-          id: `u-${lista.length + 1}`,
+          id: lista.length > 0 ? Math.max(...lista.map(u => u.id)) + 1 : 1,
           personalId: personalIdEditando,
-          roles: rolesAsignados,
+          personal: personalEditado!,
           activo: true,
-          contrasenia: `hash_placeholder_${personalIdEditando}`,
         }];
       });
 
       cerrarModal();
       mostrarToast(TOAST.PERSONAL_MODIFICADO);
     } else {
-      const nuevoPersonalId = `per-${personal.length + 1}`;
-
-      setPersonal(prev => [...(prev ?? []), {
+      const nuevoPersonalId = personal.length > 0 ? Math.max(...personal.map(p => p.id)) + 1 : 1;
+      const nuevoPersonal: Personal = {
         id: nuevoPersonalId,
         ...datosPersonal,
         activo: true,
         fechaIngreso: new Date().toISOString().slice(0, 10),
-      }]);
+      };
+
+      setPersonal(prev => [...(prev ?? []), nuevoPersonal]);
 
       const baseIdHorarioNuevo = (horariosData ?? []).length > 0 ? Math.max(...(horariosData ?? []).map(h => h.id)) + 1 : 1;
       setHorarios(prev => [
         ...(prev ?? []),
-        ...form.horarios.map((h, idx) => ({
-          id: baseIdHorarioNuevo + idx,
-          personalId: nuevoPersonalId,
-          bloqueHorarioIds: resolverBloques(h),
-          tipoCargo: h.tipoCargo as AsignacionHoraria['tipoCargo'],
-          situacionRevista: h.situacionRevista as AsignacionHoraria['situacionRevista'],
-          fechaIni: h.fechaIni,
-          fechaFin: h.fechaFin,
-          ...(h.tipoCargo === 'Preceptor' ? { cursoIds: h.cursoIds } : {}),
-        })),
+        ...form.horarios.map((h, idx) => {
+          resolverBloques(h);
+          return {
+            id: baseIdHorarioNuevo + idx,
+            personalId: nuevoPersonalId,
+            personal: nuevoPersonal,
+            tipoCargo: h.tipoCargo as AsignacionHoraria['tipoCargo'],
+            situacionRevista: h.situacionRevista as AsignacionHoraria['situacionRevista'],
+            fechaIni: h.fechaIni,
+            fechaFin: h.fechaFin,
+            asignacionHorariaCubierta: null,
+            materiaId: null,
+          };
+        }),
       ]);
 
       if (bloquesNuevos.length > 0) setBloques(prev => [...(prev ?? []), ...bloquesNuevos]);
 
       if (rolesAsignados.length > 0) {
-        setUsuarios(prev => [...(prev ?? []), {
-          id: `u-${(prev ?? []).length + 1}`,
-          personalId: nuevoPersonalId,
-          roles: rolesAsignados,
-          activo: true,
-          contrasenia: `hash_placeholder_${nuevoPersonalId}`,
-        }]);
+        setUsuarios(prev => {
+          const lista = prev ?? [];
+          return [...lista, {
+            id: lista.length > 0 ? Math.max(...lista.map(u => u.id)) + 1 : 1,
+            personalId: nuevoPersonalId,
+            personal: nuevoPersonal,
+            activo: true,
+          }];
+        });
       }
 
       cerrarModal();
@@ -414,7 +433,7 @@ function GestionPersonal() {
                               <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                             </button>
                             <button
-                              onClick={() => abrirModalEdicion(p, horariosDePersonal, bloques)}
+                              onClick={() => abrirModalEdicion(p, horariosDePersonal)}
                               className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                               title="Editar"
                             >
@@ -472,7 +491,7 @@ function GestionPersonal() {
                         <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                       </button>
                       <button
-                        onClick={() => abrirModalEdicion(p, horariosDePersonal, bloques)}
+                        onClick={() => abrirModalEdicion(p, horariosDePersonal)}
                         className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                         title="Editar"
                       >

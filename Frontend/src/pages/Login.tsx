@@ -9,8 +9,33 @@ import { useFetch } from '../hooks/useFetch';
 import { useAuth } from '../hooks/useAuth';
 import { useCicloLectivo } from '../hooks/useCicloLectivo';
 import { cicloLectivoActual, nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
-import type { Personal } from '../types/Personal';
 import type { Usuario } from '../types/Usuario';
+import type { Personal } from '../types/Personal';
+
+// Login sigue autenticando contra los mocks (personal.json / usuarios.json) y no contra la API
+// real: el backend nunca serializa la contraseña, así que esta comparación en el cliente solo
+// puede hacerse con datos de mock. Se migra a un POST /api/auth/login real en un prompt aparte.
+// Estos tipos reflejan la forma VIEJA del mock (ids string, contrasenia en texto plano), ya
+// desalineada de Personal/Usuario reales (ids numéricos, sin contrasenia expuesta).
+interface PersonalMock {
+    id: string;
+    apellido: string;
+    nombre: string;
+    email: string;
+    dni: number;
+    cuil: string;
+    telefono: string;
+    activo: boolean;
+    fechaIngreso: string;
+}
+
+interface UsuarioMock {
+    id: string;
+    personalId: string;
+    roles: string[];
+    activo: boolean;
+    contrasenia: string;
+}
 
 function Login() {
     const navigate = useNavigate();
@@ -20,8 +45,8 @@ function Login() {
     const [errorServidor, setErrorServidor] = useState<string | null>(null);
 
     const { data: ciclosData } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
-    const { data: personalData, loading: loadingPersonal } = useFetch<Personal[]>('/data/personal.json');
-    const { data: usuariosData, loading: loadingUsuarios } = useFetch<Usuario[]>('/data/usuarios.json');
+    const { data: personalData, loading: loadingPersonal } = useFetch<PersonalMock[]>('/data/personal.json');
+    const { data: usuariosData, loading: loadingUsuarios } = useFetch<UsuarioMock[]>('/data/usuarios.json');
 
     const cicloActual = cicloLectivoActual(ciclosData ?? []);
     const nombreCicloActual = cicloActual ? nombreCicloLectivo(cicloActual) : '';
@@ -56,7 +81,9 @@ function Login() {
         }
 
         reiniciarCicloLectivoActivo();
-        login(usuario, personal);
+        // Cast temporal: el mock no tiene la forma real de Usuario/Personal (ids numéricos,
+        // sin contrasenia). Se reemplaza al migrar este login a la API real.
+        login(usuario as unknown as Usuario, personal as unknown as Personal);
         navigate('/', { replace: true });
     };
 

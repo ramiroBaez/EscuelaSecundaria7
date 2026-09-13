@@ -5,7 +5,7 @@ import type { Personal } from '../types/Personal';
 export interface AuthContextValue {
   usuarioActual: Usuario | null;
   personalActual: Personal | null;
-  personalIdActual: string | null;
+  personalIdActual: number | null;
   login: (usuario: Usuario, personal: Personal) => void;
   logout: () => void;
 }

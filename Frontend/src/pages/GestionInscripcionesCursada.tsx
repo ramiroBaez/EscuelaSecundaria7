@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useFetch } from '../hooks/useFetch';
+import { useApiFetch } from '../hooks/useApiFetch';
+import { useApiFetchMany } from '../hooks/useApiFetchMany';
 import { useToast } from '../hooks/useToast';
 import { useBusqueda } from '../hooks/useBusqueda';
 import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
 import { nombreCurso, cursoEfectivoDe, type Curso } from '../types/Curso';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
-import type { EstudianteListado } from '../types/EstudianteListado';
 import type { Estudiante } from '../types/Estudiante';
 import type { Matricula } from '../types/Matricula';
 import { evaluarElegibilidadCursada, promedioCargaHorariaCiclo, estadoPorNotaFinal, type Inscripcion, type TipoInscripcion } from '../types/Inscripcion';
@@ -15,7 +15,7 @@ import type { BloqueHorario } from '../types/BloqueHorario';
 import type { PeriodoCarga } from '../types/PeriodoCarga';
 import type { CargaValorativa } from '../types/CargaValorativa';
 import type { CargaNumerica } from '../types/CargaNumerica';
-import type { AsignacionHoraria } from '../types/AsignacionHoraria';
+import type { AsignacionHoraria, AsignacionHorariaDetalle } from '../types/AsignacionHoraria';
 import type { Personal } from '../types/Personal';
 import type { Aula } from '../types/Aula';
 import { cicloLectivoActual, type CicloLectivo } from '../types/CicloLectivo';
@@ -34,21 +34,25 @@ function GestionInscripcionesCursada() {
   const { cursoId, cursadaId } = useParams<{ cursoId: string; cursadaId: string }>();
   const navigate = useNavigate();
 
-  const { data: cursosData, loading: loadingCursos, error: errorCursos } = useFetch<Curso[]>('/data/cursos.json');
-  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useFetch<Cursada[]>('/data/cursadas.json');
-  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useFetch<Materia[]>('/data/materias.json');
-  const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useFetch<EstudianteListado[]>('/data/estudiantes_listado.json');
-  const { data: estudiantesCompletosData, loading: loadingEstudiantesCompletos, error: errorEstudiantesCompletos } = useFetch<Estudiante[]>('/data/estudiantes.json');
-  const { setData: setMatriculas, loading: loadingMatriculas, error: errorMatriculas } = useFetch<Matricula[]>('/data/matriculas.json');
-  const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useFetch<Inscripcion[]>('/data/inscripciones.json');
-  const { data: bloquesData, loading: loadingBloques, error: errorBloques } = useFetch<BloqueHorario[]>('/data/bloquesHorarios.json');
-  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
-  const { data: periodosData, loading: loadingPeriodos, error: errorPeriodos } = useFetch<PeriodoCarga[]>('/data/periodosCarga.json');
-  const { data: cargasValorativasData, loading: loadingCV, error: errorCV } = useFetch<CargaValorativa[]>('/data/cargasValorativas.json');
-  const { data: cargasNumericasData, loading: loadingCN, error: errorCN } = useFetch<CargaNumerica[]>('/data/cargasNumericas.json');
-  const { data: aulasData, loading: loadingAulas, error: errorAulas } = useFetch<Aula[]>('/data/aulas.json');
-  const { data: horariosData, loading: loadingHorarios, error: errorHorarios } = useFetch<AsignacionHoraria[]>('/data/asignacionesHorarias.json');
-  const { data: personalData, loading: loadingPersonal, error: errorPersonal } = useFetch<Personal[]>('/data/personal.json');
+  const { data: cursosData, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/api/cursos');
+  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/api/cursadas');
+  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/api/materias');
+  const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useApiFetch<Estudiante[]>('/api/estudiantes');
+  const { data: estudiantesCompletosData, loading: loadingEstudiantesCompletos, error: errorEstudiantesCompletos } = useApiFetch<Estudiante[]>('/api/estudiantes');
+  const { setData: setMatriculas, loading: loadingMatriculas, error: errorMatriculas } = useApiFetch<Matricula[]>('/api/matriculas');
+  const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useApiFetch<Inscripcion[]>('/api/inscripciones');
+  const { data: bloquesData, loading: loadingBloques, error: errorBloques } = useApiFetch<BloqueHorario[]>('/api/bloques-horarios');
+  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/api/ciclos-lectivos');
+  const { data: periodosData, loading: loadingPeriodos, error: errorPeriodos } = useApiFetch<PeriodoCarga[]>('/api/periodos-carga');
+  const { data: cargasValorativasData, loading: loadingCV, error: errorCV } = useApiFetch<CargaValorativa[]>('/api/cargas-valorativas');
+  const { data: cargasNumericasData, loading: loadingCN, error: errorCN } = useApiFetch<CargaNumerica[]>('/api/cargas-numericas');
+  const { data: aulasData, loading: loadingAulas, error: errorAulas } = useApiFetch<Aula[]>('/api/aulas');
+  const { data: horariosData, loading: loadingHorarios, error: errorHorarios } = useApiFetch<AsignacionHoraria[]>('/api/asignaciones-horarias');
+  const { data: personalData, loading: loadingPersonal, error: errorPersonal } = useApiFetch<Personal[]>('/api/personal');
+  // El listado de AsignacionHoraria no trae bloquesHorarios/cursos: hace falta el detalle de
+  // cada una para saber qué cursada o curso cubre.
+  const { data: horariosDetalleData } =
+    useApiFetchMany<AsignacionHorariaDetalle>('/api/asignaciones-horarias', (horariosData ?? []).map(h => h.id));
 
   const cursos = cursosData ?? [];
   const cursadas = cursadasData ?? [];
@@ -62,7 +66,7 @@ function GestionInscripcionesCursada() {
   const cargasValorativas = cargasValorativasData ?? [];
   const cargasNumericas = cargasNumericasData ?? [];
   const aulas = aulasData ?? [];
-  const horarios = horariosData ?? [];
+  const horariosDetalle = horariosDetalleData ?? [];
   const personal = personalData ?? [];
 
   const curso = cursos.find(c => String(c.id) === cursoId);
@@ -70,12 +74,12 @@ function GestionInscripcionesCursada() {
 
   // Profesor a cargo: la asignación horaria de tipo Profesor, vigente, cuyos bloques cubren
   // esta cursada (mismo criterio que se usa para no permitir cursadas duplicadas al asignar).
-  const asignacionProfesor = cursada ? asignacionQueCubreCursada(cursada.id, horarios, bloques) : undefined;
+  const asignacionProfesor = cursada ? asignacionQueCubreCursada(cursada.id, horariosDetalle) : undefined;
   const profesorACargo = asignacionProfesor ? personal.find(p => p.id === asignacionProfesor.personalId) : undefined;
 
   // Preceptor a cargo del curso de esta cursada (a diferencia del profesor, está a cargo de
   // uno o más cursos enteros, no de una cursada puntual).
-  const asignacionPreceptor = curso ? asignacionPreceptorDeCurso(curso.id, horarios) : undefined;
+  const asignacionPreceptor = curso ? asignacionPreceptorDeCurso(curso.id, horariosDetalle) : undefined;
   const preceptorACargo = asignacionPreceptor ? personal.find(p => p.id === asignacionPreceptor.personalId) : undefined;
 
   const esCicloActualEfectivo = cursada !== undefined && cursada.cicloLectivoId === cicloLectivoActual(ciclos)?.id;
@@ -172,16 +176,21 @@ function GestionInscripcionesCursada() {
     let proximoId = (inscripcionesData ?? []).length > 0 ? Math.max(...(inscripcionesData ?? []).map(i => i.id)) + 1 : 1;
     const nuevasInscripciones: Inscripcion[] = seleccion
       .map(({ id, tipo, cursadaIntensificacionId }) => {
-        const dni = estudiantes.find(e => e.id === id)?.dni;
-        return dni === undefined ? null : { dni, tipo, cursadaIntensificacionId };
+        const estudianteSel = estudiantes.find(e => e.id === id);
+        return estudianteSel === undefined ? null : { estudianteSel, tipo, cursadaIntensificacionId };
       })
-      .filter((s): s is { dni: number; tipo: TipoInscripcion; cursadaIntensificacionId: number | undefined } => s !== null)
-      .map(({ dni, tipo, cursadaIntensificacionId }) => ({
+      .filter((s): s is { estudianteSel: Estudiante; tipo: TipoInscripcion; cursadaIntensificacionId: number | undefined } => s !== null)
+      .map(({ estudianteSel, tipo, cursadaIntensificacionId }) => ({
         id: proximoId++,
-        estudianteDni: dni,
+        estudianteDni: estudianteSel.dni,
+        estudiante: estudianteSel,
         cursadaId: cursada.id,
+        cursada,
         tipo,
         cursadaIntensificacionId: cursadaIntensificacionId ?? null,
+        cursadaIntensificacion: cursadaIntensificacionId !== undefined
+          ? cursadas.find(c => c.id === cursadaIntensificacionId) ?? null
+          : null,
         estado: 'Regular',
         fecha: hoy,
         notaFinal: null,
@@ -205,7 +214,7 @@ function GestionInscripcionesCursada() {
         if (!matriculaActual || matriculaActual.cursoId !== cursoMasAlto.id) {
           const restantes = resultado.filter(m => m.estudianteDni !== nuevaInscripcion.estudianteDni);
           const proximoIdMatricula = restantes.length > 0 ? Math.max(...restantes.map(m => m.id)) + 1 : 1;
-          resultado = [...restantes, { id: proximoIdMatricula, estudianteDni: nuevaInscripcion.estudianteDni, cursoId: cursoMasAlto.id, fecha: hoy }];
+          resultado = [...restantes, { id: proximoIdMatricula, estudianteDni: nuevaInscripcion.estudianteDni, estudiante: nuevaInscripcion.estudiante, cursoId: cursoMasAlto.id, curso: cursoMasAlto, fecha: hoy }];
         }
       }
       return resultado;

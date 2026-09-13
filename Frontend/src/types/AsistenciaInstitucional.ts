@@ -1,3 +1,5 @@
+import type { Estudiante } from './Estudiante';
+
 export type TipoAsistencia = 'Asistencia Completa' | 'Falta Completa' | 'Media Falta';
 
 export interface AsistenciaInstitucional {
@@ -6,4 +8,5 @@ export interface AsistenciaInstitucional {
   fecha: string;
   tipo: TipoAsistencia;
   justificada: boolean;
+  estudiante: Estudiante;
 }

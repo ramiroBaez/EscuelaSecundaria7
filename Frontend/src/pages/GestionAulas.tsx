@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useFetch } from '../hooks/useFetch';
+import { useApiFetch } from '../hooks/useApiFetch';
 import { useAulaModal } from '../hooks/useAulaModal';
 import { useToast } from '../hooks/useToast';
 import type { Aula } from '../types/Aula';
@@ -9,7 +9,7 @@ import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
 
 function GestionAulas() {
-  const { data: aulasData, setData: setAulas, loading, error } = useFetch<Aula[]>('/data/aulas.json');
+  const { data: aulasData, setData: setAulas, loading, error } = useApiFetch<Aula[]>('/api/aulas');
   const aulas = (aulasData ?? []).filter(a => a.activo);
 
   const [aulaAEliminar, setAulaAEliminar] = useState<number | null>(null);

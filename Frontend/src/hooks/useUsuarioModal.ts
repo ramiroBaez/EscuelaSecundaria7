@@ -7,17 +7,19 @@ import { FORM_USUARIO_VACIO } from '../constants/usuarioForm';
 
 export function useUsuarioModal() {
   const [modalAbierto,    setModalAbierto]    = useState(false);
-  const [usuarioEditando, setUsuarioEditando] = useState<string | null>(null);
+  const [usuarioEditando, setUsuarioEditando] = useState<number | null>(null);
   const [form,            setForm]            = useState<FormUsuario>(FORM_USUARIO_VACIO);
   const [errores,         setErrores]         = useState<ErroresUsuario>({});
 
+  // El listado de usuarios no trae los roles anidados (solo el detalle de Rol los tiene),
+  // así que el formulario arranca sin preselección y se completa a mano.
   const abrirModalEdicion = (user: Usuario, personal: Personal) => {
     setUsuarioEditando(user.id);
     setForm({
       apellido: personal.apellido,
       nombre:   personal.nombre,
       dni:      String(personal.dni),
-      roles:    user.roles.length > 0 ? [...user.roles] : [''],
+      roles:    [''],
     });
     setErrores({});
     setModalAbierto(true);

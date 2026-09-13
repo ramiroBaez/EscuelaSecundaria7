@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useFetch } from '../hooks/useFetch';
+import { useApiFetch } from '../hooks/useApiFetch';
 import { useOrientacionModal } from '../hooks/useOrientacionModal';
 import { useToast } from '../hooks/useToast';
 import type { Orientacion } from '../types/Orientacion';
@@ -9,7 +9,7 @@ import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
 
 function GestionOrientaciones() {
-  const { data: orientacionesData, setData: setOrientaciones, loading, error } = useFetch<Orientacion[]>('/data/orientaciones.json');
+  const { data: orientacionesData, setData: setOrientaciones, loading, error } = useApiFetch<Orientacion[]>('/api/orientaciones');
   const orientaciones = orientacionesData ?? [];
 
   const [orientacionAEliminar, setOrientacionAEliminar] = useState<number | null>(null);
@@ -39,7 +39,7 @@ function GestionOrientaciones() {
       const nuevoId = orientaciones.length > 0
         ? Math.max(...orientaciones.map(e => e.id)) + 1
         : 1;
-      setOrientaciones(prev => [...(prev ?? []), { id: nuevoId, nombre: form.nombre }]);
+      setOrientaciones(prev => [...(prev ?? []), { id: nuevoId, nombre: form.nombre, activo: true }]);
       cerrarModal();
       mostrarToast(TOAST.ORIENTACION_CREADA);
     }

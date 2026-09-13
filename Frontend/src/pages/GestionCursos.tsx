@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useFetch } from '../hooks/useFetch';
+import { useApiFetch } from '../hooks/useApiFetch';
 import { useCursoModal } from '../hooks/useCursoModal';
 import { useToast } from '../hooks/useToast';
 import { nombreCurso, type Curso, type Turno } from '../types/Curso';
@@ -13,8 +13,8 @@ import { TOAST } from '../constants/toastMessages';
 
 function GestionCursos() {
   const navigate = useNavigate();
-  const { data: cursosData, setData: setCursos, loading: loadingCursos, error: errorCursos } = useFetch<Curso[]>('/data/cursos.json');
-  const { data: orientacionesData, loading: loadingOrientaciones, error: errorOrientaciones } = useFetch<Orientacion[]>('/data/orientaciones.json');
+  const { data: cursosData, setData: setCursos, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/api/cursos');
+  const { data: orientacionesData, loading: loadingOrientaciones, error: errorOrientaciones } = useApiFetch<Orientacion[]>('/api/orientaciones');
   const cursos = (cursosData ?? []).filter(c => c.activo);
   const orientaciones = orientacionesData ?? [];
 
@@ -71,13 +71,14 @@ function GestionCursos() {
     const nivel = Number(form.nivel);
     const orientacionId = nivel >= 4 && nivel <= 6 && form.orientacionId
       ? Number(form.orientacionId)
-      : undefined;
+      : null;
+    const orientacionElegida = orientacionId !== null ? orientaciones.find(o => o.id === orientacionId) ?? null : null;
 
     if (modoEdicion && idEditando !== null) {
       setCursos(prev =>
         (prev ?? []).map(c =>
           c.id === idEditando
-            ? { ...c, nivel, nombre: form.nombre, turno: form.turno as Turno, orientacionId }
+            ? { ...c, nivel, nombre: form.nombre, turno: form.turno as Turno, orientacionId, orientacion: orientacionElegida }
             : c
         )
       );
@@ -85,7 +86,7 @@ function GestionCursos() {
       mostrarToast(TOAST.CURSO_MODIFICADO);
     } else {
       const nuevoId = (cursosData ?? []).length > 0 ? Math.max(...(cursosData ?? []).map(c => c.id)) + 1 : 1;
-      setCursos(prev => [...(prev ?? []), { id: nuevoId, nivel, nombre: form.nombre, turno: form.turno as Turno, activo: true, orientacionId }]);
+      setCursos(prev => [...(prev ?? []), { id: nuevoId, nivel, nombre: form.nombre, turno: form.turno as Turno, activo: true, orientacionId, orientacion: orientacionElegida }]);
       cerrarModal();
       mostrarToast(TOAST.CURSO_CREADO);
     }
@@ -287,7 +288,7 @@ function GestionCursos() {
                       </span>
                     </td>
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">
-                      {nombreOrientacion(curso.orientacionId) ?? '—'}
+                      {curso.orientacion?.nombre ?? '—'}
                     </td>
                     <td></td>
                     <td className="px-4 py-3">
@@ -353,8 +354,8 @@ function GestionCursos() {
                   <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container text-on-secondary-container">
                     {turnoLabel(curso.turno)}
                   </span>
-                  {nombreOrientacion(curso.orientacionId) && (
-                    <span className="font-body text-xs text-on-surface-variant">{nombreOrientacion(curso.orientacionId)}</span>
+                  {curso.orientacion && (
+                    <span className="font-body text-xs text-on-surface-variant">{curso.orientacion.nombre}</span>
                   )}
                 </div>
                 <div className="flex items-center gap-xs flex-wrap shrink-0">

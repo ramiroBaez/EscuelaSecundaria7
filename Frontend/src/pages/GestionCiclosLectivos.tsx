@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useFetch } from '../hooks/useFetch';
+import { useApiFetch } from '../hooks/useApiFetch';
 import { useCicloLectivoModal } from '../hooks/useCicloLectivoModal';
 import { useToast } from '../hooks/useToast';
 import { useCicloLectivo } from '../hooks/useCicloLectivo';
@@ -11,7 +11,7 @@ import { TOAST } from '../constants/toastMessages';
 import { formatFecha } from '../constants/fechas';
 
 function GestionCiclosLectivos() {
-  const { data: ciclosData, setData: setCiclos, loading, error } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
+  const { data: ciclosData, setData: setCiclos, loading, error } = useApiFetch<CicloLectivo[]>('/api/ciclos-lectivos');
   const ciclos = ciclosData ?? [];
   const cicloActualId = cicloLectivoActual(ciclos)?.id;
   // El ciclo actual (más reciente) va primero, seguido del resto en orden de recentismo.

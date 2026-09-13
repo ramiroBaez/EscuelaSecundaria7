@@ -40,7 +40,7 @@ export const SITUACION_REVISTA_OPCIONES: SituacionRevista[] = [
 export function erroresPersonalDuplicado(
   datos: { dni: string; cuil: string; email: string },
   personalExistente: Personal[],
-  idExcluido: string | null
+  idExcluido: number | null
 ): ErroresPrincipalesPersonal {
   const otros = personalExistente.filter(p => p.id !== idExcluido);
   const errs: ErroresPrincipalesPersonal = {};

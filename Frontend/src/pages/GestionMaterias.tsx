@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { useFetch } from '../hooks/useFetch';
+import { useApiFetch } from '../hooks/useApiFetch';
 import { useMateriaModal } from '../hooks/useMateriaModal';
 import { useToast } from '../hooks/useToast';
 import type { Materia } from '../types/Materia';
@@ -10,7 +10,7 @@ import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
 
 function GestionMaterias() {
-  const { data: materiasData, setData: setMaterias, loading, error } = useFetch<Materia[]>('/data/materias.json');
+  const { data: materiasData, setData: setMaterias, loading, error } = useApiFetch<Materia[]>('/api/materias');
   const materias = (materiasData ?? []).filter(m => m.activo);
 
   const [materiaAEliminar, setMateriaAEliminar] = useState<number | null>(null);

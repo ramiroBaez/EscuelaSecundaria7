@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useFetch } from '../hooks/useFetch';
 import { useToast } from '../hooks/useToast';
+import { useApiFetch } from '../hooks/useApiFetch';
 import type { Estudiante } from '../types/Estudiante';
 import type { AsistenciaInstitucional, TipoAsistencia } from '../types/AsistenciaInstitucional';
 import { nombreCurso, type Curso } from '../types/Curso';
@@ -23,9 +23,9 @@ function DetalleEstudianteMiCurso() {
   const { cursoId, id } = useParams<{ cursoId: string; id: string }>();
   const navigate = useNavigate();
 
-  const { data: cursosData, loading: loadingCursos, error: errorCursos } = useFetch<Curso[]>('/data/cursos.json');
-  const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useFetch<Estudiante[]>('/data/estudiantes.json');
-  const { data: asistenciasData, setData: setAsistencias, loading: loadingAsistencias, error: errorAsistencias } = useFetch<AsistenciaInstitucional[]>('/data/asistenciasInstitucionales.json');
+  const { data: cursosData, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/api/cursos');
+  const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useApiFetch<Estudiante[]>('/api/estudiantes');
+  const { data: asistenciasData, setData: setAsistencias, loading: loadingAsistencias, error: errorAsistencias } = useApiFetch<AsistenciaInstitucional[]>('/api/asistencias-institucionales');
   const { mostrarToast } = useToast();
 
   const curso = (cursosData ?? []).find(c => String(c.id) === cursoId);

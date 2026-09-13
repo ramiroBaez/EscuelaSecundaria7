@@ -2,15 +2,15 @@ import { useState, useRef, useEffect } from 'react';
 import { useToast } from '../../hooks/useToast';
 import { TOAST } from '../../constants/toastMessages';
 import type { FormInscripcionMesa, ErroresInscripcionMesa } from '../../types/formTypes/inscripcionMesaFormTypes';
-import type { EstudianteListado } from '../../types/EstudianteListado';
+import type { Estudiante } from '../../types/Estudiante';
 import { normalizarBusqueda as norm } from '../../constants/normalizarTexto';
 
 interface InscripcionMesaModalProps {
   modoEdicion: boolean;
   form: FormInscripcionMesa;
   errores: ErroresInscripcionMesa;
-  egresadosDisponibles: EstudianteListado[];
-  estudianteActual?: EstudianteListado;
+  egresadosDisponibles: Estudiante[];
+  estudianteActual?: Estudiante;
   onClose: () => void;
   onGuardar: () => void;
   onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
@@ -29,7 +29,7 @@ function InscripcionMesaModal({
   onToggleAsistio,
 }: InscripcionMesaModalProps) {
   const { mostrarToast } = useToast();
-  const nombreEgresado = (e: EstudianteListado) => `${e.apellido}, ${e.nombre}`;
+  const nombreEgresado = (e: Estudiante) => `${e.apellido}, ${e.nombre}`;
 
   const [egresadoOpen, setEgresadoOpen] = useState(false);
   const egresadoRef = useRef<HTMLDivElement>(null);
@@ -59,7 +59,7 @@ function InscripcionMesaModal({
     onClose();
   };
 
-  const seleccionarEgresado = (e: EstudianteListado) => {
+  const seleccionarEgresado = (e: Estudiante) => {
     onChange({ target: { name: 'estudianteDni', value: String(e.dni) } } as React.ChangeEvent<HTMLInputElement>);
     setEgresadoQuery(nombreEgresado(e));
     setEgresadoOpen(false);

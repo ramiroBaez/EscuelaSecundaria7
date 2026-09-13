@@ -1,9 +1,9 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { useFetch } from '../hooks/useFetch';
+import { useApiFetch } from '../hooks/useApiFetch';
 import { useBusqueda } from '../hooks/useBusqueda';
 import { nombreCurso, cursoEfectivoDe, type Curso } from '../types/Curso';
 import type { Matricula } from '../types/Matricula';
-import type { EstudianteListado } from '../types/EstudianteListado';
+import type { Estudiante } from '../types/Estudiante';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
 import type { Inscripcion } from '../types/Inscripcion';
@@ -20,15 +20,15 @@ import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
 // matriculados del curso elegido, y con las columnas de los períodos de carga de tipo
 // "Intensificacion" (no Numerica/Valorativa).
 function Intensificaciones() {
-  const { data: cursosData, loading: loadingCursos, error: errorCursos } = useFetch<Curso[]>('/data/cursos.json');
-  const { data: matriculasData, loading: loadingMatriculas, error: errorMatriculas } = useFetch<Matricula[]>('/data/matriculas.json');
-  const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useFetch<EstudianteListado[]>('/data/estudiantes_listado.json');
-  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useFetch<Cursada[]>('/data/cursadas.json');
-  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useFetch<Materia[]>('/data/materias.json');
-  const { data: inscripcionesData, loading: loadingInscripciones, error: errorInscripciones } = useFetch<Inscripcion[]>('/data/inscripciones.json');
-  const { data: periodosData, loading: loadingPeriodos, error: errorPeriodos } = useFetch<PeriodoCarga[]>('/data/periodosCarga.json');
-  const { data: cargasIntensificacionData, loading: loadingCI, error: errorCI } = useFetch<CargaIntensificacion[]>('/data/cargasIntensificacion.json');
-  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
+  const { data: cursosData, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/api/cursos');
+  const { data: matriculasData, loading: loadingMatriculas, error: errorMatriculas } = useApiFetch<Matricula[]>('/api/matriculas');
+  const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useApiFetch<Estudiante[]>('/api/estudiantes');
+  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/api/cursadas');
+  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/api/materias');
+  const { data: inscripcionesData, loading: loadingInscripciones, error: errorInscripciones } = useApiFetch<Inscripcion[]>('/api/inscripciones');
+  const { data: periodosData, loading: loadingPeriodos, error: errorPeriodos } = useApiFetch<PeriodoCarga[]>('/api/periodos-carga');
+  const { data: cargasIntensificacionData, loading: loadingCI, error: errorCI } = useApiFetch<CargaIntensificacion[]>('/api/cargas-intensificacion');
+  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/api/ciclos-lectivos');
 
   const cursos = cursosData ?? [];
   const estudiantes = estudiantesData ?? [];
@@ -101,7 +101,7 @@ function Intensificaciones() {
     .filter((x): x is { matricula: Matricula; curso: Curso } => x.curso !== undefined)
     .filter(({ curso }) => filtroCurso === '' || curso.id === filtroCurso)
     .map(({ matricula, curso }) => ({ matricula, curso, estudiante: estudiantes.find(e => e.dni === matricula.estudianteDni) }))
-    .filter((x): x is { matricula: Matricula; curso: Curso; estudiante: EstudianteListado } => x.estudiante !== undefined)
+    .filter((x): x is { matricula: Matricula; curso: Curso; estudiante: Estudiante } => x.estudiante !== undefined)
     // Solo interesan a esta pantalla los matriculados con al menos una inscripción de intensificación.
     .filter(({ estudiante }) => intensificacionesDelEstudiante(estudiante.dni).length > 0)
     .sort((a, b) => a.estudiante.apellido.localeCompare(b.estudiante.apellido));
