@@ -31,6 +31,9 @@ const envSchema = z.object({
     .int("PORT debe ser un número entero")
     .positive("PORT debe ser un número positivo")
     .default(3000),
+  FRONTEND_URL: z
+    .string("FRONTEND_URL debe ser texto")
+    .min(1, "FRONTEND_URL es obligatoria"),
 });
 
 const resultado = envSchema.safeParse(process.env);
