@@ -5,6 +5,7 @@ import type { ErroresBloqueLibre, FormPersonal, ErroresPrincipalesPersonal, Erro
 import type { OpcionConLabel } from '../../types/OpcionConLabel';
 import { TIPO_CARGO_OPCIONES } from '../../constants/cargoJerarquia';
 import { SITUACION_REVISTA_OPCIONES } from '../../constants/personalForm';
+import { situacionRevistaLabel, type SituacionRevista } from '../../types/AsignacionHoraria';
 import { DIAS_SEMANA_OPCIONES } from '../../constants/bloqueHorarioForm';
 import { normalizarBusqueda as norm } from '../../constants/normalizarTexto';
 
@@ -39,9 +40,10 @@ interface DropdownCampoProps {
   placeholder: string;
   error?: string;
   onSelect: (valor: string) => void;
+  renderLabel?: (opcion: string) => string;
 }
 
-function DropdownCampo({ label, valor, opciones, placeholder, error, onSelect }: DropdownCampoProps) {
+function DropdownCampo({ label, valor, opciones, placeholder, error, onSelect, renderLabel = o => o }: DropdownCampoProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -66,7 +68,7 @@ function DropdownCampo({ label, valor, opciones, placeholder, error, onSelect }:
           }`}
         >
           <span style={{ color: valor ? 'var(--on-surface)' : 'var(--on-surface-variant)' }}>
-            {valor || placeholder}
+            {valor ? renderLabel(valor) : placeholder}
           </span>
           <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none transition-transform duration-200 ${open ? 'rotate-180' : ''}`}>
             expand_more
@@ -88,7 +90,7 @@ function DropdownCampo({ label, valor, opciones, placeholder, error, onSelect }:
                     valor === o ? 'bg-secondary-container text-on-secondary-container font-semibold' : 'text-on-surface hover:bg-surface-container-high'
                   }`}
                 >
-                  {o}
+                  {renderLabel(o)}
                 </button>
               </li>
             ))}
@@ -491,6 +493,12 @@ function PersonalModal({
             <h4 className="font-label text-label-md font-bold text-on-surface">
               Asignaciones Horarias
             </h4>
+            <p className="font-body text-xs text-on-surface-variant -mt-2">
+              El cargo, la situación de revista y las fechas se guardan. Los bloques horarios propios
+              y los cursos a cargo todavía no se pueden asociar a la asignación desde acá (falta ese
+              endpoint en el backend): al guardar no se persisten y se pierden los que ya tuviera esta
+              asignación.
+            </p>
 
             {form.horarios.map((horario, idx) => (
               <div key={idx} className="bg-surface-container rounded-xl p-4 flex flex-col gap-3">
@@ -549,6 +557,7 @@ function PersonalModal({
                     placeholder="Seleccioná una situación"
                     error={erroresHorarios[idx]?.situacionRevista}
                     onSelect={v => onHorarioChange(idx, 'situacionRevista', v)}
+                    renderLabel={v => situacionRevistaLabel(v as SituacionRevista)}
                   />
 
                   <div className="flex flex-col gap-1.5">

@@ -4,6 +4,9 @@ import { useEstudianteModal } from '../hooks/useEstudianteModal';
 import { useBusqueda } from '../hooks/useBusqueda';
 import { useToast } from '../hooks/useToast';
 import { useApiFetch } from '../hooks/useApiFetch';
+import { useAuth } from '../hooks/useAuth';
+import { apiFetch, ApiError } from '../services/api';
+import { PERMISOS } from '../constants/permisos';
 import type { Estudiante } from '../types/Estudiante';
 import type { ContactoEmergencia } from '../types/ContactoEmergencia';
 import type { Domicilio } from '../types/Domicilio';
@@ -29,9 +32,9 @@ function GestionEstudiantes() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const { data: estudiantesData, setData: setEstudiantes, loading, error } = useApiFetch<Estudiante[]>('/api/estudiantes');
-  const { data: contactosData, setData: setContactos } = useApiFetch<ContactoEmergencia[]>('/api/contactos-emergencia');
-  const { data: domiciliosData, setData: setDomicilios } = useApiFetch<Domicilio[]>('/api/domicilios');
+  const { data: estudiantesData, setData: setEstudiantes, loading, error } = useApiFetch<Estudiante[]>('/estudiantes');
+  const { data: contactosData, setData: setContactos } = useApiFetch<ContactoEmergencia[]>('/contactos-emergencia');
+  const { data: domiciliosData, setData: setDomicilios } = useApiFetch<Domicilio[]>('/domicilios');
 
   // El listado y el detalle de Estudiante tienen la misma forma en la API real (a diferencia
   // de los mocks, que los separaba en dos archivos distintos) — una sola fuente alcanza.
@@ -42,6 +45,7 @@ function GestionEstudiantes() {
 
   const { busqueda, setBusqueda } = useBusqueda();
   const { mostrarToast } = useToast();
+  const { tienePermiso } = useAuth();
 
   // El filtro por estado es una acción puntual disparada por navegación (p.ej.
   // "Revisar" desde Alertas de Regularidad), no una búsqueda persistente como
@@ -86,27 +90,10 @@ function GestionEstudiantes() {
 
   // ── Guardar ───────────────────────────────────────────────────────────────
 
-  const handleGuardar = () => {
+  const handleGuardar = async () => {
     if (!validarForm(estudiantesCompletos)) return;
 
-    if (modoEdicion && idEditando !== null) {
-      setEstudiantes(prev =>
-        (prev ?? []).map(est =>
-          est.id === idEditando
-            ? { ...est, apellido: form.apellido, nombre: form.nombre }
-            : est
-        )
-      );
-      cerrarModal();
-      mostrarToast(TOAST.ESTUDIANTE_MODIFICADO);
-      return;
-    }
-
-    const nuevoId = estudiantesCompletos.length > 0 ? Math.max(...estudiantesCompletos.map(e => e.id)) + 1 : 1;
-
-    const nuevoEstudiante: Estudiante = {
-      id: nuevoId,
-      activo: true,
+    const datosPrincipales = {
       apellido: form.apellido,
       nombre: form.nombre,
       dni: Number(form.dni),
@@ -117,41 +104,91 @@ function GestionEstudiantes() {
       folio: Number(form.folio),
       libro: Number(form.libro),
       nacionalidad: form.nacionalidad,
-      estado: 'Regular',
       edad: calcularEdad(form.fechaNacimiento),
     };
 
-    setEstudiantes(prev => [...(prev ?? []), nuevoEstudiante]);
+    try {
+      let estudianteGuardado: Estudiante;
 
-    setContactos(prev => {
-      const existentes = prev ?? [];
-      const proximoId = existentes.length > 0 ? Math.max(...existentes.map(c => c.id)) + 1 : 1;
-      return [
-        ...existentes,
-        ...form.contactos.map((c, idx) => ({ id: proximoId + idx, estudianteDni: nuevoEstudiante.dni, estudiante: nuevoEstudiante, activo: true, ...c, dni: Number(c.dni), telefono: c.telefono })),
-      ];
-    });
+      if (modoEdicion && idEditando !== null) {
+        estudianteGuardado = await apiFetch<Estudiante>(`/estudiantes/${idEditando}`, {
+          method: 'PUT',
+          body: JSON.stringify(datosPrincipales),
+        });
+        setEstudiantes(prev => (prev ?? []).map(e => e.id === idEditando ? estudianteGuardado : e));
+      } else {
+        estudianteGuardado = await apiFetch<Estudiante>('/estudiantes', {
+          method: 'POST',
+          body: JSON.stringify({ ...datosPrincipales, activo: true, estado: 'Regular' }),
+        });
+        setEstudiantes(prev => [...(prev ?? []), estudianteGuardado]);
+      }
 
-    setDomicilios(prev => {
-      const existentes = prev ?? [];
-      const proximoId = existentes.length > 0 ? Math.max(...existentes.map(d => d.id)) + 1 : 1;
-      return [
-        ...existentes,
-        { id: proximoId, estudianteDni: nuevoEstudiante.dni, estudiante: nuevoEstudiante, calle: form.calle, numero: Number(form.numero) },
-      ];
-    });
+      // Contactos de emergencia: el formulario no rastrea el id de cada contacto existente
+      // (se puede agregar/quitar filas libremente), así que se dan de baja lógica todos los que
+      // ya tenía esta persona y se crean de nuevo a partir del formulario — mismo enfoque de
+      // reemplazo total que ya se usa para las asignaciones horarias de Personal.
+      const contactosExistentes = (contactosData ?? []).filter(c => c.estudianteDni === estudianteGuardado.dni);
+      for (const c of contactosExistentes) {
+        await apiFetch(`/contactos-emergencia/${c.id}`, { method: 'PATCH' });
+      }
+      const contactosNuevos = await Promise.all(form.contactos.map(c =>
+        apiFetch<ContactoEmergencia>('/contactos-emergencia', {
+          method: 'POST',
+          body: JSON.stringify({
+            estudianteDni: estudianteGuardado.dni,
+            activo: true,
+            nombre: c.nombre,
+            apellido: c.apellido,
+            dni: Number(c.dni),
+            cuil: c.cuil,
+            email: c.email,
+            telefono: c.telefono,
+          }),
+        })
+      ));
+      // El POST no devuelve el `estudiante` anidado (solo lo trae el listado/detalle real).
+      setContactos(prev => [
+        ...(prev ?? []).filter(c => c.estudianteDni !== estudianteGuardado.dni),
+        ...contactosNuevos.map(c => ({ ...c, estudiante: estudianteGuardado })),
+      ]);
 
-    cerrarModal();
-    mostrarToast(TOAST.ESTUDIANTE_CREADO);
+      // Domicilio: el formulario exige calle/número siempre, así que hay exactamente uno por
+      // estudiante (se actualiza el existente o se crea el primero).
+      const domicilioExistente = (domiciliosData ?? []).find(d => d.estudianteDni === estudianteGuardado.dni);
+      const datosDomicilio = {
+        estudianteDni: estudianteGuardado.dni,
+        calle: form.calle,
+        numero: Number(form.numero),
+      };
+      const domicilioGuardado = domicilioExistente
+        ? await apiFetch<Domicilio>(`/domicilios/${domicilioExistente.id}`, { method: 'PUT', body: JSON.stringify(datosDomicilio) })
+        : await apiFetch<Domicilio>('/domicilios', { method: 'POST', body: JSON.stringify(datosDomicilio) });
+      setDomicilios(prev => [
+        ...(prev ?? []).filter(d => d.estudianteDni !== estudianteGuardado.dni),
+        { ...domicilioGuardado, estudiante: estudianteGuardado },
+      ]);
+
+      cerrarModal();
+      mostrarToast(modoEdicion ? TOAST.ESTUDIANTE_MODIFICADO : TOAST.ESTUDIANTE_CREADO);
+    } catch (e) {
+      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo guardar el estudiante.');
+    }
   };
 
   // ── Eliminar (baja lógica) ────────────────────────────────────────────────
 
-  const handleEliminar = () => {
+  const handleEliminar = async () => {
     if (estudianteAEliminar === null) return;
-    setEstudiantes(prev => (prev ?? []).map(e => e.id === estudianteAEliminar ? { ...e, activo: false } : e));
-    setEstudianteAEliminar(null);
-    mostrarToast(TOAST.ESTUDIANTE_ELIMINADO);
+    try {
+      const desactivado = await apiFetch<Estudiante>(`/estudiantes/${estudianteAEliminar}`, { method: 'PATCH' });
+      setEstudiantes(prev => (prev ?? []).map(e => e.id === estudianteAEliminar ? desactivado : e));
+      mostrarToast(TOAST.ESTUDIANTE_ELIMINADO);
+    } catch (e) {
+      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo eliminar al estudiante.');
+    } finally {
+      setEstudianteAEliminar(null);
+    }
   };
 
   // ── Estados de carga ──────────────────────────────────────────────────────
@@ -173,13 +210,15 @@ function GestionEstudiantes() {
             Administra el listado de estudiantes del sistema.
           </p>
         </div>
-        <button
-          onClick={abrirModalNuevo}
-          className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
-        >
-          <span className="material-symbols-outlined text-[1.25rem]">add</span>
-          Nuevo Estudiante
-        </button>
+        {tienePermiso(PERMISOS.ESTUDIANTES.crear) && (
+          <button
+            onClick={abrirModalNuevo}
+            className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
+          >
+            <span className="material-symbols-outlined text-[1.25rem]">add</span>
+            Nuevo Estudiante
+          </button>
+        )}
       </div>
 
       {/* Buscador */}

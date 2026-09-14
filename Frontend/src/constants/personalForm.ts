@@ -32,8 +32,8 @@ export const SITUACION_REVISTA_OPCIONES: SituacionRevista[] = [
   'Titular',
   'Provisional',
   'Suplente',
-  'Titular Interino',
-  'Servicio Provisorio',
+  'TitularInterino',
+  'ServicioProvisorio',
 ];
 
 // El DNI, CUIL y email no pueden repetirse entre distintas personas del personal.

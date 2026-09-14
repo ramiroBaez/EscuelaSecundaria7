@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useApiFetch } from '../hooks/useApiFetch';
 import { useToast } from '../hooks/useToast';
+import { apiFetch, ApiError } from '../services/api';
 import type { Estudiante } from '../types/Estudiante';
 import type { Inscripcion } from '../types/Inscripcion';
 import type { Cursada } from '../types/Cursada';
@@ -24,13 +25,13 @@ function DetalleMatriculadoCurso() {
   const { cursoId, id } = useParams<{ cursoId: string; id: string }>();
   const navigate = useNavigate();
 
-  const { data: cursosData, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/api/cursos');
-  const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useApiFetch<Estudiante[]>('/api/estudiantes');
-  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/api/cursadas');
-  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/api/materias');
-  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/api/ciclos-lectivos');
-  const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useApiFetch<Inscripcion[]>('/api/inscripciones');
-  const { setData: setMatriculas, loading: loadingMatriculas, error: errorMatriculas } = useApiFetch<Matricula[]>('/api/matriculas');
+  const { data: cursosData, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/cursos');
+  const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useApiFetch<Estudiante[]>('/estudiantes');
+  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/cursadas');
+  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/materias');
+  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/ciclos-lectivos');
+  const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useApiFetch<Inscripcion[]>('/inscripciones');
+  const { data: matriculasData, setData: setMatriculas, loading: loadingMatriculas, error: errorMatriculas } = useApiFetch<Matricula[]>('/matriculas');
   const { mostrarToast } = useToast();
 
   const curso = (cursosData ?? []).find(c => String(c.id) === cursoId);
@@ -61,40 +62,48 @@ function DetalleMatriculadoCurso() {
 
   const [inscripcionAEliminar, setInscripcionAEliminar] = useState<number | null>(null);
 
-  const handleDesinscribir = () => {
+  const handleDesinscribir = async () => {
     if (inscripcionAEliminar === null || !estudiante) return;
 
-    const inscripcionesRestantes = inscripciones.filter(
-      i => i.estudianteDni === estudiante.dni && i.id !== inscripcionAEliminar
-    );
-    setInscripciones(prev => (prev ?? []).filter(i => i.id !== inscripcionAEliminar));
+    try {
+      await apiFetch(`/inscripciones/${inscripcionAEliminar}`, { method: 'DELETE' });
+      setInscripciones(prev => (prev ?? []).filter(i => i.id !== inscripcionAEliminar));
 
-    // La matrícula se recalcula sobre las inscripciones restantes del ciclo lectivo actual:
-    // si el curso más alto no cambió, se conserva tal cual (con su fecha original); si
-    // cambió, pasa al nuevo curso más alto (el "próximo más bajo" tras sacar la matrícula
-    // que tenía); y si ya no quedan inscripciones vigentes en ningún curso, se elimina la
-    // matrícula por completo.
-    const cursoMasAlto = cursoEfectivoDe(estudiante.dni, inscripcionesRestantes, cursadasTodas, cursos, cicloLectivoActual(ciclos)?.id);
-    setMatriculas(prevMatriculas => {
-      const resultado = prevMatriculas ?? [];
-      const matriculaActual = resultado.find(m => m.estudianteDni === estudiante.dni);
+      // La matrícula se recalcula sobre las inscripciones restantes del ciclo lectivo actual:
+      // si el curso más alto no cambió, se conserva tal cual (con su fecha original); si
+      // cambió, pasa al nuevo curso más alto (el "próximo más bajo" tras sacar la matrícula
+      // que tenía); y si ya no quedan inscripciones vigentes en ningún curso, se elimina la
+      // matrícula por completo.
+      const inscripcionesRestantes = inscripciones.filter(
+        i => i.estudianteDni === estudiante.dni && i.id !== inscripcionAEliminar
+      );
+      const cursoMasAlto = cursoEfectivoDe(estudiante.dni, inscripcionesRestantes, cursadasTodas, cursos, cicloLectivoActual(ciclos)?.id);
+      const matriculaActual = (matriculasData ?? []).find(m => m.estudianteDni === estudiante.dni);
 
-      if (matriculaActual && cursoMasAlto && matriculaActual.cursoId === cursoMasAlto.id) {
-        return resultado;
+      if (!(matriculaActual && cursoMasAlto && matriculaActual.cursoId === cursoMasAlto.id)) {
+        if (!cursoMasAlto) {
+          if (matriculaActual) {
+            await apiFetch(`/matriculas/${matriculaActual.id}`, { method: 'DELETE' });
+            setMatriculas(prev => (prev ?? []).filter(m => m.id !== matriculaActual.id));
+          }
+        } else {
+          const datosMatricula = { estudianteDni: estudiante.dni, cursoId: cursoMasAlto.id, fecha: new Date().toISOString().slice(0, 10) };
+          const matriculaGuardada = matriculaActual
+            ? await apiFetch<Matricula>(`/matriculas/${matriculaActual.id}`, { method: 'PUT', body: JSON.stringify(datosMatricula) })
+            : await apiFetch<Matricula>('/matriculas', { method: 'POST', body: JSON.stringify(datosMatricula) });
+          setMatriculas(prev => [
+            ...(prev ?? []).filter(m => m.estudianteDni !== estudiante.dni),
+            { ...matriculaGuardada, estudiante, curso: cursoMasAlto },
+          ]);
+        }
       }
 
-      const restantes = resultado.filter(m => m.estudianteDni !== estudiante.dni);
-      if (!cursoMasAlto) return restantes;
-
-      const proximoId = restantes.length > 0 ? Math.max(...restantes.map(m => m.id)) + 1 : 1;
-      return [
-        ...restantes,
-        { id: proximoId, estudianteDni: estudiante.dni, estudiante, cursoId: cursoMasAlto.id, curso: cursoMasAlto, fecha: new Date().toISOString().slice(0, 10) },
-      ];
-    });
-
-    setInscripcionAEliminar(null);
-    mostrarToast(TOAST.INSCRIPCION_ELIMINADA);
+      setInscripcionAEliminar(null);
+      mostrarToast(TOAST.INSCRIPCION_ELIMINADA);
+    } catch (e) {
+      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo desinscribir al estudiante.');
+      setInscripcionAEliminar(null);
+    }
   };
 
   // ── Estados de carga ──────────────────────────────────────────────────────

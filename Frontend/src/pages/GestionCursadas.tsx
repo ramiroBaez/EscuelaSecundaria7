@@ -13,12 +13,12 @@ import EstadoCarga from '../components/elements/EstadoCarga';
 
 function GestionCursadas() {
   const navigate = useNavigate();
-  const { data: cursosData, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/api/cursos');
-  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/api/cursadas');
-  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/api/materias');
-  const { data: aulasData, loading: loadingAulas, error: errorAulas } = useApiFetch<Aula[]>('/api/aulas');
-  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/api/ciclos-lectivos');
-  const { data: bloquesData, loading: loadingBloques, error: errorBloques } = useApiFetch<BloqueHorario[]>('/api/bloques-horarios');
+  const { data: cursosData, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/cursos');
+  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/cursadas');
+  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/materias');
+  const { data: aulasData, loading: loadingAulas, error: errorAulas } = useApiFetch<Aula[]>('/aulas');
+  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/ciclos-lectivos');
+  const { data: bloquesData, loading: loadingBloques, error: errorBloques } = useApiFetch<BloqueHorario[]>('/bloques-horarios');
 
   const cursos = cursosData ?? [];
   const materias = materiasData ?? [];

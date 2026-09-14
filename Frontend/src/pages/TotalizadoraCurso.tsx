@@ -23,16 +23,16 @@ function TotalizadoraCurso() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const { data: cursosData, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/api/cursos');
-  const { data: matriculasData, loading: loadingMatriculas, error: errorMatriculas } = useApiFetch<Matricula[]>('/api/matriculas');
-  const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useApiFetch<Estudiante[]>('/api/estudiantes');
-  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/api/cursadas');
-  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/api/materias');
-  const { data: inscripcionesData, loading: loadingInscripciones, error: errorInscripciones } = useApiFetch<Inscripcion[]>('/api/inscripciones');
-  const { data: periodosData, loading: loadingPeriodos, error: errorPeriodos } = useApiFetch<PeriodoCarga[]>('/api/periodos-carga');
-  const { data: cargasNumericasData, loading: loadingCN, error: errorCN } = useApiFetch<CargaNumerica[]>('/api/cargas-numericas');
-  const { data: cargasValorativasData, loading: loadingCV, error: errorCV } = useApiFetch<CargaValorativa[]>('/api/cargas-valorativas');
-  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/api/ciclos-lectivos');
+  const { data: cursosData, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/cursos');
+  const { data: matriculasData, loading: loadingMatriculas, error: errorMatriculas } = useApiFetch<Matricula[]>('/matriculas');
+  const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useApiFetch<Estudiante[]>('/estudiantes');
+  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/cursadas');
+  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/materias');
+  const { data: inscripcionesData, loading: loadingInscripciones, error: errorInscripciones } = useApiFetch<Inscripcion[]>('/inscripciones');
+  const { data: periodosData, loading: loadingPeriodos, error: errorPeriodos } = useApiFetch<PeriodoCarga[]>('/periodos-carga');
+  const { data: cargasNumericasData, loading: loadingCN, error: errorCN } = useApiFetch<CargaNumerica[]>('/cargas-numericas');
+  const { data: cargasValorativasData, loading: loadingCV, error: errorCV } = useApiFetch<CargaValorativa[]>('/cargas-valorativas');
+  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/ciclos-lectivos');
 
   const curso = (cursosData ?? []).find(c => String(c.id) === id);
   const estudiantes = estudiantesData ?? [];

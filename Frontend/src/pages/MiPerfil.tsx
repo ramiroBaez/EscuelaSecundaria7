@@ -3,9 +3,10 @@ import { useApiFetch } from '../hooks/useApiFetch';
 import { useApiFetchMany } from '../hooks/useApiFetchMany';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
+import { apiFetch, ApiError } from '../services/api';
 import type { Personal } from '../types/Personal';
 import type { Usuario, UsuarioDetalle } from '../types/Usuario';
-import type { AsignacionHoraria, AsignacionHorariaDetalle } from '../types/AsignacionHoraria';
+import { situacionRevistaLabel, type AsignacionHoraria, type AsignacionHorariaDetalle } from '../types/AsignacionHoraria';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
 import { nombreCurso, type Curso } from '../types/Curso';
@@ -89,12 +90,12 @@ function CampoContactoEditable({
 
 function MiPerfil() {
   const { personalIdActual } = useAuth();
-  const { data: personalData, setData: setPersonalData, loading: loadingPersonal, error: errorPersonal } = useApiFetch<Personal[]>('/api/personal');
-  const { data: usuariosData, loading: loadingUsuarios, error: errorUsuarios } = useApiFetch<Usuario[]>('/api/usuarios');
-  const { data: horariosData, loading: loadingHorarios, error: errorHorarios } = useApiFetch<AsignacionHoraria[]>('/api/asignaciones-horarias');
-  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/api/cursadas');
-  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/api/materias');
-  const { data: cursosData,   loading: loadingCursos,   error: errorCursos   } = useApiFetch<Curso[]>('/api/cursos');
+  const { data: personalData, setData: setPersonalData, loading: loadingPersonal, error: errorPersonal } = useApiFetch<Personal[]>('/personal');
+  const { data: usuariosData, loading: loadingUsuarios, error: errorUsuarios } = useApiFetch<Usuario[]>('/usuarios');
+  const { data: horariosData, loading: loadingHorarios, error: errorHorarios } = useApiFetch<AsignacionHoraria[]>('/asignaciones-horarias');
+  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/cursadas');
+  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/materias');
+  const { data: cursosData,   loading: loadingCursos,   error: errorCursos   } = useApiFetch<Curso[]>('/cursos');
   const { mostrarToast } = useToast();
 
   const [campoEditando, setCampoEditando] = useState<CampoContacto | null>(null);
@@ -105,7 +106,7 @@ function MiPerfil() {
   const personal = (personalData ?? []).find(p => p.id === personalIdActual);
   const usuario  = (usuariosData ?? []).find(u => u.personalId === personalIdActual);
   // El listado de Usuario no trae los roles anidados, solo el detalle.
-  const { data: usuarioDetalleData } = useApiFetch<UsuarioDetalle>(`/api/usuarios/${usuario?.id ?? 0}`);
+  const { data: usuarioDetalleData } = useApiFetch<UsuarioDetalle>(`/usuarios/${usuario?.id ?? 0}`);
 
   const cursadas = cursadasData ?? [];
   const materias = materiasData ?? [];
@@ -113,7 +114,7 @@ function MiPerfil() {
 
   const idsHorariosPropios = (horariosData ?? []).filter(h => h.personalId === personalIdActual).map(h => h.id);
   // El listado de AsignacionHoraria no trae bloquesHorarios: hace falta el detalle de cada una.
-  const { data: horariosDetalleData } = useApiFetchMany<AsignacionHorariaDetalle>('/api/asignaciones-horarias', idsHorariosPropios);
+  const { data: horariosDetalleData } = useApiFetchMany<AsignacionHorariaDetalle>('/asignaciones-horarias', idsHorariosPropios);
 
   // Vigentes primero (sin fecha de fin) y, dentro de cada grupo, de la más reciente a la más antigua.
   const horarios = (horariosDetalleData ?? []).sort((a, b) => {
@@ -170,7 +171,7 @@ function MiPerfil() {
     setError(undefined);
   };
 
-  const guardarCampo = () => {
+  const guardarCampo = async () => {
     if (!campoEditando) return;
 
     if (campoEditando === 'email') {
@@ -183,12 +184,19 @@ function MiPerfil() {
       return;
     }
 
-    const valorGuardado = valorTemp;
-    setPersonalData(prev => (prev ?? []).map(p => p.id === personalIdActual ? { ...p, [campoEditando]: valorGuardado } : p));
-    setCampoEditando(null);
-    setValorTemp('');
-    setError(undefined);
-    mostrarToast(TOAST.PERFIL_MODIFICADO);
+    try {
+      const actualizado = await apiFetch<Personal>(`/personal/${personalIdActual}`, {
+        method: 'PUT',
+        body: JSON.stringify({ [campoEditando]: valorTemp }),
+      });
+      setPersonalData(prev => (prev ?? []).map(p => p.id === personalIdActual ? actualizado : p));
+      setCampoEditando(null);
+      setValorTemp('');
+      setError(undefined);
+      mostrarToast(TOAST.PERFIL_MODIFICADO);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'No se pudo guardar el cambio.');
+    }
   };
 
   return (
@@ -336,7 +344,7 @@ function MiPerfil() {
                         ))}
                       </div>
                     </div>
-                    <CampoDetalle label="Situación de revista" value={horario.situacionRevista} />
+                    <CampoDetalle label="Situación de revista" value={situacionRevistaLabel(horario.situacionRevista)} />
                     <CampoDetalle label="Fecha de inicio" value={formatFecha(horario.fechaIni)} />
                     <CampoDetalle label="Fecha de fin" value={formatFecha(horario.fechaFin) || 'Vigente'} />
                   </div>

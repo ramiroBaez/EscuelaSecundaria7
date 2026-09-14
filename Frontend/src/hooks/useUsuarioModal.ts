@@ -11,16 +11,9 @@ export function useUsuarioModal() {
   const [form,            setForm]            = useState<FormUsuario>(FORM_USUARIO_VACIO);
   const [errores,         setErrores]         = useState<ErroresUsuario>({});
 
-  // El listado de usuarios no trae los roles anidados (solo el detalle de Rol los tiene),
-  // así que el formulario arranca sin preselección y se completa a mano.
   const abrirModalEdicion = (user: Usuario, personal: Personal) => {
     setUsuarioEditando(user.id);
-    setForm({
-      apellido: personal.apellido,
-      nombre:   personal.nombre,
-      dni:      String(personal.dni),
-      roles:    [''],
-    });
+    setForm({ apellido: personal.apellido, nombre: personal.nombre, contrasenia: '' });
     setErrores({});
     setModalAbierto(true);
   };
@@ -31,19 +24,12 @@ export function useUsuarioModal() {
     setErrores({});
   };
 
-  const handleRolChange = (idx: number, nombreRol: string) => {
-    setForm(prev => ({ ...prev, roles: prev.roles.map((r, i) => (i === idx ? nombreRol : r)) }));
-    if (errores.roles) {
-      setErrores(prev => ({ ...prev, roles: undefined }));
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setForm(prev => ({ ...prev, [name]: value }));
+    if (errores[name as keyof ErroresUsuario]) {
+      setErrores(prev => ({ ...prev, [name]: undefined }));
     }
-  };
-
-  const agregarRol = () => {
-    setForm(prev => ({ ...prev, roles: [...prev.roles, ''] }));
-  };
-
-  const eliminarRol = (idx: number) => {
-    setForm(prev => ({ ...prev, roles: prev.roles.filter((_, i) => i !== idx) }));
   };
 
   const validarForm = (): boolean => {
@@ -70,9 +56,7 @@ export function useUsuarioModal() {
     errores,
     abrirModalEdicion,
     cerrarModal,
-    handleRolChange,
-    agregarRol,
-    eliminarRol,
+    handleChange,
     validarForm,
   };
 }

@@ -3,6 +3,7 @@ import { useApiFetch } from '../hooks/useApiFetch';
 import { useToast } from '../hooks/useToast';
 import { useUsuarioModal } from '../hooks/useUsuarioModal';
 import { useBusqueda } from '../hooks/useBusqueda';
+import { apiFetch, ApiError } from '../services/api';
 import type { Usuario } from '../types/Usuario';
 import type { Rol, RolDetalle } from '../types/Rol';
 import type { Permiso } from '../types/Permiso';
@@ -15,9 +16,9 @@ import { TOAST } from '../constants/toastMessages';
 import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
 
 function RolesYUsuarios() {
-  const { data: rolesData,    loading: loadingRoles,    error: errorRoles    } = useApiFetch<Rol[]>('/api/roles');
-  const { data: permisosData, loading: loadingPermisos, error: errorPermisos } = useApiFetch<Permiso[]>('/api/permisos');
-  const { data: usuariosData, setData: setUsuarios, loading: loadingUsuarios, error: errorUsuarios } = useApiFetch<Usuario[]>('/api/usuarios');
+  const { data: rolesData,    loading: loadingRoles,    error: errorRoles    } = useApiFetch<Rol[]>('/roles');
+  const { data: permisosData, loading: loadingPermisos, error: errorPermisos } = useApiFetch<Permiso[]>('/permisos');
+  const { data: usuariosData, setData: setUsuarios, loading: loadingUsuarios, error: errorUsuarios } = useApiFetch<Usuario[]>('/usuarios');
 
   const roles    = rolesData ?? [];
   const permisos = permisosData ?? [];
@@ -28,7 +29,7 @@ function RolesYUsuarios() {
   const [usuarioAEliminar, setUsuarioAEliminar] = useState<number | null>(null);
 
   // Detalle del rol seleccionado: la lista de roles no trae los permisos anidados, solo el detalle.
-  const { data: rolDetalleData } = useApiFetch<RolDetalle>(`/api/roles/${selectedRolId}`);
+  const { data: rolDetalleData } = useApiFetch<RolDetalle>(`/roles/${selectedRolId}`);
 
   const { busquedaUsuarios, setBusquedaUsuarios } = useBusqueda();
 
@@ -39,9 +40,7 @@ function RolesYUsuarios() {
     errores:       erroresUsuario,
     abrirModalEdicion,
     cerrarModal:   cerrarModalUsuario,
-    handleRolChange,
-    agregarRol,
-    eliminarRol,
+    handleChange:  handleChangeUsuario,
     validarForm:   validarUsuario,
   } = useUsuarioModal();
 
@@ -59,18 +58,43 @@ function RolesYUsuarios() {
     norm(`${u.personal.apellido} ${u.personal.nombre}`).includes(norm(busquedaUsuarios))
   );
 
-  const handleEliminarUsuario = () => {
+  const handleEliminarUsuario = async () => {
     if (!usuarioAEliminar) return;
-    setUsuarios(prev => (prev ?? []).map(u => u.id === usuarioAEliminar ? { ...u, activo: false } : u));
-    setUsuarioAEliminar(null);
-    mostrarToast(TOAST.USUARIO_ELIMINADO);
+    const usuarioActual = usuarios.find(u => u.id === usuarioAEliminar);
+    try {
+      const desactivado = await apiFetch<Usuario>(`/usuarios/${usuarioAEliminar}`, { method: 'PATCH' });
+      // PATCH devuelve el usuario sin el Personal anidado (solo lo traen el listado y el
+      // detalle): se reutiliza el que ya teníamos en memoria para no perderlo del estado local.
+      setUsuarios(prev => (prev ?? []).map(u =>
+        u.id === usuarioAEliminar ? { ...desactivado, personal: usuarioActual?.personal ?? u.personal } : u
+      ));
+      mostrarToast(TOAST.USUARIO_ELIMINADO);
+    } catch (e) {
+      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo eliminar el usuario.');
+    } finally {
+      setUsuarioAEliminar(null);
+    }
   };
 
-  const handleGuardarUsuario = () => {
+  const handleGuardarUsuario = async () => {
     if (!validarUsuario() || !usuarioEditando) return;
+    const usuarioActual = usuarios.find(u => u.id === usuarioEditando);
 
-    cerrarModalUsuario();
-    mostrarToast(TOAST.USUARIO_MODIFICADO);
+    try {
+      const actualizado = await apiFetch<Usuario>(`/usuarios/${usuarioEditando}`, {
+        method: 'PUT',
+        body: JSON.stringify({ contrasenia: formUsuario.contrasenia }),
+      });
+      // PUT devuelve el usuario sin el Personal anidado (solo lo traen el listado y el
+      // detalle): se reutiliza el que ya teníamos en memoria para no perderlo del estado local.
+      setUsuarios(prev => (prev ?? []).map(u =>
+        u.id === usuarioEditando ? { ...actualizado, personal: usuarioActual?.personal ?? u.personal } : u
+      ));
+      cerrarModalUsuario();
+      mostrarToast(TOAST.USUARIO_MODIFICADO);
+    } catch (e) {
+      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo modificar el usuario.');
+    }
   };
 
   // ── Carga / error ─────────────────────────────────────────────────────────
@@ -288,12 +312,9 @@ function RolesYUsuarios() {
         <UsuarioModal
           form={formUsuario}
           errores={erroresUsuario}
-          roles={roles}
           onClose={cerrarModalUsuario}
           onGuardar={handleGuardarUsuario}
-          onRolChange={handleRolChange}
-          onAgregarRol={agregarRol}
-          onEliminarRol={eliminarRol}
+          onChange={handleChangeUsuario}
         />
       )}
 

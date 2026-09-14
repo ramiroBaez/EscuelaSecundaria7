@@ -4,12 +4,26 @@ import type { Curso } from './Curso';
 
 // La situación de revista y el tipo de cargo se definen por asignación horaria (no por un cargo
 // aparte): un mismo profesor puede ser, por ejemplo, titular en una cursada y suplente en otra a la vez.
+// Los valores sin espacios coinciden con los nombres reales del enum de Prisma: el `@map()` del
+// schema solo afecta el valor guardado en la columna, no la serialización JSON del cliente.
 export type SituacionRevista =
   | 'Titular'
   | 'Provisional'
   | 'Suplente'
-  | 'Titular Interino'
-  | 'Servicio Provisorio';
+  | 'TitularInterino'
+  | 'ServicioProvisorio';
+
+const SITUACION_REVISTA_LABELS: Record<SituacionRevista, string> = {
+  Titular: 'Titular',
+  Provisional: 'Provisional',
+  Suplente: 'Suplente',
+  TitularInterino: 'Titular Interino',
+  ServicioProvisorio: 'Servicio Provisorio',
+};
+
+export function situacionRevistaLabel(situacion: SituacionRevista): string {
+  return SITUACION_REVISTA_LABELS[situacion];
+}
 
 export type TipoCargo =
   | 'Auxiliar'

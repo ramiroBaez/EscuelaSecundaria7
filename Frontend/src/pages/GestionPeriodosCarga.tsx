@@ -3,6 +3,9 @@ import { useApiFetch } from '../hooks/useApiFetch';
 import { usePeriodoCargaModal } from '../hooks/usePeriodoCargaModal';
 import { useToast } from '../hooks/useToast';
 import { useCicloLectivo } from '../hooks/useCicloLectivo';
+import { useAuth } from '../hooks/useAuth';
+import { apiFetch, ApiError } from '../services/api';
+import { PERMISOS } from '../constants/permisos';
 import type { PeriodoCarga } from '../types/PeriodoCarga';
 import { cicloLectivoActual, nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
 import PeriodoCargaModal from '../components/modals/PeriodoCargaModal';
@@ -13,8 +16,8 @@ import { TOAST } from '../constants/toastMessages';
 import { formatFecha, estaVigente } from '../constants/fechas';
 
 function GestionPeriodosCarga() {
-  const { data: periodosData, setData: setPeriodos, loading: loadingPeriodos, error: errorPeriodos } = useApiFetch<PeriodoCarga[]>('/api/periodos-carga');
-  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/api/ciclos-lectivos');
+  const { data: periodosData, setData: setPeriodos, loading: loadingPeriodos, error: errorPeriodos } = useApiFetch<PeriodoCarga[]>('/periodos-carga');
+  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/ciclos-lectivos');
 
   const ciclos = ciclosData ?? [];
 
@@ -37,6 +40,7 @@ function GestionPeriodosCarga() {
 
   const [periodoAEliminar, setPeriodoAEliminar] = useState<number | null>(null);
   const { mostrarToast } = useToast();
+  const { tienePermiso } = useAuth();
 
   const {
     modalAbierto, modoEdicion, idEditando,
@@ -47,45 +51,52 @@ function GestionPeriodosCarga() {
 
   // ── Guardar ───────────────────────────────────────────────────────────────
 
-  const handleGuardar = () => {
+  const handleGuardar = async () => {
     if (!validarForm(periodos) || !cicloActivo || !esCicloActualEfectivo) return;
 
-    if (modoEdicion && idEditando !== null) {
-      setPeriodos(prev =>
-        (prev ?? []).map(p =>
-          p.id === idEditando
-            ? { ...p, descripcion: form.descripcion, tipo: form.tipo as PeriodoCarga['tipo'], fechaIni: form.fechaIni, fechaFin: form.fechaFin }
-            : p
-        )
-      );
-      cerrarModal();
-      mostrarToast(TOAST.PERIODO_CARGA_MODIFICADO);
-    } else {
-      const nuevoId = (periodosData ?? []).length > 0 ? Math.max(...(periodosData ?? []).map(p => p.id)) + 1 : 1;
-      setPeriodos(prev => [
-        ...(prev ?? []),
-        {
-          id: nuevoId,
-          descripcion: form.descripcion,
-          tipo: form.tipo as PeriodoCarga['tipo'],
-          cicloLectivoId: cicloActivo.id,
-          cicloLectivo: cicloActivo,
-          fechaIni: form.fechaIni,
-          fechaFin: form.fechaFin,
-        },
-      ]);
-      cerrarModal();
-      mostrarToast(TOAST.PERIODO_CARGA_CREADO);
+    const datos = {
+      descripcion: form.descripcion,
+      tipo: form.tipo as PeriodoCarga['tipo'],
+      fechaIni: form.fechaIni,
+      fechaFin: form.fechaFin,
+    };
+
+    try {
+      if (modoEdicion && idEditando !== null) {
+        const actualizado = await apiFetch<PeriodoCarga>(`/periodos-carga/${idEditando}`, {
+          method: 'PUT',
+          body: JSON.stringify(datos),
+        });
+        setPeriodos(prev => (prev ?? []).map(p => p.id === idEditando ? { ...actualizado, cicloLectivo: cicloActivo } : p));
+        cerrarModal();
+        mostrarToast(TOAST.PERIODO_CARGA_MODIFICADO);
+      } else {
+        const creado = await apiFetch<PeriodoCarga>('/periodos-carga', {
+          method: 'POST',
+          body: JSON.stringify({ ...datos, cicloLectivoId: cicloActivo.id }),
+        });
+        setPeriodos(prev => [...(prev ?? []), { ...creado, cicloLectivo: cicloActivo }]);
+        cerrarModal();
+        mostrarToast(TOAST.PERIODO_CARGA_CREADO);
+      }
+    } catch (e) {
+      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo guardar el período de carga.');
     }
   };
 
   // ── Eliminar ─────────────────────────────────────────────────────────────
 
-  const handleEliminar = () => {
+  const handleEliminar = async () => {
     if (periodoAEliminar === null || !esCicloActualEfectivo) return;
-    setPeriodos(prev => (prev ?? []).filter(p => p.id !== periodoAEliminar));
-    setPeriodoAEliminar(null);
-    mostrarToast(TOAST.PERIODO_CARGA_ELIMINADO);
+    try {
+      await apiFetch(`/periodos-carga/${periodoAEliminar}`, { method: 'DELETE' });
+      setPeriodos(prev => (prev ?? []).filter(p => p.id !== periodoAEliminar));
+      mostrarToast(TOAST.PERIODO_CARGA_ELIMINADO);
+    } catch (e) {
+      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo eliminar el período de carga.');
+    } finally {
+      setPeriodoAEliminar(null);
+    }
   };
 
   // ── Estados de carga ──────────────────────────────────────────────────────
@@ -111,21 +122,23 @@ function GestionPeriodosCarga() {
               : 'Administra los períodos bimestrales y cuatrimestrales de carga de calificaciones y asistencia.'}
           </p>
         </div>
-        <button
-          onClick={abrirModalNuevo}
-          disabled={!cicloActivo || !esCicloActualEfectivo}
-          title={
-            !cicloActivo
-              ? 'Marcá un ciclo lectivo como activo para crear períodos de carga'
-              : !esCicloActualEfectivo
-              ? 'No se pueden crear períodos de carga en un ciclo lectivo que no es el actual'
-              : undefined
-          }
-          className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:opacity-50"
-        >
-          <span className="material-symbols-outlined text-[1.25rem]">add</span>
-          Nuevo Período de Carga
-        </button>
+        {tienePermiso(PERMISOS.PERIODOS_CARGA.crear) && (
+          <button
+            onClick={abrirModalNuevo}
+            disabled={!cicloActivo || !esCicloActualEfectivo}
+            title={
+              !cicloActivo
+                ? 'Marcá un ciclo lectivo como activo para crear períodos de carga'
+                : !esCicloActualEfectivo
+                ? 'No se pueden crear períodos de carga en un ciclo lectivo que no es el actual'
+                : undefined
+            }
+            className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:opacity-50"
+          >
+            <span className="material-symbols-outlined text-[1.25rem]">add</span>
+            Nuevo Período de Carga
+          </button>
+        )}
       </div>
 
       {/* Aviso de ciclo histórico */}

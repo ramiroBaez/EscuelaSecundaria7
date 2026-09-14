@@ -4,6 +4,9 @@ import { useApiFetch } from '../hooks/useApiFetch';
 import { useMesaExamenModal } from '../hooks/useMesaExamenModal';
 import { useToast } from '../hooks/useToast';
 import { useCicloLectivo } from '../hooks/useCicloLectivo';
+import { useAuth } from '../hooks/useAuth';
+import { apiFetch, ApiError } from '../services/api';
+import { PERMISOS } from '../constants/permisos';
 import type { MesasDeExamen } from '../types/MesasDeExamen';
 import type { InscripcionMesa } from '../types/InscripcionMesa';
 import type { Materia } from '../types/Materia';
@@ -18,12 +21,12 @@ import { formatFecha } from '../constants/fechas';
 
 function GestionMesasExamen() {
   const navigate = useNavigate();
-  const { data: mesasData, setData: setMesas, loading: loadingMesas, error: errorMesas } = useApiFetch<MesasDeExamen[]>('/api/mesas-examen');
-  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/api/materias');
-  const { data: personalData, loading: loadingPersonal, error: errorPersonal } = useApiFetch<Personal[]>('/api/personal');
-  const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useApiFetch<InscripcionMesa[]>('/api/inscripciones-mesa');
-  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/api/ciclos-lectivos');
-  const { data: horariosData, loading: loadingHorarios, error: errorHorarios } = useApiFetch<AsignacionHoraria[]>('/api/asignaciones-horarias');
+  const { data: mesasData, setData: setMesas, loading: loadingMesas, error: errorMesas } = useApiFetch<MesasDeExamen[]>('/mesas-examen');
+  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/materias');
+  const { data: personalData, loading: loadingPersonal, error: errorPersonal } = useApiFetch<Personal[]>('/personal');
+  const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useApiFetch<InscripcionMesa[]>('/inscripciones-mesa');
+  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/ciclos-lectivos');
+  const { data: horariosData, loading: loadingHorarios, error: errorHorarios } = useApiFetch<AsignacionHoraria[]>('/asignaciones-horarias');
 
   const materias = (materiasData ?? []).filter(m => m.activo);
   const personal = (personalData ?? []).filter(p => p.activo);
@@ -51,6 +54,7 @@ function GestionMesasExamen() {
 
   const [mesaAEliminar, setMesaAEliminar] = useState<number | null>(null);
   const { mostrarToast } = useToast();
+  const { tienePermiso } = useAuth();
 
   const {
     modalAbierto, modoEdicion, idEditando,
@@ -74,52 +78,60 @@ function GestionMesasExamen() {
 
   // ── Guardar ───────────────────────────────────────────────────────────────
 
-  const handleGuardar = () => {
+  const handleGuardar = async () => {
     if (!validarForm(esDocenteDisponible) || !cicloActivo || !esCicloActualEfectivo) return;
 
     const materiaElegida = materias.find(m => m.id === Number(form.materiaId))!;
     const personalElegido = personal.find(p => p.id === Number(form.personalId))!;
+    const datos = {
+      materiaId: Number(form.materiaId),
+      personalId: Number(form.personalId),
+      fecha: form.fecha,
+      hora: form.hora,
+      cupo: Number(form.cupo),
+    };
 
-    if (modoEdicion && idEditando !== null) {
-      setMesas(prev =>
-        (prev ?? []).map(m =>
-          m.id === idEditando
-            ? { ...m, materiaId: Number(form.materiaId), materia: materiaElegida, personalId: Number(form.personalId), personal: personalElegido, fecha: form.fecha, hora: form.hora, cupo: Number(form.cupo) }
-            : m
-        )
-      );
-      cerrarModal();
-      mostrarToast(TOAST.MESA_EXAMEN_MODIFICADA);
-    } else {
-      const nuevoId = (mesasData ?? []).length > 0 ? Math.max(...(mesasData ?? []).map(m => m.id)) + 1 : 1;
-      setMesas(prev => [
-        ...(prev ?? []),
-        {
-          id: nuevoId,
-          materiaId: Number(form.materiaId),
-          materia: materiaElegida,
-          personalId: Number(form.personalId),
-          personal: personalElegido,
-          cicloLectivoId: cicloActivo.id,
-          cicloLectivo: cicloActivo,
-          fecha: form.fecha,
-          hora: form.hora,
-          cupo: Number(form.cupo),
-        },
-      ]);
-      cerrarModal();
-      mostrarToast(TOAST.MESA_EXAMEN_CREADA);
+    try {
+      if (modoEdicion && idEditando !== null) {
+        const actualizada = await apiFetch<MesasDeExamen>(`/mesas-examen/${idEditando}`, {
+          method: 'PUT',
+          body: JSON.stringify(datos),
+        });
+        setMesas(prev => (prev ?? []).map(m => m.id === idEditando
+          ? { ...actualizada, materia: materiaElegida, personal: personalElegido, cicloLectivo: cicloActivo }
+          : m
+        ));
+        cerrarModal();
+        mostrarToast(TOAST.MESA_EXAMEN_MODIFICADA);
+      } else {
+        const creada = await apiFetch<MesasDeExamen>('/mesas-examen', {
+          method: 'POST',
+          body: JSON.stringify({ ...datos, cicloLectivoId: cicloActivo.id }),
+        });
+        setMesas(prev => [...(prev ?? []), { ...creada, materia: materiaElegida, personal: personalElegido, cicloLectivo: cicloActivo }]);
+        cerrarModal();
+        mostrarToast(TOAST.MESA_EXAMEN_CREADA);
+      }
+    } catch (e) {
+      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo guardar la mesa de examen.');
     }
   };
 
-  // ── Eliminar (también elimina las inscripciones asociadas) ─────────────────
+  // ── Eliminar (también elimina las inscripciones asociadas: InscripcionMesa.mesa es
+  // onDelete: Cascade, así que el backend las borra solo) ─────────────────
 
-  const handleEliminar = () => {
+  const handleEliminar = async () => {
     if (mesaAEliminar === null || !esCicloActualEfectivo) return;
-    setMesas(prev => (prev ?? []).filter(m => m.id !== mesaAEliminar));
-    setInscripciones(prev => (prev ?? []).filter(i => i.mesaId !== mesaAEliminar));
-    setMesaAEliminar(null);
-    mostrarToast(TOAST.MESA_EXAMEN_ELIMINADA);
+    try {
+      await apiFetch(`/mesas-examen/${mesaAEliminar}`, { method: 'DELETE' });
+      setMesas(prev => (prev ?? []).filter(m => m.id !== mesaAEliminar));
+      setInscripciones(prev => (prev ?? []).filter(i => i.mesaId !== mesaAEliminar));
+      mostrarToast(TOAST.MESA_EXAMEN_ELIMINADA);
+    } catch (e) {
+      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo eliminar la mesa de examen.');
+    } finally {
+      setMesaAEliminar(null);
+    }
   };
 
   // ── Estados de carga ──────────────────────────────────────────────────────
@@ -145,21 +157,23 @@ function GestionMesasExamen() {
               : 'Administra las mesas de examen para la inscripción de los egresados.'}
           </p>
         </div>
-        <button
-          onClick={abrirModalNuevo}
-          disabled={!cicloActivo || !esCicloActualEfectivo}
-          title={
-            !cicloActivo
-              ? 'Marcá un ciclo lectivo como activo para crear mesas de examen'
-              : !esCicloActualEfectivo
-              ? 'No se pueden crear mesas de examen en un ciclo lectivo que no es el actual'
-              : undefined
-          }
-          className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:opacity-50"
-        >
-          <span className="material-symbols-outlined text-[1.25rem]">add</span>
-          Nueva Mesa de Examen
-        </button>
+        {tienePermiso(PERMISOS.MESAS_EXAMEN.crear) && (
+          <button
+            onClick={abrirModalNuevo}
+            disabled={!cicloActivo || !esCicloActualEfectivo}
+            title={
+              !cicloActivo
+                ? 'Marcá un ciclo lectivo como activo para crear mesas de examen'
+                : !esCicloActualEfectivo
+                ? 'No se pueden crear mesas de examen en un ciclo lectivo que no es el actual'
+                : undefined
+            }
+            className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:opacity-50"
+          >
+            <span className="material-symbols-outlined text-[1.25rem]">add</span>
+            Nueva Mesa de Examen
+          </button>
+        )}
       </div>
 
       {/* Aviso de ciclo histórico */}

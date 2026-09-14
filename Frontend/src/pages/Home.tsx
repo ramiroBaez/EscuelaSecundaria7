@@ -12,10 +12,10 @@ import type { PeriodoCarga } from '../types/PeriodoCarga';
 import { estaVigente } from '../constants/fechas';
 
 function Home() {
-    const { data: estudiantes } = useApiFetch<Estudiante[]>('/api/estudiantes');
-    const { data: personal } = useApiFetch<Personal[]>('/api/personal');
-    const { data: cursos } = useApiFetch<Curso[]>('/api/cursos');
-    const { data: periodosCargaData } = useApiFetch<PeriodoCarga[]>('/api/periodos-carga');
+    const { data: estudiantes } = useApiFetch<Estudiante[]>('/estudiantes');
+    const { data: personal } = useApiFetch<Personal[]>('/personal');
+    const { data: cursos } = useApiFetch<Curso[]>('/cursos');
+    const { data: periodosCargaData } = useApiFetch<PeriodoCarga[]>('/periodos-carga');
 
     // Un período de carga está activo cuando la fecha de hoy cae dentro de su rango.
     // Si hay varios activos a la vez, se muestra solo el que cierra primero

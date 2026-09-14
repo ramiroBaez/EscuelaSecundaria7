@@ -4,9 +4,12 @@ import { useApiFetch } from '../hooks/useApiFetch';
 import { useApiFetchMany } from '../hooks/useApiFetchMany';
 import { usePersonalModal } from '../hooks/usePersonalModal';
 import { useToast } from '../hooks/useToast';
+import { useAuth } from '../hooks/useAuth';
+import { apiFetch, ApiError } from '../services/api';
+import { PERMISOS } from '../constants/permisos';
 import type { Personal } from '../types/Personal';
 import type { Usuario, UsuarioDetalle } from '../types/Usuario';
-import type { AsignacionHoraria, AsignacionHorariaDetalle } from '../types/AsignacionHoraria';
+import { situacionRevistaLabel, type AsignacionHoraria, type AsignacionHorariaDetalle } from '../types/AsignacionHoraria';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
 import { nombreCurso, type Curso } from '../types/Curso';
@@ -14,7 +17,6 @@ import { cicloLectivoActual, type CicloLectivo } from '../types/CicloLectivo';
 import { nombreBloqueHorario, type BloqueHorario } from '../types/BloqueHorario';
 import type { HorarioForm } from '../types/formTypes/personalFormTypes';
 import { cargoDeMayorJerarquia, rolesDeCargos } from '../constants/cargoJerarquia';
-import { resolverBloquesDeHorario } from '../constants/resolverBloquesAsignacion';
 import { cursadasDisponiblesParaHorario } from '../constants/cursadasCobertura';
 import { formatFecha } from '../constants/fechas';
 import SeccionInfo from '../components/elements/SeccionInfo';
@@ -29,18 +31,18 @@ function DetallePersonal() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const { data: personalData, setData: setPersonalData, loading: loadingPersonal, error: errorPersonal } = useApiFetch<Personal[]>('/api/personal');
-  const { data: usuariosData, setData: setUsuarios,      loading: loadingUsuarios, error: errorUsuarios } = useApiFetch<Usuario[]>('/api/usuarios');
-  const { data: horariosData, setData: setHorarios,      loading: loadingHorarios, error: errorHorarios } = useApiFetch<AsignacionHoraria[]>('/api/asignaciones-horarias');
-  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/api/cursadas');
-  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/api/materias');
-  const { data: cursosData,   loading: loadingCursos,   error: errorCursos   } = useApiFetch<Curso[]>('/api/cursos');
-  const { data: ciclosData,   loading: loadingCiclos,   error: errorCiclos   } = useApiFetch<CicloLectivo[]>('/api/ciclos-lectivos');
-  const { data: bloquesData, setData: setBloques, loading: loadingBloques,  error: errorBloques  } = useApiFetch<BloqueHorario[]>('/api/bloques-horarios');
+  const { data: personalData, setData: setPersonalData, loading: loadingPersonal, error: errorPersonal } = useApiFetch<Personal[]>('/personal');
+  const { data: usuariosData, setData: setUsuarios,      loading: loadingUsuarios, error: errorUsuarios } = useApiFetch<Usuario[]>('/usuarios');
+  const { data: horariosData, setData: setHorarios,      loading: loadingHorarios, error: errorHorarios } = useApiFetch<AsignacionHoraria[]>('/asignaciones-horarias');
+  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/cursadas');
+  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/materias');
+  const { data: cursosData,   loading: loadingCursos,   error: errorCursos   } = useApiFetch<Curso[]>('/cursos');
+  const { data: ciclosData,   loading: loadingCiclos,   error: errorCiclos   } = useApiFetch<CicloLectivo[]>('/ciclos-lectivos');
 
   const [confirmEliminar, setConfirmEliminar] = useState(false);
   const [filtroVigenciaAsignacion, setFiltroVigenciaAsignacion] = useState<'' | 'vigente' | 'finalizada'>('');
   const { mostrarToast } = useToast();
+  const { tienePermiso } = useAuth();
 
   const {
     modalAbierto, form, errores, erroresHorarios, erroresBloquesLibres,
@@ -54,7 +56,7 @@ function DetallePersonal() {
   const personal  = (personalData ?? []).find(p => p.id === Number(id));
   const usuario   = (usuariosData ?? []).find(u => u.personalId === Number(id));
   // El listado de Usuario no trae los roles anidados, solo el detalle.
-  const { data: usuarioDetalleData } = useApiFetch<UsuarioDetalle>(`/api/usuarios/${usuario?.id ?? 0}`);
+  const { data: usuarioDetalleData } = useApiFetch<UsuarioDetalle>(`/usuarios/${usuario?.id ?? 0}`);
 
   const cursadas = cursadasData ?? [];
   const materias = materiasData ?? [];
@@ -62,13 +64,12 @@ function DetallePersonal() {
   // Preceptor: cursos disponibles para asignar a cargo (independiente del ciclo lectivo).
   const cursoOpciones = cursosLista.filter(c => c.activo).map(c => ({ id: c.id, label: nombreCurso(c) }));
   const ciclos = ciclosData ?? [];
-  const bloques = bloquesData ?? [];
   const todosLosHorarios = horariosData ?? [];
   const cicloActualId = cicloLectivoActual(ciclos)?.id;
   // El listado de AsignacionHoraria no trae bloquesHorarios/cursos: hace falta el detalle de
   // cada una (de todo el personal, para saber qué cursadas/cursos ya están cubiertos).
   const { data: todosLosHorariosDetalleData } =
-    useApiFetchMany<AsignacionHorariaDetalle>('/api/asignaciones-horarias', todosLosHorarios.map(h => h.id));
+    useApiFetchMany<AsignacionHorariaDetalle>('/asignaciones-horarias', todosLosHorarios.map(h => h.id));
   const todosLosHorariosDetalle = todosLosHorariosDetalleData ?? [];
   // Vigentes primero (sin fecha de fin) y, dentro de cada grupo, de la más reciente a la más antigua.
   const horarios = todosLosHorariosDetalle.filter(h => h.personalId === Number(id)).sort((a, b) => {
@@ -124,68 +125,84 @@ function DetallePersonal() {
 
   // ── Guardar ───────────────────────────────────────────────────────────────
 
-  const handleGuardar = () => {
+  const handleGuardar = async () => {
     if (!validarForm(personalData ?? []) || !personal) return;
 
     const rolesAsignados = rolesDeCargos(form.horarios.map(h => h.tipoCargo as AsignacionHoraria['tipoCargo']));
 
-    setPersonalData(prev => (prev ?? []).map(p =>
-      p.id === personal.id
-        ? { ...p, apellido: form.apellido, nombre: form.nombre, email: form.email, dni: Number(form.dni), cuil: form.cuil, telefono: form.telefono }
-        : p
-    ));
+    try {
+      const actualizado = await apiFetch<Personal>(`/personal/${personal.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          apellido: form.apellido, nombre: form.nombre, email: form.email,
+          dni: Number(form.dni), cuil: form.cuil, telefono: form.telefono,
+        }),
+      });
+      setPersonalData(prev => (prev ?? []).map(p => p.id === personal.id ? actualizado : p));
 
-    const bloquesNuevos: BloqueHorario[] = [];
-    const proximoId = { valor: (bloquesData ?? []).length > 0 ? Math.max(...(bloquesData ?? []).map(b => b.id)) + 1 : 1 };
-
-    const baseIdHorario = (horariosData ?? []).length > 0 ? Math.max(...(horariosData ?? []).map(h => h.id)) + 1 : 1;
-    setHorarios(prev => [
-      ...(prev ?? []).filter(h => h.personalId !== personal.id),
-      ...form.horarios.map((h, idx) => {
-        // Los bloques propios se resuelven igual que antes (se reutilizan o se crean), pero
-        // AsignacionHoraria ya no guarda un array de ids: esa relación solo existe en el detalle.
-        resolverBloquesDeHorario(h, bloques, bloquesNuevos, proximoId);
-        return {
-          id: baseIdHorario + idx,
-          personalId: personal.id,
-          personal,
-          tipoCargo: h.tipoCargo as AsignacionHoraria['tipoCargo'],
-          situacionRevista: h.situacionRevista as AsignacionHoraria['situacionRevista'],
-          fechaIni: h.fechaIni,
-          fechaFin: h.fechaFin,
-          asignacionHorariaCubierta: null,
-          materiaId: null,
-        };
-      }),
-    ]);
-
-    if (bloquesNuevos.length > 0) setBloques(prev => [...(prev ?? []), ...bloquesNuevos]);
-    setUsuarios(prev => {
-      const lista = prev ?? [];
-      // Auxiliar no tiene usuario asociado: si los cargos ya no incluyen ninguno con rol, se elimina su usuario.
-      if (rolesAsignados.length === 0) return lista.filter(u => u.personalId !== personal.id);
-      if (lista.some(u => u.personalId === personal.id)) {
-        // Los roles ya no viven en Usuario (solo en el detalle de Rol vía usuarios): no hay
-        // nada que actualizar acá más que la existencia del usuario, que ya está garantizada.
-        return lista;
+      // Asignaciones horarias: se borran todas las existentes de esta persona y se crean de
+      // nuevo a partir del formulario (el formulario no rastrea el id de cada una, así que no
+      // hay forma de saber cuáles "siguen siendo la misma" — mismo enfoque de reemplazo total
+      // que ya usaba la simulación local).
+      //
+      // Los bloques horarios propios (bloquesLibres) y los cursos a cargo de un Preceptor NO se
+      // pueden persistir: la relación M:N AsignacionHoraria–BloqueHorario ("AsignacionBloque") y
+      // AsignacionHoraria–Curso no tienen ningún endpoint de escritura en el backend (ni
+      // asignacionHorariaCreateSchema ni bloqueHorarioCreateSchema aceptan ids del otro lado —
+      // solo se cargan hoy vía el seed, directo por Prisma). Guardar una asignación con bloques
+      // libres o cursos a cargo cargados en el formulario los descarta silenciosamente; el resto
+      // de los campos (cargo, situación de revista, fechas, materia) sí se guarda real.
+      for (const h of horarios.filter(hor => hor.personalId === actualizado.id)) {
+        await apiFetch(`/asignaciones-horarias/${h.id}`, { method: 'DELETE' });
       }
-      // Antes solo tenía cargos sin rol (ej. Auxiliar) y los nuevos cargos sí requieren uno.
-      return [...lista, {
-        id: lista.length > 0 ? Math.max(...lista.map(u => u.id)) + 1 : 1,
-        personalId: personal.id,
-        personal,
-        activo: true,
-      }];
-    });
 
-    cerrarModal();
-    mostrarToast(TOAST.PERSONAL_MODIFICADO);
+      const nuevosHorarios: AsignacionHoraria[] = [];
+      for (const h of form.horarios) {
+        const cursadaElegida = h.tipoCargo === 'Profesor' && h.cursadaId
+          ? cursadas.find(c => c.id === Number(h.cursadaId))
+          : undefined;
+        const creado = await apiFetch<AsignacionHoraria>('/asignaciones-horarias', {
+          method: 'POST',
+          body: JSON.stringify({
+            personalId: actualizado.id,
+            tipoCargo: h.tipoCargo as AsignacionHoraria['tipoCargo'],
+            situacionRevista: h.situacionRevista as AsignacionHoraria['situacionRevista'],
+            fechaIni: h.fechaIni,
+            fechaFin: h.fechaFin,
+            ...(cursadaElegida ? { materiaId: cursadaElegida.materiaId } : {}),
+          }),
+        });
+        nuevosHorarios.push(creado);
+      }
+      // El listado (`horariosData`) cambia de ids acá, lo que dispara que `useApiFetchMany`
+      // vuelva a pedir el detalle (bloquesHorarios/cursos/coberturas) de las asignaciones nuevas.
+      setHorarios(prev => [...(prev ?? []).filter(h => h.personalId !== actualizado.id), ...nuevosHorarios]);
+
+      setUsuarios(prev => {
+        const lista = prev ?? [];
+        // Auxiliar no tiene usuario asociado: si los cargos ya no incluyen ninguno con rol, se elimina su usuario.
+        if (rolesAsignados.length === 0) return lista.filter(u => u.personalId !== actualizado.id);
+        if (lista.some(u => u.personalId === actualizado.id)) return lista;
+        // Antes solo tenía cargos sin rol (ej. Auxiliar) y los nuevos cargos sí requieren uno.
+        return [...lista, {
+          id: lista.length > 0 ? Math.max(...lista.map(u => u.id)) + 1 : 1,
+          personalId: actualizado.id,
+          personal: actualizado,
+          activo: true,
+        }];
+      });
+
+      cerrarModal();
+      mostrarToast(TOAST.PERSONAL_MODIFICADO);
+    } catch (e) {
+      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo guardar el personal.');
+    }
   };
 
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  const cargando = loadingPersonal || loadingUsuarios || loadingHorarios || loadingCursadas || loadingMaterias || loadingCursos || loadingCiclos || loadingBloques;
-  const conError = errorPersonal   || errorUsuarios   || errorHorarios   || errorCursadas   || errorMaterias   || errorCursos   || errorCiclos   || errorBloques;
+  const cargando = loadingPersonal || loadingUsuarios || loadingHorarios || loadingCursadas || loadingMaterias || loadingCursos || loadingCiclos;
+  const conError = errorPersonal   || errorUsuarios   || errorHorarios   || errorCursadas   || errorMaterias   || errorCursos   || errorCiclos;
   if (cargando || conError) return <EstadoCarga loading={cargando} error={conError} />;
 
   if (!personal) {
@@ -225,20 +242,24 @@ function DetallePersonal() {
           </button>
 
           <div className="flex items-center gap-sm flex-wrap">
-            <button
-              onClick={() => abrirModalEdicion(personal, horarios)}
-              className="cursor-pointer flex items-center gap-xs px-4 py-2 border border-outline-variant text-on-surface-variant font-label text-label-md rounded-xl hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
-            >
-              <span className="material-symbols-outlined text-[1.25rem]">edit</span>
-              Editar
-            </button>
-            <button
-              onClick={() => setConfirmEliminar(true)}
-              className="cursor-pointer flex items-center gap-xs px-4 py-2 border border-outline-variant text-on-surface-variant font-label text-label-md rounded-xl hover:bg-error-container hover:text-error hover:border-error transition-colors duration-150"
-            >
-              <span className="material-symbols-outlined text-[1.25rem]">delete</span>
-              Eliminar
-            </button>
+            {tienePermiso(PERMISOS.PERSONAL.editar) && (
+              <button
+                onClick={() => abrirModalEdicion(personal, horarios)}
+                className="cursor-pointer flex items-center gap-xs px-4 py-2 border border-outline-variant text-on-surface-variant font-label text-label-md rounded-xl hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+              >
+                <span className="material-symbols-outlined text-[1.25rem]">edit</span>
+                Editar
+              </button>
+            )}
+            {tienePermiso(PERMISOS.PERSONAL.eliminar) && (
+              <button
+                onClick={() => setConfirmEliminar(true)}
+                className="cursor-pointer flex items-center gap-xs px-4 py-2 border border-outline-variant text-on-surface-variant font-label text-label-md rounded-xl hover:bg-error-container hover:text-error hover:border-error transition-colors duration-150"
+              >
+                <span className="material-symbols-outlined text-[1.25rem]">delete</span>
+                Eliminar
+              </button>
+            )}
           </div>
         </div>
 
@@ -363,7 +384,7 @@ function DetallePersonal() {
                           ))}
                         </div>
                       </div>
-                      <CampoDetalle label="Situación de revista" value={horario.situacionRevista} />
+                      <CampoDetalle label="Situación de revista" value={situacionRevistaLabel(horario.situacionRevista)} />
                       <CampoDetalle label="Fecha de inicio" value={formatFecha(horario.fechaIni)} />
                       <CampoDetalle label="Fecha de fin" value={formatFecha(horario.fechaFin) || 'Vigente'} />
                     </div>
@@ -421,12 +442,19 @@ function DetallePersonal() {
         <ConfirmEliminar
           titulo="Eliminar Personal"
           mensaje="¿Estás seguro de que querés eliminar a esta persona? Esta acción no se puede deshacer."
-          onConfirmar={() => {
-            setPersonalData(prev => (prev ?? []).map(p => p.id === personal.id ? { ...p, activo: false } : p));
-            setUsuarios(prev => (prev ?? []).map(u => u.personalId === personal.id ? { ...u, activo: false } : u));
-            mostrarToast(TOAST.PERSONAL_ELIMINADO);
-            setConfirmEliminar(false);
-            navigate(-1);
+          onConfirmar={async () => {
+            try {
+              await apiFetch<Personal>(`/personal/${personal.id}`, { method: 'PATCH' });
+              if (usuario) {
+                await apiFetch<Usuario>(`/usuarios/${usuario.id}`, { method: 'PATCH' });
+              }
+              mostrarToast(TOAST.PERSONAL_ELIMINADO);
+              setConfirmEliminar(false);
+              navigate(-1);
+            } catch (e) {
+              mostrarToast(e instanceof ApiError ? e.message : 'No se pudo eliminar al personal.');
+              setConfirmEliminar(false);
+            }
           }}
           onCancelar={() => setConfirmEliminar(false)}
         />

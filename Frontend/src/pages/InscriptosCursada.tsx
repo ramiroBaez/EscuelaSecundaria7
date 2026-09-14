@@ -4,6 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useApiFetch } from '../hooks/useApiFetch';
 import { useApiFetchMany } from '../hooks/useApiFetchMany';
 import { useToast } from '../hooks/useToast';
+import { apiFetch, ApiError } from '../services/api';
 import { nombreCurso, type Curso } from '../types/Curso';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
@@ -36,22 +37,22 @@ function InscriptosCursada() {
   const { cursadaId } = useParams<{ cursadaId: string }>();
   const navigate = useNavigate();
 
-  const { data: cursosData, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/api/cursos');
-  const { data: cursadasData, setData: setCursadas, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/api/cursadas');
-  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/api/materias');
-  const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useApiFetch<Estudiante[]>('/api/estudiantes');
-  const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useApiFetch<Inscripcion[]>('/api/inscripciones');
-  const { data: periodosData, loading: loadingPeriodos, error: errorPeriodos } = useApiFetch<PeriodoCarga[]>('/api/periodos-carga');
-  const { data: cargasValorativasData, setData: setCargasValorativas, loading: loadingCV, error: errorCV } = useApiFetch<CargaValorativa[]>('/api/cargas-valorativas');
-  const { data: cargasNumericasData, setData: setCargasNumericas, loading: loadingCN, error: errorCN } = useApiFetch<CargaNumerica[]>('/api/cargas-numericas');
-  const { data: cargasIntensificacionData, setData: setCargasIntensificacion, loading: loadingCI, error: errorCI } = useApiFetch<CargaIntensificacion[]>('/api/cargas-intensificacion');
-  const { loading: loadingBloques, error: errorBloques } = useApiFetch<BloqueHorario[]>('/api/bloques-horarios');
-  const { data: horariosData, loading: loadingHorarios, error: errorHorarios } = useApiFetch<AsignacionHoraria[]>('/api/asignaciones-horarias');
-  const { data: personalData, loading: loadingPersonal, error: errorPersonal } = useApiFetch<Personal[]>('/api/personal');
+  const { data: cursosData, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/cursos');
+  const { data: cursadasData, setData: setCursadas, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/cursadas');
+  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/materias');
+  const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useApiFetch<Estudiante[]>('/estudiantes');
+  const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useApiFetch<Inscripcion[]>('/inscripciones');
+  const { data: periodosData, loading: loadingPeriodos, error: errorPeriodos } = useApiFetch<PeriodoCarga[]>('/periodos-carga');
+  const { data: cargasValorativasData, setData: setCargasValorativas, loading: loadingCV, error: errorCV } = useApiFetch<CargaValorativa[]>('/cargas-valorativas');
+  const { data: cargasNumericasData, setData: setCargasNumericas, loading: loadingCN, error: errorCN } = useApiFetch<CargaNumerica[]>('/cargas-numericas');
+  const { data: cargasIntensificacionData, setData: setCargasIntensificacion, loading: loadingCI, error: errorCI } = useApiFetch<CargaIntensificacion[]>('/cargas-intensificacion');
+  const { loading: loadingBloques, error: errorBloques } = useApiFetch<BloqueHorario[]>('/bloques-horarios');
+  const { data: horariosData, loading: loadingHorarios, error: errorHorarios } = useApiFetch<AsignacionHoraria[]>('/asignaciones-horarias');
+  const { data: personalData, loading: loadingPersonal, error: errorPersonal } = useApiFetch<Personal[]>('/personal');
   // El listado de AsignacionHoraria no trae bloquesHorarios/cursos: hace falta el detalle de
   // cada una para saber qué cursada o curso cubre.
   const { data: horariosDetalleData } =
-    useApiFetchMany<AsignacionHorariaDetalle>('/api/asignaciones-horarias', (horariosData ?? []).map(h => h.id));
+    useApiFetchMany<AsignacionHorariaDetalle>('/asignaciones-horarias', (horariosData ?? []).map(h => h.id));
 
   const cursos = cursosData ?? [];
   const cursadas = cursadasData ?? [];
@@ -141,11 +142,31 @@ function InscriptosCursada() {
 
   // ── Cantidad de clases dictadas ─────────────────────────────────────────────
 
+  // Se guarda recién al perder el foco (no en cada tecla) para no spamear al backend; mientras
+  // tanto se muestra el valor que se está tipeando en este buffer local.
+  const [cantidadClasesInput, setCantidadClasesInput] = useState<string | null>(null);
+
   const handleCambiarCantidadClases = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!cursada) return;
-    const digitos = e.target.value.replace(/\D/g, '');
-    const cantidad = digitos === '' ? 0 : Number(digitos);
-    setCursadas(prev => (prev ?? []).map(c => (c.id === cursada.id ? { ...c, cantidadClases: cantidad } : c)));
+    setCantidadClasesInput(e.target.value.replace(/\D/g, ''));
+  };
+
+  const handleGuardarCantidadClases = async () => {
+    if (!cursada || cantidadClasesInput === null) return;
+    const cantidad = cantidadClasesInput === '' ? 0 : Number(cantidadClasesInput);
+    setCantidadClasesInput(null);
+    if (cantidad === cursada.cantidadClases) return;
+    try {
+      const actualizada = await apiFetch<Cursada>(`/cursadas/${cursada.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ cantidadClases: cantidad }),
+      });
+      setCursadas(prev => (prev ?? []).map(c => c.id === cursada.id
+        ? { ...actualizada, curso: cursada.curso, materia: cursada.materia, aula: cursada.aula, cicloLectivo: cursada.cicloLectivo }
+        : c
+      ));
+    } catch (e) {
+      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo actualizar la cantidad de clases.');
+    }
   };
 
   // ── Carga en línea de calificación e inasistencias ──────────────────────────
@@ -224,14 +245,19 @@ function InscriptosCursada() {
     );
   };
 
-  const handleGuardarTodo = () => {
+  const handleGuardarTodo = async () => {
     if (!periodoActivo) return;
 
-    let listaValorativa = cargasValorativas;
-    let listaNumerica = cargasNumericas;
-    let listaIntensificacion = cargasIntensificacion;
     const nuevosErrores: Record<number, ErroresCarga> = {};
     let huboErrores = false;
+
+    // Se valida todo primero (sin tocar la red) y recién si no hay errores se manda cada
+    // fila real, para no dejar guardados parciales si una fila tiene datos inválidos.
+    //
+    // Nota: la validación real de estas 3 entidades solo acepta `calificacion`/`inasistencias`
+    // como número u omitidos, no `null` — así que vaciar un campo ya cargado no lo persiste
+    // como vacío otra vez (la clave simplemente no se manda y el valor anterior queda como está).
+    const filasValidas: { inscripcionId: number; calificacion: string; inasistencias: number | null }[] = [];
 
     Object.keys(inputsCarga).forEach(idStr => {
       const inscripcionId = Number(idStr);
@@ -254,47 +280,65 @@ function InscriptosCursada() {
         return;
       }
       nuevosErrores[inscripcionId] = {};
-
       const inasistencias = valores.inasistencias === '' ? null : Number(valores.inasistencias);
-
-      if (periodoActivo.tipo === 'Numerica') {
-        const calificacion = valores.calificacion === '' ? null : Number(valores.calificacion);
-        const existente = listaNumerica.find(c => c.inscripcionId === inscripcionId && c.periodoCargaId === periodoActivo.id);
-        listaNumerica = existente
-          ? listaNumerica.map(c => (c.id === existente.id ? { ...c, calificacion, inasistencias } : c))
-          : [...listaNumerica, {
-              id: listaNumerica.length > 0 ? Math.max(...listaNumerica.map(c => c.id)) + 1 : 1,
-              inscripcionId, periodoCargaId: periodoActivo.id, calificacion, inasistencias, inscripcion, periodoCarga: periodoActivo,
-            }];
-      } else if (periodoActivo.tipo === 'Intensificacion') {
-        const calificacionFinal = valores.calificacion === '' ? null : Number(valores.calificacion);
-        const existente = listaIntensificacion.find(c => c.inscripcionId === inscripcionId && c.periodoCargaId === periodoActivo.id);
-        listaIntensificacion = existente
-          ? listaIntensificacion.map(c => (c.id === existente.id ? { ...c, calificacionFinal, inasistencias } : c))
-          : [...listaIntensificacion, {
-              id: listaIntensificacion.length > 0 ? Math.max(...listaIntensificacion.map(c => c.id)) + 1 : 1,
-              inscripcionId, periodoCargaId: periodoActivo.id, calificacionFinal, inasistencias, inscripcion, periodoCarga: periodoActivo,
-            }];
-      } else {
-        const calificacion = valores.calificacion === '' ? null : (valores.calificacion as NotaValorativa);
-        const existente = listaValorativa.find(c => c.inscripcionId === inscripcionId && c.periodoCargaId === periodoActivo.id);
-        listaValorativa = existente
-          ? listaValorativa.map(c => (c.id === existente.id ? { ...c, calificacion, inasistencias } : c))
-          : [...listaValorativa, {
-              id: listaValorativa.length > 0 ? Math.max(...listaValorativa.map(c => c.id)) + 1 : 1,
-              inscripcionId, periodoCargaId: periodoActivo.id, calificacion, inasistencias, inscripcion, periodoCarga: periodoActivo,
-            }];
-      }
+      filasValidas.push({ inscripcionId, calificacion: valores.calificacion, inasistencias });
     });
 
     setErroresCarga(prev => ({ ...prev, ...nuevosErrores }));
     if (huboErrores) return;
 
-    setCargasValorativas(listaValorativa);
-    setCargasNumericas(listaNumerica);
-    setCargasIntensificacion(listaIntensificacion);
-    setInputsCarga({});
-    mostrarToast(TOAST.CARGA_GUARDADA);
+    try {
+      let listaValorativa = cargasValorativas;
+      let listaNumerica = cargasNumericas;
+      let listaIntensificacion = cargasIntensificacion;
+
+      for (const { inscripcionId, calificacion: calificacionInput, inasistencias } of filasValidas) {
+        const inscripcion = inscripcionesDeCursada.find(i => i.id === inscripcionId)!;
+
+        if (periodoActivo.tipo === 'Numerica') {
+          const calificacion = calificacionInput === '' ? null : Number(calificacionInput);
+          const existente = listaNumerica.find(c => c.inscripcionId === inscripcionId && c.periodoCargaId === periodoActivo.id);
+          const body = { inscripcionId, periodoCargaId: periodoActivo.id, ...(calificacion !== null ? { calificacion } : {}), ...(inasistencias !== null ? { inasistencias } : {}) };
+          const guardada = existente
+            ? await apiFetch<CargaNumerica>(`/cargas-numericas/${existente.id}`, { method: 'PUT', body: JSON.stringify(body) })
+            : await apiFetch<CargaNumerica>('/cargas-numericas', { method: 'POST', body: JSON.stringify(body) });
+          listaNumerica = [
+            ...listaNumerica.filter(c => c.id !== guardada.id),
+            { ...guardada, calificacion: calificacion, inasistencias, inscripcion, periodoCarga: periodoActivo },
+          ];
+        } else if (periodoActivo.tipo === 'Intensificacion') {
+          const calificacionFinal = calificacionInput === '' ? null : Number(calificacionInput);
+          const existente = listaIntensificacion.find(c => c.inscripcionId === inscripcionId && c.periodoCargaId === periodoActivo.id);
+          const body = { inscripcionId, periodoCargaId: periodoActivo.id, ...(calificacionFinal !== null ? { calificacionFinal } : {}) };
+          const guardada = existente
+            ? await apiFetch<CargaIntensificacion>(`/cargas-intensificacion/${existente.id}`, { method: 'PUT', body: JSON.stringify(body) })
+            : await apiFetch<CargaIntensificacion>('/cargas-intensificacion', { method: 'POST', body: JSON.stringify(body) });
+          listaIntensificacion = [
+            ...listaIntensificacion.filter(c => c.id !== guardada.id),
+            { ...guardada, calificacionFinal, inasistencias, inscripcion, periodoCarga: periodoActivo },
+          ];
+        } else {
+          const calificacion = calificacionInput === '' ? null : (calificacionInput as NotaValorativa);
+          const existente = listaValorativa.find(c => c.inscripcionId === inscripcionId && c.periodoCargaId === periodoActivo.id);
+          const body = { inscripcionId, periodoCargaId: periodoActivo.id, ...(calificacion !== null ? { calificacion } : {}), ...(inasistencias !== null ? { inasistencias } : {}) };
+          const guardada = existente
+            ? await apiFetch<CargaValorativa>(`/cargas-valorativas/${existente.id}`, { method: 'PUT', body: JSON.stringify(body) })
+            : await apiFetch<CargaValorativa>('/cargas-valorativas', { method: 'POST', body: JSON.stringify(body) });
+          listaValorativa = [
+            ...listaValorativa.filter(c => c.id !== guardada.id),
+            { ...guardada, calificacion, inasistencias, inscripcion, periodoCarga: periodoActivo },
+          ];
+        }
+      }
+
+      setCargasValorativas(listaValorativa);
+      setCargasNumericas(listaNumerica);
+      setCargasIntensificacion(listaIntensificacion);
+      setInputsCarga({});
+      mostrarToast(TOAST.CARGA_GUARDADA);
+    } catch (e) {
+      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo guardar la carga.');
+    }
   };
 
   // Cursada en la que efectivamente intensifica el inscripto: se definió una única vez al
@@ -330,7 +374,7 @@ function InscriptosCursada() {
     setErrorNotaFinal(undefined);
   };
 
-  const handleGuardarNotaFinal = () => {
+  const handleGuardarNotaFinal = async () => {
     // La nota final se carga una única vez: si ya tiene valor, esta pantalla la bloquea
     // (ver soloLecturaNotaFinal en el modal); esto es un resguardo extra por si igual se llega
     // a llamar. Corregirla, si hiciera falta, se hace desde Gestión de Inscripciones.
@@ -343,16 +387,32 @@ function InscriptosCursada() {
       }
     }
 
-    const notaFinal = notaFinalInput === '' ? null : Number(notaFinalInput);
-    setInscripciones(prev => (prev ?? []).map(i => {
-      if (i.id !== inscripcionEnDetalle.id) return i;
-      // El umbral de aprobación se evalúa con la fecha de hoy (cuándo se carga la nota), no
-      // con la fecha de inscripción: diciembre/enero/febrero aprueba con 4, el resto con 7.
-      const estado = notaFinal !== null ? estadoPorNotaFinal(notaFinal) : i.estado;
-      return { ...i, notaFinal, estado };
-    }));
-    mostrarToast(TOAST.NOTA_FINAL_GUARDADA);
-    cerrarDetalle();
+    // La validación real no acepta `notaFinal: null` (solo número u omitir la clave): si se
+    // deja el campo vacío no hay nada que persistir, así que se cierra sin llamar a la API.
+    if (notaFinalInput === '') {
+      cerrarDetalle();
+      return;
+    }
+
+    const notaFinal = Number(notaFinalInput);
+    // El umbral de aprobación se evalúa con la fecha de hoy (cuándo se carga la nota), no
+    // con la fecha de inscripción: diciembre/enero/febrero aprueba con 4, el resto con 7.
+    const estado = estadoPorNotaFinal(notaFinal);
+
+    try {
+      const actualizada = await apiFetch<Inscripcion>(`/inscripciones/${inscripcionEnDetalle.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ notaFinal, estado }),
+      });
+      setInscripciones(prev => (prev ?? []).map(i => i.id === inscripcionEnDetalle.id
+        ? { ...actualizada, estudiante: inscripcionEnDetalle.estudiante, cursada: inscripcionEnDetalle.cursada, cursadaIntensificacion: inscripcionEnDetalle.cursadaIntensificacion }
+        : i
+      ));
+      mostrarToast(TOAST.NOTA_FINAL_GUARDADA);
+      cerrarDetalle();
+    } catch (e) {
+      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo guardar la nota final.');
+    }
   };
 
   // Historial de períodos de carga ya concluidos de esta cursada, con la carga (calificación
@@ -527,8 +587,9 @@ function InscriptosCursada() {
           id="cantidadClases"
           type="text"
           inputMode="numeric"
-          value={String(cursada.cantidadClases)}
+          value={cantidadClasesInput ?? String(cursada.cantidadClases)}
           onChange={handleCambiarCantidadClases}
+          onBlur={handleGuardarCantidadClases}
           style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
           className="w-full px-3 py-2 rounded-lg border border-outline-variant font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150"
         />

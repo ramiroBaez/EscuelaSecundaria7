@@ -2,7 +2,10 @@ import { useState } from 'react';
 import { useApiFetch } from '../hooks/useApiFetch';
 import { useCicloLectivoModal } from '../hooks/useCicloLectivoModal';
 import { useToast } from '../hooks/useToast';
+import { useAuth } from '../hooks/useAuth';
 import { useCicloLectivo } from '../hooks/useCicloLectivo';
+import { apiFetch, ApiError } from '../services/api';
+import { PERMISOS } from '../constants/permisos';
 import { cicloLectivoActual, nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
 import CicloLectivoModal from '../components/modals/CicloLectivoModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
@@ -11,7 +14,7 @@ import { TOAST } from '../constants/toastMessages';
 import { formatFecha } from '../constants/fechas';
 
 function GestionCiclosLectivos() {
-  const { data: ciclosData, setData: setCiclos, loading, error } = useApiFetch<CicloLectivo[]>('/api/ciclos-lectivos');
+  const { data: ciclosData, setData: setCiclos, loading, error } = useApiFetch<CicloLectivo[]>('/ciclos-lectivos');
   const ciclos = ciclosData ?? [];
   const cicloActualId = cicloLectivoActual(ciclos)?.id;
   // El ciclo actual (más reciente) va primero, seguido del resto en orden de recentismo.
@@ -19,6 +22,7 @@ function GestionCiclosLectivos() {
 
   const [cicloAEliminar, setCicloAEliminar] = useState<number | null>(null);
   const { mostrarToast } = useToast();
+  const { tienePermiso } = useAuth();
 
   // El ciclo "activo" para esta sesión (ver CicloLectivoContext: arranca en
   // el ciclo actual y nunca se escribe de vuelta en los datos).
@@ -33,24 +37,29 @@ function GestionCiclosLectivos() {
 
   // ── Guardar ───────────────────────────────────────────────────────────────
 
-  const handleGuardar = () => {
+  const handleGuardar = async () => {
     if (!validarForm(ciclos)) return;
 
-    if (modoEdicion && idEditando !== null) {
-      setCiclos(prev =>
-        (prev ?? []).map(c =>
-          c.id === idEditando
-            ? { ...c, fechaIni: form.fechaIni, fechaFin: form.fechaFin }
-            : c
-        )
-      );
-      cerrarModal();
-      mostrarToast(TOAST.CICLO_LECTIVO_MODIFICADO);
-    } else {
-      const nuevoId = (ciclosData ?? []).length > 0 ? Math.max(...(ciclosData ?? []).map(c => c.id)) + 1 : 1;
-      setCiclos(prev => [...(prev ?? []), { id: nuevoId, fechaIni: form.fechaIni, fechaFin: form.fechaFin, activo: false }]);
-      cerrarModal();
-      mostrarToast(TOAST.CICLO_LECTIVO_CREADO);
+    try {
+      if (modoEdicion && idEditando !== null) {
+        const actualizado = await apiFetch<CicloLectivo>(`/ciclos-lectivos/${idEditando}`, {
+          method: 'PUT',
+          body: JSON.stringify({ fechaIni: form.fechaIni, fechaFin: form.fechaFin }),
+        });
+        setCiclos(prev => (prev ?? []).map(c => c.id === idEditando ? actualizado : c));
+        cerrarModal();
+        mostrarToast(TOAST.CICLO_LECTIVO_MODIFICADO);
+      } else {
+        const creado = await apiFetch<CicloLectivo>('/ciclos-lectivos', {
+          method: 'POST',
+          body: JSON.stringify({ fechaIni: form.fechaIni, fechaFin: form.fechaFin, activo: false }),
+        });
+        setCiclos(prev => [...(prev ?? []), creado]);
+        cerrarModal();
+        mostrarToast(TOAST.CICLO_LECTIVO_CREADO);
+      }
+    } catch (e) {
+      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo guardar el ciclo lectivo.');
     }
   };
 
@@ -61,13 +70,19 @@ function GestionCiclosLectivos() {
     mostrarToast(TOAST.CICLO_LECTIVO_MARCADO_ACTIVO);
   };
 
-  // ── Eliminar ─────────────────────────────────────────────────────────────
+  // ── Eliminar (borrado físico: la lista no filtra por activo) ────────────────
 
-  const handleEliminar = () => {
+  const handleEliminar = async () => {
     if (cicloAEliminar === null) return;
-    setCiclos(prev => (prev ?? []).filter(c => c.id !== cicloAEliminar));
-    setCicloAEliminar(null);
-    mostrarToast(TOAST.CICLO_LECTIVO_ELIMINADO);
+    try {
+      await apiFetch(`/ciclos-lectivos/${cicloAEliminar}`, { method: 'DELETE' });
+      setCiclos(prev => (prev ?? []).filter(c => c.id !== cicloAEliminar));
+      mostrarToast(TOAST.CICLO_LECTIVO_ELIMINADO);
+    } catch (e) {
+      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo eliminar el ciclo lectivo.');
+    } finally {
+      setCicloAEliminar(null);
+    }
   };
 
   // ── Estados de carga ──────────────────────────────────────────────────────
@@ -89,13 +104,15 @@ function GestionCiclosLectivos() {
             Administra los ciclos lectivos disponibles en el sistema.
           </p>
         </div>
-        <button
-          onClick={abrirModalNuevo}
-          className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
-        >
-          <span className="material-symbols-outlined text-[1.25rem]">add</span>
-          Nuevo Ciclo Lectivo
-        </button>
+        {tienePermiso(PERMISOS.CICLOS_LECTIVOS.crear) && (
+          <button
+            onClick={abrirModalNuevo}
+            className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
+          >
+            <span className="material-symbols-outlined text-[1.25rem]">add</span>
+            Nuevo Ciclo Lectivo
+          </button>
+        )}
       </div>
 
       {/* Contador */}

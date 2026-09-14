@@ -7,7 +7,7 @@ import EstadoCarga from '../components/elements/EstadoCarga';
 // Vista de solo lectura: no permite crear, editar ni eliminar cursos.
 function MisCursos() {
   const navigate = useNavigate();
-  const { data: cursosData, loading, error } = useApiFetch<Curso[]>('/api/cursos');
+  const { data: cursosData, loading, error } = useApiFetch<Curso[]>('/cursos');
 
   const cursos = (cursosData ?? []).filter(c => c.activo);
 

@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { useApiFetch } from '../hooks/useApiFetch';
 import { useOrientacionModal } from '../hooks/useOrientacionModal';
 import { useToast } from '../hooks/useToast';
+import { useAuth } from '../hooks/useAuth';
+import { apiFetch, ApiError } from '../services/api';
+import { PERMISOS } from '../constants/permisos';
 import type { Orientacion } from '../types/Orientacion';
 import OrientacionModal from '../components/modals/OrientacionModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
@@ -9,11 +12,12 @@ import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
 
 function GestionOrientaciones() {
-  const { data: orientacionesData, setData: setOrientaciones, loading, error } = useApiFetch<Orientacion[]>('/api/orientaciones');
+  const { data: orientacionesData, setData: setOrientaciones, loading, error } = useApiFetch<Orientacion[]>('/orientaciones');
   const orientaciones = orientacionesData ?? [];
 
   const [orientacionAEliminar, setOrientacionAEliminar] = useState<number | null>(null);
   const { mostrarToast } = useToast();
+  const { tienePermiso } = useAuth();
 
   const {
     modalAbierto, modoEdicion, idEditando,
@@ -24,34 +28,45 @@ function GestionOrientaciones() {
 
   // ── Guardar ───────────────────────────────────────────────────────────────
 
-  const handleGuardar = () => {
+  const handleGuardar = async () => {
     if (!validarForm(orientaciones)) return;
 
-    if (modoEdicion && idEditando !== null) {
-      setOrientaciones(prev =>
-        (prev ?? []).map(esp =>
-          esp.id === idEditando ? { ...esp, nombre: form.nombre } : esp
-        )
-      );
-      cerrarModal();
-      mostrarToast(TOAST.ORIENTACION_MODIFICADA);
-    } else {
-      const nuevoId = orientaciones.length > 0
-        ? Math.max(...orientaciones.map(e => e.id)) + 1
-        : 1;
-      setOrientaciones(prev => [...(prev ?? []), { id: nuevoId, nombre: form.nombre, activo: true }]);
-      cerrarModal();
-      mostrarToast(TOAST.ORIENTACION_CREADA);
+    try {
+      if (modoEdicion && idEditando !== null) {
+        const actualizada = await apiFetch<Orientacion>(`/orientaciones/${idEditando}`, {
+          method: 'PUT',
+          body: JSON.stringify({ nombre: form.nombre }),
+        });
+        setOrientaciones(prev => (prev ?? []).map(esp => esp.id === idEditando ? actualizada : esp));
+        cerrarModal();
+        mostrarToast(TOAST.ORIENTACION_MODIFICADA);
+      } else {
+        const creada = await apiFetch<Orientacion>('/orientaciones', {
+          method: 'POST',
+          body: JSON.stringify({ nombre: form.nombre, activo: true }),
+        });
+        setOrientaciones(prev => [...(prev ?? []), creada]);
+        cerrarModal();
+        mostrarToast(TOAST.ORIENTACION_CREADA);
+      }
+    } catch (e) {
+      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo guardar la orientación.');
     }
   };
 
-  // ── Eliminar ──────────────────────────────────────────────────────────────
+  // ── Eliminar (borrado físico: la lista no filtra por activo) ────────────────
 
-  const handleEliminar = () => {
+  const handleEliminar = async () => {
     if (orientacionAEliminar === null) return;
-    setOrientaciones(prev => (prev ?? []).filter(esp => esp.id !== orientacionAEliminar));
-    setOrientacionAEliminar(null);
-    mostrarToast(TOAST.ORIENTACION_ELIMINADA);
+    try {
+      await apiFetch(`/orientaciones/${orientacionAEliminar}`, { method: 'DELETE' });
+      setOrientaciones(prev => (prev ?? []).filter(esp => esp.id !== orientacionAEliminar));
+      mostrarToast(TOAST.ORIENTACION_ELIMINADA);
+    } catch (e) {
+      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo eliminar la orientación.');
+    } finally {
+      setOrientacionAEliminar(null);
+    }
   };
 
   // ── Estados de carga ──────────────────────────────────────────────────────
@@ -73,13 +88,15 @@ function GestionOrientaciones() {
             Administra las orientaciones disponibles en el sistema.
           </p>
         </div>
-        <button
-          onClick={abrirModalNuevo}
-          className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
-        >
-          <span className="material-symbols-outlined text-[1.25rem]">add</span>
-          Nueva Orientación
-        </button>
+        {tienePermiso(PERMISOS.ORIENTACIONES.crear) && (
+          <button
+            onClick={abrirModalNuevo}
+            className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
+          >
+            <span className="material-symbols-outlined text-[1.25rem]">add</span>
+            Nueva Orientación
+          </button>
+        )}
       </div>
 
       {/* Contador */}

@@ -2,10 +2,11 @@ import { Fragment, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useApiFetch } from '../hooks/useApiFetch';
 import { useToast } from '../hooks/useToast';
+import { apiFetch, ApiError } from '../services/api';
 import { nombreCurso, cursoEfectivoDe, type Curso } from '../types/Curso';
 import type { Matricula } from '../types/Matricula';
 import type { Estudiante } from '../types/Estudiante';
-import type { AsistenciaInstitucional, TipoAsistencia } from '../types/AsistenciaInstitucional';
+import { tipoAsistenciaLabel, type AsistenciaInstitucional, type TipoAsistencia } from '../types/AsistenciaInstitucional';
 import type { Inscripcion } from '../types/Inscripcion';
 import type { Cursada } from '../types/Cursada';
 import type { BloqueHorario } from '../types/BloqueHorario';
@@ -32,16 +33,16 @@ function PasarListaCurso() {
   const navigate = useNavigate();
   const { mostrarToast } = useToast();
 
-  const { data: cursosData, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/api/cursos');
-  const { data: matriculasData, loading: loadingMatriculas, error: errorMatriculas } = useApiFetch<Matricula[]>('/api/matriculas');
-  const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useApiFetch<Estudiante[]>('/api/estudiantes');
-  const { data: asistenciasData, setData: setAsistencias, loading: loadingAsistencias, error: errorAsistencias } = useApiFetch<AsistenciaInstitucional[]>('/api/asistencias-institucionales');
-  const { data: inscripcionesData, loading: loadingInscripciones, error: errorInscripciones } = useApiFetch<Inscripcion[]>('/api/inscripciones');
-  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/api/cursadas');
-  const { data: bloquesData, loading: loadingBloques, error: errorBloques } = useApiFetch<BloqueHorario[]>('/api/bloques-horarios');
-  const { data: aulasData, loading: loadingAulas, error: errorAulas } = useApiFetch<Aula[]>('/api/aulas');
-  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/api/materias');
-  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/api/ciclos-lectivos');
+  const { data: cursosData, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/cursos');
+  const { data: matriculasData, loading: loadingMatriculas, error: errorMatriculas } = useApiFetch<Matricula[]>('/matriculas');
+  const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useApiFetch<Estudiante[]>('/estudiantes');
+  const { data: asistenciasData, setData: setAsistencias, loading: loadingAsistencias, error: errorAsistencias } = useApiFetch<AsistenciaInstitucional[]>('/asistencias-institucionales');
+  const { data: inscripcionesData, loading: loadingInscripciones, error: errorInscripciones } = useApiFetch<Inscripcion[]>('/inscripciones');
+  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/cursadas');
+  const { data: bloquesData, loading: loadingBloques, error: errorBloques } = useApiFetch<BloqueHorario[]>('/bloques-horarios');
+  const { data: aulasData, loading: loadingAulas, error: errorAulas } = useApiFetch<Aula[]>('/aulas');
+  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/materias');
+  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/ciclos-lectivos');
 
   const curso = (cursosData ?? []).find(c => String(c.id) === id);
   const estudiantes = estudiantesData ?? [];
@@ -140,7 +141,7 @@ function PasarListaCurso() {
     const mapa: Record<number, boolean> = {};
     matriculados.forEach(est => {
       const registroHoy = asistenciasData.find(a => a.estudianteDni === est.dni && a.fecha === hoy);
-      mapa[est.id] = !registroHoy || registroHoy.tipo !== 'Falta Completa';
+      mapa[est.id] = !registroHoy || registroHoy.tipo !== 'FaltaCompleta';
     });
     setPresentes(mapa);
   }
@@ -177,43 +178,58 @@ function PasarListaCurso() {
     const faltoEstaApertura = !presentes[est.id];
 
     if (!tieneExtracurricularHoy(est.dni)) {
-      return faltoEstaApertura ? 'Falta Completa' : 'Asistencia Completa';
+      return faltoEstaApertura ? 'FaltaCompleta' : 'AsistenciaCompleta';
     }
 
     const faltoLaOtraApertura = yaPasoListaHoy && registroExistente
-      ? registroExistente.tipo !== 'Asistencia Completa'
+      ? registroExistente.tipo !== 'AsistenciaCompleta'
       : false;
 
-    if (faltoEstaApertura && faltoLaOtraApertura) return 'Falta Completa';
-    if (faltoEstaApertura || faltoLaOtraApertura) return 'Media Falta';
-    return 'Asistencia Completa';
+    if (faltoEstaApertura && faltoLaOtraApertura) return 'FaltaCompleta';
+    if (faltoEstaApertura || faltoLaOtraApertura) return 'MediaFalta';
+    return 'AsistenciaCompleta';
   };
 
   // ── Guardar ───────────────────────────────────────────────────────────────
 
-  const handleGuardar = () => {
+  const handleGuardar = async () => {
     // Solo se guarda el registro de hoy de los matriculados accesibles en esta apertura: los
     // inaccesibles ya tienen su asistencia de hoy tomada en otra apertura y no se toca.
+    const actuales = asistenciasData ?? [];
     const dnisAGuardar = matriculadosAccesibles.map(est => est.dni);
-    setAsistencias(prev => {
-      const actuales = prev ?? [];
-      const restantes = actuales.filter(a => !(a.fecha === hoy && dnisAGuardar.includes(a.estudianteDni)));
-      let proximoId = actuales.length > 0 ? Math.max(...actuales.map(a => a.id)) + 1 : 1;
-      const nuevos: AsistenciaInstitucional[] = matriculadosAccesibles.map(est => {
+
+    try {
+      const guardados: AsistenciaInstitucional[] = [];
+      for (const est of matriculadosAccesibles) {
         const registroExistente = actuales.find(a => a.estudianteDni === est.dni && a.fecha === hoy);
-        return {
-          id: proximoId++,
+        const body = {
           estudianteDni: est.dni,
-          estudiante: est,
           fecha: hoy,
           tipo: tipoParaHoy(est, registroExistente),
           justificada: registroExistente?.justificada ?? false,
         };
-      });
-      return [...restantes, ...nuevos];
-    });
-    mostrarToast(TOAST.ASISTENCIA_GUARDADA);
-    navigate(-1);
+        const guardado = registroExistente
+          ? await apiFetch<AsistenciaInstitucional>(`/asistencias-institucionales/${registroExistente.id}`, {
+              method: 'PUT',
+              body: JSON.stringify(body),
+            })
+          : await apiFetch<AsistenciaInstitucional>('/asistencias-institucionales', {
+              method: 'POST',
+              body: JSON.stringify(body),
+            });
+        // El PUT/POST no devuelven el `estudiante` anidado (solo lo trae el listado/detalle real).
+        guardados.push({ ...guardado, estudiante: est });
+      }
+
+      setAsistencias(prev => [
+        ...(prev ?? []).filter(a => !(a.fecha === hoy && dnisAGuardar.includes(a.estudianteDni))),
+        ...guardados,
+      ]);
+      mostrarToast(TOAST.ASISTENCIA_GUARDADA);
+      navigate(-1);
+    } catch (e) {
+      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo guardar la asistencia.');
+    }
   };
 
   // ── Estados de carga ──────────────────────────────────────────────────────
@@ -308,7 +324,7 @@ function PasarListaCurso() {
                   const ubicacion = ubicacionActualDe(est.dni);
                   const accesible = estaAccesible(est.dni);
                   const tipoGuardado = accesible ? undefined : registroDeHoy(est.dni)?.tipo;
-                  const esPresenteFinal = accesible ? presente : tipoGuardado === 'Asistencia Completa';
+                  const esPresenteFinal = accesible ? presente : tipoGuardado === 'AsistenciaCompleta';
                   return (
                     <Fragment key={est.id}>
                       <tr
@@ -352,7 +368,7 @@ function PasarListaCurso() {
                           <td colSpan={4} className="px-4 py-2">
                             <p className="flex items-center gap-xs font-body text-xs text-on-surface-variant">
                               <span className="material-symbols-outlined text-[1rem] shrink-0">lock</span>
-                              Inaccesible: ya se le tomó asistencia hoy ({tipoGuardado}) y no tiene una materia extracurricular en curso ahora mismo.
+                              Inaccesible: ya se le tomó asistencia hoy ({tipoGuardado && tipoAsistenciaLabel(tipoGuardado)}) y no tiene una materia extracurricular en curso ahora mismo.
                             </p>
                           </td>
                         </tr>
@@ -372,7 +388,7 @@ function PasarListaCurso() {
               const ubicacion = ubicacionActualDe(est.dni);
               const accesible = estaAccesible(est.dni);
               const tipoGuardado = accesible ? undefined : registroDeHoy(est.dni)?.tipo;
-              const esPresenteFinal = accesible ? presente : tipoGuardado === 'Asistencia Completa';
+              const esPresenteFinal = accesible ? presente : tipoGuardado === 'AsistenciaCompleta';
               return (
                 <div
                   key={est.id}
@@ -404,7 +420,7 @@ function PasarListaCurso() {
                   {!accesible && (
                     <p className="flex items-center gap-xs px-4 py-2 border-t border-outline-variant bg-surface-container font-body text-xs text-on-surface-variant">
                       <span className="material-symbols-outlined text-[1rem] shrink-0">lock</span>
-                      Inaccesible: ya se le tomó asistencia hoy ({tipoGuardado}) y no tiene una materia extracurricular en curso ahora mismo.
+                      Inaccesible: ya se le tomó asistencia hoy ({tipoGuardado && tipoAsistenciaLabel(tipoGuardado)}) y no tiene una materia extracurricular en curso ahora mismo.
                     </p>
                   )}
                 </div>

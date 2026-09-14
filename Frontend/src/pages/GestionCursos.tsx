@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { useApiFetch } from '../hooks/useApiFetch';
 import { useCursoModal } from '../hooks/useCursoModal';
 import { useToast } from '../hooks/useToast';
+import { useAuth } from '../hooks/useAuth';
+import { apiFetch, ApiError } from '../services/api';
+import { PERMISOS } from '../constants/permisos';
 import { nombreCurso, type Curso, type Turno } from '../types/Curso';
 import type { Orientacion } from '../types/Orientacion';
 import { NIVELES_OPCIONES, turnoLabel } from '../constants/cursoForm';
@@ -13,8 +16,8 @@ import { TOAST } from '../constants/toastMessages';
 
 function GestionCursos() {
   const navigate = useNavigate();
-  const { data: cursosData, setData: setCursos, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/api/cursos');
-  const { data: orientacionesData, loading: loadingOrientaciones, error: errorOrientaciones } = useApiFetch<Orientacion[]>('/api/orientaciones');
+  const { data: cursosData, setData: setCursos, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/cursos');
+  const { data: orientacionesData, loading: loadingOrientaciones, error: errorOrientaciones } = useApiFetch<Orientacion[]>('/orientaciones');
   const cursos = (cursosData ?? []).filter(c => c.activo);
   const orientaciones = orientacionesData ?? [];
 
@@ -26,6 +29,7 @@ function GestionCursos() {
   const [filtroOrientacionOpen, setFiltroOrientacionOpen] = useState(false);
   const filtroOrientacionRef = useRef<HTMLDivElement>(null);
   const { mostrarToast } = useToast();
+  const { tienePermiso } = useAuth();
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -64,7 +68,7 @@ function GestionCursos() {
 
   // ── Guardar ───────────────────────────────────────────────────────────────
 
-  const handleGuardar = () => {
+  const handleGuardar = async () => {
     if (!validarForm(cursos)) return;
 
     // Solo los cursos de 4to a 6to año llevan orientación; para el resto queda sin definir.
@@ -73,32 +77,54 @@ function GestionCursos() {
       ? Number(form.orientacionId)
       : null;
     const orientacionElegida = orientacionId !== null ? orientaciones.find(o => o.id === orientacionId) ?? null : null;
+    // orientacionId es opcional en el schema del backend (no acepta null explícito): se omite
+    // la clave por completo cuando el curso no lleva orientación.
+    const datosCurso = {
+      nivel, nombre: form.nombre, turno: form.turno as Turno,
+      ...(orientacionId !== null ? { orientacionId } : {}),
+    };
 
-    if (modoEdicion && idEditando !== null) {
-      setCursos(prev =>
-        (prev ?? []).map(c =>
-          c.id === idEditando
-            ? { ...c, nivel, nombre: form.nombre, turno: form.turno as Turno, orientacionId, orientacion: orientacionElegida }
-            : c
-        )
-      );
-      cerrarModal();
-      mostrarToast(TOAST.CURSO_MODIFICADO);
-    } else {
-      const nuevoId = (cursosData ?? []).length > 0 ? Math.max(...(cursosData ?? []).map(c => c.id)) + 1 : 1;
-      setCursos(prev => [...(prev ?? []), { id: nuevoId, nivel, nombre: form.nombre, turno: form.turno as Turno, activo: true, orientacionId, orientacion: orientacionElegida }]);
-      cerrarModal();
-      mostrarToast(TOAST.CURSO_CREADO);
+    // POST/PUT no devuelven la orientación anidada (solo el listado y el detalle la incluyen):
+    // se reconstruye acá con lo que ya tenemos, en vez de perderla del estado local.
+    try {
+      if (modoEdicion && idEditando !== null) {
+        const actualizado = await apiFetch<Curso>(`/cursos/${idEditando}`, {
+          method: 'PUT',
+          body: JSON.stringify(datosCurso),
+        });
+        setCursos(prev => (prev ?? []).map(c => c.id === idEditando ? { ...actualizado, orientacion: orientacionElegida } : c));
+        cerrarModal();
+        mostrarToast(TOAST.CURSO_MODIFICADO);
+      } else {
+        const creado = await apiFetch<Curso>('/cursos', {
+          method: 'POST',
+          body: JSON.stringify({ ...datosCurso, activo: true }),
+        });
+        setCursos(prev => [...(prev ?? []), { ...creado, orientacion: orientacionElegida }]);
+        cerrarModal();
+        mostrarToast(TOAST.CURSO_CREADO);
+      }
+    } catch (e) {
+      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo guardar el curso.');
     }
   };
 
   // ── Eliminar (baja lógica) ────────────────────────────────────────────────
 
-  const handleEliminar = () => {
+  const handleEliminar = async () => {
     if (cursoAEliminar === null) return;
-    setCursos(prev => (prev ?? []).map(c => c.id === cursoAEliminar ? { ...c, activo: false } : c));
-    setCursoAEliminar(null);
-    mostrarToast(TOAST.CURSO_ELIMINADO);
+    const cursoActual = cursos.find(c => c.id === cursoAEliminar);
+    try {
+      const desactivado = await apiFetch<Curso>(`/cursos/${cursoAEliminar}`, { method: 'PATCH' });
+      setCursos(prev => (prev ?? []).map(c =>
+        c.id === cursoAEliminar ? { ...desactivado, orientacion: cursoActual?.orientacion ?? c.orientacion } : c
+      ));
+      mostrarToast(TOAST.CURSO_ELIMINADO);
+    } catch (e) {
+      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo eliminar el curso.');
+    } finally {
+      setCursoAEliminar(null);
+    }
   };
 
   // ── Estados de carga ──────────────────────────────────────────────────────
@@ -122,13 +148,15 @@ function GestionCursos() {
             Administra los cursos disponibles en el sistema.
           </p>
         </div>
-        <button
-          onClick={abrirModalNuevo}
-          className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
-        >
-          <span className="material-symbols-outlined text-[1.25rem]">add</span>
-          Nuevo Curso
-        </button>
+        {tienePermiso(PERMISOS.CURSOS.crear) && (
+          <button
+            onClick={abrirModalNuevo}
+            className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
+          >
+            <span className="material-symbols-outlined text-[1.25rem]">add</span>
+            Nuevo Curso
+          </button>
+        )}
       </div>
 
       {/* Filtros por nivel y orientación — dropdowns estilo MateriaModal */}

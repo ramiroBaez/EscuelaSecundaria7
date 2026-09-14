@@ -2,6 +2,9 @@ import { useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useApiFetch } from '../hooks/useApiFetch';
 import { useEstudianteModal } from '../hooks/useEstudianteModal';
+import { useAuth } from '../hooks/useAuth';
+import { apiFetch, ApiError } from '../services/api';
+import { PERMISOS } from '../constants/permisos';
 import type { Estudiante } from '../types/Estudiante';
 import type { ContactoEmergencia } from '../types/ContactoEmergencia';
 import type { Domicilio } from '../types/Domicilio';
@@ -36,20 +39,20 @@ const ESTADOS_INSCRIPCION: Array<EstadoInscripcion | 'Todos'> = [
 function DetalleEstudiante() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { data, loading, error } = useApiFetch<Estudiante[]>('/api/estudiantes');
-  const { data: contactosData, setData: setContactos, loading: loadingContactos, error: errorContactos } = useApiFetch<ContactoEmergencia[]>('/api/contactos-emergencia');
-  const { data: domiciliosData, loading: loadingDomicilios, error: errorDomicilios } = useApiFetch<Domicilio[]>('/api/domicilios');
-  const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useApiFetch<Inscripcion[]>('/api/inscripciones');
-  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/api/cursadas');
-  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/api/materias');
-  const { data: cursosData, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/api/cursos');
-  const { data: periodosCargaData, loading: loadingPeriodos, error: errorPeriodos } = useApiFetch<PeriodoCarga[]>('/api/periodos-carga');
-  const { data: cargasNumericasData, loading: loadingCargasNum, error: errorCargasNum } = useApiFetch<CargaNumerica[]>('/api/cargas-numericas');
-  const { data: cargasValorativasData, loading: loadingCargasVal, error: errorCargasVal } = useApiFetch<CargaValorativa[]>('/api/cargas-valorativas');
-  const { data: bloquesData, loading: loadingBloques, error: errorBloques } = useApiFetch<BloqueHorario[]>('/api/bloques-horarios');
-  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/api/ciclos-lectivos');
-  const { setData: setMatriculas, loading: loadingMatriculas, error: errorMatriculas } = useApiFetch<Matricula[]>('/api/matriculas');
-  const { data: aulasData, loading: loadingAulas, error: errorAulas } = useApiFetch<Aula[]>('/api/aulas');
+  const { data, loading, error } = useApiFetch<Estudiante[]>('/estudiantes');
+  const { data: contactosData, setData: setContactos, loading: loadingContactos, error: errorContactos } = useApiFetch<ContactoEmergencia[]>('/contactos-emergencia');
+  const { data: domiciliosData, setData: setDomicilios, loading: loadingDomicilios, error: errorDomicilios } = useApiFetch<Domicilio[]>('/domicilios');
+  const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useApiFetch<Inscripcion[]>('/inscripciones');
+  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/cursadas');
+  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/materias');
+  const { data: cursosData, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/cursos');
+  const { data: periodosCargaData, loading: loadingPeriodos, error: errorPeriodos } = useApiFetch<PeriodoCarga[]>('/periodos-carga');
+  const { data: cargasNumericasData, loading: loadingCargasNum, error: errorCargasNum } = useApiFetch<CargaNumerica[]>('/cargas-numericas');
+  const { data: cargasValorativasData, loading: loadingCargasVal, error: errorCargasVal } = useApiFetch<CargaValorativa[]>('/cargas-valorativas');
+  const { data: bloquesData, loading: loadingBloques, error: errorBloques } = useApiFetch<BloqueHorario[]>('/bloques-horarios');
+  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/ciclos-lectivos');
+  const { data: matriculasData, setData: setMatriculas, loading: loadingMatriculas, error: errorMatriculas } = useApiFetch<Matricula[]>('/matriculas');
+  const { data: aulasData, loading: loadingAulas, error: errorAulas } = useApiFetch<Aula[]>('/aulas');
 
   const [estudiante, setEstudiante]           = useState<Estudiante | null>(null);
   const [idSincronizado, setIdSincronizado] = useState<string | undefined>(undefined);
@@ -63,6 +66,7 @@ function DetalleEstudiante() {
   const cicloActual = cicloLectivoActual(ciclosData ?? []);
 
   const { mostrarToast } = useToast();
+  const { tienePermiso } = useAuth();
 
   const {
     modalAbierto, form, errores, erroresContactos,
@@ -86,40 +90,75 @@ function DetalleEstudiante() {
 
   // ── Guardar ───────────────────────────────────────────────────────────────
 
-  const handleGuardar = () => {
+  const handleGuardar = async () => {
     if (!validarForm(data ?? []) || !estudiante) return;
 
-    const dniActual = estudiante.dni;
+    const datosPrincipales = {
+      apellido: form.apellido,
+      nombre: form.nombre,
+      dni: Number(form.dni),
+      cuil: form.cuil,
+      email: form.email,
+      telefono: form.telefono,
+      fechaNacimiento: form.fechaNacimiento,
+      folio: Number(form.folio),
+      libro: Number(form.libro),
+      nacionalidad: form.nacionalidad,
+    };
 
-    setEstudiante(prev =>
-      prev
-        ? {
-            ...prev,
-            apellido:        form.apellido,
-            nombre:          form.nombre,
-            dni:             Number(form.dni),
-            cuil:            form.cuil,
-            email:           form.email,
-            telefono:        form.telefono,
-            fechaNacimiento: form.fechaNacimiento,
-            folio:           Number(form.folio),
-            libro:           Number(form.libro),
-            nacionalidad:    form.nacionalidad,
-          }
-        : prev
-    );
+    try {
+      const actualizado = await apiFetch<Estudiante>(`/estudiantes/${estudiante.id}`, {
+        method: 'PUT',
+        body: JSON.stringify(datosPrincipales),
+      });
+      setEstudiante(actualizado);
 
-    setContactos(prev => {
-      const restantes = (prev ?? []).filter(c => c.estudianteDni !== dniActual);
-      const proximoId = restantes.length > 0 ? Math.max(...restantes.map(c => c.id)) + 1 : 1;
-      return [
-        ...restantes,
-        ...form.contactos.map((c, idx) => ({ id: proximoId + idx, estudianteDni: dniActual, estudiante, activo: true, ...c, dni: Number(c.dni), telefono: c.telefono })),
-      ];
-    });
+      // Contactos de emergencia: el formulario no rastrea el id de cada contacto existente
+      // (se puede agregar/quitar filas libremente), así que se dan de baja lógica todos los que
+      // ya tenía esta persona y se crean de nuevo a partir del formulario — mismo enfoque de
+      // reemplazo total que ya se usa para las asignaciones horarias de Personal.
+      const contactosExistentes = (contactosData ?? []).filter(c => c.estudianteDni === actualizado.dni);
+      for (const c of contactosExistentes) {
+        await apiFetch(`/contactos-emergencia/${c.id}`, { method: 'PATCH' });
+      }
+      const contactosNuevos = await Promise.all(form.contactos.map(c =>
+        apiFetch<ContactoEmergencia>('/contactos-emergencia', {
+          method: 'POST',
+          body: JSON.stringify({
+            estudianteDni: actualizado.dni,
+            activo: true,
+            nombre: c.nombre,
+            apellido: c.apellido,
+            dni: Number(c.dni),
+            cuil: c.cuil,
+            email: c.email,
+            telefono: c.telefono,
+          }),
+        })
+      ));
+      // El POST no devuelve el `estudiante` anidado (solo lo trae el listado/detalle real).
+      setContactos(prev => [
+        ...(prev ?? []).filter(c => c.estudianteDni !== actualizado.dni),
+        ...contactosNuevos.map(c => ({ ...c, estudiante: actualizado })),
+      ]);
 
-    cerrarModal();
-    mostrarToast(TOAST.ESTUDIANTE_MODIFICADO);
+      // Domicilio: el formulario exige calle/número siempre, así que hay exactamente uno por
+      // estudiante (se actualiza el existente o se crea el primero).
+      const domicilioExistente = (domiciliosData ?? []).find(d => d.estudianteDni === actualizado.dni);
+      const datosDomicilio = { estudianteDni: actualizado.dni, calle: form.calle, numero: Number(form.numero) };
+      const domicilioGuardado = domicilioExistente
+        ? await apiFetch<Domicilio>(`/domicilios/${domicilioExistente.id}`, { method: 'PUT', body: JSON.stringify(datosDomicilio) })
+        : await apiFetch<Domicilio>('/domicilios', { method: 'POST', body: JSON.stringify(datosDomicilio) });
+      setDomicilios(prev => [
+        ...(prev ?? []).filter(d => d.estudianteDni !== actualizado.dni),
+        { ...domicilioGuardado, estudiante: actualizado },
+      ]);
+
+      cerrarModal();
+      mostrarToast(TOAST.ESTUDIANTE_MODIFICADO);
+    } catch (e) {
+      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo guardar el estudiante.');
+    }
   };
 
   // ── Inscripciones enriquecidas ────────────────────────────────────────────
@@ -284,43 +323,53 @@ function DetalleEstudiante() {
       });
   };
 
-  const handleInscribirCursada = ({ cursadaId, tipo, cursadaIntensificacionId }: { cursadaId: number; tipo: TipoInscripcion; cursadaIntensificacionId?: number }) => {
+  const handleInscribirCursada = async ({ cursadaId, tipo, cursadaIntensificacionId }: { cursadaId: number; tipo: TipoInscripcion; cursadaIntensificacionId?: number }) => {
     const hoy = new Date().toISOString().slice(0, 10);
-    const listaInscripciones = inscripcionesData ?? [];
-    const proximoId = listaInscripciones.length > 0 ? Math.max(...listaInscripciones.map(i => i.id)) + 1 : 1;
     const cursadaElegida = cursadasTodas.find(c => c.id === cursadaId)!;
     const cursadaIntensifElegida = cursadaIntensificacionId !== undefined
       ? cursadasTodas.find(c => c.id === cursadaIntensificacionId) ?? null
       : null;
-    const nuevaInscripcion: Inscripcion = {
-      id: proximoId,
-      estudianteDni: estudiante.dni,
-      estudiante,
-      cursadaId,
-      cursada: cursadaElegida,
-      tipo,
-      cursadaIntensificacionId: cursadaIntensificacionId ?? null,
-      cursadaIntensificacion: cursadaIntensifElegida,
-      estado: 'Regular',
-      fecha: hoy,
-      notaFinal: null,
-    };
-    setInscripciones(prev => [...(prev ?? []), nuevaInscripcion]);
 
-    const cursoMasAlto = cursoEfectivoDe(estudiante.dni, [...inscripcionesDelEstudiante, nuevaInscripcion], cursadasTodas, cursos, cicloActual?.id);
-    if (cursoMasAlto) {
-      setMatriculas(prevMatriculas => {
-        const resultado = prevMatriculas ?? [];
-        const matriculaActual = resultado.find(m => m.estudianteDni === estudiante.dni);
-        if (matriculaActual && matriculaActual.cursoId === cursoMasAlto.id) return resultado;
-        const restantes = resultado.filter(m => m.estudianteDni !== estudiante.dni);
-        const proximoIdMatricula = restantes.length > 0 ? Math.max(...restantes.map(m => m.id)) + 1 : 1;
-        return [...restantes, { id: proximoIdMatricula, estudianteDni: estudiante.dni, estudiante, cursoId: cursoMasAlto.id, curso: cursoMasAlto, fecha: hoy }];
+    try {
+      const creada = await apiFetch<Inscripcion>('/inscripciones', {
+        method: 'POST',
+        body: JSON.stringify({
+          estudianteDni: estudiante.dni,
+          cursadaId,
+          tipo,
+          ...(cursadaIntensificacionId !== undefined ? { cursadaIntensificacionId } : {}),
+          estado: 'Regular',
+          fecha: hoy,
+        }),
       });
-    }
+      const nuevaInscripcion: Inscripcion = {
+        ...creada,
+        estudiante,
+        cursada: cursadaElegida,
+        cursadaIntensificacion: cursadaIntensifElegida,
+      };
+      setInscripciones(prev => [...(prev ?? []), nuevaInscripcion]);
 
-    setSeleccionCursadaAbierta(false);
-    mostrarToast(TOAST.INSCRIPCION_CREADA);
+      const cursoMasAlto = cursoEfectivoDe(estudiante.dni, [...inscripcionesDelEstudiante, nuevaInscripcion], cursadasTodas, cursos, cicloActual?.id);
+      if (cursoMasAlto) {
+        const matriculaActual = (matriculasData ?? []).find(m => m.estudianteDni === estudiante.dni);
+        if (!matriculaActual || matriculaActual.cursoId !== cursoMasAlto.id) {
+          const datosMatricula = { estudianteDni: estudiante.dni, cursoId: cursoMasAlto.id, fecha: hoy };
+          const matriculaGuardada = matriculaActual
+            ? await apiFetch<Matricula>(`/matriculas/${matriculaActual.id}`, { method: 'PUT', body: JSON.stringify(datosMatricula) })
+            : await apiFetch<Matricula>('/matriculas', { method: 'POST', body: JSON.stringify(datosMatricula) });
+          setMatriculas(prev => [
+            ...(prev ?? []).filter(m => m.estudianteDni !== estudiante.dni),
+            { ...matriculaGuardada, estudiante, curso: cursoMasAlto },
+          ]);
+        }
+      }
+
+      setSeleccionCursadaAbierta(false);
+      mostrarToast(TOAST.INSCRIPCION_CREADA);
+    } catch (e) {
+      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo crear la inscripción.');
+    }
   };
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -458,14 +507,16 @@ function DetalleEstudiante() {
                 </button>
               ))}
             </div>
-            <button
-              type="button"
-              onClick={() => setSeleccionCursadaAbierta(true)}
-              className="cursor-pointer flex items-center gap-xs px-3 py-1.5 bg-primary text-background font-label text-label-md rounded-lg hover:opacity-90 transition-all duration-200 shrink-0"
-            >
-              <span className="material-symbols-outlined text-[1.1rem]">person_add</span>
-              Inscribir
-            </button>
+            {tienePermiso(PERMISOS.INSCRIPCIONES.crear) && (
+              <button
+                type="button"
+                onClick={() => setSeleccionCursadaAbierta(true)}
+                className="cursor-pointer flex items-center gap-xs px-3 py-1.5 bg-primary text-background font-label text-label-md rounded-lg hover:opacity-90 transition-all duration-200 shrink-0"
+              >
+                <span className="material-symbols-outlined text-[1.1rem]">person_add</span>
+                Inscribir
+              </button>
+            )}
           </div>
         }
       >
@@ -613,11 +664,16 @@ function DetalleEstudiante() {
       {/* Confirmación de eliminación (baja lógica) */}
       {confirmEliminar && (
         <ConfirmEliminar
-          onConfirmar={() => {
-            setEstudiante(prev => prev ? { ...prev, activo: false } : prev);
-            mostrarToast(TOAST.ESTUDIANTE_ELIMINADO);
-            setConfirmEliminar(false);
-            navigate(-1);
+          onConfirmar={async () => {
+            try {
+              await apiFetch<Estudiante>(`/estudiantes/${estudiante.id}`, { method: 'PATCH' });
+              mostrarToast(TOAST.ESTUDIANTE_ELIMINADO);
+              setConfirmEliminar(false);
+              navigate(-1);
+            } catch (e) {
+              mostrarToast(e instanceof ApiError ? e.message : 'No se pudo eliminar al estudiante.');
+              setConfirmEliminar(false);
+            }
           }}
           onCancelar={() => setConfirmEliminar(false)}
         />

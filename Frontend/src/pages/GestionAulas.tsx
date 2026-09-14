@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { useApiFetch } from '../hooks/useApiFetch';
 import { useAulaModal } from '../hooks/useAulaModal';
 import { useToast } from '../hooks/useToast';
+import { useAuth } from '../hooks/useAuth';
+import { apiFetch, ApiError } from '../services/api';
+import { PERMISOS } from '../constants/permisos';
 import type { Aula } from '../types/Aula';
 import AulaModal from '../components/modals/AulaModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
@@ -9,11 +12,12 @@ import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
 
 function GestionAulas() {
-  const { data: aulasData, setData: setAulas, loading, error } = useApiFetch<Aula[]>('/api/aulas');
+  const { data: aulasData, setData: setAulas, loading, error } = useApiFetch<Aula[]>('/aulas');
   const aulas = (aulasData ?? []).filter(a => a.activo);
 
   const [aulaAEliminar, setAulaAEliminar] = useState<number | null>(null);
   const { mostrarToast } = useToast();
+  const { tienePermiso } = useAuth();
 
   const {
     modalAbierto, modoEdicion, idEditando,
@@ -24,34 +28,45 @@ function GestionAulas() {
 
   // ── Guardar ───────────────────────────────────────────────────────────────
 
-  const handleGuardar = () => {
+  const handleGuardar = async () => {
     if (!validarForm(aulas)) return;
 
-    if (modoEdicion && idEditando !== null) {
-      setAulas(prev =>
-        (prev ?? []).map(a =>
-          a.id === idEditando
-            ? { ...a, nombre: form.nombre, capacidad: Number(form.capacidad) }
-            : a
-        )
-      );
-      cerrarModal();
-      mostrarToast(TOAST.AULA_MODIFICADA);
-    } else {
-      const nuevoId = (aulasData ?? []).length > 0 ? Math.max(...(aulasData ?? []).map(a => a.id)) + 1 : 1;
-      setAulas(prev => [...(prev ?? []), { id: nuevoId, nombre: form.nombre, capacidad: Number(form.capacidad), activo: true }]);
-      cerrarModal();
-      mostrarToast(TOAST.AULA_CREADA);
+    try {
+      if (modoEdicion && idEditando !== null) {
+        const actualizada = await apiFetch<Aula>(`/aulas/${idEditando}`, {
+          method: 'PUT',
+          body: JSON.stringify({ nombre: form.nombre, capacidad: Number(form.capacidad) }),
+        });
+        setAulas(prev => (prev ?? []).map(a => a.id === idEditando ? actualizada : a));
+        cerrarModal();
+        mostrarToast(TOAST.AULA_MODIFICADA);
+      } else {
+        const creada = await apiFetch<Aula>('/aulas', {
+          method: 'POST',
+          body: JSON.stringify({ nombre: form.nombre, capacidad: Number(form.capacidad), activo: true }),
+        });
+        setAulas(prev => [...(prev ?? []), creada]);
+        cerrarModal();
+        mostrarToast(TOAST.AULA_CREADA);
+      }
+    } catch (e) {
+      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo guardar el aula.');
     }
   };
 
   // ── Eliminar (baja lógica) ────────────────────────────────────────────────
 
-  const handleEliminar = () => {
+  const handleEliminar = async () => {
     if (aulaAEliminar === null) return;
-    setAulas(prev => (prev ?? []).map(a => a.id === aulaAEliminar ? { ...a, activo: false } : a));
-    setAulaAEliminar(null);
-    mostrarToast(TOAST.AULA_ELIMINADA);
+    try {
+      const desactivada = await apiFetch<Aula>(`/aulas/${aulaAEliminar}`, { method: 'PATCH' });
+      setAulas(prev => (prev ?? []).map(a => a.id === aulaAEliminar ? desactivada : a));
+      mostrarToast(TOAST.AULA_ELIMINADA);
+    } catch (e) {
+      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo eliminar el aula.');
+    } finally {
+      setAulaAEliminar(null);
+    }
   };
 
   // ── Estados de carga ──────────────────────────────────────────────────────
@@ -73,13 +88,15 @@ function GestionAulas() {
             Administra las aulas disponibles en el sistema.
           </p>
         </div>
-        <button
-          onClick={abrirModalNuevo}
-          className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
-        >
-          <span className="material-symbols-outlined text-[1.25rem]">add</span>
-          Nueva Aula
-        </button>
+        {tienePermiso(PERMISOS.AULAS.crear) && (
+          <button
+            onClick={abrirModalNuevo}
+            className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
+          >
+            <span className="material-symbols-outlined text-[1.25rem]">add</span>
+            Nueva Aula
+          </button>
+        )}
       </div>
 
       {/* Contador */}
