@@ -1,4 +1,5 @@
 export interface Permiso {
-  id: string;
+  id: number;
+  codigo: string;
   descripcion: string;
 }

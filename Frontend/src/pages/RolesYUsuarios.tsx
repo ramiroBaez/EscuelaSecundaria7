@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { useFetch } from '../hooks/useFetch';
+import { useApiFetch } from '../hooks/useApiFetch';
 import { useToast } from '../hooks/useToast';
 import { useUsuarioModal } from '../hooks/useUsuarioModal';
 import { useBusqueda } from '../hooks/useBusqueda';
+import { apiFetch, ApiError } from '../services/api';
 import type { Usuario } from '../types/Usuario';
-import type { Personal } from '../types/Personal';
-import type { Rol } from '../types/Rol';
-import { PERMISOS } from '../constants/permisos';
+import type { Rol, RolDetalle } from '../types/Rol';
+import type { Permiso } from '../types/Permiso';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import UsuarioModal from '../components/modals/UsuarioModal';
 import PanelRoles from '../components/cards/PanelRoles';
@@ -16,20 +16,20 @@ import { TOAST } from '../constants/toastMessages';
 import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
 
 function RolesYUsuarios() {
-  const { data: rolesData,    loading: loadingRoles,    error: errorRoles    } = useFetch<Rol[]>('/data/roles.json');
-  const { data: usuariosData, setData: setUsuarios, loading: loadingUsuarios, error: errorUsuarios } = useFetch<Usuario[]>('/data/usuarios.json');
-  const { data: personalData, loading: loadingPersonal, error: errorPersonal } = useFetch<Personal[]>('/data/personal.json');
+  const { data: rolesData,    loading: loadingRoles,    error: errorRoles    } = useApiFetch<Rol[]>('/roles');
+  const { data: permisosData, loading: loadingPermisos, error: errorPermisos } = useApiFetch<Permiso[]>('/permisos');
+  const { data: usuariosData, setData: setUsuarios, loading: loadingUsuarios, error: errorUsuarios } = useApiFetch<Usuario[]>('/usuarios');
 
   const roles    = rolesData ?? [];
+  const permisos = permisosData ?? [];
   const usuarios = (usuariosData ?? []).filter(u => u.activo);
-  const personal = personalData ?? [];
-
-  // Personal es la fuente de apellido/nombre/email/dni/telefono (Usuario solo guarda credenciales y roles)
-  const personalDe = (personalId: string) => personal.find(p => p.id === personalId);
 
   const [activeTab,        setActiveTab]        = useState<'usuarios' | 'permisos'>('usuarios');
-  const [selectedRolId,    setSelectedRolId]    = useState('');
-  const [usuarioAEliminar, setUsuarioAEliminar] = useState<string | null>(null);
+  const [selectedRolId,    setSelectedRolId]    = useState(0);
+  const [usuarioAEliminar, setUsuarioAEliminar] = useState<number | null>(null);
+
+  // Detalle del rol seleccionado: la lista de roles no trae los permisos anidados, solo el detalle.
+  const { data: rolDetalleData } = useApiFetch<RolDetalle>(`/roles/${selectedRolId}`);
 
   const { busquedaUsuarios, setBusquedaUsuarios } = useBusqueda();
 
@@ -40,9 +40,7 @@ function RolesYUsuarios() {
     errores:       erroresUsuario,
     abrirModalEdicion,
     cerrarModal:   cerrarModalUsuario,
-    handleRolChange,
-    agregarRol,
-    eliminarRol,
+    handleChange:  handleChangeUsuario,
     validarForm:   validarUsuario,
   } = useUsuarioModal();
 
@@ -54,34 +52,55 @@ function RolesYUsuarios() {
     setSelectedRolId(rolesData[0].id);
   }
 
-  const currentRol = roles.find(r => r.id === selectedRolId) ?? roles[0];
-
   // ── Usuarios ──────────────────────────────────────────────────────────────
 
-  const usuariosFiltrados = usuarios.filter(u => {
-    const p = personalDe(u.personalId);
-    return p ? norm(`${p.apellido} ${p.nombre}`).includes(norm(busquedaUsuarios)) : false;
-  });
+  const usuariosFiltrados = usuarios.filter(u =>
+    norm(`${u.personal.apellido} ${u.personal.nombre}`).includes(norm(busquedaUsuarios))
+  );
 
-  const handleEliminarUsuario = () => {
+  const handleEliminarUsuario = async () => {
     if (!usuarioAEliminar) return;
-    setUsuarios(prev => (prev ?? []).map(u => u.id === usuarioAEliminar ? { ...u, activo: false } : u));
-    setUsuarioAEliminar(null);
-    mostrarToast(TOAST.USUARIO_ELIMINADO);
+    const usuarioActual = usuarios.find(u => u.id === usuarioAEliminar);
+    try {
+      const desactivado = await apiFetch<Usuario>(`/usuarios/${usuarioAEliminar}`, { method: 'PATCH' });
+      // PATCH devuelve el usuario sin el Personal anidado (solo lo traen el listado y el
+      // detalle): se reutiliza el que ya teníamos en memoria para no perderlo del estado local.
+      setUsuarios(prev => (prev ?? []).map(u =>
+        u.id === usuarioAEliminar ? { ...desactivado, personal: usuarioActual?.personal ?? u.personal } : u
+      ));
+      mostrarToast(TOAST.USUARIO_ELIMINADO);
+    } catch (e) {
+      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo eliminar el usuario.');
+    } finally {
+      setUsuarioAEliminar(null);
+    }
   };
 
-  const handleGuardarUsuario = () => {
+  const handleGuardarUsuario = async () => {
     if (!validarUsuario() || !usuarioEditando) return;
+    const usuarioActual = usuarios.find(u => u.id === usuarioEditando);
 
-    setUsuarios(prev => (prev ?? []).map(u => u.id === usuarioEditando ? { ...u, roles: formUsuario.roles } : u));
-    cerrarModalUsuario();
-    mostrarToast(TOAST.USUARIO_MODIFICADO);
+    try {
+      const actualizado = await apiFetch<Usuario>(`/usuarios/${usuarioEditando}`, {
+        method: 'PUT',
+        body: JSON.stringify({ contrasenia: formUsuario.contrasenia }),
+      });
+      // PUT devuelve el usuario sin el Personal anidado (solo lo traen el listado y el
+      // detalle): se reutiliza el que ya teníamos en memoria para no perderlo del estado local.
+      setUsuarios(prev => (prev ?? []).map(u =>
+        u.id === usuarioEditando ? { ...actualizado, personal: usuarioActual?.personal ?? u.personal } : u
+      ));
+      cerrarModalUsuario();
+      mostrarToast(TOAST.USUARIO_MODIFICADO);
+    } catch (e) {
+      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo modificar el usuario.');
+    }
   };
 
   // ── Carga / error ─────────────────────────────────────────────────────────
 
-  const loading = loadingRoles || loadingUsuarios || loadingPersonal;
-  const error   = errorRoles   || errorUsuarios   || errorPersonal;
+  const loading = loadingRoles || loadingPermisos || loadingUsuarios;
+  const error   = errorRoles   || errorPermisos   || errorUsuarios;
   if (loading || error) return <EstadoCarga loading={loading} error={error} />;
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -191,32 +210,20 @@ function RolesYUsuarios() {
                     <tr className="bg-surface-container border-b border-outline-variant">
                       <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Usuario</th>
                       <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Email</th>
-                      <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Roles</th>
                       <th className="w-full"></th>
                       <th className="w-24 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-outline-variant">
-                    {usuariosFiltrados.map(user => {
-                      const p = personalDe(user.personalId);
-                      return (
+                    {usuariosFiltrados.map(user => (
                       <tr key={user.id} className="hover:bg-surface-container-high transition-colors duration-150">
-                        <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{p?.apellido}, {p?.nombre}</td>
-                        <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{p?.email}</td>
-                        <td className="px-4 py-3">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            {user.roles.map(rol => (
-                              <span key={rol} className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container/50 text-on-secondary-container">
-                                {rol}
-                              </span>
-                            ))}
-                          </div>
-                        </td>
+                        <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{user.personal.apellido}, {user.personal.nombre}</td>
+                        <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{user.personal.email}</td>
                         <td></td>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-xs">
                             <button
-                              onClick={() => p && abrirModalEdicion(user, p)}
+                              onClick={() => abrirModalEdicion(user, user.personal)}
                               className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                               title="Editar usuario"
                             >
@@ -232,8 +239,7 @@ function RolesYUsuarios() {
                           </div>
                         </td>
                       </tr>
-                      );
-                    })}
+                    ))}
                   </tbody>
                 </table>
                 </div>
@@ -248,45 +254,35 @@ function RolesYUsuarios() {
 
                 {/* Vista mobile/tablet: cards */}
                 <div className="lg:hidden flex flex-col gap-3 p-4">
-                  {usuariosFiltrados.map(user => {
-                    const p = personalDe(user.personalId);
-                    return (
-                      <div
-                        key={user.id}
-                        className="bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex flex-col gap-3"
-                      >
-                        <div className="flex items-start justify-between gap-3 flex-wrap">
-                          <div>
-                            <p className="font-body text-body-sm text-on-surface font-medium">{p?.apellido}, {p?.nombre}</p>
-                            <p className="font-body text-xs text-on-surface-variant mt-0.5">{p?.email}</p>
-                          </div>
-                          <div className="flex items-center gap-xs flex-wrap shrink-0">
-                            <button
-                              onClick={() => p && abrirModalEdicion(user, p)}
-                              className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
-                              title="Editar usuario"
-                            >
-                              <span className="material-symbols-outlined text-[1.25rem]">edit</span>
-                            </button>
-                            <button
-                              onClick={() => setUsuarioAEliminar(user.id)}
-                              className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
-                              title="Eliminar usuario"
-                            >
-                              <span className="material-symbols-outlined text-[1.25rem]">delete</span>
-                            </button>
-                          </div>
+                  {usuariosFiltrados.map(user => (
+                    <div
+                      key={user.id}
+                      className="bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex flex-col gap-3"
+                    >
+                      <div className="flex items-start justify-between gap-3 flex-wrap">
+                        <div>
+                          <p className="font-body text-body-sm text-on-surface font-medium">{user.personal.apellido}, {user.personal.nombre}</p>
+                          <p className="font-body text-xs text-on-surface-variant mt-0.5">{user.personal.email}</p>
                         </div>
-                        <div className="flex flex-wrap items-center gap-1.5 border-t border-outline-variant pt-3">
-                          {user.roles.map(rol => (
-                            <span key={rol} className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container/50 text-on-secondary-container">
-                              {rol}
-                            </span>
-                          ))}
+                        <div className="flex items-center gap-xs flex-wrap shrink-0">
+                          <button
+                            onClick={() => abrirModalEdicion(user, user.personal)}
+                            className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                            title="Editar usuario"
+                          >
+                            <span className="material-symbols-outlined text-[1.25rem]">edit</span>
+                          </button>
+                          <button
+                            onClick={() => setUsuarioAEliminar(user.id)}
+                            className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
+                            title="Eliminar usuario"
+                          >
+                            <span className="material-symbols-outlined text-[1.25rem]">delete</span>
+                          </button>
                         </div>
                       </div>
-                    );
-                  })}
+                    </div>
+                  ))}
                 </div>
               </>
             )}
@@ -301,10 +297,10 @@ function RolesYUsuarios() {
               selectedRolId={selectedRolId}
               onSelectRol={setSelectedRolId}
             />
-            {currentRol && (
+            {rolDetalleData && (
               <PanelPermisos
-                rol={currentRol}
-                permisos={PERMISOS}
+                rol={rolDetalleData}
+                permisos={permisos}
               />
             )}
           </div>
@@ -316,12 +312,9 @@ function RolesYUsuarios() {
         <UsuarioModal
           form={formUsuario}
           errores={erroresUsuario}
-          roles={roles}
           onClose={cerrarModalUsuario}
           onGuardar={handleGuardarUsuario}
-          onRolChange={handleRolChange}
-          onAgregarRol={agregarRol}
-          onEliminarRol={eliminarRol}
+          onChange={handleChangeUsuario}
         />
       )}
 
@@ -333,7 +326,7 @@ function RolesYUsuarios() {
             <>
               ¿Estás seguro de que querés eliminar al usuario{' '}
               <strong className="text-on-surface">
-                {(() => { const u = usuarios.find(u => u.id === usuarioAEliminar); const p = u && personalDe(u.personalId); return p ? `${p.apellido}, ${p.nombre}` : ''; })()}
+                {(() => { const u = usuarios.find(u => u.id === usuarioAEliminar); return u ? `${u.personal.apellido}, ${u.personal.nombre}` : ''; })()}
               </strong>? Esta acción no se puede deshacer.
             </>
           }

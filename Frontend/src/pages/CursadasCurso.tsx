@@ -1,16 +1,18 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useFetch } from '../hooks/useFetch';
+import { useApiFetch } from '../hooks/useApiFetch';
 import { useCicloLectivo } from '../hooks/useCicloLectivo';
 import { useCursadaModal } from '../hooks/useCursadaModal';
 import { useToast } from '../hooks/useToast';
+import { useAuth } from '../hooks/useAuth';
+import { apiFetch, ApiError } from '../services/api';
+import { PERMISOS } from '../constants/permisos';
 import { nombreCurso, type Curso } from '../types/Curso';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
 import type { Aula } from '../types/Aula';
 import { cicloLectivoActual, nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
 import { nombreBloqueHorario, type BloqueHorario } from '../types/BloqueHorario';
-import type { AsignacionHoraria } from '../types/AsignacionHoraria';
 import { DIAS_SEMANA_OPCIONES } from '../constants/bloqueHorarioForm';
 import { TOAST } from '../constants/toastMessages';
 import CursadaModal from '../components/modals/CursadaModal';
@@ -21,13 +23,12 @@ function CursadasCurso() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const { data: cursosData, loading: loadingCursos, error: errorCursos } = useFetch<Curso[]>('/data/cursos.json');
-  const { data: cursadasData, setData: setCursadas, loading: loadingCursadas, error: errorCursadas } = useFetch<Cursada[]>('/data/cursadas.json');
-  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useFetch<Materia[]>('/data/materias.json');
-  const { data: aulasData, loading: loadingAulas, error: errorAulas } = useFetch<Aula[]>('/data/aulas.json');
-  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
-  const { data: bloquesData, setData: setBloques, loading: loadingBloques, error: errorBloques } = useFetch<BloqueHorario[]>('/data/bloquesHorarios.json');
-  const { setData: setHorarios, loading: loadingHorarios, error: errorHorarios } = useFetch<AsignacionHoraria[]>('/data/asignacionesHorarias.json');
+  const { data: cursosData, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/cursos');
+  const { data: cursadasData, setData: setCursadas, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/cursadas');
+  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/materias');
+  const { data: aulasData, loading: loadingAulas, error: errorAulas } = useApiFetch<Aula[]>('/aulas');
+  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/ciclos-lectivos');
+  const { data: bloquesData, setData: setBloques, loading: loadingBloques, error: errorBloques } = useApiFetch<BloqueHorario[]>('/bloques-horarios');
 
   const curso = (cursosData ?? []).find(c => String(c.id) === id);
   const materias = materiasData ?? [];
@@ -62,6 +63,7 @@ function CursadasCurso() {
 
   const [cursadaAEliminar, setCursadaAEliminar] = useState<number | null>(null);
   const { mostrarToast } = useToast();
+  const { tienePermiso } = useAuth();
 
   const {
     modalAbierto: modalCursadaAbierto, modoEdicion: modoEdicionCursada, idEditando: idEditandoCursada,
@@ -73,94 +75,107 @@ function CursadasCurso() {
   // ── Guardar cursada (y sus bloques horarios: los existentes se reutilizan, los que no
   // tienen id se crean junto con la cursada, y los que se quitaron del form se eliminan) ──
 
-  const handleGuardarCursada = () => {
+  const handleGuardarCursada = async () => {
     if (!validarFormCursada() || !curso || !cicloActivo) return;
 
-    const cursadaId = modoEdicionCursada && idEditandoCursada !== null
-      ? idEditandoCursada
-      : ((cursadasData ?? []).length > 0 ? Math.max(...(cursadasData ?? []).map(c => c.id)) + 1 : 1);
-
     const idsBloquesForm = formCursada.bloques.filter(b => b.id !== undefined).map(b => b.id as number);
-    const bloquesExistentesDeCursada = bloques.filter(b => b.cursadaId === cursadaId);
-    const bloquesAEliminar = bloquesExistentesDeCursada.filter(b => !idsBloquesForm.includes(b.id)).map(b => b.id);
+    const bloquesExistentesDeCursada = modoEdicionCursada && idEditandoCursada !== null
+      ? bloques.filter(b => b.cursadaId === idEditandoCursada)
+      : [];
+    const idsBloquesAEliminar = bloquesExistentesDeCursada.filter(b => !idsBloquesForm.includes(b.id)).map(b => b.id);
 
-    let proximoIdBloque = (bloquesData ?? []).length > 0 ? Math.max(...(bloquesData ?? []).map(b => b.id)) + 1 : 1;
+    const materiaElegida = materias.find(m => m.id === Number(formCursada.materiaId))!;
+    const aulaElegida = aulas.find(a => a.id === Number(formCursada.aulaId))!;
 
-    const bloquesFinal = [
-      ...bloques
-        .filter(b => !bloquesAEliminar.includes(b.id))
-        .map(b => {
-          if (b.cursadaId !== cursadaId) return b;
-          const enForm = formCursada.bloques.find(f => f.id === b.id);
-          return enForm ? { ...b, dia: enForm.dia as BloqueHorario['dia'], horaIni: enForm.horaIni, horaFin: enForm.horaFin } : b;
-        }),
-      ...formCursada.bloques
-        .filter(b => b.id === undefined)
-        .map(b => ({ id: proximoIdBloque++, cursadaId, dia: b.dia as BloqueHorario['dia'], horaIni: b.horaIni, horaFin: b.horaFin })),
-    ];
+    try {
+      // 1) Cursada: PUT/POST no devuelven curso/materia/aula/cicloLectivo anidados (solo el
+      // listado y el detalle los incluyen) — se reconstruyen acá con lo que ya tenemos.
+      let cursadaGuardada: Cursada;
+      if (modoEdicionCursada && idEditandoCursada !== null) {
+        const actualizada = await apiFetch<Cursada>(`/cursadas/${idEditandoCursada}`, {
+          method: 'PUT',
+          body: JSON.stringify({ materiaId: Number(formCursada.materiaId), aulaId: Number(formCursada.aulaId), tipo: formCursada.tipo }),
+        });
+        cursadaGuardada = { ...actualizada, curso, materia: materiaElegida, aula: aulaElegida, cicloLectivo: cicloActivo };
+      } else {
+        const creada = await apiFetch<Cursada>('/cursadas', {
+          method: 'POST',
+          body: JSON.stringify({
+            cursoId: curso.id, cicloLectivoId: cicloActivo.id,
+            materiaId: Number(formCursada.materiaId), aulaId: Number(formCursada.aulaId),
+            tipo: formCursada.tipo, cantidadClases: 0,
+          }),
+        });
+        cursadaGuardada = { ...creada, curso, materia: materiaElegida, aula: aulaElegida, cicloLectivo: cicloActivo };
+      }
 
-    setBloques(bloquesFinal);
-    if (bloquesAEliminar.length > 0) {
-      // Se quitan los bloques eliminados de cada asignación horaria; si alguna se queda sin
-      // ningún bloque, se elimina por completo (toda asignación debe tener al menos uno).
-      setHorarios(prev =>
-        (prev ?? [])
-          .map(h => ({ ...h, bloqueHorarioIds: h.bloqueHorarioIds.filter(id => !bloquesAEliminar.includes(id)) }))
-          .filter(h => h.bloqueHorarioIds.length > 0)
-      );
-    }
+      // 2) Bloques horarios de la cursada: se borran los sacados del form, se actualizan los
+      // existentes y se crean los nuevos.
+      for (const idBloque of idsBloquesAEliminar) {
+        await apiFetch(`/bloques-horarios/${idBloque}`, { method: 'DELETE' });
+      }
+      const bloquesGuardados: BloqueHorario[] = [];
+      for (const b of formCursada.bloques) {
+        if (b.id !== undefined) {
+          const actualizado = await apiFetch<BloqueHorario>(`/bloques-horarios/${b.id}`, {
+            method: 'PUT',
+            body: JSON.stringify({ dia: b.dia, horaIni: b.horaIni, horaFin: b.horaFin }),
+          });
+          bloquesGuardados.push({ ...actualizado, cursada: cursadaGuardada });
+        } else {
+          const creado = await apiFetch<BloqueHorario>('/bloques-horarios', {
+            method: 'POST',
+            body: JSON.stringify({ cursadaId: cursadaGuardada.id, dia: b.dia, horaIni: b.horaIni, horaFin: b.horaFin }),
+          });
+          bloquesGuardados.push({ ...creado, cursada: cursadaGuardada });
+        }
+      }
 
-    if (modoEdicionCursada && idEditandoCursada !== null) {
-      setCursadas(prev =>
-        (prev ?? []).map(c =>
-          c.id === idEditandoCursada
-            ? { ...c, materiaId: Number(formCursada.materiaId), aulaId: Number(formCursada.aulaId), tipo: formCursada.tipo as Cursada['tipo'] }
-            : c
-        )
-      );
-      cerrarModalCursada();
-      mostrarToast(TOAST.CURSADA_MODIFICADA);
-    } else {
-      setCursadas(prev => [
-        ...(prev ?? []),
-        {
-          id: cursadaId,
-          cursoId: curso.id,
-          cicloLectivoId: cicloActivo.id,
-          materiaId: Number(formCursada.materiaId),
-          aulaId: Number(formCursada.aulaId),
-          tipo: formCursada.tipo as Cursada['tipo'],
-          // No se carga desde este modal: toda cursada nueva arranca en 0 y avanza por otro medio.
-          cantidadClases: 0,
-        },
+      setBloques(prev => [
+        ...(prev ?? []).filter(b => b.cursadaId !== cursadaGuardada.id),
+        ...bloquesGuardados,
       ]);
-      cerrarModalCursada();
-      mostrarToast(TOAST.CURSADA_CREADA);
+
+      if (modoEdicionCursada && idEditandoCursada !== null) {
+        setCursadas(prev => (prev ?? []).map(c => c.id === idEditandoCursada ? cursadaGuardada : c));
+        cerrarModalCursada();
+        mostrarToast(TOAST.CURSADA_MODIFICADA);
+      } else {
+        setCursadas(prev => [...(prev ?? []), cursadaGuardada]);
+        cerrarModalCursada();
+        mostrarToast(TOAST.CURSADA_CREADA);
+      }
+    } catch (e) {
+      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo guardar la cursada.');
     }
   };
 
-  // ── Eliminar cursada (también elimina los bloques horarios y asignaciones horarias asociadas) ──
+  // ── Eliminar cursada (también elimina los bloques horarios asociados) ──
 
-  const handleEliminarCursada = () => {
+  const handleEliminarCursada = async () => {
     if (cursadaAEliminar === null) return;
-    const bloquesAEliminar = bloques.filter(b => b.cursadaId === cursadaAEliminar).map(b => b.id);
-    setCursadas(prev => (prev ?? []).filter(c => c.id !== cursadaAEliminar));
-    setBloques(prev => (prev ?? []).filter(b => b.cursadaId !== cursadaAEliminar));
-    // Se quitan los bloques eliminados de cada asignación horaria; si alguna se queda sin
-    // ningún bloque, se elimina por completo (toda asignación debe tener al menos uno).
-    setHorarios(prev =>
-      (prev ?? [])
-        .map(h => ({ ...h, bloqueHorarioIds: h.bloqueHorarioIds.filter(id => !bloquesAEliminar.includes(id)) }))
-        .filter(h => h.bloqueHorarioIds.length > 0)
-    );
-    setCursadaAEliminar(null);
-    mostrarToast(TOAST.CURSADA_ELIMINADA);
+    try {
+      const bloquesDeLaCursada = bloques.filter(b => b.cursadaId === cursadaAEliminar);
+      await apiFetch(`/cursadas/${cursadaAEliminar}`, { method: 'DELETE' });
+      // Borrar la cursada no borra en cascada sus bloques horarios (la FK es SetNull, no
+      // Cascade): se borran también a mano para no dejar bloques sueltos sin cursada.
+      for (const b of bloquesDeLaCursada) {
+        await apiFetch(`/bloques-horarios/${b.id}`, { method: 'DELETE' });
+      }
+      setCursadas(prev => (prev ?? []).filter(c => c.id !== cursadaAEliminar));
+      setBloques(prev => (prev ?? []).filter(b => b.cursadaId !== cursadaAEliminar));
+      mostrarToast(TOAST.CURSADA_ELIMINADA);
+    } catch (e) {
+      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo eliminar la cursada.');
+    } finally {
+      setCursadaAEliminar(null);
+    }
   };
 
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  const cargando = loadingCursos || loadingCursadas || loadingMaterias || loadingAulas || loadingCiclos || loadingBloques || loadingHorarios;
-  const conError = errorCursos || errorCursadas || errorMaterias || errorAulas || errorCiclos || errorBloques || errorHorarios;
+  const cargando = loadingCursos || loadingCursadas || loadingMaterias || loadingAulas || loadingCiclos || loadingBloques;
+  const conError = errorCursos || errorCursadas || errorMaterias || errorAulas || errorCiclos || errorBloques;
   if (cargando || conError) return <EstadoCarga loading={cargando} error={conError} />;
 
   if (!curso) {
@@ -210,7 +225,7 @@ function CursadasCurso() {
             </p>
           </div>
           <div className="flex items-center gap-sm flex-wrap shrink-0">
-            {cicloActivo && esCicloActual && (
+            {cicloActivo && esCicloActual && tienePermiso(PERMISOS.CURSADAS.crear) && (
               <button
                 onClick={abrirModalNuevoCursada}
                 className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"

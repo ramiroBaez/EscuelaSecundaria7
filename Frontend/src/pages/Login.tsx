@@ -8,9 +8,9 @@ import CheIcon from '../components/elements/CheIcon';
 import { useFetch } from '../hooks/useFetch';
 import { useAuth } from '../hooks/useAuth';
 import { useCicloLectivo } from '../hooks/useCicloLectivo';
+import { apiFetch, ApiError } from '../services/api';
 import { cicloLectivoActual, nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
-import type { Personal } from '../types/Personal';
-import type { Usuario } from '../types/Usuario';
+import type { UsuarioAutenticado } from '../types/Auth';
 
 function Login() {
     const navigate = useNavigate();
@@ -19,9 +19,9 @@ function Login() {
     const [mostrarPassword, setMostrarPassword] = useState(false);
     const [errorServidor, setErrorServidor] = useState<string | null>(null);
 
+    // Decorativo (nombre del ciclo lectivo en el panel institucional): no requiere estar
+    // autenticado, así que se sigue leyendo del mock en vez de /ciclos-lectivos.
     const { data: ciclosData } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
-    const { data: personalData, loading: loadingPersonal } = useFetch<Personal[]>('/data/personal.json');
-    const { data: usuariosData, loading: loadingUsuarios } = useFetch<Usuario[]>('/data/usuarios.json');
 
     const cicloActual = cicloLectivoActual(ciclosData ?? []);
     const nombreCicloActual = cicloActual ? nombreCicloLectivo(cicloActual) : '';
@@ -34,33 +34,18 @@ function Login() {
     const onSubmit = async (data: LoginFormData) => {
         setErrorServidor(null);
 
-        const personal = (personalData ?? []).find(
-            p => p.email.toLowerCase() === data.email.toLowerCase()
-        );
-        if (!personal) {
-            setErrorServidor('Las credenciales ingresadas no corresponden a ningún usuario.');
-            return;
+        try {
+            const { token, usuario } = await apiFetch<{ token: string; usuario: UsuarioAutenticado }>(
+                '/auth/login',
+                { method: 'POST', body: JSON.stringify({ email: data.email, contrasenia: data.password }) }
+            );
+            login(usuario, token);
+            reiniciarCicloLectivoActivo();
+            navigate('/', { replace: true });
+        } catch (e) {
+            setErrorServidor(e instanceof ApiError ? e.message : 'No se pudo iniciar sesión. Intentá de nuevo.');
         }
-
-        const usuario = (usuariosData ?? []).find(
-            u => u.personalId === personal.id && u.contrasenia === data.password
-        );
-        if (!usuario) {
-            setErrorServidor('Las credenciales ingresadas no corresponden a ningún usuario.');
-            return;
-        }
-
-        if (!usuario.activo) {
-            setErrorServidor('Tu usuario está inactivo. Contactá al administrador.');
-            return;
-        }
-
-        reiniciarCicloLectivoActivo();
-        login(usuario, personal);
-        navigate('/', { replace: true });
     };
-
-    const cargandoDatos = loadingPersonal || loadingUsuarios;
 
     return (
         <div className="min-h-screen bg-surface-container flex items-center justify-center p-4 sm:p-6" >
@@ -225,7 +210,7 @@ function Login() {
 
                         <button
                             type="submit"
-                            disabled={isSubmitting || cargandoDatos}
+                            disabled={isSubmitting}
                             className="w-full bg-primary text-background font-label text-sm py-3 rounded-lg cursor-pointer text-center font-semibold shadow-xs hover:opacity-90 transition-opacity disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                         >
                             {isSubmitting ? (

@@ -1,24 +1,36 @@
-import type { Permiso } from '../types/Permiso';
+/**
+ * Códigos de permiso del sistema, uno por cada par (entidad, acción).
+ * Copia exacta de `Backend/src/constants/permisos.ts` (los códigos son
+ * @unique en la tabla Permiso y no deben cambiar). Se usa junto con
+ * `useAuth().tienePermiso(codigo)` para mostrar/ocultar controles de alta,
+ * edición y baja según el rol del usuario logueado.
+ */
+export const PERMISOS = {
+  ASIGNACIONES_HORARIAS:       { ver: "p1",  crear: "p2",  editar: "p3",  eliminar: "p4"   },
+  ASISTENCIAS_INSTITUCIONALES: { ver: "p5",  crear: "p6",  editar: "p7",  eliminar: "p8"   },
+  AULAS:                       { ver: "p9",  crear: "p10", editar: "p11", eliminar: "p12"  },
+  BLOQUES_HORARIOS:            { ver: "p13", crear: "p14", editar: "p15", eliminar: "p16"  },
+  CARGAS_INTENSIFICACION:      { ver: "p17", crear: "p18", editar: "p19", eliminar: "p20"  },
+  CARGAS_NUMERICAS:            { ver: "p21", crear: "p22", editar: "p23", eliminar: "p24"  },
+  CARGAS_VALORATIVAS:          { ver: "p25", crear: "p26", editar: "p27", eliminar: "p28"  },
+  CICLOS_LECTIVOS:             { ver: "p29", crear: "p30", editar: "p31", eliminar: "p32"  },
+  CONTACTOS_EMERGENCIA:        { ver: "p33", crear: "p34", editar: "p35", eliminar: "p36"  },
+  CURSADAS:                    { ver: "p37", crear: "p38", editar: "p39", eliminar: "p40"  },
+  CURSOS:                      { ver: "p41", crear: "p42", editar: "p43", eliminar: "p44"  },
+  DOMICILIOS:                  { ver: "p45", crear: "p46", editar: "p47", eliminar: "p48"  },
+  ESTUDIANTES:                 { ver: "p49", crear: "p50", editar: "p51", eliminar: "p52"  },
+  INSCRIPCIONES:               { ver: "p53", crear: "p54", editar: "p55", eliminar: "p56"  },
+  INSCRIPCIONES_MESA:          { ver: "p57", crear: "p58", editar: "p59", eliminar: "p60"  },
+  MATERIAS:                    { ver: "p61", crear: "p62", editar: "p63", eliminar: "p64"  },
+  MATRICULAS:                  { ver: "p65", crear: "p66", editar: "p67", eliminar: "p68"  },
+  MESAS_EXAMEN:                { ver: "p69", crear: "p70", editar: "p71", eliminar: "p72"  },
+  ORIENTACIONES:               { ver: "p73", crear: "p74", editar: "p75", eliminar: "p76"  },
+  PERIODOS_CARGA:              { ver: "p77", crear: "p78", editar: "p79", eliminar: "p80"  },
+  PERMISOS:                    { ver: "p81", crear: "p82", editar: "p83", eliminar: "p84"  },
+  PERSONAS:                    { ver: "p85", crear: "p86", editar: "p87", eliminar: "p88"  },
+  PERSONAL:                    { ver: "p89", crear: "p90", editar: "p91", eliminar: "p92"  },
+  ROLES:                       { ver: "p93", crear: "p94", editar: "p95", eliminar: "p96"  },
+  USUARIOS:                    { ver: "p97", crear: "p98", editar: "p99", eliminar: "p100" },
+} as const;
 
-export const PERMISOS: Permiso[] = [
-  { id: 'p1',  descripcion: 'Ver Trayectorias Educativas'      },
-  { id: 'p2',  descripcion: 'Editar Trayectorias Educativas'   },
-  { id: 'p3',  descripcion: 'Eliminar Trayectorias Educativas' },
-  { id: 'p4',  descripcion: 'Ver Seguimiento y Evaluación'      },
-  { id: 'p5',  descripcion: 'Editar Seguimiento y Evaluación'   },
-  { id: 'p6',  descripcion: 'Eliminar Seguimiento y Evaluación' },
-  { id: 'p7',  descripcion: 'Ver Roles y Usuarios'      },
-  { id: 'p8',  descripcion: 'Editar Roles y Usuarios'   },
-  { id: 'p9',  descripcion: 'Eliminar Roles y Usuarios' },
-  { id: 'p10', descripcion: 'Ver Estructura Institucional'      },
-  { id: 'p11', descripcion: 'Editar Estructura Institucional'   },
-  { id: 'p12', descripcion: 'Eliminar Estructura Institucional' },
-  { id: 'p13', descripcion: 'Ver Recursos Humanos'      },
-  { id: 'p14', descripcion: 'Editar Recursos Humanos'   },
-  { id: 'p15', descripcion: 'Eliminar Recursos Humanos' },
-  { id: 'p16', descripcion: 'Crear en Trayectorias Educativas'      },
-  { id: 'p17', descripcion: 'Crear en Seguimiento y Evaluación' },
-  { id: 'p18', descripcion: 'Crear en Roles y Usuarios'         },
-  { id: 'p19', descripcion: 'Crear en Estructura Institucional' },
-  { id: 'p20', descripcion: 'Crear en Recursos Humanos'         },
-];
+export type ClaveRecurso = keyof typeof PERMISOS;

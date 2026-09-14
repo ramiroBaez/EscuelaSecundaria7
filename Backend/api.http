@@ -56,6 +56,8 @@ Content-Type: application/json
   "contrasenia": "adiaz2026"
 }
 
+###
+
 @tokenAdmin = {{loginAdmin.response.body.token}}
 
 ### [EXITO] Login — Directivo (200). Equipo de conducción: 54 permisos.
@@ -67,6 +69,8 @@ Content-Type: application/json
   "email": "squiroga@ees7.edu.ar",
   "contrasenia": "squiroga2026"
 }
+
+###
 
 @tokenDirectivo = {{loginDirectivo.response.body.token}}
 
@@ -80,6 +84,8 @@ Content-Type: application/json
   "contrasenia": "cgomez2026"
 }
 
+###
+
 @tokenPreceptor = {{loginPreceptor.response.body.token}}
 
 ### [EXITO] Login — Docente / Profesor (200). 15 permisos, acotado a sus cursadas.
@@ -91,6 +97,8 @@ Content-Type: application/json
   "email": "lfernandez@ees7.edu.ar",
   "contrasenia": "lfernandez2026"
 }
+
+###
 
 @tokenDocente = {{loginDocente.response.body.token}}
 
@@ -104,6 +112,8 @@ Content-Type: application/json
   "contrasenia": "pnunez2026"
 }
 
+###
+
 @tokenEmatp = {{loginEmatp.response.body.token}}
 
 ### [EXITO] Login — usuario con DOS roles: Secretario + Vicedirectivo (200)
@@ -116,6 +126,8 @@ Content-Type: application/json
   "email": "mrodriguez@ees7.edu.ar",
   "contrasenia": "mrodriguez2026"
 }
+
+###
 
 @tokenMultiRol = {{loginMultiRol.response.body.token}}
 

@@ -17,10 +17,10 @@ function Topbar({ onToggleMenu, onLogout }: TopbarProps) {
     const navigate = useNavigate();
     const { esOscuro, cambiarTema } = useTema();
     const { tamanio, aumentarTamanio, disminuirTamanio } = useTamanioTexto();
-    const { personalActual } = useAuth();
+    const { usuarioActual } = useAuth();
 
-    const iniciales = personalActual
-        ? `${personalActual.nombre.charAt(0)}${personalActual.apellido.charAt(0)}`.toUpperCase()
+    const iniciales = usuarioActual
+        ? `${usuarioActual.nombre.charAt(0)}${usuarioActual.apellido.charAt(0)}`.toUpperCase()
         : '?';
 
     const handleVerPerfil = () => {

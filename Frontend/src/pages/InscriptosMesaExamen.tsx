@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useFetch } from '../hooks/useFetch';
+import { useApiFetch } from '../hooks/useApiFetch';
 import { useInscripcionMesaModal } from '../hooks/useInscripcionMesaModal';
 import { useToast } from '../hooks/useToast';
+import { apiFetch, ApiError } from '../services/api';
+import { useAuth } from '../hooks/useAuth';
+import { PERMISOS } from '../constants/permisos';
 import type { MesasDeExamen } from '../types/MesasDeExamen';
 import type { InscripcionMesa } from '../types/InscripcionMesa';
 import type { Materia } from '../types/Materia';
 import type { Personal } from '../types/Personal';
-import type { EstudianteListado } from '../types/EstudianteListado';
+import type { Estudiante } from '../types/Estudiante';
 import { cicloLectivoActual, type CicloLectivo } from '../types/CicloLectivo';
 import InscripcionMesaModal from '../components/modals/InscripcionMesaModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
@@ -19,12 +22,12 @@ function InscriptosMesaExamen() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const { data: mesasData, loading: loadingMesas, error: errorMesas } = useFetch<MesasDeExamen[]>('/data/mesasDeExamen.json');
-  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useFetch<Materia[]>('/data/materias.json');
-  const { data: personalData, loading: loadingPersonal, error: errorPersonal } = useFetch<Personal[]>('/data/personal.json');
-  const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useFetch<EstudianteListado[]>('/data/estudiantes_listado.json');
-  const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useFetch<InscripcionMesa[]>('/data/inscripcionesMesa.json');
-  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
+  const { data: mesasData, loading: loadingMesas, error: errorMesas } = useApiFetch<MesasDeExamen[]>('/mesas-examen');
+  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/materias');
+  const { data: personalData, loading: loadingPersonal, error: errorPersonal } = useApiFetch<Personal[]>('/personal');
+  const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useApiFetch<Estudiante[]>('/estudiantes');
+  const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useApiFetch<InscripcionMesa[]>('/inscripciones-mesa');
+  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/ciclos-lectivos');
 
   const mesas = mesasData ?? [];
   const materias = materiasData ?? [];
@@ -44,7 +47,7 @@ function InscriptosMesaExamen() {
   const egresadosDisponibles = egresados.filter(e => !inscriptosMesa.some(i => i.estudianteDni === e.dni));
 
   const nombreMateria = (materiaId: number) => materias.find(m => m.id === materiaId)?.nombre ?? '—';
-  const nombreDocente = (personalId: string) => {
+  const nombreDocente = (personalId: number) => {
     const p = personal.find(p => p.id === personalId);
     return p ? `${p.apellido}, ${p.nombre}` : '—';
   };
@@ -52,6 +55,7 @@ function InscriptosMesaExamen() {
 
   const [inscripcionAEliminar, setInscripcionAEliminar] = useState<number | null>(null);
   const { mostrarToast } = useToast();
+  const { tienePermiso } = useAuth();
 
   const {
     modalAbierto, modoEdicion, idEditando,
@@ -65,40 +69,54 @@ function InscriptosMesaExamen() {
 
   // ── Guardar ───────────────────────────────────────────────────────────────
 
-  const handleGuardar = () => {
+  const handleGuardar = async () => {
     if (!validarForm() || !mesa || !esCicloActualEfectivo) return;
 
-    if (modoEdicion && idEditando !== null) {
-      setInscripciones(prev =>
-        (prev ?? []).map(i => (i.id === idEditando ? { ...i, nota: Number(form.nota), asistio: form.asistio } : i))
-      );
-      cerrarModal();
-      mostrarToast(TOAST.INSCRIPCION_MESA_MODIFICADA);
-    } else {
-      const nuevoId = (inscripcionesData ?? []).length > 0 ? Math.max(...(inscripcionesData ?? []).map(i => i.id)) + 1 : 1;
-      setInscripciones(prev => [
-        ...(prev ?? []),
-        {
-          id: nuevoId,
-          mesaId: mesa.id,
-          estudianteDni: Number(form.estudianteDni),
-          fechaInscripcion: new Date().toISOString().slice(0, 10),
-          nota: null,
-          asistio: false,
-        },
-      ]);
-      cerrarModal();
-      mostrarToast(TOAST.INSCRIPCION_MESA_CREADA);
+    try {
+      if (modoEdicion && idEditando !== null) {
+        const actualizada = await apiFetch<InscripcionMesa>(`/inscripciones-mesa/${idEditando}`, {
+          method: 'PUT',
+          body: JSON.stringify({ nota: Number(form.nota), asistio: form.asistio }),
+        });
+        setInscripciones(prev => (prev ?? []).map(i => i.id === idEditando
+          ? { ...actualizada, mesa: i.mesa, estudiante: i.estudiante }
+          : i
+        ));
+        cerrarModal();
+        mostrarToast(TOAST.INSCRIPCION_MESA_MODIFICADA);
+      } else {
+        const estudianteElegido = estudiantes.find(e => e.dni === Number(form.estudianteDni))!;
+        const creada = await apiFetch<InscripcionMesa>('/inscripciones-mesa', {
+          method: 'POST',
+          body: JSON.stringify({
+            mesaId: mesa.id,
+            estudianteDni: Number(form.estudianteDni),
+            fechaInscripcion: new Date().toISOString().slice(0, 10),
+            asistio: false,
+          }),
+        });
+        setInscripciones(prev => [...(prev ?? []), { ...creada, mesa, estudiante: estudianteElegido }]);
+        cerrarModal();
+        mostrarToast(TOAST.INSCRIPCION_MESA_CREADA);
+      }
+    } catch (e) {
+      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo guardar la inscripción.');
     }
   };
 
   // ── Eliminar ─────────────────────────────────────────────────────────────
 
-  const handleEliminar = () => {
+  const handleEliminar = async () => {
     if (inscripcionAEliminar === null || !esCicloActualEfectivo) return;
-    setInscripciones(prev => (prev ?? []).filter(i => i.id !== inscripcionAEliminar));
-    setInscripcionAEliminar(null);
-    mostrarToast(TOAST.INSCRIPCION_MESA_ELIMINADA);
+    try {
+      await apiFetch(`/inscripciones-mesa/${inscripcionAEliminar}`, { method: 'DELETE' });
+      setInscripciones(prev => (prev ?? []).filter(i => i.id !== inscripcionAEliminar));
+      mostrarToast(TOAST.INSCRIPCION_MESA_ELIMINADA);
+    } catch (e) {
+      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo eliminar la inscripción.');
+    } finally {
+      setInscripcionAEliminar(null);
+    }
   };
 
   // ── Estados de carga ──────────────────────────────────────────────────────
@@ -158,21 +176,23 @@ function InscriptosMesaExamen() {
               {formatFecha(mesa.fecha)} a las {mesa.hora} · Docente a cargo: {nombreDocente(mesa.personalId)}
             </p>
           </div>
-          <button
-            onClick={abrirModalNuevo}
-            disabled={cupoLleno || !esCicloActualEfectivo}
-            title={
-              !esCicloActualEfectivo
-                ? 'No se pueden inscribir egresados en un ciclo lectivo que no es el actual'
-                : cupoLleno
-                ? 'El cupo de la mesa está completo'
-                : undefined
-            }
-            className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:opacity-50"
-          >
-            <span className="material-symbols-outlined text-[1.25rem]">person_add</span>
-            Inscribir Egresado
-          </button>
+          {tienePermiso(PERMISOS.INSCRIPCIONES_MESA.crear) && (
+            <button
+              onClick={abrirModalNuevo}
+              disabled={cupoLleno || !esCicloActualEfectivo}
+              title={
+                !esCicloActualEfectivo
+                  ? 'No se pueden inscribir egresados en un ciclo lectivo que no es el actual'
+                  : cupoLleno
+                  ? 'El cupo de la mesa está completo'
+                  : undefined
+              }
+              className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:opacity-50"
+            >
+              <span className="material-symbols-outlined text-[1.25rem]">person_add</span>
+              Inscribir Egresado
+            </button>
+          )}
         </div>
       </div>
 

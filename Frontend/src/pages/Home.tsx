@@ -1,21 +1,21 @@
+import { useApiFetch } from '../hooks/useApiFetch';
 import PeriodosCarga from '../components/cards/periodosCarga';
 import MetricaCard from '../components/cards/metricaCard';
 import SeccionCard from '../components/cards/seccionCard';
 import AlertasRegularidad from '../components/cards/alertasRegularidad';
-import { useFetch } from '../hooks/useFetch';
 
 import { metricasData, seccionesData } from '../types/props/homeProps';
-import type { EstudianteListado } from '../types/EstudianteListado';
+import type { Estudiante } from '../types/Estudiante';
 import type { Personal } from '../types/Personal';
 import type { Curso } from '../types/Curso';
 import type { PeriodoCarga } from '../types/PeriodoCarga';
 import { estaVigente } from '../constants/fechas';
 
 function Home() {
-    const { data: estudiantes } = useFetch<EstudianteListado[]>('/data/estudiantes_listado.json');
-    const { data: personal } = useFetch<Personal[]>('/data/personal.json');
-    const { data: cursos } = useFetch<Curso[]>('/data/cursos.json');
-    const { data: periodosCargaData } = useFetch<PeriodoCarga[]>('/data/periodosCarga.json');
+    const { data: estudiantes } = useApiFetch<Estudiante[]>('/estudiantes');
+    const { data: personal } = useApiFetch<Personal[]>('/personal');
+    const { data: cursos } = useApiFetch<Curso[]>('/cursos');
+    const { data: periodosCargaData } = useApiFetch<PeriodoCarga[]>('/periodos-carga');
 
     // Un período de carga está activo cuando la fecha de hoy cae dentro de su rango.
     // Si hay varios activos a la vez, se muestra solo el que cierra primero

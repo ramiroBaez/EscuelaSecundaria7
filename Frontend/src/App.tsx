@@ -107,11 +107,11 @@ function App() {
     <TamanioTextoProvider>
     <ToastProvider>
     <BusquedaProvider>
-    <CicloLectivoProvider>
     <AuthProvider>
+    <CicloLectivoProvider>
       <AppRoutes />
-    </AuthProvider>
     </CicloLectivoProvider>
+    </AuthProvider>
     </BusquedaProvider>
     </ToastProvider>
     </TamanioTextoProvider>

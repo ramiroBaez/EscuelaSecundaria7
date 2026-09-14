@@ -1,5 +1,25 @@
 const CLAVE_TOKEN = "token";
 
+/** Error de una llamada a la API: conserva el código HTTP además del mensaje. */
+export class ApiError extends Error {
+  status: number;
+  constructor(mensaje: string, status: number) {
+    super(mensaje);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+/**
+ * Callback global para reaccionar a un 401 sin importar qué página lo haya
+ * disparado: lo registra `AuthProvider` (cierra sesión y redirige a /login).
+ */
+let onUnauthorized: (() => void) | null = null;
+
+export function setOnUnauthorized(callback: (() => void) | null) {
+  onUnauthorized = callback;
+}
+
 /**
  * Único punto de acceso al token en localStorage: evita que cada
  * componente lea/escriba la clave por su cuenta y facilite auditar
@@ -57,7 +77,12 @@ export async function apiFetch<T>(
       esJson && cuerpo && typeof cuerpo === "object" && "mensaje" in cuerpo
         ? String((cuerpo as { mensaje: unknown }).mensaje)
         : `Error ${res.status}: ${res.statusText}`;
-    throw new Error(mensaje);
+
+    if (res.status === 401) {
+      onUnauthorized?.();
+    }
+
+    throw new ApiError(mensaje, res.status);
   }
 
   return cuerpo as T;

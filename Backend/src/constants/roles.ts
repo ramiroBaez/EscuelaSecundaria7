@@ -103,6 +103,21 @@ const PROFESOR: string[] = [
   P.PERIODOS_CARGA.ver,
   P.ESTUDIANTES.ver,
   P.INSCRIPCIONES.ver,
+  // Consulta de catalogo (cursos, cursadas, materias, aulas, ciclos lectivos,
+  // bloques horarios, asignaciones horarias y personal): sin esto, las pantallas
+  // de "Mis Cursos"/"Mis Cursadas" no pueden ni renderizar, porque ademas de sus
+  // propios estudiantes/inscripciones/cargas necesitan estos datos de referencia
+  // para armar la pantalla. El alcance por fila ya restringe lo sensible
+  // (estudiantes, matriculas); estos son catalogo de solo lectura.
+  P.CURSOS.ver,
+  P.CURSADAS.ver,
+  P.MATERIAS.ver,
+  P.AULAS.ver,
+  P.CICLOS_LECTIVOS.ver,
+  P.MATRICULAS.ver,
+  P.BLOQUES_HORARIOS.ver,
+  P.ASIGNACIONES_HORARIAS.ver,
+  P.PERSONAL.ver,
 ];
 
 /** nombre de Rol (@unique) => codigos de permiso. Lo consume prisma/seed.ts. */

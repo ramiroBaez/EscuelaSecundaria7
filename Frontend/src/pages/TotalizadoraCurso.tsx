@@ -1,10 +1,10 @@
 import { Fragment } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useFetch } from '../hooks/useFetch';
+import { useApiFetch } from '../hooks/useApiFetch';
 import { useBusqueda } from '../hooks/useBusqueda';
 import { nombreCurso, cursoEfectivoDe, type Curso } from '../types/Curso';
 import type { Matricula } from '../types/Matricula';
-import type { EstudianteListado } from '../types/EstudianteListado';
+import type { Estudiante } from '../types/Estudiante';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
 import type { Inscripcion } from '../types/Inscripcion';
@@ -23,16 +23,16 @@ function TotalizadoraCurso() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const { data: cursosData, loading: loadingCursos, error: errorCursos } = useFetch<Curso[]>('/data/cursos.json');
-  const { data: matriculasData, loading: loadingMatriculas, error: errorMatriculas } = useFetch<Matricula[]>('/data/matriculas.json');
-  const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useFetch<EstudianteListado[]>('/data/estudiantes_listado.json');
-  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useFetch<Cursada[]>('/data/cursadas.json');
-  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useFetch<Materia[]>('/data/materias.json');
-  const { data: inscripcionesData, loading: loadingInscripciones, error: errorInscripciones } = useFetch<Inscripcion[]>('/data/inscripciones.json');
-  const { data: periodosData, loading: loadingPeriodos, error: errorPeriodos } = useFetch<PeriodoCarga[]>('/data/periodosCarga.json');
-  const { data: cargasNumericasData, loading: loadingCN, error: errorCN } = useFetch<CargaNumerica[]>('/data/cargasNumericas.json');
-  const { data: cargasValorativasData, loading: loadingCV, error: errorCV } = useFetch<CargaValorativa[]>('/data/cargasValorativas.json');
-  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
+  const { data: cursosData, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/cursos');
+  const { data: matriculasData, loading: loadingMatriculas, error: errorMatriculas } = useApiFetch<Matricula[]>('/matriculas');
+  const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useApiFetch<Estudiante[]>('/estudiantes');
+  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/cursadas');
+  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/materias');
+  const { data: inscripcionesData, loading: loadingInscripciones, error: errorInscripciones } = useApiFetch<Inscripcion[]>('/inscripciones');
+  const { data: periodosData, loading: loadingPeriodos, error: errorPeriodos } = useApiFetch<PeriodoCarga[]>('/periodos-carga');
+  const { data: cargasNumericasData, loading: loadingCN, error: errorCN } = useApiFetch<CargaNumerica[]>('/cargas-numericas');
+  const { data: cargasValorativasData, loading: loadingCV, error: errorCV } = useApiFetch<CargaValorativa[]>('/cargas-valorativas');
+  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/ciclos-lectivos');
 
   const curso = (cursosData ?? []).find(c => String(c.id) === id);
   const estudiantes = estudiantesData ?? [];
@@ -81,7 +81,7 @@ function TotalizadoraCurso() {
   const matriculados = (matriculasData ?? [])
     .filter(m => curso !== undefined && cursoEfectivoDe(m.estudianteDni, inscripciones, cursadas, cursosData ?? [], cicloActual?.id)?.id === curso.id)
     .map(m => ({ matricula: m, estudiante: estudiantes.find(e => e.dni === m.estudianteDni) }))
-    .filter((x): x is { matricula: Matricula; estudiante: EstudianteListado } => x.estudiante !== undefined)
+    .filter((x): x is { matricula: Matricula; estudiante: Estudiante } => x.estudiante !== undefined)
     .sort((a, b) => a.estudiante.apellido.localeCompare(b.estudiante.apellido));
 
   const { busquedaMatriculados, setBusquedaMatriculados } = useBusqueda();

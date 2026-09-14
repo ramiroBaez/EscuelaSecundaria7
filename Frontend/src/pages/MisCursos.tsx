@@ -1,26 +1,18 @@
 import { useNavigate } from 'react-router-dom';
-import { useFetch } from '../hooks/useFetch';
+import { useApiFetch } from '../hooks/useApiFetch';
 import { nombreCurso, type Curso } from '../types/Curso';
-import type { Orientacion } from '../types/Orientacion';
 import { turnoLabel } from '../constants/cursoForm';
 import EstadoCarga from '../components/elements/EstadoCarga';
 
 // Vista de solo lectura: no permite crear, editar ni eliminar cursos.
 function MisCursos() {
   const navigate = useNavigate();
-  const { data: cursosData, loading: loadingCursos, error: errorCursos } = useFetch<Curso[]>('/data/cursos.json');
-  const { data: orientacionesData, loading: loadingOrientaciones, error: errorOrientaciones } = useFetch<Orientacion[]>('/data/orientaciones.json');
+  const { data: cursosData, loading, error } = useApiFetch<Curso[]>('/cursos');
 
   const cursos = (cursosData ?? []).filter(c => c.activo);
-  const orientaciones = orientacionesData ?? [];
-
-  const nombreOrientacion = (orientacionId?: number): string | undefined =>
-    orientacionId !== undefined ? orientaciones.find(e => e.id === orientacionId)?.nombre : undefined;
 
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  const loading = loadingCursos || loadingOrientaciones;
-  const error = errorCursos || errorOrientaciones;
   if (loading || error) return <EstadoCarga loading={loading} error={error} />;
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -73,7 +65,7 @@ function MisCursos() {
                       </span>
                     </td>
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">
-                      {nombreOrientacion(curso.orientacionId) ?? '—'}
+                      {curso.orientacion?.nombre ?? '—'}
                     </td>
                     <td></td>
                     <td className="px-4 py-3">
@@ -109,8 +101,8 @@ function MisCursos() {
                   <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container text-on-secondary-container">
                     {turnoLabel(curso.turno)}
                   </span>
-                  {nombreOrientacion(curso.orientacionId) && (
-                    <span className="font-body text-xs text-on-surface-variant">{nombreOrientacion(curso.orientacionId)}</span>
+                  {curso.orientacion && (
+                    <span className="font-body text-xs text-on-surface-variant">{curso.orientacion.nombre}</span>
                   )}
                 </div>
                 <button

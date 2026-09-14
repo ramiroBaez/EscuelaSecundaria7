@@ -1,7 +1,10 @@
 import { useState, useRef, useEffect } from 'react';
-import { useFetch } from '../hooks/useFetch';
+import { useApiFetch } from '../hooks/useApiFetch';
 import { useMateriaModal } from '../hooks/useMateriaModal';
 import { useToast } from '../hooks/useToast';
+import { useAuth } from '../hooks/useAuth';
+import { apiFetch, ApiError } from '../services/api';
+import { PERMISOS } from '../constants/permisos';
 import type { Materia } from '../types/Materia';
 import { NIVELES_OPCIONES } from '../constants/materiaForm';
 import MateriaModal from '../components/modals/MateriaModal';
@@ -10,7 +13,7 @@ import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
 
 function GestionMaterias() {
-  const { data: materiasData, setData: setMaterias, loading, error } = useFetch<Materia[]>('/data/materias.json');
+  const { data: materiasData, setData: setMaterias, loading, error } = useApiFetch<Materia[]>('/materias');
   const materias = (materiasData ?? []).filter(m => m.activo);
 
   const [materiaAEliminar, setMateriaAEliminar] = useState<number | null>(null);
@@ -18,6 +21,7 @@ function GestionMaterias() {
   const [filtroNivelOpen, setFiltroNivelOpen] = useState(false);
   const filtroNivelRef = useRef<HTMLDivElement>(null);
   const { mostrarToast } = useToast();
+  const { tienePermiso } = useAuth();
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -45,38 +49,47 @@ function GestionMaterias() {
 
   // ── Guardar ───────────────────────────────────────────────────────────────
 
-  const handleGuardar = () => {
+  const handleGuardar = async () => {
     if (!validarForm(materias)) return;
 
     const curricular = form.curricular === 'Curricular';
 
-    if (modoEdicion && idEditando !== null) {
-      setMaterias(prev =>
-        (prev ?? []).map(mat =>
-          mat.id === idEditando
-            ? { ...mat, nombre: form.nombre, nivel: Number(form.nivel), curricular }
-            : mat
-        )
-      );
-      cerrarModal();
-      mostrarToast(TOAST.MATERIA_MODIFICADA);
-    } else {
-      const nuevoId = (materiasData ?? []).length > 0
-        ? Math.max(...(materiasData ?? []).map(m => m.id)) + 1
-        : 1;
-      setMaterias(prev => [...(prev ?? []), { id: nuevoId, nombre: form.nombre, nivel: Number(form.nivel), activo: true, curricular }]);
-      cerrarModal();
-      mostrarToast(TOAST.MATERIA_CREADA);
+    try {
+      if (modoEdicion && idEditando !== null) {
+        const actualizada = await apiFetch<Materia>(`/materias/${idEditando}`, {
+          method: 'PUT',
+          body: JSON.stringify({ nombre: form.nombre, nivel: Number(form.nivel), curricular }),
+        });
+        setMaterias(prev => (prev ?? []).map(mat => mat.id === idEditando ? actualizada : mat));
+        cerrarModal();
+        mostrarToast(TOAST.MATERIA_MODIFICADA);
+      } else {
+        const creada = await apiFetch<Materia>('/materias', {
+          method: 'POST',
+          body: JSON.stringify({ nombre: form.nombre, nivel: Number(form.nivel), activo: true, curricular }),
+        });
+        setMaterias(prev => [...(prev ?? []), creada]);
+        cerrarModal();
+        mostrarToast(TOAST.MATERIA_CREADA);
+      }
+    } catch (e) {
+      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo guardar la materia.');
     }
   };
 
   // ── Eliminar (baja lógica) ────────────────────────────────────────────────
 
-  const handleEliminar = () => {
+  const handleEliminar = async () => {
     if (materiaAEliminar === null) return;
-    setMaterias(prev => (prev ?? []).map(mat => mat.id === materiaAEliminar ? { ...mat, activo: false } : mat));
-    setMateriaAEliminar(null);
-    mostrarToast(TOAST.MATERIA_ELIMINADA);
+    try {
+      const desactivada = await apiFetch<Materia>(`/materias/${materiaAEliminar}`, { method: 'PATCH' });
+      setMaterias(prev => (prev ?? []).map(mat => mat.id === materiaAEliminar ? desactivada : mat));
+      mostrarToast(TOAST.MATERIA_ELIMINADA);
+    } catch (e) {
+      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo eliminar la materia.');
+    } finally {
+      setMateriaAEliminar(null);
+    }
   };
 
   // ── Estados de carga ──────────────────────────────────────────────────────
@@ -98,13 +111,15 @@ function GestionMaterias() {
             Administra las materias disponibles en el sistema.
           </p>
         </div>
-        <button
-          onClick={abrirModalNuevo}
-          className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
-        >
-          <span className="material-symbols-outlined text-[1.25rem]">add</span>
-          Nueva Materia
-        </button>
+        {tienePermiso(PERMISOS.MATERIAS.crear) && (
+          <button
+            onClick={abrirModalNuevo}
+            className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
+          >
+            <span className="material-symbols-outlined text-[1.25rem]">add</span>
+            Nueva Materia
+          </button>
+        )}
       </div>
 
       {/* Filtro por nivel — dropdown estilo MateriaModal */}

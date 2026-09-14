@@ -18,14 +18,18 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useState, type ReactNode } from 'react';
-import { useFetch } from '../hooks/useFetch';
+import { useApiFetch } from '../hooks/useApiFetch';
+import { useAuth } from '../hooks/useAuth';
 import { CicloLectivoContext } from '../hooks/useCicloLectivo';
 import { cicloLectivoActual, type CicloLectivo } from '../types/CicloLectivo';
 
 const CLAVE_SESSION = 'cicloLectivoActivoId';
 
 export function CicloLectivoProvider({ children }: { children: ReactNode }) {
-  const { data: ciclosData } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
+  // Sin sesión todavía no hay token: recién se pide cuando hay usuario logueado
+  // (si no, el pedido siempre daría 401 y nunca se reintentaría solo).
+  const { usuarioActual } = useAuth();
+  const { data: ciclosData } = useApiFetch<CicloLectivo[]>(usuarioActual ? '/ciclos-lectivos' : null);
   const ciclos = ciclosData ?? [];
 
   const [cicloLectivoActivoIdSesion, setCicloLectivoActivoIdSesion] = useState<number | null>(() => {

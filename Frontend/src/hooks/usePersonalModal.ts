@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import type { Personal } from '../types/Personal';
-import type { AsignacionHoraria } from '../types/AsignacionHoraria';
-import type { BloqueHorario } from '../types/BloqueHorario';
+import type { AsignacionHorariaDetalle } from '../types/AsignacionHoraria';
 import { personalSchema, horarioSchema } from '../types/schemas/personalSchema';
 import { bloqueLibreSchema } from '../types/schemas/bloqueHorarioSchema';
 import type {
@@ -20,7 +19,7 @@ type CamposEscalaresHorario = 'tipoCargo' | 'situacionRevista' | 'fechaIni' | 'f
 export function usePersonalModal() {
   const [modalAbierto, setModalAbierto]       = useState(false);
   const [modoEdicion, setModoEdicion]         = useState(false);
-  const [personalIdEditando, setPersonalIdEditando] = useState<string | null>(null);
+  const [personalIdEditando, setPersonalIdEditando] = useState<number | null>(null);
   const [form, setForm]                       = useState<FormPersonal>({ ...formVacioPersonal, horarios: [{ ...horarioVacio }] });
   const [errores, setErrores]                 = useState<ErroresPrincipalesPersonal>({});
   const [erroresHorarios, setErroresHorarios] = useState<ErroresHorario[]>([{}]);
@@ -41,14 +40,11 @@ export function usePersonalModal() {
   // Preceptor) -> los bloques propios tal cual (con su id, para reutilizarlos).
   const abrirModalEdicion = (
     personal: Personal,
-    horariosExistentes: AsignacionHoraria[] = [],
-    bloques: BloqueHorario[] = []
+    horariosExistentes: AsignacionHorariaDetalle[] = []
   ) => {
     const horarios: HorarioForm[] = horariosExistentes.length > 0
       ? horariosExistentes.map(h => {
-          const bloquesDeH = h.bloqueHorarioIds
-            .map(id => bloques.find(b => b.id === id))
-            .filter((b): b is BloqueHorario => b !== undefined);
+          const bloquesDeH = h.bloquesHorarios;
 
           if (h.tipoCargo === 'Profesor') {
             const cursadaId = bloquesDeH[0]?.cursadaId;
@@ -73,7 +69,7 @@ export function usePersonalModal() {
             fechaFin: h.fechaFin,
             cursadaId: '',
             bloquesLibres,
-            cursoIds: h.cursoIds ?? [],
+            cursoIds: h.cursos.map(c => c.id),
           };
         })
       : [{ ...horarioVacio }];

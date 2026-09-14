@@ -1,3 +1,6 @@
+import type { Inscripcion } from './Inscripcion';
+import type { PeriodoCarga } from './PeriodoCarga';
+
 export type NotaValorativa = 'TEA' | 'TEP' | 'TED';
 
 export interface CargaValorativa {
@@ -6,4 +9,6 @@ export interface CargaValorativa {
   periodoCargaId: number;
   calificacion: NotaValorativa | null;
   inasistencias: number | null;
+  inscripcion: Inscripcion;
+  periodoCarga: PeriodoCarga;
 }

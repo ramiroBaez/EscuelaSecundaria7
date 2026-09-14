@@ -2,6 +2,10 @@ import type { Cursada } from './Cursada';
 import type { BloqueHorario } from './BloqueHorario';
 import type { Aula } from './Aula';
 import type { Curso } from './Curso';
+import type { Estudiante } from './Estudiante';
+import type { CargaIntensificacion } from './CargaIntensificacion';
+import type { CargaNumerica } from './CargaNumerica';
+import type { CargaValorativa } from './CargaValorativa';
 
 export type TipoInscripcion = 'Normal' | 'Recupera' | 'Intensifica' | 'Oyente';
 
@@ -19,6 +23,15 @@ export interface Inscripcion {
   estado: EstadoInscripcion;
   fecha: string;
   notaFinal: number | null;
+  estudiante: Estudiante;
+  cursada: Cursada;
+  cursadaIntensificacion: Cursada | null;
+}
+
+export interface InscripcionDetalle extends Inscripcion {
+  cargasIntensificacion: CargaIntensificacion[];
+  cargasNumericas: CargaNumerica[];
+  cargasValorativas: CargaValorativa[];
 }
 
 // ── Aprobación por nota final ────────────────────────────────────────────────

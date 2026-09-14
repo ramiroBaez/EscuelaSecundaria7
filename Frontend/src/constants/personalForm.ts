@@ -32,15 +32,15 @@ export const SITUACION_REVISTA_OPCIONES: SituacionRevista[] = [
   'Titular',
   'Provisional',
   'Suplente',
-  'Titular Interino',
-  'Servicio Provisorio',
+  'TitularInterino',
+  'ServicioProvisorio',
 ];
 
 // El DNI, CUIL y email no pueden repetirse entre distintas personas del personal.
 export function erroresPersonalDuplicado(
   datos: { dni: string; cuil: string; email: string },
   personalExistente: Personal[],
-  idExcluido: string | null
+  idExcluido: number | null
 ): ErroresPrincipalesPersonal {
   const otros = personalExistente.filter(p => p.id !== idExcluido);
   const errs: ErroresPrincipalesPersonal = {};

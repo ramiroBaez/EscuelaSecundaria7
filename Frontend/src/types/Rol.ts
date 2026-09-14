@@ -1,5 +1,12 @@
+import type { Permiso } from './Permiso';
+import type { Usuario } from './Usuario';
+
 export interface Rol {
-  id: string;
+  id: number;
   nombre: string;
-  permisos: string[];
+}
+
+export interface RolDetalle extends Rol {
+  permisos: Permiso[];
+  usuarios: Usuario[];
 }

@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { useFetch } from '../hooks/useFetch';
+import { useApiFetch } from '../hooks/useApiFetch';
+import { useApiFetchMany } from '../hooks/useApiFetchMany';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
+import { apiFetch, ApiError } from '../services/api';
 import type { Personal } from '../types/Personal';
-import type { Usuario } from '../types/Usuario';
-import type { AsignacionHoraria } from '../types/AsignacionHoraria';
+import type { Usuario, UsuarioDetalle } from '../types/Usuario';
+import { situacionRevistaLabel, type AsignacionHoraria, type AsignacionHorariaDetalle } from '../types/AsignacionHoraria';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
 import { nombreCurso, type Curso } from '../types/Curso';
@@ -88,13 +90,12 @@ function CampoContactoEditable({
 
 function MiPerfil() {
   const { personalIdActual } = useAuth();
-  const { data: personalData, setData: setPersonalData, loading: loadingPersonal, error: errorPersonal } = useFetch<Personal[]>('/data/personal.json');
-  const { data: usuariosData, loading: loadingUsuarios, error: errorUsuarios } = useFetch<Usuario[]>('/data/usuarios.json');
-  const { data: horariosData, loading: loadingHorarios, error: errorHorarios } = useFetch<AsignacionHoraria[]>('/data/asignacionesHorarias.json');
-  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useFetch<Cursada[]>('/data/cursadas.json');
-  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useFetch<Materia[]>('/data/materias.json');
-  const { data: cursosData,   loading: loadingCursos,   error: errorCursos   } = useFetch<Curso[]>('/data/cursos.json');
-  const { data: bloquesData, loading: loadingBloques,  error: errorBloques  } = useFetch<BloqueHorario[]>('/data/bloquesHorarios.json');
+  const { data: personalData, setData: setPersonalData, loading: loadingPersonal, error: errorPersonal } = useApiFetch<Personal[]>('/personal');
+  const { data: usuariosData, loading: loadingUsuarios, error: errorUsuarios } = useApiFetch<Usuario[]>('/usuarios');
+  const { data: horariosData, loading: loadingHorarios, error: errorHorarios } = useApiFetch<AsignacionHoraria[]>('/asignaciones-horarias');
+  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/cursadas');
+  const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/materias');
+  const { data: cursosData,   loading: loadingCursos,   error: errorCursos   } = useApiFetch<Curso[]>('/cursos');
   const { mostrarToast } = useToast();
 
   const [campoEditando, setCampoEditando] = useState<CampoContacto | null>(null);
@@ -104,14 +105,19 @@ function MiPerfil() {
 
   const personal = (personalData ?? []).find(p => p.id === personalIdActual);
   const usuario  = (usuariosData ?? []).find(u => u.personalId === personalIdActual);
+  // El listado de Usuario no trae los roles anidados, solo el detalle.
+  const { data: usuarioDetalleData } = useApiFetch<UsuarioDetalle>(`/usuarios/${usuario?.id ?? 0}`);
 
   const cursadas = cursadasData ?? [];
   const materias = materiasData ?? [];
   const cursosLista = cursosData ?? [];
-  const bloques = bloquesData ?? [];
+
+  const idsHorariosPropios = (horariosData ?? []).filter(h => h.personalId === personalIdActual).map(h => h.id);
+  // El listado de AsignacionHoraria no trae bloquesHorarios: hace falta el detalle de cada una.
+  const { data: horariosDetalleData } = useApiFetchMany<AsignacionHorariaDetalle>('/asignaciones-horarias', idsHorariosPropios);
 
   // Vigentes primero (sin fecha de fin) y, dentro de cada grupo, de la más reciente a la más antigua.
-  const horarios = (horariosData ?? []).filter(h => h.personalId === personalIdActual).sort((a, b) => {
+  const horarios = (horariosDetalleData ?? []).sort((a, b) => {
     const aVigente = a.fechaFin === '';
     const bVigente = b.fechaFin === '';
     if (aVigente !== bVigente) return aVigente ? -1 : 1;
@@ -126,9 +132,7 @@ function MiPerfil() {
 
   // Para Profesor se muestra "Materia Curso" (bloque asociado a una cursada); el resto de los
   // cargos, incluido Preceptor, muestran solo el día y horario del bloque.
-  const renderBloque = (bloqueHorarioId: number, esDocente: boolean) => {
-    const bloque = bloques.find(b => b.id === bloqueHorarioId);
-    if (!bloque) return '—';
+  const renderBloque = (bloque: BloqueHorario, esDocente: boolean) => {
     if (esDocente && bloque.cursadaId !== undefined) {
       const cursada = cursadas.find(c => c.id === bloque.cursadaId);
       const materia = cursada ? materias.find(m => m.id === cursada.materiaId)?.nombre ?? '—' : '—';
@@ -143,8 +147,8 @@ function MiPerfil() {
     return nombreBloqueHorario(bloque);
   };
 
-  const loading = loadingPersonal || loadingUsuarios || loadingHorarios || loadingCursadas || loadingMaterias || loadingCursos || loadingBloques;
-  const conError = errorPersonal || errorUsuarios || errorHorarios || errorCursadas || errorMaterias || errorCursos || errorBloques;
+  const loading = loadingPersonal || loadingUsuarios || loadingHorarios || loadingCursadas || loadingMaterias || loadingCursos;
+  const conError = errorPersonal || errorUsuarios || errorHorarios || errorCursadas || errorMaterias || errorCursos;
   if (loading || conError) return <EstadoCarga loading={loading} error={conError} />;
 
   if (!personal) {
@@ -167,7 +171,7 @@ function MiPerfil() {
     setError(undefined);
   };
 
-  const guardarCampo = () => {
+  const guardarCampo = async () => {
     if (!campoEditando) return;
 
     if (campoEditando === 'email') {
@@ -180,12 +184,19 @@ function MiPerfil() {
       return;
     }
 
-    const valorGuardado = valorTemp;
-    setPersonalData(prev => (prev ?? []).map(p => p.id === personalIdActual ? { ...p, [campoEditando]: valorGuardado } : p));
-    setCampoEditando(null);
-    setValorTemp('');
-    setError(undefined);
-    mostrarToast(TOAST.PERFIL_MODIFICADO);
+    try {
+      const actualizado = await apiFetch<Personal>(`/personal/${personalIdActual}`, {
+        method: 'PUT',
+        body: JSON.stringify({ [campoEditando]: valorTemp }),
+      });
+      setPersonalData(prev => (prev ?? []).map(p => p.id === personalIdActual ? actualizado : p));
+      setCampoEditando(null);
+      setValorTemp('');
+      setError(undefined);
+      mostrarToast(TOAST.PERFIL_MODIFICADO);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'No se pudo guardar el cambio.');
+    }
   };
 
   return (
@@ -243,9 +254,9 @@ function MiPerfil() {
             <div className="flex flex-col gap-1">
               <span className="font-label text-label-md text-on-surface-variant">Roles</span>
               <div className="flex flex-wrap gap-1.5">
-                {usuario.roles.map(rol => (
-                  <span key={rol} className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container/50 text-on-secondary-container">
-                    {rol}
+                {(usuarioDetalleData?.roles ?? []).map(rol => (
+                  <span key={rol.id} className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container/50 text-on-secondary-container">
+                    {rol.nombre}
                   </span>
                 ))}
               </div>
@@ -323,17 +334,17 @@ function MiPerfil() {
                     </div>
                     <div className="flex flex-col gap-1">
                       <span className="font-label text-label-md text-on-surface-variant">
-                        {horario.bloqueHorarioIds.length === 1 ? 'Bloque horario' : 'Bloques horarios'}
+                        {horario.bloquesHorarios.length === 1 ? 'Bloque horario' : 'Bloques horarios'}
                       </span>
                       <div className="flex flex-col gap-0.5">
-                        {horario.bloqueHorarioIds.map(bloqueId => (
-                          <span key={bloqueId} className="font-body text-body-sm text-on-surface font-medium">
-                            {renderBloque(bloqueId, horario.tipoCargo === 'Profesor')}
+                        {horario.bloquesHorarios.map(bloque => (
+                          <span key={bloque.id} className="font-body text-body-sm text-on-surface font-medium">
+                            {renderBloque(bloque, horario.tipoCargo === 'Profesor')}
                           </span>
                         ))}
                       </div>
                     </div>
-                    <CampoDetalle label="Situación de revista" value={horario.situacionRevista} />
+                    <CampoDetalle label="Situación de revista" value={situacionRevistaLabel(horario.situacionRevista)} />
                     <CampoDetalle label="Fecha de inicio" value={formatFecha(horario.fechaIni)} />
                     <CampoDetalle label="Fecha de fin" value={formatFecha(horario.fechaFin) || 'Vigente'} />
                   </div>

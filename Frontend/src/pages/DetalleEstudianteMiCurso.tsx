@@ -1,10 +1,11 @@
 import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useFetch } from '../hooks/useFetch';
 import { useToast } from '../hooks/useToast';
+import { useApiFetch } from '../hooks/useApiFetch';
+import { apiFetch, ApiError } from '../services/api';
 import type { Estudiante } from '../types/Estudiante';
-import type { AsistenciaInstitucional, TipoAsistencia } from '../types/AsistenciaInstitucional';
+import { tipoAsistenciaLabel, type AsistenciaInstitucional, type TipoAsistencia } from '../types/AsistenciaInstitucional';
 import { nombreCurso, type Curso } from '../types/Curso';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import SeccionInfo from '../components/elements/SeccionInfo';
@@ -23,9 +24,9 @@ function DetalleEstudianteMiCurso() {
   const { cursoId, id } = useParams<{ cursoId: string; id: string }>();
   const navigate = useNavigate();
 
-  const { data: cursosData, loading: loadingCursos, error: errorCursos } = useFetch<Curso[]>('/data/cursos.json');
-  const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useFetch<Estudiante[]>('/data/estudiantes.json');
-  const { data: asistenciasData, setData: setAsistencias, loading: loadingAsistencias, error: errorAsistencias } = useFetch<AsistenciaInstitucional[]>('/data/asistenciasInstitucionales.json');
+  const { data: cursosData, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/cursos');
+  const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useApiFetch<Estudiante[]>('/estudiantes');
+  const { data: asistenciasData, setData: setAsistencias, loading: loadingAsistencias, error: errorAsistencias } = useApiFetch<AsistenciaInstitucional[]>('/asistencias-institucionales');
   const { mostrarToast } = useToast();
 
   const curso = (cursosData ?? []).find(c => String(c.id) === cursoId);
@@ -39,13 +40,22 @@ function DetalleEstudianteMiCurso() {
     ? asistencias.find(a => a.estudianteDni === estudiante.dni && a.fecha === fechaBuscada)
     : undefined;
 
-  const esInasistencia = asistenciaDelDia !== undefined && asistenciaDelDia.tipo !== 'Asistencia Completa';
+  const esInasistencia = asistenciaDelDia !== undefined && asistenciaDelDia.tipo !== 'AsistenciaCompleta';
 
-  const handleToggleJustificada = () => {
+  const handleToggleJustificada = async () => {
     if (!asistenciaDelDia) return;
     const justificada = !asistenciaDelDia.justificada;
-    setAsistencias(prev => (prev ?? []).map(a => a.id === asistenciaDelDia.id ? { ...a, justificada } : a));
-    if (justificada) mostrarToast(TOAST.ASISTENCIA_JUSTIFICADA);
+    try {
+      const actualizada = await apiFetch<AsistenciaInstitucional>(`/asistencias-institucionales/${asistenciaDelDia.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ justificada }),
+      });
+      // El PUT no devuelve el `estudiante` anidado (solo lo trae el listado/detalle real).
+      setAsistencias(prev => (prev ?? []).map(a => a.id === asistenciaDelDia.id ? { ...actualizada, estudiante: asistenciaDelDia.estudiante } : a));
+      if (justificada) mostrarToast(TOAST.ASISTENCIA_JUSTIFICADA);
+    } catch (e) {
+      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo actualizar la asistencia.');
+    }
   };
 
   // Dropdown para editar el tipo de asistencia registrado. Se renderiza en un portal a
@@ -97,16 +107,21 @@ function DetalleEstudianteMiCurso() {
     );
   };
 
-  const handleCambiarTipo = (tipo: TipoAsistencia) => {
+  const handleCambiarTipo = async (tipo: TipoAsistencia) => {
     if (!asistenciaDelDia) return;
     setTipoDropdownAbierto(null);
     if (tipo === asistenciaDelDia.tipo) return;
-    setAsistencias(prev => (prev ?? []).map(a =>
-      a.id === asistenciaDelDia.id
-        ? { ...a, tipo, justificada: tipo === 'Asistencia Completa' ? false : a.justificada }
-        : a
-    ));
-    mostrarToast(TOAST.ASISTENCIA_MODIFICADA);
+    const justificada = tipo === 'AsistenciaCompleta' ? false : asistenciaDelDia.justificada;
+    try {
+      const actualizada = await apiFetch<AsistenciaInstitucional>(`/asistencias-institucionales/${asistenciaDelDia.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ tipo, justificada }),
+      });
+      setAsistencias(prev => (prev ?? []).map(a => a.id === asistenciaDelDia.id ? { ...actualizada, estudiante: asistenciaDelDia.estudiante } : a));
+      mostrarToast(TOAST.ASISTENCIA_MODIFICADA);
+    } catch (e) {
+      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo actualizar la asistencia.');
+    }
   };
 
   // ── Estados de carga ──────────────────────────────────────────────────────
@@ -206,9 +221,9 @@ function DetalleEstudianteMiCurso() {
                     type="button"
                     ref={tipoTriggerRef}
                     onClick={toggleTipoDropdown}
-                    className={`flex items-center gap-1 pl-3 pr-2 py-1.5 rounded-full font-label text-sm font-medium capitalize cursor-pointer transition-colors duration-150 ${estadoClase(asistenciaDelDia.tipo)}`}
+                    className={`flex items-center gap-1 pl-3 pr-2 py-1.5 rounded-full font-label text-sm font-medium capitalize cursor-pointer transition-colors duration-150 ${estadoClase(tipoAsistenciaLabel(asistenciaDelDia.tipo))}`}
                   >
-                    {asistenciaDelDia.tipo}
+                    {tipoAsistenciaLabel(asistenciaDelDia.tipo)}
                     <span className={`material-symbols-outlined text-[1.1rem] leading-none transition-transform duration-200 ${tipoDropdownAbierto ? 'rotate-180' : ''}`}>
                       expand_more
                     </span>
@@ -238,7 +253,7 @@ function DetalleEstudianteMiCurso() {
                                   : 'text-on-surface hover:bg-surface-container-high'
                               }`}
                             >
-                              {t}
+                              {tipoAsistenciaLabel(t)}
                             </button>
                           </li>
                         ))}

@@ -1,14 +1,15 @@
 import type { Permiso } from '../../types/Permiso';
-import type { Rol } from '../../types/Rol';
+import type { RolDetalle } from '../../types/Rol';
 
 interface PanelPermisosProps {
-  rol: Rol;
+  rol: RolDetalle;
   permisos: Permiso[];
 }
 
 // Solo informativo: muestra qué puede hacer cada rol, sin posibilidad de editar sus permisos.
 function PanelPermisos({ rol, permisos }: PanelPermisosProps) {
-  const permisosActivos = permisos.filter(p => rol.permisos.includes(p.id)).length;
+  const tienePermiso = (id: number) => rol.permisos.some(p => p.id === id);
+  const permisosActivos = permisos.filter(p => tienePermiso(p.id)).length;
 
   return (
     <div className="w-full md:w-2/3 p-6 flex flex-col gap-6">
@@ -18,7 +19,7 @@ function PanelPermisos({ rol, permisos }: PanelPermisosProps) {
 
       <ul className="flex flex-col divide-y divide-outline-variant border border-outline-variant rounded-xl overflow-hidden max-h-[340px] overflow-y-auto pr-1 scrollbar-custom bg-background">
         {permisos.map(permiso => {
-          const tieneAcceso = rol.permisos.includes(permiso.id);
+          const tieneAcceso = tienePermiso(permiso.id);
           return (
             <li key={permiso.id} className="w-full px-3.5 py-2.5 flex items-center justify-between gap-3">
               <span className="font-body text-body-sm text-on-surface">{permiso.descripcion}</span>

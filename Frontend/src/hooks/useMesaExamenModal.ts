@@ -22,7 +22,7 @@ export function useMesaExamenModal() {
   const abrirModalEdicion = (mesa: MesasDeExamen) => {
     setForm({
       materiaId:  String(mesa.materiaId),
-      personalId: mesa.personalId,
+      personalId: String(mesa.personalId),
       fecha:      mesa.fecha,
       hora:       mesa.hora,
       cupo:       String(mesa.cupo),

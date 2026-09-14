@@ -33,7 +33,7 @@ export function resolverBloquesDeHorario(
         b => b.cursadaId === undefined && b.dia === dia && b.horaIni === bl.horaIni && b.horaFin === bl.horaFin
       );
       if (existente) return existente.id;
-      const nuevo: BloqueHorario = { id: proximoId.valor++, dia: dia as BloqueHorario['dia'], horaIni: bl.horaIni, horaFin: bl.horaFin };
+      const nuevo: BloqueHorario = { id: proximoId.valor++, dia: dia as BloqueHorario['dia'], horaIni: bl.horaIni, horaFin: bl.horaFin, cursada: null };
       bloquesNuevosAcumulados.push(nuevo);
       return nuevo.id;
     })

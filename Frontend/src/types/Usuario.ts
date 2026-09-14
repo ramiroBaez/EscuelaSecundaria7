@@ -1,7 +1,13 @@
+import type { Personal } from './Personal';
+import type { Rol } from './Rol';
+
 export interface Usuario {
-  id: string;
-  personalId: string;
-  roles: string[];
+  id: number;
+  personalId: number;
   activo: boolean;
-  contrasenia: string;
+  personal: Personal;
+}
+
+export interface UsuarioDetalle extends Usuario {
+  roles: Rol[];
 }

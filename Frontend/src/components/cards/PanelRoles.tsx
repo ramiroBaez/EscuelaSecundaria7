@@ -2,8 +2,8 @@ import type { Rol } from '../../types/Rol';
 
 interface PanelRolesProps {
   roles: Rol[];
-  selectedRolId: string;
-  onSelectRol: (id: string) => void;
+  selectedRolId: number;
+  onSelectRol: (id: number) => void;
 }
 
 function PanelRoles({ roles, selectedRolId, onSelectRol }: PanelRolesProps) {

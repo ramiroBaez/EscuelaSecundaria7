@@ -42,7 +42,7 @@ function MesaExamenModal({
   });
 
   const [personalQuery, setPersonalQuery] = useState(() => {
-    const actual = personal.find(p => p.id === form.personalId);
+    const actual = personal.find(p => String(p.id) === form.personalId);
     return actual ? nombrePersonal(actual) : '';
   });
 
@@ -54,7 +54,7 @@ function MesaExamenModal({
 
   const cerrarPersonalDropdown = () => {
     setPersonalOpen(false);
-    const actual = personal.find(p => p.id === form.personalId);
+    const actual = personal.find(p => String(p.id) === form.personalId);
     setPersonalQuery(actual ? nombrePersonal(actual) : '');
   };
 
@@ -80,7 +80,7 @@ function MesaExamenModal({
   };
 
   const seleccionarPersonal = (p: Personal) => {
-    onChange({ target: { name: 'personalId', value: p.id } } as React.ChangeEvent<HTMLInputElement>);
+    onChange({ target: { name: 'personalId', value: String(p.id) } } as React.ChangeEvent<HTMLInputElement>);
     setPersonalQuery(nombrePersonal(p));
     setPersonalOpen(false);
   };
@@ -198,7 +198,7 @@ function MesaExamenModal({
                           type="button"
                           onClick={() => seleccionarPersonal(p)}
                           className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
-                            form.personalId === p.id
+                            form.personalId === String(p.id)
                               ? 'bg-secondary-container text-on-secondary-container font-semibold'
                               : 'text-on-surface hover:bg-surface-container-high'
                           }`}

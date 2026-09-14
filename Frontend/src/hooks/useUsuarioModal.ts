@@ -7,18 +7,13 @@ import { FORM_USUARIO_VACIO } from '../constants/usuarioForm';
 
 export function useUsuarioModal() {
   const [modalAbierto,    setModalAbierto]    = useState(false);
-  const [usuarioEditando, setUsuarioEditando] = useState<string | null>(null);
+  const [usuarioEditando, setUsuarioEditando] = useState<number | null>(null);
   const [form,            setForm]            = useState<FormUsuario>(FORM_USUARIO_VACIO);
   const [errores,         setErrores]         = useState<ErroresUsuario>({});
 
   const abrirModalEdicion = (user: Usuario, personal: Personal) => {
     setUsuarioEditando(user.id);
-    setForm({
-      apellido: personal.apellido,
-      nombre:   personal.nombre,
-      dni:      String(personal.dni),
-      roles:    user.roles.length > 0 ? [...user.roles] : [''],
-    });
+    setForm({ apellido: personal.apellido, nombre: personal.nombre, contrasenia: '' });
     setErrores({});
     setModalAbierto(true);
   };
@@ -29,19 +24,12 @@ export function useUsuarioModal() {
     setErrores({});
   };
 
-  const handleRolChange = (idx: number, nombreRol: string) => {
-    setForm(prev => ({ ...prev, roles: prev.roles.map((r, i) => (i === idx ? nombreRol : r)) }));
-    if (errores.roles) {
-      setErrores(prev => ({ ...prev, roles: undefined }));
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setForm(prev => ({ ...prev, [name]: value }));
+    if (errores[name as keyof ErroresUsuario]) {
+      setErrores(prev => ({ ...prev, [name]: undefined }));
     }
-  };
-
-  const agregarRol = () => {
-    setForm(prev => ({ ...prev, roles: [...prev.roles, ''] }));
-  };
-
-  const eliminarRol = (idx: number) => {
-    setForm(prev => ({ ...prev, roles: prev.roles.filter((_, i) => i !== idx) }));
   };
 
   const validarForm = (): boolean => {
@@ -68,9 +56,7 @@ export function useUsuarioModal() {
     errores,
     abrirModalEdicion,
     cerrarModal,
-    handleRolChange,
-    agregarRol,
-    eliminarRol,
+    handleChange,
     validarForm,
   };
 }

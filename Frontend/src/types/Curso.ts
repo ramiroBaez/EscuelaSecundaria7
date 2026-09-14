@@ -1,5 +1,8 @@
 import type { Cursada } from './Cursada';
 import type { Inscripcion } from './Inscripcion';
+import type { Orientacion } from './Orientacion';
+import type { Matricula } from './Matricula';
+import type { AsignacionHoraria } from './AsignacionHoraria';
 
 export type Turno = 'Maniana' | 'Tarde' | 'Noche';
 
@@ -10,7 +13,14 @@ export interface Curso {
   turno: Turno;
   activo: boolean;
   // Solo los cursos de 4to a 6to año pertenecen a una orientación.
-  orientacionId?: number;
+  orientacionId: number | null;
+  orientacion: Orientacion | null;
+}
+
+export interface CursoDetalle extends Curso {
+  cursadas: Cursada[];
+  matriculas: Matricula[];
+  asignaciones: AsignacionHoraria[];
 }
 
 export const nombreCurso = (curso: Pick<Curso, 'nivel' | 'nombre'>): string =>

@@ -1,19 +1,18 @@
 import { createContext, useContext } from 'react';
-import type { Usuario } from '../types/Usuario';
-import type { Personal } from '../types/Personal';
+import type { UsuarioAutenticado } from '../types/Auth';
 
 export interface AuthContextValue {
-  usuarioActual: Usuario | null;
-  personalActual: Personal | null;
-  personalIdActual: string | null;
-  login: (usuario: Usuario, personal: Personal) => void;
+  usuarioActual: UsuarioAutenticado | null;
+  personalIdActual: number | null;
+  tienePermiso: (codigo: string) => boolean;
+  login: (usuario: UsuarioAutenticado, token: string) => void;
   logout: () => void;
 }
 
 export const AuthContext = createContext<AuthContextValue>({
   usuarioActual: null,
-  personalActual: null,
   personalIdActual: null,
+  tienePermiso: () => false,
   login: () => {},
   logout: () => {},
 });
