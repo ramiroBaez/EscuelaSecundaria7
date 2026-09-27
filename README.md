@@ -4,6 +4,70 @@
 
 El proyecto tiene como objetivo el desarrollo de un sistema de información destinado a centralizar la gestión de las trayectorias educativas de los estudiantes de la Escuela de Educación Secundaria N°7 de Berazategui, en el marco del régimen académico vigente a partir del año 2025.
 
+## Arquitectura de software
+
+El sistema se organiza como una **SPA (Single Page Application)** que consume una **API REST**, con una base de datos relacional propia. Es un monorepo con dos proyectos independientes (`Frontend/` y `Backend/`), orquestables en conjunto con Docker Compose.
+
+```
+Frontend (React SPA)  ── HTTP/JSON (fetch + JWT) ──▶  Backend (API REST Express)  ──▶  PostgreSQL
+```
+
+### Backend: arquitectura en capas
+
+El API sigue una arquitectura en capas, con una carpeta por responsabilidad y un módulo por entidad del dominio (`routes` / `controllers` / `services` / `validations`):
+
+```
+Request → routes → middlewares (authenticate, authorize, validate) → controllers → services → Prisma → PostgreSQL
+```
+
+- **Routes**: declaran los endpoints de cada recurso y qué permiso exige cada uno.
+- **Middlewares**: `authenticate` (valida el JWT y cuelga el usuario en `req.usuario`), `authorize` (chequea el permiso requerido) y `validate` (valida el body con Zod) antes de llegar al controller.
+- **Controllers**: orquestan la request/response; no tienen lógica de negocio.
+- **Services**: concentran la lógica de negocio y el acceso a datos vía Prisma.
+- **Errors**: excepciones tipadas (`UnauthorizedError` 401, `ForbiddenError` 403, etc.) resueltas por un middleware de errores central.
+
+**Autenticación y autorización**: login con JWT (payload mínimo: solo identifica al usuario) + contraseñas hasheadas con Bcrypt. Los roles y permisos se resuelven contra la base en cada request, así un cambio de rol o la baja de un usuario aplican de inmediato sin esperar a que venza el token. La autorización combina dos niveles:
+- **Por permiso** (RBAC): cada rol tiene asignado un conjunto de códigos de permiso (`PERMISOS_POR_ROL`), verificados por `authorize` en cada ruta.
+- **Por fila** (alcance): para roles como Preceptor o Docente, `alcance.service.ts` acota además los datos a sus propios cursos/cursadas.
+
+### Frontend: SPA basada en componentes
+
+Organizado por responsabilidad (`pages`, `components/{cards,elements,layout,modals}`, `context`, `hooks`, `services`, `types`, `constants`), con:
+
+- **Ruteo protegido**: `react-router-dom` con rutas anidadas y una Layout Route (`PrivateRoute`) que resuelve, en un solo lugar, la rehidratación de sesión, el redirect a `/login` (401) y a una vista sin-permiso (403).
+- **Estado global vía Context API**: sesión (`AuthContext`), tema, tamaño de letra, búsqueda y ciclo lectivo activo, cada uno con su propio hook (`useAuth`, `useTema`, etc.).
+- **Autorización en la UI por rol** (`tieneRol`), como defensa en profundidad adicional a la que ya impone el backend: oculta secciones del menú y acciones según el rol del usuario logueado.
+- **Formularios**: `react-hook-form` + `zod` (vía `@hookform/resolvers`), con el schema de validación como fuente de verdad del tipado del formulario.
+- **Cliente HTTP propio** (`services/api.ts`): agrega el `Authorization: Bearer`, tipa los errores (`ApiError`) y desacopla la reacción a una sesión vencida (evento `sesion-expirada`) del resto de la app.
+
+## Tecnologías utilizadas
+
+### Backend
+- **Node.js** + **TypeScript**
+- **Express 5** — framework HTTP / enrutamiento de la API REST
+- **Prisma ORM 7** (`@prisma/client` + `@prisma/adapter-pg`, driver adapter sobre `pg`) — acceso a datos y migraciones
+- **Zod** — validación de esquemas (body de las requests y variables de entorno)
+- **JSON Web Token** (`jsonwebtoken`) — autenticación basada en tokens
+- **Bcrypt** — hashing de contraseñas
+- **CORS**
+- **tsx** — ejecución de TypeScript en desarrollo
+
+### Frontend
+- **React 19** + **TypeScript**
+- **Vite 8** — bundler y dev server
+- **React Router DOM 7** — ruteo de la SPA, con rutas protegidas por sesión y por rol
+- **Tailwind CSS 4** — estilos
+- **React Hook Form** + **Zod** (`@hookform/resolvers`) — formularios y su validación
+- **Material Symbols** — iconografía
+- **ESLint** — linting
+
+### Base de datos
+- **PostgreSQL 16** como DBMS, provisto vía contenedor Docker (`postgres:16-alpine`)
+- **Prisma** como ORM: modela el esquema en `Backend/prisma/schema.prisma` y gestiona las migraciones
+
+### Infraestructura / DevOps
+- **Docker Compose**: levanta el servicio `api` (Backend) y el servicio `db` (PostgreSQL), con healthcheck de la base y volumen persistente
+
 ## Miembros del equipo
 
 Ramiro Baez | 33976 | baezz3893 | github.com/ramiroBaez <br>
