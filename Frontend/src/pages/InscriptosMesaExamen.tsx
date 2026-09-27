@@ -5,7 +5,7 @@ import { useInscripcionMesaModal } from '../hooks/useInscripcionMesaModal';
 import { useToast } from '../hooks/useToast';
 import { apiFetch, ApiError } from '../services/api';
 import { useAuth } from '../hooks/useAuth';
-import { PERMISOS } from '../constants/permisos';
+import { GESTION } from '../constants/roles';
 import type { MesasDeExamen } from '../types/MesasDeExamen';
 import type { InscripcionMesa } from '../types/InscripcionMesa';
 import type { Materia } from '../types/Materia';
@@ -55,7 +55,7 @@ function InscriptosMesaExamen() {
 
   const [inscripcionAEliminar, setInscripcionAEliminar] = useState<number | null>(null);
   const { mostrarToast } = useToast();
-  const { tienePermiso } = useAuth();
+  const { tieneRol } = useAuth();
 
   const {
     modalAbierto, modoEdicion, idEditando,
@@ -176,7 +176,7 @@ function InscriptosMesaExamen() {
               {formatFecha(mesa.fecha)} a las {mesa.hora} · Docente a cargo: {nombreDocente(mesa.personalId)}
             </p>
           </div>
-          {tienePermiso(PERMISOS.INSCRIPCIONES_MESA.crear) && (
+          {tieneRol(...GESTION) && (
             <button
               onClick={abrirModalNuevo}
               disabled={cupoLleno || !esCicloActualEfectivo}

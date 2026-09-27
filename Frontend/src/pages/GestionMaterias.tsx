@@ -4,7 +4,7 @@ import { useMateriaModal } from '../hooks/useMateriaModal';
 import { useToast } from '../hooks/useToast';
 import { useAuth } from '../hooks/useAuth';
 import { apiFetch, ApiError } from '../services/api';
-import { PERMISOS } from '../constants/permisos';
+import { GESTION } from '../constants/roles';
 import type { Materia } from '../types/Materia';
 import { NIVELES_OPCIONES } from '../constants/materiaForm';
 import MateriaModal from '../components/modals/MateriaModal';
@@ -21,7 +21,7 @@ function GestionMaterias() {
   const [filtroNivelOpen, setFiltroNivelOpen] = useState(false);
   const filtroNivelRef = useRef<HTMLDivElement>(null);
   const { mostrarToast } = useToast();
-  const { tienePermiso } = useAuth();
+  const { tieneRol } = useAuth();
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -111,7 +111,7 @@ function GestionMaterias() {
             Administra las materias disponibles en el sistema.
           </p>
         </div>
-        {tienePermiso(PERMISOS.MATERIAS.crear) && (
+        {tieneRol(...GESTION) && (
           <button
             onClick={abrirModalNuevo}
             className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"

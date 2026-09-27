@@ -9,15 +9,14 @@ import CheIcon from '../elements/CheIcon';
 export interface TopbarProps {
     nombreEscuela: string;
     onToggleMenu?: () => void;
-    onLogout: () => void;
 }
 
-function Topbar({ onToggleMenu, onLogout }: TopbarProps) {
+function Topbar({ onToggleMenu }: TopbarProps) {
     const [menuAbierto, setMenuAbierto] = useState<boolean>(false);
     const navigate = useNavigate();
     const { esOscuro, cambiarTema } = useTema();
     const { tamanio, aumentarTamanio, disminuirTamanio } = useTamanioTexto();
-    const { usuarioActual } = useAuth();
+    const { usuarioActual, logout } = useAuth();
 
     const iniciales = usuarioActual
         ? `${usuarioActual.nombre.charAt(0)}${usuarioActual.apellido.charAt(0)}`.toUpperCase()
@@ -122,7 +121,7 @@ function Topbar({ onToggleMenu, onLogout }: TopbarProps) {
                             <div className="border-t border-outline-variant my-1" />
 
                             {/* --- OPCIÓN: CERRAR SESIÓN --- */}
-                            <button onClick={onLogout}
+                            <button onClick={logout}
                                 type="button"
                                 className="w-full px-4 py-2.5 text-sm text-error hover:bg-error-container hover:text-error flex items-center gap-3 cursor-pointer border-none bg-transparent transition-colors"
                             >

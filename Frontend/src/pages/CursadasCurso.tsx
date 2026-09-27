@@ -6,7 +6,7 @@ import { useCursadaModal } from '../hooks/useCursadaModal';
 import { useToast } from '../hooks/useToast';
 import { useAuth } from '../hooks/useAuth';
 import { apiFetch, ApiError } from '../services/api';
-import { PERMISOS } from '../constants/permisos';
+import { SOLO_ADMIN } from '../constants/roles';
 import { nombreCurso, type Curso } from '../types/Curso';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
@@ -63,7 +63,7 @@ function CursadasCurso() {
 
   const [cursadaAEliminar, setCursadaAEliminar] = useState<number | null>(null);
   const { mostrarToast } = useToast();
-  const { tienePermiso } = useAuth();
+  const { tieneRol } = useAuth();
 
   const {
     modalAbierto: modalCursadaAbierto, modoEdicion: modoEdicionCursada, idEditando: idEditandoCursada,
@@ -225,7 +225,7 @@ function CursadasCurso() {
             </p>
           </div>
           <div className="flex items-center gap-sm flex-wrap shrink-0">
-            {cicloActivo && esCicloActual && tienePermiso(PERMISOS.CURSADAS.crear) && (
+            {cicloActivo && esCicloActual && tieneRol(...SOLO_ADMIN) && (
               <button
                 onClick={abrirModalNuevoCursada}
                 className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"

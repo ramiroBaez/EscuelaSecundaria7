@@ -2,18 +2,18 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { loginSchema, type LoginFormData } from '../types/schemas/loginSchema';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation, type Location } from 'react-router-dom';
 import LogoEscuela from '../components/elements/LogoEscuela';
 import CheIcon from '../components/elements/CheIcon';
 import { useFetch } from '../hooks/useFetch';
 import { useAuth } from '../hooks/useAuth';
 import { useCicloLectivo } from '../hooks/useCicloLectivo';
-import { apiFetch, ApiError } from '../services/api';
+import { ApiError } from '../services/api';
 import { cicloLectivoActual, nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
-import type { UsuarioAutenticado } from '../types/Auth';
 
 function Login() {
     const navigate = useNavigate();
+    const location = useLocation();
     const { login } = useAuth();
     const { reiniciarCicloLectivoActivo } = useCicloLectivo();
     const [mostrarPassword, setMostrarPassword] = useState(false);
@@ -35,13 +35,11 @@ function Login() {
         setErrorServidor(null);
 
         try {
-            const { token, usuario } = await apiFetch<{ token: string; usuario: UsuarioAutenticado }>(
-                '/auth/login',
-                { method: 'POST', body: JSON.stringify({ email: data.email, contrasenia: data.password }) }
-            );
-            login(usuario, token);
+            await login({ email: data.email, password: data.password });
             reiniciarCicloLectivoActivo();
-            navigate('/', { replace: true });
+            // Vuelve a la ruta que exigió login (la guarda PrivateRoute en el state), o al inicio.
+            const destino = (location.state as { from?: Location } | null)?.from;
+            navigate(destino ?? '/', { replace: true });
         } catch (e) {
             setErrorServidor(e instanceof ApiError ? e.message : 'No se pudo iniciar sesión. Intentá de nuevo.');
         }

@@ -4,7 +4,7 @@ import { useOrientacionModal } from '../hooks/useOrientacionModal';
 import { useToast } from '../hooks/useToast';
 import { useAuth } from '../hooks/useAuth';
 import { apiFetch, ApiError } from '../services/api';
-import { PERMISOS } from '../constants/permisos';
+import { GESTION } from '../constants/roles';
 import type { Orientacion } from '../types/Orientacion';
 import OrientacionModal from '../components/modals/OrientacionModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
@@ -17,7 +17,7 @@ function GestionOrientaciones() {
 
   const [orientacionAEliminar, setOrientacionAEliminar] = useState<number | null>(null);
   const { mostrarToast } = useToast();
-  const { tienePermiso } = useAuth();
+  const { tieneRol } = useAuth();
 
   const {
     modalAbierto, modoEdicion, idEditando,
@@ -88,7 +88,7 @@ function GestionOrientaciones() {
             Administra las orientaciones disponibles en el sistema.
           </p>
         </div>
-        {tienePermiso(PERMISOS.ORIENTACIONES.crear) && (
+        {tieneRol(...GESTION) && (
           <button
             onClick={abrirModalNuevo}
             className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"

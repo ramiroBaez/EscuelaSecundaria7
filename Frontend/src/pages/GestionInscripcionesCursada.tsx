@@ -6,7 +6,7 @@ import { useToast } from '../hooks/useToast';
 import { useBusqueda } from '../hooks/useBusqueda';
 import { useAuth } from '../hooks/useAuth';
 import { apiFetch, ApiError } from '../services/api';
-import { PERMISOS } from '../constants/permisos';
+import { GESTION } from '../constants/roles';
 import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
 import { nombreCurso, cursoEfectivoDe, type Curso } from '../types/Curso';
 import type { Cursada } from '../types/Cursada';
@@ -157,7 +157,7 @@ function GestionInscripcionesCursada() {
 
   const [seleccionAbierta, setSeleccionAbierta] = useState(false);
   const { mostrarToast } = useToast();
-  const { tienePermiso } = useAuth();
+  const { tieneRol } = useAuth();
 
   // ── Inscribir seleccionados ─────────────────────────────────────────────────
 
@@ -363,7 +363,7 @@ function GestionInscripcionesCursada() {
               Preceptor a cargo: {preceptorACargo ? `${preceptorACargo.apellido}, ${preceptorACargo.nombre}` : 'Sin asignar'}
             </p>
           </div>
-          {tienePermiso(PERMISOS.INSCRIPCIONES.crear) && (
+          {tieneRol(...GESTION) && (
             <button
               onClick={() => setSeleccionAbierta(true)}
               disabled={!esCicloActualEfectivo}
