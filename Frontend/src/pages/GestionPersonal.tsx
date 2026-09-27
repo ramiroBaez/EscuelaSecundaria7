@@ -7,7 +7,7 @@ import { useBusqueda } from '../hooks/useBusqueda';
 import { useToast } from '../hooks/useToast';
 import { useAuth } from '../hooks/useAuth';
 import { apiFetch, ApiError } from '../services/api';
-import { PERMISOS } from '../constants/permisos';
+import { GESTION } from '../constants/roles';
 import type { Personal } from '../types/Personal';
 import type { Usuario } from '../types/Usuario';
 import type { AsignacionHoraria, AsignacionHorariaDetalle } from '../types/AsignacionHoraria';
@@ -74,7 +74,7 @@ function GestionPersonal() {
     filtroEstadoPersonal, setFiltroEstadoPersonal,
   } = useBusqueda();
   const { mostrarToast } = useToast();
-  const { tienePermiso } = useAuth();
+  const { tieneRol } = useAuth();
 
   const personalFiltrado = personal.filter(p => {
     const coincideTexto = norm(`${p.apellido} ${p.nombre}`).includes(norm(busquedaPersonal));
@@ -250,7 +250,7 @@ function GestionPersonal() {
             Administra al personal institucional y los cargos que tiene asignados.
           </p>
         </div>
-        {tienePermiso(PERMISOS.PERSONAL.crear) && (
+        {tieneRol(...GESTION) && (
           <button
             onClick={abrirModalNuevo}
             className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"

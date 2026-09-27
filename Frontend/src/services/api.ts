@@ -1,5 +1,8 @@
 const CLAVE_TOKEN = "token";
 
+/** Nombre del evento que dispara `apiFetch` ante un 401 con token (sesión vencida/inválida). */
+export const EVENTO_SESION_EXPIRADA = "sesion-expirada";
+
 /** Error de una llamada a la API: conserva el código HTTP además del mensaje. */
 export class ApiError extends Error {
   status: number;
@@ -8,16 +11,16 @@ export class ApiError extends Error {
     this.name = "ApiError";
     this.status = status;
   }
-}
 
-/**
- * Callback global para reaccionar a un 401 sin importar qué página lo haya
- * disparado: lo registra `AuthProvider` (cierra sesión y redirige a /login).
- */
-let onUnauthorized: (() => void) | null = null;
+  /** 401: no hay identidad válida (falta token, es inválido, o venció). */
+  get esNoAutenticado() {
+    return this.status === 401;
+  }
 
-export function setOnUnauthorized(callback: (() => void) | null) {
-  onUnauthorized = callback;
+  /** 403: la identidad es válida pero al usuario le falta el rol/permiso requerido. */
+  get esProhibido() {
+    return this.status === 403;
+  }
 }
 
 /**
@@ -48,6 +51,12 @@ export function borrarToken() {
  * - Si `res.ok` es falso, lanza el mensaje real que mandó el backend
  *   (`{ mensaje }`, formato de nuestro errorHandler) en vez de un
  *   error genérico.
+ * - Un 401 con token enviado significa que la sesión dejó de ser válida
+ *   (venció, o el usuario fue desactivado): borra el token y despacha
+ *   `EVENTO_SESION_EXPIRADA`, que escucha `AuthProvider` en un solo lugar,
+ *   desacoplado de este cliente HTTP (no conoce React ni el router). Un 401
+ *   del login con credenciales inválidas no lleva token, así que no dispara
+ *   el evento: esa pantalla ya maneja su propio error.
  */
 export async function apiFetch<T>(
   path: string,
@@ -78,8 +87,9 @@ export async function apiFetch<T>(
         ? String((cuerpo as { mensaje: unknown }).mensaje)
         : `Error ${res.status}: ${res.statusText}`;
 
-    if (res.status === 401) {
-      onUnauthorized?.();
+    if (res.status === 401 && token) {
+      borrarToken();
+      window.dispatchEvent(new Event(EVENTO_SESION_EXPIRADA));
     }
 
     throw new ApiError(mensaje, res.status);

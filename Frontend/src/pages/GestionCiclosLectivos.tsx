@@ -5,7 +5,7 @@ import { useToast } from '../hooks/useToast';
 import { useAuth } from '../hooks/useAuth';
 import { useCicloLectivo } from '../hooks/useCicloLectivo';
 import { apiFetch, ApiError } from '../services/api';
-import { PERMISOS } from '../constants/permisos';
+import { GESTION } from '../constants/roles';
 import { cicloLectivoActual, nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
 import CicloLectivoModal from '../components/modals/CicloLectivoModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
@@ -22,7 +22,7 @@ function GestionCiclosLectivos() {
 
   const [cicloAEliminar, setCicloAEliminar] = useState<number | null>(null);
   const { mostrarToast } = useToast();
-  const { tienePermiso } = useAuth();
+  const { tieneRol } = useAuth();
 
   // El ciclo "activo" para esta sesión (ver CicloLectivoContext: arranca en
   // el ciclo actual y nunca se escribe de vuelta en los datos).
@@ -104,7 +104,7 @@ function GestionCiclosLectivos() {
             Administra los ciclos lectivos disponibles en el sistema.
           </p>
         </div>
-        {tienePermiso(PERMISOS.CICLOS_LECTIVOS.crear) && (
+        {tieneRol(...GESTION) && (
           <button
             onClick={abrirModalNuevo}
             className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"

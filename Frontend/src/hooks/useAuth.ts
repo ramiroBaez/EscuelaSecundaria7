@@ -1,19 +1,26 @@
-import { createContext, useContext } from 'react';
-import type { UsuarioAutenticado } from '../types/Auth';
+import { createContext, useContext } from "react";
+import type { Credenciales, UsuarioAutenticado } from "../types/Auth";
+import type { RolSistema } from "../constants/roles";
 
 export interface AuthContextValue {
   usuarioActual: UsuarioAutenticado | null;
   personalIdActual: number | null;
-  tienePermiso: (codigo: string) => boolean;
-  login: (usuario: UsuarioAutenticado, token: string) => void;
+  /** Mientras es `true`, todavía no se sabe si el token guardado es válido. */
+  cargando: boolean;
+  estaAutenticado: boolean;
+  /** `true` si el usuario logueado tiene alguno de los roles pasados. */
+  tieneRol: (...roles: RolSistema[]) => boolean;
+  login: (credenciales: Credenciales) => Promise<void>;
   logout: () => void;
 }
 
 export const AuthContext = createContext<AuthContextValue>({
   usuarioActual: null,
   personalIdActual: null,
-  tienePermiso: () => false,
-  login: () => {},
+  cargando: false,
+  estaAutenticado: false,
+  tieneRol: () => false,
+  login: async () => {},
   logout: () => {},
 });
 

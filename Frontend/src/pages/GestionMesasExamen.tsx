@@ -6,7 +6,7 @@ import { useToast } from '../hooks/useToast';
 import { useCicloLectivo } from '../hooks/useCicloLectivo';
 import { useAuth } from '../hooks/useAuth';
 import { apiFetch, ApiError } from '../services/api';
-import { PERMISOS } from '../constants/permisos';
+import { GESTION } from '../constants/roles';
 import type { MesasDeExamen } from '../types/MesasDeExamen';
 import type { InscripcionMesa } from '../types/InscripcionMesa';
 import type { Materia } from '../types/Materia';
@@ -54,7 +54,7 @@ function GestionMesasExamen() {
 
   const [mesaAEliminar, setMesaAEliminar] = useState<number | null>(null);
   const { mostrarToast } = useToast();
-  const { tienePermiso } = useAuth();
+  const { tieneRol } = useAuth();
 
   const {
     modalAbierto, modoEdicion, idEditando,
@@ -157,7 +157,7 @@ function GestionMesasExamen() {
               : 'Administra las mesas de examen para la inscripción de los egresados.'}
           </p>
         </div>
-        {tienePermiso(PERMISOS.MESAS_EXAMEN.crear) && (
+        {tieneRol(...GESTION) && (
           <button
             onClick={abrirModalNuevo}
             disabled={!cicloActivo || !esCicloActualEfectivo}

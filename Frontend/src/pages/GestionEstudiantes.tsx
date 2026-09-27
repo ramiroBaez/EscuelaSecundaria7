@@ -6,7 +6,7 @@ import { useToast } from '../hooks/useToast';
 import { useApiFetch } from '../hooks/useApiFetch';
 import { useAuth } from '../hooks/useAuth';
 import { apiFetch, ApiError } from '../services/api';
-import { PERMISOS } from '../constants/permisos';
+import { GESTION } from '../constants/roles';
 import type { Estudiante } from '../types/Estudiante';
 import type { ContactoEmergencia } from '../types/ContactoEmergencia';
 import type { Domicilio } from '../types/Domicilio';
@@ -45,7 +45,7 @@ function GestionEstudiantes() {
 
   const { busqueda, setBusqueda } = useBusqueda();
   const { mostrarToast } = useToast();
-  const { tienePermiso } = useAuth();
+  const { tieneRol } = useAuth();
 
   // El filtro por estado es una acción puntual disparada por navegación (p.ej.
   // "Revisar" desde Alertas de Regularidad), no una búsqueda persistente como
@@ -210,7 +210,7 @@ function GestionEstudiantes() {
             Administra el listado de estudiantes del sistema.
           </p>
         </div>
-        {tienePermiso(PERMISOS.ESTUDIANTES.crear) && (
+        {tieneRol(...GESTION) && (
           <button
             onClick={abrirModalNuevo}
             className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
