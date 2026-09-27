@@ -55,7 +55,7 @@ Organizado por responsabilidad (`pages`, `components/{cards,elements,layout,moda
 ### Frontend
 - **React 19** + **TypeScript**
 - **Vite 8** — bundler y dev server
-- **React Router DOM 7** — ruteo de la SPA, con rutas protegidas por sesión y por rol
+- **React Router DOM 7** — ruteo de la SPA con rutas protegidas por sesión y por rol
 - **Tailwind CSS 4** — estilos
 - **React Hook Form** + **Zod** (`@hookform/resolvers`) — formularios y su validación
 - **Material Symbols** — iconografía
