@@ -4,7 +4,7 @@ import { useApiFetch } from '../hooks/useApiFetch';
 import { useEstudianteModal } from '../hooks/useEstudianteModal';
 import { useAuth } from '../hooks/useAuth';
 import { apiFetch, ApiError } from '../services/api';
-import { PERMISOS } from '../constants/permisos';
+import { GESTION } from '../constants/roles';
 import type { Estudiante } from '../types/Estudiante';
 import type { ContactoEmergencia } from '../types/ContactoEmergencia';
 import type { Domicilio } from '../types/Domicilio';
@@ -66,7 +66,7 @@ function DetalleEstudiante() {
   const cicloActual = cicloLectivoActual(ciclosData ?? []);
 
   const { mostrarToast } = useToast();
-  const { tienePermiso } = useAuth();
+  const { tieneRol } = useAuth();
 
   const {
     modalAbierto, form, errores, erroresContactos,
@@ -507,7 +507,7 @@ function DetalleEstudiante() {
                 </button>
               ))}
             </div>
-            {tienePermiso(PERMISOS.INSCRIPCIONES.crear) && (
+            {tieneRol(...GESTION) && (
               <button
                 type="button"
                 onClick={() => setSeleccionCursadaAbierta(true)}

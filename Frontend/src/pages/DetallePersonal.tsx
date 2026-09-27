@@ -6,7 +6,7 @@ import { usePersonalModal } from '../hooks/usePersonalModal';
 import { useToast } from '../hooks/useToast';
 import { useAuth } from '../hooks/useAuth';
 import { apiFetch, ApiError } from '../services/api';
-import { PERMISOS } from '../constants/permisos';
+import { GESTION, SOLO_ADMIN } from '../constants/roles';
 import type { Personal } from '../types/Personal';
 import type { Usuario, UsuarioDetalle } from '../types/Usuario';
 import { situacionRevistaLabel, type AsignacionHoraria, type AsignacionHorariaDetalle } from '../types/AsignacionHoraria';
@@ -42,7 +42,7 @@ function DetallePersonal() {
   const [confirmEliminar, setConfirmEliminar] = useState(false);
   const [filtroVigenciaAsignacion, setFiltroVigenciaAsignacion] = useState<'' | 'vigente' | 'finalizada'>('');
   const { mostrarToast } = useToast();
-  const { tienePermiso } = useAuth();
+  const { tieneRol } = useAuth();
 
   const {
     modalAbierto, form, errores, erroresHorarios, erroresBloquesLibres,
@@ -242,7 +242,7 @@ function DetallePersonal() {
           </button>
 
           <div className="flex items-center gap-sm flex-wrap">
-            {tienePermiso(PERMISOS.PERSONAL.editar) && (
+            {tieneRol(...GESTION) && (
               <button
                 onClick={() => abrirModalEdicion(personal, horarios)}
                 className="cursor-pointer flex items-center gap-xs px-4 py-2 border border-outline-variant text-on-surface-variant font-label text-label-md rounded-xl hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
@@ -251,7 +251,7 @@ function DetallePersonal() {
                 Editar
               </button>
             )}
-            {tienePermiso(PERMISOS.PERSONAL.eliminar) && (
+            {tieneRol(...SOLO_ADMIN) && (
               <button
                 onClick={() => setConfirmEliminar(true)}
                 className="cursor-pointer flex items-center gap-xs px-4 py-2 border border-outline-variant text-on-surface-variant font-label text-label-md rounded-xl hover:bg-error-container hover:text-error hover:border-error transition-colors duration-150"

@@ -5,7 +5,7 @@ import { useToast } from '../hooks/useToast';
 import { useCicloLectivo } from '../hooks/useCicloLectivo';
 import { useAuth } from '../hooks/useAuth';
 import { apiFetch, ApiError } from '../services/api';
-import { PERMISOS } from '../constants/permisos';
+import { GESTION } from '../constants/roles';
 import type { PeriodoCarga } from '../types/PeriodoCarga';
 import { cicloLectivoActual, nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
 import PeriodoCargaModal from '../components/modals/PeriodoCargaModal';
@@ -40,7 +40,7 @@ function GestionPeriodosCarga() {
 
   const [periodoAEliminar, setPeriodoAEliminar] = useState<number | null>(null);
   const { mostrarToast } = useToast();
-  const { tienePermiso } = useAuth();
+  const { tieneRol } = useAuth();
 
   const {
     modalAbierto, modoEdicion, idEditando,
@@ -122,7 +122,7 @@ function GestionPeriodosCarga() {
               : 'Administra los períodos bimestrales y cuatrimestrales de carga de calificaciones y asistencia.'}
           </p>
         </div>
-        {tienePermiso(PERMISOS.PERIODOS_CARGA.crear) && (
+        {tieneRol(...GESTION) && (
           <button
             onClick={abrirModalNuevo}
             disabled={!cicloActivo || !esCicloActualEfectivo}

@@ -5,7 +5,7 @@ import { useCursoModal } from '../hooks/useCursoModal';
 import { useToast } from '../hooks/useToast';
 import { useAuth } from '../hooks/useAuth';
 import { apiFetch, ApiError } from '../services/api';
-import { PERMISOS } from '../constants/permisos';
+import { SOLO_ADMIN } from '../constants/roles';
 import { nombreCurso, type Curso, type Turno } from '../types/Curso';
 import type { Orientacion } from '../types/Orientacion';
 import { NIVELES_OPCIONES, turnoLabel } from '../constants/cursoForm';
@@ -29,7 +29,7 @@ function GestionCursos() {
   const [filtroOrientacionOpen, setFiltroOrientacionOpen] = useState(false);
   const filtroOrientacionRef = useRef<HTMLDivElement>(null);
   const { mostrarToast } = useToast();
-  const { tienePermiso } = useAuth();
+  const { tieneRol } = useAuth();
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -148,7 +148,7 @@ function GestionCursos() {
             Administra los cursos disponibles en el sistema.
           </p>
         </div>
-        {tienePermiso(PERMISOS.CURSOS.crear) && (
+        {tieneRol(...SOLO_ADMIN) && (
           <button
             onClick={abrirModalNuevo}
             className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"

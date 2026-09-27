@@ -2,16 +2,31 @@ import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTema } from '../../hooks/useTema';
 import { useTamanioTexto } from '../../hooks/useTamanioTexto';
+import { useAuth } from '../../hooks/useAuth';
+import type { RolSistema } from '../../constants/roles';
 
-export interface SubMenuItem { name: string; href: string; }
-export interface MenuItem { id: string; label: string; icon: string; href: string; subItems?: SubMenuItem[]; }
-export interface SidebarProps { menu: MenuItem[]; rol: string; isOpen: boolean; onClose: () => void; }
+export interface SubMenuItem { name: string; href: string; roles?: RolSistema[]; }
+export interface MenuItem { id: string; label: string; icon: string; href: string; subItems?: SubMenuItem[]; roles?: RolSistema[]; }
+export interface SidebarProps { menu: MenuItem[]; isOpen: boolean; onClose: () => void; }
 
-function Sidebar({ menu, rol, isOpen, onClose }: SidebarProps) {
+function Sidebar({ menu, isOpen, onClose }: SidebarProps) {
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const location = useLocation();
   const { esOscuro, cambiarTema } = useTema();
   const { tamanio, aumentarTamanio, disminuirTamanio } = useTamanioTexto();
+  const { usuarioActual, tieneRol } = useAuth();
+
+  // Tercera capa de defensa en profundidad (además de PrivateRoute y del 401/403 del
+  // backend): un ítem sin `roles` es visible para cualquier usuario logueado; un padre
+  // con submenú se oculta si ninguno de sus hijos queda visible.
+  const menuVisible = menu
+    .filter(item => !item.roles || tieneRol(...item.roles))
+    .map(item =>
+      item.subItems
+        ? { ...item, subItems: item.subItems.filter(sub => !sub.roles || tieneRol(...sub.roles)) }
+        : item
+    )
+    .filter(item => !item.subItems || item.subItems.length > 0);
 
   // Ajuste de estado durante el render (no en un efecto): cada vez que cambia
   // la ruta, si hay un ítem padre cuyo submenú contiene la ruta activa, lo
@@ -20,7 +35,7 @@ function Sidebar({ menu, rol, isOpen, onClose }: SidebarProps) {
   const [pathnameSincronizado, setPathnameSincronizado] = useState<string | null>(null);
   if (location.pathname !== pathnameSincronizado) {
     setPathnameSincronizado(location.pathname);
-    const activeParent = menu.find(item =>
+    const activeParent = menuVisible.find(item =>
       item.subItems?.some(subItem => subItem.href === location.pathname) ||
       (item.href !== '/' && location.pathname.startsWith(item.href))
     );
@@ -72,13 +87,13 @@ function Sidebar({ menu, rol, isOpen, onClose }: SidebarProps) {
             Gestión Institucional
           </h2>
           <p className="text-sm font-medium text-on-surface-variant mt-1.5">
-            {rol}
+            {usuarioActual?.roles.join(' · ')}
           </p>
         </div>
 
         {/* Lista de Navegación */}
         <ul className="flex-1 space-y-2.5 overflow-y-auto pr-4 scrollbar-custom">
-          {menu.map((item) => {
+          {menuVisible.map((item) => {
             // -- RENDERIZADO DE ÍTEMS SIMPLES (SIN SUBMENÚ) --
             if (!item.subItems) {
               const isActive = location.pathname === item.href;
