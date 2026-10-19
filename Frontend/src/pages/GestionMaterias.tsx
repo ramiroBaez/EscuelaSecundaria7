@@ -52,13 +52,11 @@ function GestionMaterias() {
   const handleGuardar = async () => {
     if (!validarForm(materias)) return;
 
-    const curricular = form.curricular === 'Curricular';
-
     try {
       if (modoEdicion && idEditando !== null) {
         const actualizada = await apiFetch<Materia>(`/materias/${idEditando}`, {
           method: 'PUT',
-          body: JSON.stringify({ nombre: form.nombre, nivel: Number(form.nivel), curricular }),
+          body: JSON.stringify({ nombre: form.nombre, nivel: Number(form.nivel) }),
         });
         setMaterias(prev => (prev ?? []).map(mat => mat.id === idEditando ? actualizada : mat));
         cerrarModal();
@@ -66,7 +64,7 @@ function GestionMaterias() {
       } else {
         const creada = await apiFetch<Materia>('/materias', {
           method: 'POST',
-          body: JSON.stringify({ nombre: form.nombre, nivel: Number(form.nivel), activo: true, curricular }),
+          body: JSON.stringify({ nombre: form.nombre, nivel: Number(form.nivel), activo: true }),
         });
         setMaterias(prev => [...(prev ?? []), creada]);
         cerrarModal();
@@ -206,7 +204,6 @@ function GestionMaterias() {
                 <tr className="bg-surface-container border-b border-outline-variant">
                   <th className="w-20 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Nivel</th>
                   <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant">Nombre</th>
-                  <th className="text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Tipo</th>
                   <th className="w-24 text-left px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap">Acciones</th>
                 </tr>
               </thead>
@@ -215,9 +212,6 @@ function GestionMaterias() {
                   <tr key={mat.id} className="hover:bg-surface-container-high transition-colors duration-150">
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface">{mat.nivel}°</td>
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface">{mat.nombre}</td>
-                    <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">
-                      {mat.curricular ? 'Curricular' : 'Extracurricular'}
-                    </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-xs">
                         <button
@@ -260,9 +254,6 @@ function GestionMaterias() {
                     {mat.nivel}°
                   </span>
                   <p className="font-body text-body-sm text-on-surface font-medium">{mat.nombre}</p>
-                  <span className="font-body text-xs text-on-surface-variant">
-                    {mat.curricular ? 'Curricular' : 'Extracurricular'}
-                  </span>
                 </div>
                 <div className="flex items-center gap-xs flex-wrap shrink-0">
                   <button

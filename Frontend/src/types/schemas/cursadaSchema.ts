@@ -5,7 +5,7 @@ export const cursadaSchema = z.object({
 
   aulaId: z.string().min(1, 'El aula es obligatoria'),
 
-  tipo: z.string().min(1, 'El tipo de cursada es obligatorio'),
+  tipo: z.enum(['Curricular', 'Extracurricular'], 'El tipo de cursada es obligatorio'),
 });
 
 export type CursadaFormData = z.infer<typeof cursadaSchema>;

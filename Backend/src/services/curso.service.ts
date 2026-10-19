@@ -19,7 +19,7 @@ const cursoDetalleInclude = {
   orientacion: true,
   cursadas: true,
   matriculas: true,
-  asignaciones: true,
+  preceptores: true,
 } satisfies Prisma.CursoInclude;
 
 export type CursoListado = Prisma.CursoGetPayload<{ include: typeof cursoListadoInclude }>;

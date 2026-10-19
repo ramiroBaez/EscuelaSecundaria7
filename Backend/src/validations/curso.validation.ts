@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { nivelSchema } from "./common.validation";
 
 /**
  * Esquemas de validación (Zod) para la entidad Curso.
@@ -6,10 +7,7 @@ import { z } from "zod";
  * `orientacionId` es opcional (nullable en el schema).
  */
 export const cursoCreateSchema = z.object({
-  nivel: z
-    .number("El nivel debe ser un número")
-    .int("El nivel debe ser un número entero")
-    .positive("Debe ser un número positivo"),
+  nivel: nivelSchema,
   nombre: z.string("El nombre debe ser texto").trim().min(1, "El nombre es obligatorio"),
   turno: z.enum(["Maniana", "Tarde", "Noche"], "El turno no es válido"),
   activo: z.boolean("El campo activo debe ser verdadero o falso"),

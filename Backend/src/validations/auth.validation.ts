@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { emailSchema } from "./common.validation";
 
 /**
  * Esquemas de validación (Zod) para el módulo de autenticación.
@@ -9,11 +10,7 @@ import { z } from "zod";
 
 /** Credenciales de inicio de sesión. */
 export const loginSchema = z.object({
-  email: z
-    .string("El email debe ser texto")
-    .trim()
-    .min(1, "El email es obligatorio")
-    .email("El email no tiene un formato válido"),
+  email: emailSchema,
   // A propósito NO se exige min(8) acá: la política de longitud se valida al
   // CREAR la contraseña, no al usarla. Pedirla en el login solo delataría el
   // formato de las contraseñas válidas ante quien esté probando credenciales.
@@ -27,11 +24,7 @@ export const loginSchema = z.object({
  * `roles` viaja por nombre (Rol.nombre es @unique).
  */
 export const registerSchema = z.object({
-  email: z
-    .string("El email debe ser texto")
-    .trim()
-    .min(1, "El email es obligatorio")
-    .email("El email no tiene un formato válido"),
+  email: emailSchema,
   contrasenia: z
     .string("La contraseña debe ser texto")
     .trim()

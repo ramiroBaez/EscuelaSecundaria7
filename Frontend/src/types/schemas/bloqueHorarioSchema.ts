@@ -1,8 +1,13 @@
 import { z } from 'zod';
 
+const diaSemanaSchema = z.enum(
+  ['Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'Sabado'],
+  'El día es obligatorio',
+);
+
 export const bloqueHorarioSchema = z
   .object({
-    dia: z.string().min(1, 'El día es obligatorio'),
+    dia: diaSemanaSchema,
     horaIni: z.string().min(1, 'La hora de inicio es obligatoria'),
     horaFin: z.string().min(1, 'La hora de fin es obligatoria'),
   })
@@ -15,7 +20,7 @@ export const bloqueHorarioSchema = z
 // en varios días (ej. "Todos los días" o un rango como Lunes a Viernes) a la misma hora.
 export const bloqueLibreSchema = z
   .object({
-    dias: z.array(z.string()).min(1, 'Seleccioná al menos un día'),
+    dias: z.array(diaSemanaSchema).min(1, 'Seleccioná al menos un día'),
     horaIni: z.string().min(1, 'La hora de inicio es obligatoria'),
     horaFin: z.string().min(1, 'La hora de fin es obligatoria'),
   })

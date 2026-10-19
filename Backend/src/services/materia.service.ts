@@ -27,7 +27,6 @@ export async function getAll(filtros: MateriaQuery = {}): Promise<MateriaListado
     where: {
       nivel: filtros.nivel,
       activo: filtros.activo,
-      curricular: filtros.curricular,
     },
   });
 }

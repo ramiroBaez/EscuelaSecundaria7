@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { fechaSchema } from "./common.validation";
 
 /**
  * Esquemas de validación (Zod) para la entidad AsistenciaInstitucional.
@@ -9,7 +10,7 @@ export const asistenciaInstitucionalCreateSchema = z.object({
     .number("El estudianteDni debe ser un número")
     .int("El estudianteDni debe ser un número entero")
     .positive("Debe ser un número positivo"),
-  fecha: z.string("La fecha debe ser texto").trim().min(1, "La fecha es obligatoria"),
+  fecha: fechaSchema("La fecha"),
   tipo: z.enum(
     ["AsistenciaCompleta", "FaltaCompleta", "MediaFalta"],
     "El tipo de asistencia no es válido",

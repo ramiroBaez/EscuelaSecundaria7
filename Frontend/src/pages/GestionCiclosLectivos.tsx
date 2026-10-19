@@ -52,7 +52,7 @@ function GestionCiclosLectivos() {
       } else {
         const creado = await apiFetch<CicloLectivo>('/ciclos-lectivos', {
           method: 'POST',
-          body: JSON.stringify({ fechaIni: form.fechaIni, fechaFin: form.fechaFin, activo: false }),
+          body: JSON.stringify({ fechaIni: form.fechaIni, fechaFin: form.fechaFin, actual: false }),
         });
         setCiclos(prev => [...(prev ?? []), creado]);
         cerrarModal();

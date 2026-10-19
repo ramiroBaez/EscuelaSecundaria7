@@ -17,12 +17,15 @@ export interface Estudiante extends Persona {
   nacionalidad: string;
   /** derivada de fechaNacimiento */
   edad: number;
+  /** Puede ser compartido con hermanos que viven en el mismo domicilio. */
+  domicilioId: number;
+  domicilio: Domicilio;
 }
 
 export interface EstudianteDetalle extends Estudiante {
   asistencias: AsistenciaInstitucional[];
+  /** Al menos uno activo. */
   contactosEmergencia: ContactoEmergencia[];
-  domicilios: Domicilio[];
   inscripciones: Inscripcion[];
   inscripcionesMesa: InscripcionMesa[];
   matriculas: Matricula[];

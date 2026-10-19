@@ -24,7 +24,7 @@ router.put(
   validate(cicloLectivoUpdateSchema),
   cicloLectivoController.update,
 );
-// Baja logica: exige el mismo permiso que Editar.
+// Deja de ser el ciclo actual: exige el mismo permiso que Editar.
 router.patch("/:id", authorize(P.editar), validateParams(idParamSchema), cicloLectivoController.desactivar);
 // Borrado fisico: solo el Administrador tiene este permiso.
 router.delete("/:id", authorize(P.eliminar), validateParams(idParamSchema), cicloLectivoController.remove);

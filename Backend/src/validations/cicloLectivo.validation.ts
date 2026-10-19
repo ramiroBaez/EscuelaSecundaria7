@@ -1,13 +1,15 @@
 import { z } from "zod";
+import { fechaSchema } from "./common.validation";
 
 /**
  * Esquemas de validación (Zod) para la entidad CicloLectivo.
  * Basado en prisma/schema.prisma. Se omite el id autoincremental.
  */
 export const cicloLectivoCreateSchema = z.object({
-  fechaIni: z.string("La fecha de inicio debe ser texto").trim().min(1, "La fecha de inicio es obligatoria"),
-  fechaFin: z.string("La fecha de fin debe ser texto").trim().min(1, "La fecha de fin es obligatoria"),
-  activo: z.boolean("El campo activo debe ser verdadero o falso"),
+  fechaIni: fechaSchema("La fecha de inicio"),
+  fechaFin: fechaSchema("La fecha de fin"),
+  // A lo sumo un ciclo es el actual: marcar uno desmarca a los demás.
+  actual: z.boolean("El campo actual debe ser verdadero o falso"),
 });
 
 export const cicloLectivoUpdateSchema = cicloLectivoCreateSchema.partial();

@@ -40,9 +40,9 @@ export async function update(id: number, datos: Omit<Aula, "id">): Promise<Aula>
   return prisma.aula.update({ where: { id }, data: datos });
 }
 
-/** Baja logica: marca la fila como inactiva sin borrarla del historial. */
+/** Baja logica: deshabilita el aula sin borrarla del historial. */
 export async function desactivar(id: number): Promise<Aula> {
-  return prisma.aula.update({ where: { id }, data: { activo: false } });
+  return prisma.aula.update({ where: { id }, data: { habilitada: false } });
 }
 
 export async function remove(id: number): Promise<Aula> {

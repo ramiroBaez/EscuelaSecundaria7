@@ -6,11 +6,12 @@ import { Matricula } from "../types/matricula.types";
 
 /**
  * Relaciones cargadas en el LISTADO general (getAll):
- * las dos entidades "padre" a las que pertenece.
+ * las entidades "padre" a las que pertenece.
  */
 const matriculaListadoInclude = {
   estudiante: true,
   curso: true,
+  cicloLectivo: true,
 } satisfies Prisma.MatriculaInclude;
 
 /**
@@ -20,6 +21,7 @@ const matriculaListadoInclude = {
 const matriculaDetalleInclude = {
   estudiante: true,
   curso: true,
+  cicloLectivo: true,
 } satisfies Prisma.MatriculaInclude;
 
 export type MatriculaListado = Prisma.MatriculaGetPayload<{

@@ -10,7 +10,7 @@ export const aulaCreateSchema = z.object({
     .number("La capacidad debe ser un número")
     .int("La capacidad debe ser un número entero")
     .positive("Debe ser un número positivo"),
-  activo: z.boolean("El campo activo debe ser verdadero o falso"),
+  habilitada: z.boolean("El campo habilitada debe ser verdadero o falso"),
 });
 
 export const aulaUpdateSchema = aulaCreateSchema.partial();

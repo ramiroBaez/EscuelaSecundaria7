@@ -77,23 +77,33 @@ function DetalleMatriculadoCurso() {
       const inscripcionesRestantes = inscripciones.filter(
         i => i.estudianteDni === estudiante.dni && i.id !== inscripcionAEliminar
       );
-      const cursoMasAlto = cursoEfectivoDe(estudiante.dni, inscripcionesRestantes, cursadasTodas, cursos, cicloLectivoActual(ciclos)?.id);
-      const matriculaActual = (matriculasData ?? []).find(m => m.estudianteDni === estudiante.dni);
+      const cicloActual = cicloLectivoActual(ciclos);
+      const cursoMasAlto = cursoEfectivoDe(estudiante.dni, inscripcionesRestantes, cursadasTodas, cursos, cicloActual?.id);
+      // Una matrícula por ciclo lectivo: solo se toca la del ciclo actual (las anteriores son historial).
+      const matriculaActual = cicloActual
+        ? (matriculasData ?? []).find(m => m.estudianteDni === estudiante.dni && m.cicloLectivoId === cicloActual.id)
+        : undefined;
 
       if (!(matriculaActual && cursoMasAlto && matriculaActual.cursoId === cursoMasAlto.id)) {
-        if (!cursoMasAlto) {
+        // cursoEfectivoDe solo devuelve un curso cuando hay ciclo lectivo actual.
+        if (!cursoMasAlto || !cicloActual) {
           if (matriculaActual) {
             await apiFetch(`/matriculas/${matriculaActual.id}`, { method: 'DELETE' });
             setMatriculas(prev => (prev ?? []).filter(m => m.id !== matriculaActual.id));
           }
         } else {
-          const datosMatricula = { estudianteDni: estudiante.dni, cursoId: cursoMasAlto.id, fecha: new Date().toISOString().slice(0, 10) };
+          const datosMatricula = {
+            estudianteDni: estudiante.dni,
+            cursoId: cursoMasAlto.id,
+            cicloLectivoId: cicloActual.id,
+            fecha: new Date().toISOString().slice(0, 10),
+          };
           const matriculaGuardada = matriculaActual
             ? await apiFetch<Matricula>(`/matriculas/${matriculaActual.id}`, { method: 'PUT', body: JSON.stringify(datosMatricula) })
             : await apiFetch<Matricula>('/matriculas', { method: 'POST', body: JSON.stringify(datosMatricula) });
           setMatriculas(prev => [
-            ...(prev ?? []).filter(m => m.estudianteDni !== estudiante.dni),
-            { ...matriculaGuardada, estudiante, curso: cursoMasAlto },
+            ...(prev ?? []).filter(m => m.id !== matriculaGuardada.id),
+            { ...matriculaGuardada, estudiante, curso: cursoMasAlto, cicloLectivo: cicloActual },
           ]);
         }
       }

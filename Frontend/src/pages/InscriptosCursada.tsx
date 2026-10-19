@@ -125,6 +125,11 @@ function InscriptosCursada() {
     return 'calificacionFinal' in carga ? carga.calificacionFinal : carga.calificacion;
   };
 
+  // Las inasistencias solo se registran en las cargas Numérica y Valorativa: la de
+  // Intensificación tiene únicamente la calificación final.
+  const inasistenciasDe = (carga?: CargaValorativa | CargaNumerica | CargaIntensificacion): number | null =>
+    carga && 'inasistencias' in carga ? carga.inasistencias : null;
+
   const cargaDe = (inscripcionId: number): CargaValorativa | CargaNumerica | CargaIntensificacion | undefined =>
     cargaDeEnPeriodo(inscripcionId, periodoActivo);
 
@@ -132,11 +137,11 @@ function InscriptosCursada() {
   // que tenga datos cargados, sobre el total de clases dictadas en la cursada.
   const calcularPorcentajeAsistencia = (inscripcionId: number): number | null => {
     if (!cursada || cursada.cantidadClases <= 0) return null;
-    const ultimaCarga = periodosDeCiclo
-      .map(periodo => cargaDeEnPeriodo(inscripcionId, periodo))
-      .find(carga => carga?.inasistencias != null);
-    if (!ultimaCarga || ultimaCarga.inasistencias == null) return null;
-    const asistencias = cursada.cantidadClases - ultimaCarga.inasistencias;
+    const ultimasInasistencias = periodosDeCiclo
+      .map(periodo => inasistenciasDe(cargaDeEnPeriodo(inscripcionId, periodo)))
+      .find(inasistencias => inasistencias !== null);
+    if (ultimasInasistencias == null) return null;
+    const asistencias = cursada.cantidadClases - ultimasInasistencias;
     return Math.round((asistencias / cursada.cantidadClases) * 100);
   };
 
@@ -181,9 +186,10 @@ function InscriptosCursada() {
   const valoresDe = (inscripcionId: number) => {
     const carga = cargaDe(inscripcionId);
     const calificacion = calificacionDe(carga);
+    const inasistencias = inasistenciasDe(carga);
     return inputsCarga[inscripcionId] ?? {
       calificacion: calificacion != null ? String(calificacion) : '',
-      inasistencias: carga?.inasistencias != null ? String(carga.inasistencias) : '',
+      inasistencias: inasistencias != null ? String(inasistencias) : '',
     };
   };
 
@@ -307,15 +313,18 @@ function InscriptosCursada() {
             { ...guardada, calificacion: calificacion, inasistencias, inscripcion, periodoCarga: periodoActivo },
           ];
         } else if (periodoActivo.tipo === 'Intensificacion') {
-          const calificacionFinal = calificacionInput === '' ? null : Number(calificacionInput);
+          // La calificación final es obligatoria en la carga de Intensificación: sin ella no hay
+          // nada que guardar (y una ya cargada se conserva tal cual).
+          if (calificacionInput === '') continue;
+          const calificacionFinal = Number(calificacionInput);
           const existente = listaIntensificacion.find(c => c.inscripcionId === inscripcionId && c.periodoCargaId === periodoActivo.id);
-          const body = { inscripcionId, periodoCargaId: periodoActivo.id, ...(calificacionFinal !== null ? { calificacionFinal } : {}) };
+          const body = { inscripcionId, periodoCargaId: periodoActivo.id, calificacionFinal };
           const guardada = existente
             ? await apiFetch<CargaIntensificacion>(`/cargas-intensificacion/${existente.id}`, { method: 'PUT', body: JSON.stringify(body) })
             : await apiFetch<CargaIntensificacion>('/cargas-intensificacion', { method: 'POST', body: JSON.stringify(body) });
           listaIntensificacion = [
             ...listaIntensificacion.filter(c => c.id !== guardada.id),
-            { ...guardada, calificacionFinal, inasistencias, inscripcion, periodoCarga: periodoActivo },
+            { ...guardada, calificacionFinal, inscripcion, periodoCarga: periodoActivo },
           ];
         } else {
           const calificacion = calificacionInput === '' ? null : (calificacionInput as NotaValorativa);
@@ -425,7 +434,7 @@ function InscriptosCursada() {
         descripcion: periodo.descripcion,
         tipo: periodo.tipo,
         calificacion: calificacionDe(carga),
-        inasistencias: carga?.inasistencias ?? null,
+        inasistencias: inasistenciasDe(carga),
       };
     });
 

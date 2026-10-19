@@ -1,9 +1,12 @@
 import type { Estudiante } from './Estudiante';
 
+/** Un domicilio puede ser compartido por varios estudiantes (hermanos). */
 export interface Domicilio {
   id: number;
-  estudianteDni: number;
   calle: string;
   numero: number;
-  estudiante: Estudiante;
+}
+
+export interface DomicilioDetalle extends Domicilio {
+  estudiantes: Estudiante[];
 }

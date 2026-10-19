@@ -2,7 +2,8 @@ export interface CicloLectivo {
   id: number;
   fechaIni: string;
   fechaFin: string;
-  activo: boolean;
+  /** El ciclo lectivo en curso: a lo sumo uno lo es (lo garantiza el backend). */
+  actual: boolean;
 }
 
 export const nombreCicloLectivo = (ciclo: Pick<CicloLectivo, 'fechaIni' | 'fechaFin'>): string => {
@@ -11,8 +12,12 @@ export const nombreCicloLectivo = (ciclo: Pick<CicloLectivo, 'fechaIni' | 'fecha
   return anioIni === anioFin ? anioIni : `${anioIni}-${anioFin}`;
 };
 
-/** El ciclo lectivo actual es el que tiene la fecha de inicio más reciente (posterior a todos los demás). */
+/**
+ * El ciclo lectivo actual: el marcado como `actual`. Si ninguno lo está, el de fecha de
+ * inicio más reciente.
+ */
 export const cicloLectivoActual = (ciclos: CicloLectivo[]): CicloLectivo | undefined =>
+  ciclos.find(ciclo => ciclo.actual) ??
   ciclos.reduce<CicloLectivo | undefined>(
     (actual, ciclo) => (!actual || ciclo.fechaIni > actual.fechaIni ? ciclo : actual),
     undefined

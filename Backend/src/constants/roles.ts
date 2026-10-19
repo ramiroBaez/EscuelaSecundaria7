@@ -55,7 +55,6 @@ const CONDUCCION: string[] = [
   // Gestion de personal y sus cargos.
   ...gestion(P.PERSONAL),
   ...gestion(P.ASIGNACIONES_HORARIAS),
-  ...gestion(P.PERSONAS),
   // Consulta de cursos y cursadas de estructura institucional.
   P.CURSOS.ver,
   P.CURSADAS.ver,

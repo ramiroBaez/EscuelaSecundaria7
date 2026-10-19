@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { fechaSchema, horaSchema } from "./common.validation";
 
 /**
  * Esquemas de validación (Zod) para la entidad MesasDeExamen.
@@ -17,8 +18,8 @@ export const mesasDeExamenCreateSchema = z.object({
     .number("El cicloLectivoId debe ser un número")
     .int("El cicloLectivoId debe ser un número entero")
     .positive("Debe ser un número positivo"),
-  fecha: z.string("La fecha debe ser texto").trim().min(1, "La fecha es obligatoria"),
-  hora: z.string("La hora debe ser texto").trim().min(1, "La hora es obligatoria"),
+  fecha: fechaSchema("La fecha"),
+  hora: horaSchema("La hora"),
   cupo: z
     .number("El cupo debe ser un número")
     .int("El cupo debe ser un número entero")

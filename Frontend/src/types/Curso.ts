@@ -6,9 +6,12 @@ import type { AsignacionHoraria } from './AsignacionHoraria';
 
 export type Turno = 'Maniana' | 'Tarde' | 'Noche';
 
+/** Año del curso o de la materia. */
+export type Nivel = 1 | 2 | 3 | 4 | 5 | 6;
+
 export interface Curso {
   id: number;
-  nivel: number;
+  nivel: Nivel;
   nombre: string;
   turno: Turno;
   activo: boolean;
@@ -20,7 +23,8 @@ export interface Curso {
 export interface CursoDetalle extends Curso {
   cursadas: Cursada[];
   matriculas: Matricula[];
-  asignaciones: AsignacionHoraria[];
+  /** Asignaciones de Preceptor del curso (a lo sumo una vigente; el resto es historial). */
+  preceptores: AsignacionHoraria[];
 }
 
 export const nombreCurso = (curso: Pick<Curso, 'nivel' | 'nombre'>): string =>

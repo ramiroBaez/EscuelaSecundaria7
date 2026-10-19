@@ -87,28 +87,29 @@ enum TipoCalificacion {
 }
 
 model AsignacionHoraria {
-  id                          Int              @id @default(autoincrement())
-  personalId                  Int
-  tipoCargo                   TipoCargo
-  situacionRevista            SituacionRevista
-  fechaIni                    String
-  fechaFin                    String
-  asignacionHorariaCubiertaId Int?
-  // Solo se completa en las asignaciones de tipoCargo Profesor: junto con
-  // `cursos` determina exactamente que cursadas dicta (curso + materia).
-  materiaId                   Int?
+  id               Int              @id @default(autoincrement())
+  personalId       Int
+  tipoCargo        TipoCargo
+  situacionRevista SituacionRevista
+  fechaIni         String
+  // null = asignación sin fecha de fin (vigente).
+  fechaFin         String?
+  titularId        Int?
 
-  personal                  Personal            @relation(fields: [personalId], references: [id], onDelete: Restrict)
-  asignacionHorariaCubierta AsignacionHoraria?  @relation("CoberturaAsignacion", fields: [asignacionHorariaCubiertaId], references: [id], onDelete: SetNull)
-  coberturas                AsignacionHoraria[] @relation("CoberturaAsignacion")
-  materia                   Materia?            @relation(fields: [materiaId], references: [id], onDelete: SetNull)
+  personal  Personal            @relation(fields: [personalId], references: [id], onDelete: Restrict)
+  // Cobertura: la asignación suplente apunta a la del titular que cubre.
+  titular   AsignacionHoraria?  @relation("Cobertura", fields: [titularId], references: [id], onDelete: SetNull)
+  suplentes AsignacionHoraria[] @relation("Cobertura")
 
+  // Lo que dicta un Profesor (curso + materia) se deduce de la Cursada de cada bloque.
   bloquesHorarios BloqueHorario[] @relation("AsignacionBloque")
+  // Solo en asignaciones de Preceptor: cursos que supervisa. Cada curso tiene a lo
+  // sumo una asignación de Preceptor vigente (lo garantiza el service); la tabla
+  // intermedia conserva el historial de preceptores anteriores.
   cursos          Curso[]         @relation("AsignacionCurso")
 
   @@index([personalId])
-  @@index([asignacionHorariaCubiertaId])
-  @@index([materiaId])
+  @@index([titularId])
 }
 
 model AsistenciaInstitucional {
@@ -126,8 +127,9 @@ model AsistenciaInstitucional {
 model Aula {
   id        Int     @id @default(autoincrement())
   nombre    String
-  capacidad Int
-  activo    Boolean
+  capacidad  Int
+  // Dominio: un aula deshabilitada no se ofrece para nuevas cursadas (es también su baja lógica).
+  habilitada Boolean
 
   cursadas Cursada[]
 }
@@ -190,9 +192,11 @@ model CicloLectivo {
   id       Int     @id @default(autoincrement())
   fechaIni String
   fechaFin String
-  activo   Boolean
+  // Dominio: el ciclo lectivo en curso. A lo sumo uno es el actual (lo garantiza el service).
+  actual   Boolean
 
   cursadas      Cursada[]
+  matriculas    Matricula[]
   periodosCarga PeriodoCarga[]
   mesasDeExamen MesasDeExamen[]
 }
@@ -247,22 +251,20 @@ model Curso {
 
   orientacion Orientacion? @relation(fields: [orientacionId], references: [id], onDelete: SetNull)
 
-  cursadas     Cursada[]
-  matriculas   Matricula[]
-  asignaciones AsignacionHoraria[] @relation("AsignacionCurso")
+  cursadas    Cursada[]
+  matriculas  Matricula[]
+  preceptores AsignacionHoraria[] @relation("AsignacionCurso")
 
   @@index([orientacionId])
 }
 
+// Un domicilio puede ser compartido por varios estudiantes (hermanos).
 model Domicilio {
-  id            Int    @id @default(autoincrement())
-  estudianteDni Int
-  calle         String
-  numero        Int
+  id     Int    @id @default(autoincrement())
+  calle  String
+  numero Int
 
-  estudiante Estudiante @relation(fields: [estudianteDni], references: [dni], onDelete: Cascade)
-
-  @@index([estudianteDni])
+  estudiantes Estudiante[]
 }
 
 model Estudiante {
@@ -280,13 +282,17 @@ model Estudiante {
   fechaNacimiento String
   nacionalidad    String
   edad            Int
+  domicilioId     Int
+
+  domicilio Domicilio @relation(fields: [domicilioId], references: [id], onDelete: Restrict)
 
   asistencias         AsistenciaInstitucional[]
   contactosEmergencia ContactoEmergencia[]
-  domicilios          Domicilio[]
   inscripciones       Inscripcion[]
   inscripcionesMesa   InscripcionMesa[]
   matriculas          Matricula[]
+
+  @@index([domicilioId])
 }
 
 model Inscripcion {
@@ -328,28 +334,31 @@ model InscripcionMesa {
 }
 
 model Materia {
-  id         Int     @id @default(autoincrement())
-  nombre     String
-  nivel      Int
-  activo     Boolean
-  curricular Boolean
+  id     Int     @id @default(autoincrement())
+  nombre String
+  nivel  Int
+  activo Boolean
 
   cursadas      Cursada[]
   mesasDeExamen MesasDeExamen[]
-  asignaciones  AsignacionHoraria[]
 }
 
 model Matricula {
-  id            Int    @id @default(autoincrement())
-  estudianteDni Int
-  cursoId       Int
-  fecha         String
+  id             Int    @id @default(autoincrement())
+  estudianteDni  Int
+  cursoId        Int
+  cicloLectivoId Int
+  fecha          String
 
-  estudiante Estudiante @relation(fields: [estudianteDni], references: [dni], onDelete: Restrict)
-  curso      Curso      @relation(fields: [cursoId], references: [id], onDelete: Restrict)
+  estudiante   Estudiante   @relation(fields: [estudianteDni], references: [dni], onDelete: Restrict)
+  curso        Curso        @relation(fields: [cursoId], references: [id], onDelete: Restrict)
+  cicloLectivo CicloLectivo @relation(fields: [cicloLectivoId], references: [id], onDelete: Restrict)
 
+  // Una matrícula por estudiante en cada ciclo lectivo.
+  @@unique([estudianteDni, cicloLectivoId])
   @@index([estudianteDni])
   @@index([cursoId])
+  @@index([cicloLectivoId])
 }
 
 model MesasDeExamen {
@@ -403,17 +412,6 @@ model Permiso {
   descripcion String @unique
 
   roles Rol[] @relation("RolPermiso")
-}
-
-model Persona {
-  id       Int     @id @default(autoincrement())
-  activo   Boolean
-  apellido String
-  cuil     String
-  dni      Int
-  email    String
-  nombre   String
-  telefono String
 }
 
 model Personal {

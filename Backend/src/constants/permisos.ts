@@ -8,6 +8,8 @@
  * IMPORTANTE: los códigos están escritos explícitamente y NO deben cambiar,
  * porque la base de datos los referencia. Si se agrega un recurso nuevo hay que
  * seguir numerando desde p101 en adelante, nunca reordenar los existentes.
+ * p85-p88 quedan reservados (eran del recurso Personas, eliminado: Persona es
+ * una clase abstracta del dominio y no tiene tabla propia).
  *
  * Equivalencia método HTTP -> acción:
  *   GET / y GET /:id -> ver
@@ -38,7 +40,6 @@ export const PERMISOS = {
   ORIENTACIONES:               { ver: "p73", crear: "p74", editar: "p75", eliminar: "p76"  },
   PERIODOS_CARGA:              { ver: "p77", crear: "p78", editar: "p79", eliminar: "p80"  },
   PERMISOS:                    { ver: "p81", crear: "p82", editar: "p83", eliminar: "p84"  },
-  PERSONAS:                    { ver: "p85", crear: "p86", editar: "p87", eliminar: "p88"  },
   PERSONAL:                    { ver: "p89", crear: "p90", editar: "p91", eliminar: "p92"  },
   ROLES:                       { ver: "p93", crear: "p94", editar: "p95", eliminar: "p96"  },
   USUARIOS:                    { ver: "p97", crear: "p98", editar: "p99", eliminar: "p100" },
@@ -73,7 +74,6 @@ const ENTIDADES: Record<ClaveRecurso, string> = {
   ORIENTACIONES: "Orientaciones",
   PERIODOS_CARGA: "Períodos de Carga",
   PERMISOS: "Permisos",
-  PERSONAS: "Personas",
   PERSONAL: "Personal",
   ROLES: "Roles",
   USUARIOS: "Usuarios",
@@ -87,7 +87,7 @@ const VERBOS = {
 } as const;
 
 /**
- * Los 100 permisos del sistema, derivados de PERMISOS + ENTIDADES.
+ * Los permisos del sistema, derivados de PERMISOS + ENTIDADES.
  * Lo consume prisma/seed.ts para poblar la tabla Permiso.
  */
 export const CATALOGO_PERMISOS: { codigo: string; descripcion: string }[] = (

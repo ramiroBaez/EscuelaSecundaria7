@@ -49,11 +49,12 @@ export function usePersonalModal() {
           if (h.tipoCargo === 'Profesor') {
             const cursadaId = bloquesDeH[0]?.cursadaId;
             return {
+              id: h.id,
               tipoCargo: h.tipoCargo,
               situacionRevista: h.situacionRevista,
               fechaIni: h.fechaIni,
-              fechaFin: h.fechaFin,
-              cursadaId: cursadaId !== undefined ? String(cursadaId) : '',
+              fechaFin: h.fechaFin ?? '',
+              cursadaId: cursadaId != null ? String(cursadaId) : '',
               bloquesLibres: [{ ...bloqueLibreVacio }],
               cursoIds: [],
             };
@@ -63,10 +64,11 @@ export function usePersonalModal() {
             ? bloquesDeH.map(b => ({ dias: [b.dia], horaIni: b.horaIni, horaFin: b.horaFin }))
             : [{ ...bloqueLibreVacio }];
           return {
+            id: h.id,
             tipoCargo: h.tipoCargo,
             situacionRevista: h.situacionRevista,
             fechaIni: h.fechaIni,
-            fechaFin: h.fechaFin,
+            fechaFin: h.fechaFin ?? '',
             cursadaId: '',
             bloquesLibres,
             cursoIds: h.cursos.map(c => c.id),

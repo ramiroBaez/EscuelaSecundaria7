@@ -7,13 +7,13 @@
 //   - Es independiente por sesión/usuario: dos personas usando el sistema
 //     al mismo tiempo pueden estar paradas en ciclos lectivos distintos sin
 //     pisarse.
-//   - Nunca se escribe de vuelta en el campo `activo` de CicloLectivo (ese
-//     campo queda como el valor semilla del mock; no se persiste el cambio).
+//   - Nunca se escribe de vuelta en el campo `actual` de CicloLectivo: ese
+//     campo es el ciclo en curso para toda la institución, no la elección de
+//     una sesión.
 //
 // Mientras la sesión no eligió nada todavía (sessionStorage vacío, p.ej. al
 // reiniciar el navegador), se usa como valor por defecto el ciclo lectivo
-// actual (el más reciente por fecha de inicio) sin necesidad de que nadie lo
-// marque a mano. Al iniciar sesión (login) se vuelve a parar explícitamente
+// actual (ver `cicloLectivoActual`) sin necesidad de que nadie lo marque a mano. Al iniciar sesión (login) se vuelve a parar explícitamente
 // en el ciclo actual, pisando cualquier elección de una sesión anterior.
 // ─────────────────────────────────────────────────────────────────────────────
 

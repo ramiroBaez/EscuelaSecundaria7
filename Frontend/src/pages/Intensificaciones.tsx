@@ -97,6 +97,7 @@ function Intensificaciones() {
   // Por default se muestran los matriculados de todos los cursos (mismo criterio que en Mis
   // Cursadas); el filtro por curso solo acota el listado cuando se elige uno puntual.
   const matriculados = (matriculasData ?? [])
+    .filter(m => m.cicloLectivoId === cicloActual?.id)
     .map(m => ({ matricula: m, curso: cursoEfectivoDe(m.estudianteDni, inscripciones, cursadas, cursos, cicloActual?.id) }))
     .filter((x): x is { matricula: Matricula; curso: Curso } => x.curso !== undefined)
     .filter(({ curso }) => filtroCurso === '' || curso.id === filtroCurso)

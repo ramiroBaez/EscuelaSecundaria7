@@ -60,6 +60,7 @@ function PasarListaCurso() {
   // no del cursoId guardado en Matricula, para no arrastrar una matrícula de un ciclo
   // lectivo ya cerrado.
   const matriculados = (matriculasData ?? [])
+    .filter(m => m.cicloLectivoId === cicloActual?.id)
     .filter(m => curso !== undefined && cursoEfectivoDe(m.estudianteDni, inscripciones, cursadas, cursos, cicloActual?.id)?.id === curso.id)
     .map(m => estudiantes.find(e => e.dni === m.estudianteDni))
     .filter((e): e is Estudiante => e !== undefined)
@@ -107,9 +108,7 @@ function PasarListaCurso() {
     const inscripcionesDelEstudiante = inscripciones.filter(i => i.estudianteDni === dni && i.estado === 'Regular');
     return inscripcionesDelEstudiante.some(insc => {
       const cursada = cursadas.find(c => c.id === insc.cursadaId);
-      if (!cursada) return false;
-      const materia = materias.find(m => m.id === cursada.materiaId);
-      if (!materia || materia.curricular) return false;
+      if (!cursada || cursada.tipo !== 'Extracurricular') return false;
       return bloques.some(b => b.cursadaId === insc.cursadaId && b.dia === dia && b.horaIni <= hora && hora < b.horaFin);
     });
   };
@@ -124,9 +123,7 @@ function PasarListaCurso() {
     const inscripcionesDelEstudiante = inscripciones.filter(i => i.estudianteDni === dni && i.estado === 'Regular');
     return inscripcionesDelEstudiante.some(insc => {
       const cursada = cursadas.find(c => c.id === insc.cursadaId);
-      if (!cursada) return false;
-      const materia = materias.find(m => m.id === cursada.materiaId);
-      if (!materia || materia.curricular) return false;
+      if (!cursada || cursada.tipo !== 'Extracurricular') return false;
       return bloques.some(b => b.cursadaId === insc.cursadaId && b.dia === dia);
     });
   };

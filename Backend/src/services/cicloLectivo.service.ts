@@ -39,17 +39,31 @@ export async function getById(id: number): Promise<CicloLectivoDetalle> {
   return dato;
 }
 
+/**
+ * A lo sumo un ciclo lectivo es el actual: al marcar uno como actual, los
+ * demás dejan de serlo en la misma transacción.
+ */
 export async function create(datos: Omit<CicloLectivo, "id">): Promise<CicloLectivo> {
-  return prisma.cicloLectivo.create({ data: datos });
+  return prisma.$transaction(async (tx) => {
+    if (datos.actual) {
+      await tx.cicloLectivo.updateMany({ where: { actual: true }, data: { actual: false } });
+    }
+    return tx.cicloLectivo.create({ data: datos });
+  });
 }
 
-export async function update(id: number, datos: Omit<CicloLectivo, "id">): Promise<CicloLectivo> {
-  return prisma.cicloLectivo.update({ where: { id }, data: datos });
+export async function update(id: number, datos: Partial<Omit<CicloLectivo, "id">>): Promise<CicloLectivo> {
+  return prisma.$transaction(async (tx) => {
+    if (datos.actual) {
+      await tx.cicloLectivo.updateMany({ where: { actual: true, id: { not: id } }, data: { actual: false } });
+    }
+    return tx.cicloLectivo.update({ where: { id }, data: datos });
+  });
 }
 
-/** Baja logica: marca la fila como inactiva sin borrarla del historial. */
+/** PATCH /:id: el ciclo deja de ser el actual (sin borrarlo del historial). */
 export async function desactivar(id: number): Promise<CicloLectivo> {
-  return prisma.cicloLectivo.update({ where: { id }, data: { activo: false } });
+  return prisma.cicloLectivo.update({ where: { id }, data: { actual: false } });
 }
 
 export async function remove(id: number): Promise<CicloLectivo> {

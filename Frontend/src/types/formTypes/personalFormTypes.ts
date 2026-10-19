@@ -6,6 +6,8 @@ export type BloqueLibreForm = {
 };
 
 export type HorarioForm = {
+  // Id de la AsignacionHoraria que se está editando; ausente en las filas nuevas.
+  id?: number;
   tipoCargo: string;
   situacionRevista: string;
   fechaIni: string;

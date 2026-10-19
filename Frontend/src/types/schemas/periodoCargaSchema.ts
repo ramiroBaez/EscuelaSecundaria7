@@ -6,9 +6,7 @@ export const periodoCargaSchema = z
       .string()
       .min(1, 'La descripción es obligatoria'),
 
-    tipo: z
-      .string()
-      .min(1, 'El tipo es obligatorio'),
+    tipo: z.enum(['Numerica', 'Valorativa', 'Intensificacion'], 'El tipo es obligatorio'),
 
     fechaIni: z
       .string()

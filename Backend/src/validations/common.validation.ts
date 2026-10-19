@@ -14,3 +14,22 @@ export const idParamSchema = z.object({
 });
 
 export type IdParam = z.infer<typeof idParamSchema>;
+
+// ─── Campos reutilizables ───────────────────────────────────────────────────
+
+/** Fecha de calendario en formato ISO (AAAA-MM-DD). `campo` arma el mensaje: "La fecha de inicio". */
+export const fechaSchema = (campo: string) =>
+  z.iso.date(`${campo} debe tener el formato AAAA-MM-DD`);
+
+/** Hora del día en formato HH:mm (sin segundos). */
+export const horaSchema = (campo: string) =>
+  z.iso.time({ precision: -1, error: `${campo} debe tener el formato HH:mm` });
+
+export const emailSchema = z.email("El email no tiene un formato válido");
+
+/** Nivel (año) de un curso o una materia: de 1 a 6. */
+export const nivelSchema = z
+  .number("El nivel debe ser un número")
+  .int("El nivel debe ser un número entero")
+  .min(1, "El nivel debe ser entre 1 y 6")
+  .max(6, "El nivel debe ser entre 1 y 6");

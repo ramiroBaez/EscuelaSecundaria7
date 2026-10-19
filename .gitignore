@@ -4,6 +4,7 @@
 CLAUDE.md
 .mcp.json
 skills-lock.json
+.worktreeinclude
 
 # Dependencies
 node_modules/
