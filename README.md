@@ -86,7 +86,7 @@ En ambos lados, `npm run test:watch` deja Vitest en modo observador para desarro
 
 | Tipo | Dónde | Qué prueba |
 |---|---|---|
-| Unitarios | `Backend/src/validations/*.test.ts` | Los schemas Zod de las 25 entidades: límites, enums, formatos y campos opcionales |
+| Unitarios | `Backend/src/validations/*.test.ts` | Los schemas Zod de las 24 entidades: límites, enums, formatos y campos opcionales |
 | Unitarios con mocks | `Backend/src/middlewares/auth.middleware.test.ts` | `authorize` con `vi.fn()` y `authenticate` con tokens JWT reales y Prisma mockeado |
 | Integración (sin DB) | `Backend/src/routes/matrizPermisos.routes.test.ts` | La matriz de permisos (`Documentacion/06 - Matriz de Permisos`): un test por endpoint y rol (403 si no tiene permiso), más los 401 (sin token, vencido, adulterado) y el orden `authorize` antes de `validate` |
 | Integración (sin DB) | `Backend/src/routes/auth.routes.test.ts` | Login: la contraseña incorrecta devuelve 401 con el mismo mensaje que un email inexistente |
