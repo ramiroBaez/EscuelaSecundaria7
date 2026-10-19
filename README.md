@@ -68,6 +68,42 @@ Organizado por responsabilidad (`pages`, `components/{cards,elements,layout,moda
 ### Infraestructura / DevOps
 - **Docker Compose**: levanta el servicio `api` (Backend) y el servicio `db` (PostgreSQL), con healthcheck de la base y volumen persistente
 
+## Testing
+
+Se usa **Vitest** en Backend y Frontend, **supertest** para la integración de la API y **Testing Library + jsdom** para los componentes. La pirámide del TP son unitarios + integración de los endpoints que importan; E2E queda como concepto y no se implementa.
+
+### Cómo correrlos
+
+| Qué | Comando | Qué hace falta levantar |
+|---|---|---|
+| Backend (sin DB) | `cd Backend && npm test` | Nada: Prisma está mockeado y los secretos son de prueba |
+| Backend (con DB) | `cd Backend && npm run test:db` | `docker compose up -d db` y la base con el seed (`npx prisma migrate deploy` + `npx prisma db seed`). Usa la `DATABASE_URL` de `Backend/.env`, cambiando el host `db` por `localhost` |
+| Frontend | `cd Frontend && npm test` | Nada |
+
+En ambos lados, `npm run test:watch` deja Vitest en modo observador para desarrollar.
+
+### Qué cubren
+
+| Tipo | Dónde | Qué prueba |
+|---|---|---|
+| Unitarios | `Backend/src/validations/*.test.ts` | Los schemas Zod de las 24 entidades: límites, enums, formatos y campos opcionales |
+| Unitarios con mocks | `Backend/src/middlewares/auth.middleware.test.ts` | `authorize` con `vi.fn()` y `authenticate` con tokens JWT reales y Prisma mockeado |
+| Integración (sin DB) | `Backend/src/routes/matrizPermisos.routes.test.ts` | La matriz de permisos (`Documentacion/06 - Matriz de Permisos`): un test por endpoint y rol (403 si no tiene permiso), más los 401 (sin token, vencido, adulterado) y el orden `authorize` antes de `validate` |
+| Integración (sin DB) | `Backend/src/routes/auth.routes.test.ts` | Login: la contraseña incorrecta devuelve 401 con el mismo mensaje que un email inexistente |
+| Integración (con DB) | `Backend/src/routes/auth.routes.db.test.ts` | El mismo login contra la base real con el seed, `GET /api/auth/yo` y alta/lectura de un curso |
+| Unitarios | `Frontend/src/types/schemas/loginSchema.test.ts`, `Frontend/src/constants/normalizarTexto.test.ts` | Validación del login y normalización de búsquedas |
+| Componentes | `Frontend/src/components/layout/PrivateRoute.test.tsx`, `sidebar.test.tsx` | Redirecciones según sesión y rol, y el menú del Sidebar filtrado por rol |
+
+El test del grupo (Dado/Cuando/Entonces): dado un usuario existente, cuando hace login con una contraseña incorrecta, entonces recibe 401 con `Email o contraseña incorrectos`. Está en `auth.routes.test.ts` (sin DB) y en `auth.routes.db.test.ts` (con DB).
+
+### Convenciones
+
+- Los tests viven junto al archivo que prueban: `*.test.ts(x)`.
+- Los que necesitan la base de datos se llaman `*.db.test.ts`, empiezan con un comentario ⚠️ y no forman parte de `npm test`.
+- Los tests son independientes entre sí y no dependen del orden; cada test borra lo que crea.
+- La verdad esperada de la matriz de permisos se transcribe a mano en `Backend/src/test/matrizPermisos.datos.ts`, no se deriva del código.
+- No se commitean `.only`.
+
 ## Miembros del equipo
 
 Ramiro Baez | 33976 | baezz3893 | github.com/ramiroBaez <br>
