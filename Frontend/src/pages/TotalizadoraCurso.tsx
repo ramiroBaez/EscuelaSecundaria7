@@ -79,6 +79,7 @@ function TotalizadoraCurso() {
   // ciclo lectivo ya cerrado (p.ej. un estudiante "Libre" el año pasado sin inscripción
   // nueva este año no está matriculado en ningún curso hoy, y no debería figurar acá).
   const matriculados = (matriculasData ?? [])
+    .filter(m => m.cicloLectivoId === cicloActual?.id)
     .filter(m => curso !== undefined && cursoEfectivoDe(m.estudianteDni, inscripciones, cursadas, cursosData ?? [], cicloActual?.id)?.id === curso.id)
     .map(m => ({ matricula: m, estudiante: estudiantes.find(e => e.dni === m.estudianteDni) }))
     .filter((x): x is { matricula: Matricula; estudiante: Estudiante } => x.estudiante !== undefined)

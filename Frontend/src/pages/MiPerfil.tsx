@@ -118,14 +118,14 @@ function MiPerfil() {
 
   // Vigentes primero (sin fecha de fin) y, dentro de cada grupo, de la más reciente a la más antigua.
   const horarios = (horariosDetalleData ?? []).sort((a, b) => {
-    const aVigente = a.fechaFin === '';
-    const bVigente = b.fechaFin === '';
+    const aVigente = a.fechaFin === null;
+    const bVigente = b.fechaFin === null;
     if (aVigente !== bVigente) return aVigente ? -1 : 1;
     return b.fechaIni.localeCompare(a.fechaIni);
   });
   const horariosFiltrados = horarios.filter(h => {
     if (filtroVigencia === '') return true;
-    const esVigente = h.fechaFin === '';
+    const esVigente = h.fechaFin === null;
     return filtroVigencia === 'vigente' ? esVigente : !esVigente;
   });
   const cargoPrincipal = cargoDeMayorJerarquia(horarios.map(h => ({ id: h.id, tipo: h.tipoCargo })));

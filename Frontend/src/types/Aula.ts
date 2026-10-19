@@ -2,5 +2,6 @@ export interface Aula {
   id: number;
   nombre: string;
   capacidad: number;
-  activo: boolean;
+  /** Un aula deshabilitada no se ofrece para nuevas cursadas. */
+  habilitada: boolean;
 }

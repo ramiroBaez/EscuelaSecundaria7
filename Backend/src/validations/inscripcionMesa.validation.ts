@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { fechaSchema } from "./common.validation";
 
 /**
  * Esquemas de validación (Zod) para la entidad InscripcionMesa.
@@ -14,10 +15,7 @@ export const inscripcionMesaCreateSchema = z.object({
     .number("El estudianteDni debe ser un número")
     .int("El estudianteDni debe ser un número entero")
     .positive("Debe ser un número positivo"),
-  fechaInscripcion: z
-    .string("La fecha de inscripción debe ser texto")
-    .trim()
-    .min(1, "La fecha de inscripción es obligatoria"),
+  fechaInscripcion: fechaSchema("La fecha de inscripción"),
   nota: z
     .number("La nota debe ser un número")
     .int("La nota debe ser un número entero")

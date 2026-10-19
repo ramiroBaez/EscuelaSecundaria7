@@ -41,8 +41,9 @@ const ROLES_ACOTADOS = new Set(["Preceptor", "Docente"]);
  *
  * - Preceptor: los cursos donde tiene asignación, todas las cursadas de esos
  *   cursos y los estudiantes matriculados en ellos.
- * - Profesor (rol "Docente"): las cursadas que coinciden con el par
- *   (curso, materia) de sus asignaciones, y los estudiantes inscriptos.
+ * - Profesor (rol "Docente"): las cursadas de los bloques horarios de sus
+ *   asignaciones (de ahí sale qué curso y materia dicta), y los estudiantes
+ *   inscriptos.
  *
  * Si el usuario tiene AMBOS roles, el alcance es la unión. Si tiene además un
  * rol sin restricción, gana ese: el acceso más amplio prevalece, igual que
@@ -63,7 +64,11 @@ export async function resolverAlcance(usuario: UsuarioAutenticado): Promise<Alca
       personalId: usuario.personalId,
       tipoCargo: { in: [...(esPreceptor ? ["Preceptor" as const] : []), ...(esProfesor ? ["Profesor" as const] : [])] },
     },
-    select: { tipoCargo: true, materiaId: true, cursos: { select: { id: true } } },
+    select: {
+      tipoCargo: true,
+      cursos: { select: { id: true } },
+      bloquesHorarios: { select: { cursada: { select: { id: true, cursoId: true } } } },
+    },
   });
 
   const cursosIds = new Set<number>();
@@ -74,25 +79,24 @@ export async function resolverAlcance(usuario: UsuarioAutenticado): Promise<Alca
     .filter((asignacion) => asignacion.tipoCargo === "Preceptor")
     .flatMap((asignacion) => asignacion.cursos.map((curso) => curso.id));
 
-  // Profesor: solo la cursada que corresponde al par (curso, materia) que dicta.
-  const paresDeProfesor = asignaciones
-    .filter((asignacion) => asignacion.tipoCargo === "Profesor" && asignacion.materiaId !== null)
-    .flatMap((asignacion) =>
-      asignacion.cursos.map((curso) => ({ cursoId: curso.id, materiaId: asignacion.materiaId! })),
-    );
+  // Profesor: solo las cursadas de los bloques que dicta.
+  const cursadasDeProfesor = asignaciones
+    .filter((asignacion) => asignacion.tipoCargo === "Profesor")
+    .flatMap((asignacion) => asignacion.bloquesHorarios.map((bloque) => bloque.cursada))
+    .filter((cursada) => cursada !== null);
 
-  for (const id of [...cursosDePreceptor, ...paresDeProfesor.map((par) => par.cursoId)]) {
+  for (const cursada of cursadasDeProfesor) {
+    cursadasIds.add(cursada.id);
+    cursosIds.add(cursada.cursoId);
+  }
+
+  for (const id of cursosDePreceptor) {
     cursosIds.add(id);
   }
 
-  if (cursosDePreceptor.length > 0 || paresDeProfesor.length > 0) {
+  if (cursosDePreceptor.length > 0) {
     const cursadas = await prisma.cursada.findMany({
-      where: {
-        OR: [
-          ...(cursosDePreceptor.length > 0 ? [{ cursoId: { in: cursosDePreceptor } }] : []),
-          ...paresDeProfesor.map((par) => ({ cursoId: par.cursoId, materiaId: par.materiaId })),
-        ],
-      },
+      where: { cursoId: { in: cursosDePreceptor } },
       select: { id: true },
     });
 
@@ -103,10 +107,10 @@ export async function resolverAlcance(usuario: UsuarioAutenticado): Promise<Alca
 
   const estudiantesDni = new Set<number>();
 
-  // Estudiantes matriculados en los cursos del preceptor.
+  // Estudiantes matriculados en los cursos del preceptor durante el ciclo lectivo actual.
   if (cursosDePreceptor.length > 0) {
     const matriculas = await prisma.matricula.findMany({
-      where: { cursoId: { in: cursosDePreceptor } },
+      where: { cursoId: { in: cursosDePreceptor }, cicloLectivo: { actual: true } },
       select: { estudianteDni: true },
     });
     for (const matricula of matriculas) {

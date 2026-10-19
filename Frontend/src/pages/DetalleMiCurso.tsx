@@ -40,6 +40,7 @@ function DetalleMiCurso() {
   // no del cursoId guardado en Matricula, para no arrastrar una matrícula de un ciclo
   // lectivo ya cerrado.
   const matriculados = (matriculasData ?? [])
+    .filter(m => m.cicloLectivoId === cicloActual?.id)
     .filter(m => curso !== undefined && cursoEfectivoDe(m.estudianteDni, inscripciones, cursadas, cursos, cicloActual?.id)?.id === curso.id)
     .map(m => ({ matricula: m, estudiante: estudiantes.find(e => e.dni === m.estudianteDni) }))
     .filter((x): x is { matricula: Matricula; estudiante: Estudiante } => x.estudiante !== undefined)

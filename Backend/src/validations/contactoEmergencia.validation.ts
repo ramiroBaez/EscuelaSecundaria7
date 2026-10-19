@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { emailSchema } from "./common.validation";
 
 /**
  * Esquemas de validación (Zod) para la entidad ContactoEmergencia.
@@ -16,16 +17,19 @@ export const contactoEmergenciaCreateSchema = z.object({
     .number("El dni debe ser un número")
     .int("El dni debe ser un número entero")
     .positive("Debe ser un número positivo"),
-  email: z
-    .string("El email debe ser texto")
-    .trim()
-    .min(1, "El email es obligatorio")
-    .email("El email no tiene un formato válido"),
+  email: emailSchema,
   nombre: z.string("El nombre debe ser texto").trim().min(1, "El nombre es obligatorio"),
   telefono: z.string("El teléfono debe ser texto").trim().min(1, "El teléfono es obligatorio"),
 });
 
 export const contactoEmergenciaUpdateSchema = contactoEmergenciaCreateSchema.partial();
 
+/** Datos de un contacto cargado junto con su estudiante (el dni y `activo` los pone el service). */
+export const contactoDeEstudianteSchema = contactoEmergenciaCreateSchema.omit({
+  estudianteDni: true,
+  activo: true,
+});
+
 export type ContactoEmergenciaCreate = z.infer<typeof contactoEmergenciaCreateSchema>;
 export type ContactoEmergenciaUpdate = z.infer<typeof contactoEmergenciaUpdateSchema>;
+export type ContactoDeEstudiante = z.infer<typeof contactoDeEstudianteSchema>;

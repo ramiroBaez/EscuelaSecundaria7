@@ -5,8 +5,8 @@ export type DiaSemana = 'Lunes' | 'Martes' | 'Miercoles' | 'Jueves' | 'Viernes' 
 
 export interface BloqueHorario {
   id: number;
-  /** Ausente cuando el bloque es un horario laboral (cargos no docentes), sin cursada asociada. */
-  cursadaId?: number;
+  /** null cuando el bloque es un horario laboral (cargos no docentes), sin cursada asociada. */
+  cursadaId: number | null;
   cursada: Cursada | null;
   dia: DiaSemana;
   horaIni: string;

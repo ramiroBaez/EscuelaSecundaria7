@@ -13,9 +13,7 @@ export const cursoSchema = z.object({
     .min(1, 'El nombre es obligatorio')
     .regex(/^[A-Z]$/, 'El nombre debe ser una única letra'),
 
-  turno: z
-    .string()
-    .min(1, 'El turno es obligatorio'),
+  turno: z.enum(['Maniana', 'Tarde', 'Noche'], 'El turno es obligatorio'),
 
   // Solo se exige para 4to, 5to y 6to año (ver superRefine): los demás niveles no tienen orientación.
   orientacionId: z.string(),

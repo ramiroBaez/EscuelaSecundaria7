@@ -39,8 +39,14 @@ export const personalSchema = z.object({
 // (cursada, curso o bloques propios, según el tipo de cargo) se valida aparte en el hook.
 export const horarioSchema = z
   .object({
-    tipoCargo: z.string().min(1, 'El tipo de cargo es obligatorio'),
-    situacionRevista: z.string().min(1, 'La situación de revista es obligatoria'),
+    tipoCargo: z.enum(
+      ['Auxiliar', 'Directivo', 'EMATP', 'Preceptor', 'Profesor', 'Prosecretario', 'Secretario', 'Vicedirectivo'],
+      'El tipo de cargo es obligatorio',
+    ),
+    situacionRevista: z.enum(
+      ['Titular', 'Provisional', 'Suplente', 'TitularInterino', 'ServicioProvisorio'],
+      'La situación de revista es obligatoria',
+    ),
     fechaIni: z.string().min(1, 'La fecha de inicio es obligatoria'),
     fechaFin: z.string(),
   })

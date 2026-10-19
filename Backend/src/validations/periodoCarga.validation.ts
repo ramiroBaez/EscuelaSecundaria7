@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { fechaSchema } from "./common.validation";
 
 /**
  * Esquemas de validación (Zod) para la entidad PeriodoCarga.
@@ -6,8 +7,8 @@ import { z } from "zod";
  */
 export const periodoCargaCreateSchema = z.object({
   descripcion: z.string("La descripción debe ser texto").trim().min(1, "La descripción es obligatoria"),
-  fechaIni: z.string("La fecha de inicio debe ser texto").trim().min(1, "La fecha de inicio es obligatoria"),
-  fechaFin: z.string("La fecha de fin debe ser texto").trim().min(1, "La fecha de fin es obligatoria"),
+  fechaIni: fechaSchema("La fecha de inicio"),
+  fechaFin: fechaSchema("La fecha de fin"),
   tipo: z.enum(
     ["Numerica", "Valorativa", "Intensificacion"],
     "El tipo de calificación no es válido",

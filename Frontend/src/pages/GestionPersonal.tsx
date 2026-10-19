@@ -7,10 +7,12 @@ import { useBusqueda } from '../hooks/useBusqueda';
 import { useToast } from '../hooks/useToast';
 import { useAuth } from '../hooks/useAuth';
 import { apiFetch, ApiError } from '../services/api';
+import { sincronizarAsignaciones } from '../services/asignaciones';
 import { GESTION } from '../constants/roles';
 import type { Personal } from '../types/Personal';
 import type { Usuario } from '../types/Usuario';
 import type { AsignacionHoraria, AsignacionHorariaDetalle } from '../types/AsignacionHoraria';
+import type { BloqueHorario } from '../types/BloqueHorario';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
 import { nombreCurso, type Curso } from '../types/Curso';
@@ -35,6 +37,7 @@ function GestionPersonal() {
   const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/materias');
   const { data: cursosData,   loading: loadingCursos,   error: errorCursos   } = useApiFetch<Curso[]>('/cursos');
   const { data: ciclosData,   loading: loadingCiclos,   error: errorCiclos   } = useApiFetch<CicloLectivo[]>('/ciclos-lectivos');
+  const { data: bloquesData,  loading: loadingBloques,  error: errorBloques  } = useApiFetch<BloqueHorario[]>('/bloques-horarios');
 
   const personal = personalData ?? [];
   const cursadas = cursadasData ?? [];
@@ -45,7 +48,7 @@ function GestionPersonal() {
 
   // El listado de AsignacionHoraria no trae bloquesHorarios/cursos: hace falta el detalle de
   // cada una para poder editar/mostrar coberturas.
-  const { data: horariosDetalleData } =
+  const { data: horariosDetalleData, recargar: recargarHorariosDetalle } =
     useApiFetchMany<AsignacionHorariaDetalle>('/asignaciones-horarias', (horariosData ?? []).map(h => h.id));
   const horarios = horariosDetalleData ?? [];
 
@@ -53,7 +56,7 @@ function GestionPersonal() {
   const esDocente = (personalId: number) => horariosDe(personalId).some(h => h.tipoCargo === 'Profesor');
   // Fecha en que cesó su último cargo: la más reciente entre las fechas de fin de sus asignaciones.
   const fechaCese = (personalId: number): string | null => {
-    const fechasFin = horariosDe(personalId).map(h => h.fechaFin).filter(f => f !== '');
+    const fechasFin = horariosDe(personalId).map(h => h.fechaFin).filter((f): f is string => f !== null);
     if (fechasFin.length === 0) return null;
     return fechasFin.reduce((max, f) => (f > max ? f : max));
   };
@@ -142,43 +145,17 @@ function GestionPersonal() {
         setPersonal(prev => [...(prev ?? []), persona]);
       }
 
-      // Asignaciones horarias: se borran todas las existentes de esta persona y se crean de
-      // nuevo a partir del formulario (el formulario no rastrea el id de cada una, así que no
-      // hay forma de saber cuáles "siguen siendo la misma" — mismo enfoque de reemplazo total
-      // que ya usaba la simulación local).
-      //
-      // Los bloques horarios propios (bloquesLibres) y los cursos a cargo de un Preceptor NO se
-      // pueden persistir: la relación M:N AsignacionHoraria–BloqueHorario ("AsignacionBloque") y
-      // AsignacionHoraria–Curso no tienen ningún endpoint de escritura en el backend (ni
-      // asignacionHorariaCreateSchema ni bloqueHorarioCreateSchema aceptan ids del otro lado —
-      // solo se cargan hoy vía el seed, directo por Prisma). Guardar una asignación con bloques
-      // libres o cursos a cargo cargados en el formulario los descarta silenciosamente; el resto
-      // de los campos (cargo, situación de revista, fechas, materia) sí se guarda real.
-      for (const h of horariosDe(persona.id)) {
-        await apiFetch(`/asignaciones-horarias/${h.id}`, { method: 'DELETE' });
-      }
-
-      const nuevosHorarios: AsignacionHoraria[] = [];
-      for (const h of form.horarios) {
-        const cursadaElegida = h.tipoCargo === 'Profesor' && h.cursadaId
-          ? cursadas.find(c => c.id === Number(h.cursadaId))
-          : undefined;
-        const creado = await apiFetch<AsignacionHoraria>('/asignaciones-horarias', {
-          method: 'POST',
-          body: JSON.stringify({
-            personalId: persona.id,
-            tipoCargo: h.tipoCargo as AsignacionHoraria['tipoCargo'],
-            situacionRevista: h.situacionRevista as AsignacionHoraria['situacionRevista'],
-            fechaIni: h.fechaIni,
-            fechaFin: h.fechaFin,
-            ...(cursadaElegida ? { materiaId: cursadaElegida.materiaId } : {}),
-          }),
-        });
-        nuevosHorarios.push(creado);
-      }
-      // El listado (`horariosData`) cambia de ids acá, lo que dispara que `useApiFetchMany`
-      // vuelva a pedir el detalle (bloquesHorarios/cursos/coberturas) de las asignaciones nuevas.
+      // Asignaciones horarias: se sincronizan por id con el formulario (bloques y cursos a cargo incluidos).
+      const nuevosHorarios = await sincronizarAsignaciones(
+        persona.id,
+        horariosDe(persona.id),
+        form.horarios,
+        [...(bloquesData ?? [])],
+      );
+      // Las editadas en el lugar conservan su id: se fuerza a `useApiFetchMany` a volver a pedir
+      // el detalle (bloquesHorarios/cursos/suplentes) aunque el listado no cambie de ids.
       setHorarios(prev => [...(prev ?? []).filter(h => h.personalId !== persona.id), ...nuevosHorarios]);
+      recargarHorariosDetalle();
 
       setUsuarios(prev => {
         const lista = prev ?? [];
@@ -230,9 +207,9 @@ function GestionPersonal() {
   // ── Estados de carga ──────────────────────────────────────────────────────
 
   const loading = loadingPersonal || loadingUsuarios || loadingHorarios
-    || loadingCursadas || loadingMaterias || loadingCursos || loadingCiclos;
+    || loadingCursadas || loadingMaterias || loadingCursos || loadingCiclos || loadingBloques;
   const error   = errorPersonal   || errorUsuarios   || errorHorarios
-    || errorCursadas   || errorMaterias   || errorCursos   || errorCiclos;
+    || errorCursadas   || errorMaterias   || errorCursos   || errorCiclos   || errorBloques;
   if (loading || error) return <EstadoCarga loading={loading} error={error} />;
 
   // ── Render ────────────────────────────────────────────────────────────────

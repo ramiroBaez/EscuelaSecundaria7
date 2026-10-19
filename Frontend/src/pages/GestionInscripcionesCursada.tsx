@@ -209,23 +209,33 @@ function GestionInscripcionesCursada() {
       // ciclo lectivo actual a las que quede inscripto (incluyendo esta nueva inscripción). Solo
       // se actualiza la fecha de matriculación si ese curso más alto cambia.
       let matriculasActuales = matriculasData ?? [];
+      const cicloActual = cicloLectivoActual(ciclos);
       for (const nuevaInscripcion of nuevasInscripciones) {
         const inscripcionesDelEstudiante = [
           ...inscripciones.filter(i => i.estudianteDni === nuevaInscripcion.estudianteDni),
           nuevaInscripcion,
         ];
-        const cursoMasAlto = cursoEfectivoDe(nuevaInscripcion.estudianteDni, inscripcionesDelEstudiante, cursadas, cursos, cicloLectivoActual(ciclos)?.id);
-        if (!cursoMasAlto) continue;
+        const cursoMasAlto = cursoEfectivoDe(nuevaInscripcion.estudianteDni, inscripcionesDelEstudiante, cursadas, cursos, cicloActual?.id);
+        // cursoEfectivoDe solo devuelve un curso cuando hay ciclo lectivo actual.
+        if (!cursoMasAlto || !cicloActual) continue;
 
-        const matriculaActual = matriculasActuales.find(m => m.estudianteDni === nuevaInscripcion.estudianteDni);
+        // Una matrícula por ciclo lectivo: solo se toca la del ciclo actual (las anteriores son historial).
+        const matriculaActual = matriculasActuales.find(
+          m => m.estudianteDni === nuevaInscripcion.estudianteDni && m.cicloLectivoId === cicloActual.id
+        );
         if (!matriculaActual || matriculaActual.cursoId !== cursoMasAlto.id) {
-          const datosMatricula = { estudianteDni: nuevaInscripcion.estudianteDni, cursoId: cursoMasAlto.id, fecha: hoy };
+          const datosMatricula = {
+            estudianteDni: nuevaInscripcion.estudianteDni,
+            cursoId: cursoMasAlto.id,
+            cicloLectivoId: cicloActual.id,
+            fecha: hoy,
+          };
           const matriculaGuardada = matriculaActual
             ? await apiFetch<Matricula>(`/matriculas/${matriculaActual.id}`, { method: 'PUT', body: JSON.stringify(datosMatricula) })
             : await apiFetch<Matricula>('/matriculas', { method: 'POST', body: JSON.stringify(datosMatricula) });
           matriculasActuales = [
-            ...matriculasActuales.filter(m => m.estudianteDni !== nuevaInscripcion.estudianteDni),
-            { ...matriculaGuardada, estudiante: nuevaInscripcion.estudiante, curso: cursoMasAlto },
+            ...matriculasActuales.filter(m => m.id !== matriculaGuardada.id),
+            { ...matriculaGuardada, estudiante: nuevaInscripcion.estudiante, curso: cursoMasAlto, cicloLectivo: cicloActual },
           ];
         }
       }

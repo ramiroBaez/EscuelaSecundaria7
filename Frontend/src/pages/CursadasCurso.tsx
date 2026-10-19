@@ -59,7 +59,7 @@ function CursadasCurso() {
 
   // Las materias ofrecidas son las del nivel del curso (una materia se cursa en el nivel al que pertenece).
   const materiaOpciones = materias.filter(m => m.activo && m.nivel === curso?.nivel).map(m => ({ id: m.id, label: m.nombre }));
-  const aulaOpciones = aulas.filter(a => a.activo).map(a => ({ id: a.id, label: a.nombre }));
+  const aulaOpciones = aulas.filter(a => a.habilitada).map(a => ({ id: a.id, label: a.nombre }));
 
   const [cursadaAEliminar, setCursadaAEliminar] = useState<number | null>(null);
   const { mostrarToast } = useToast();

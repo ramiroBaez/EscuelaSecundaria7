@@ -42,21 +42,23 @@ export interface AsignacionHoraria {
   tipoCargo: TipoCargo;
   situacionRevista: SituacionRevista;
   fechaIni: string;
-  /** Vacío mientras la asignación sigue vigente. */
-  fechaFin: string;
+  /** null mientras la asignación sigue vigente. */
+  fechaFin: string | null;
   /**
-   * Presente cuando esta asignación es una suplencia: referencia a la AsignacionHoraria
-   * titular que está cubriendo (mismo bloque horario, otra persona).
+   * Cobertura: presente cuando esta asignación es una suplencia. Referencia a la
+   * AsignacionHoraria del titular que está cubriendo (mismo bloque horario, otra persona).
    */
-  asignacionHorariaCubiertaId?: number;
-  asignacionHorariaCubierta: AsignacionHoraria | null;
-  /** Solo para Profesor: junto con `cursos` (en el detalle) determina qué cursadas dicta. */
-  materiaId: number | null;
+  titularId: number | null;
+  titular: AsignacionHoraria | null;
 }
 
 export interface AsignacionHorariaDetalle extends AsignacionHoraria {
-  coberturas: AsignacionHoraria[];
-  /** Uno o más bloques (ej. un Directivo puede tener un horario distinto cada día). */
+  /** Asignaciones que cubren a esta (cuando esta es la del titular). */
+  suplentes: AsignacionHoraria[];
+  /**
+   * Uno o más bloques (ej. un Directivo puede tener un horario distinto cada día).
+   * En un Profesor determinan qué dicta: el curso y la materia salen de la cursada de cada bloque.
+   */
   bloquesHorarios: BloqueHorario[];
   /** Solo para Preceptor: uno o más cursos a cargo. */
   cursos: Curso[];

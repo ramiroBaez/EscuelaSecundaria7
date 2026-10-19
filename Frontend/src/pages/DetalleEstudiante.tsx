@@ -5,9 +5,8 @@ import { useEstudianteModal } from '../hooks/useEstudianteModal';
 import { useAuth } from '../hooks/useAuth';
 import { apiFetch, ApiError } from '../services/api';
 import { GESTION } from '../constants/roles';
-import type { Estudiante } from '../types/Estudiante';
+import type { Estudiante, EstudianteDetalle } from '../types/Estudiante';
 import type { ContactoEmergencia } from '../types/ContactoEmergencia';
-import type { Domicilio } from '../types/Domicilio';
 import { evaluarElegibilidadCursada, promedioCargaHorariaCiclo, TOPE_INTENSIFICACIONES_SIMULTANEAS, type Inscripcion, type EstadoInscripcion, type TipoInscripcion } from '../types/Inscripcion';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
@@ -30,7 +29,7 @@ import type { CursadaOpcion } from '../components/modals/CargaIntensificacionMod
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { useToast } from '../hooks/useToast';
 import { TOAST } from '../constants/toastMessages';
-import { formatFecha } from '../constants/fechas';
+import { calcularEdad, formatFecha } from '../constants/fechas';
 
 const ESTADOS_INSCRIPCION: Array<EstadoInscripcion | 'Todos'> = [
   'Todos', 'Regular', 'Aprobada', 'Libre', 'Desaprobado', 'Discontinuo',
@@ -41,7 +40,6 @@ function DetalleEstudiante() {
   const navigate = useNavigate();
   const { data, loading, error } = useApiFetch<Estudiante[]>('/estudiantes');
   const { data: contactosData, setData: setContactos, loading: loadingContactos, error: errorContactos } = useApiFetch<ContactoEmergencia[]>('/contactos-emergencia');
-  const { data: domiciliosData, setData: setDomicilios, loading: loadingDomicilios, error: errorDomicilios } = useApiFetch<Domicilio[]>('/domicilios');
   const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useApiFetch<Inscripcion[]>('/inscripciones');
   const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/cursadas');
   const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/materias');
@@ -62,7 +60,6 @@ function DetalleEstudiante() {
   const [seleccionCursadaAbierta, setSeleccionCursadaAbierta] = useState(false);
 
   const contactos  = contactosData  ?? [];
-  const domicilios = domiciliosData ?? [];
   const cicloActual = cicloLectivoActual(ciclosData ?? []);
 
   const { mostrarToast } = useToast();
@@ -85,8 +82,8 @@ function DetalleEstudiante() {
     setEstudiante(found ?? null);
   }
 
-  const contactosDelEstudiante = estudiante ? contactos.filter(c => c.estudianteDni === estudiante.dni) : [];
-  const domicilioDelEstudiante = estudiante ? domicilios.find(d => d.estudianteDni === estudiante.dni) : undefined;
+  const contactosDelEstudiante = estudiante ? contactos.filter(c => c.estudianteDni === estudiante.dni && c.activo) : [];
+  const domicilioDelEstudiante = estudiante?.domicilio;
 
   // ── Guardar ───────────────────────────────────────────────────────────────
 
@@ -104,54 +101,31 @@ function DetalleEstudiante() {
       folio: Number(form.folio),
       libro: Number(form.libro),
       nacionalidad: form.nacionalidad,
+      edad: calcularEdad(form.fechaNacimiento),
+      // Si ya existe un domicilio con la misma calle y número (p. ej. un hermano), el backend lo reutiliza.
+      domicilio: { calle: form.calle, numero: Number(form.numero) },
+      // Reemplazan a los contactos activos (al menos uno, lo exige el dominio).
+      contactosEmergencia: form.contactos.map(c => ({
+        nombre: c.nombre,
+        apellido: c.apellido,
+        dni: Number(c.dni),
+        cuil: c.cuil,
+        email: c.email,
+        telefono: c.telefono,
+      })),
     };
 
     try {
-      const actualizado = await apiFetch<Estudiante>(`/estudiantes/${estudiante.id}`, {
+      const actualizado = await apiFetch<EstudianteDetalle>(`/estudiantes/${estudiante.id}`, {
         method: 'PUT',
         body: JSON.stringify(datosPrincipales),
       });
       setEstudiante(actualizado);
 
-      // Contactos de emergencia: el formulario no rastrea el id de cada contacto existente
-      // (se puede agregar/quitar filas libremente), así que se dan de baja lógica todos los que
-      // ya tenía esta persona y se crean de nuevo a partir del formulario — mismo enfoque de
-      // reemplazo total que ya se usa para las asignaciones horarias de Personal.
-      const contactosExistentes = (contactosData ?? []).filter(c => c.estudianteDni === actualizado.dni);
-      for (const c of contactosExistentes) {
-        await apiFetch(`/contactos-emergencia/${c.id}`, { method: 'PATCH' });
-      }
-      const contactosNuevos = await Promise.all(form.contactos.map(c =>
-        apiFetch<ContactoEmergencia>('/contactos-emergencia', {
-          method: 'POST',
-          body: JSON.stringify({
-            estudianteDni: actualizado.dni,
-            activo: true,
-            nombre: c.nombre,
-            apellido: c.apellido,
-            dni: Number(c.dni),
-            cuil: c.cuil,
-            email: c.email,
-            telefono: c.telefono,
-          }),
-        })
-      ));
-      // El POST no devuelve el `estudiante` anidado (solo lo trae el listado/detalle real).
+      // El detalle devuelto trae los contactos (activos y dados de baja), sin el `estudiante` anidado.
       setContactos(prev => [
         ...(prev ?? []).filter(c => c.estudianteDni !== actualizado.dni),
-        ...contactosNuevos.map(c => ({ ...c, estudiante: actualizado })),
-      ]);
-
-      // Domicilio: el formulario exige calle/número siempre, así que hay exactamente uno por
-      // estudiante (se actualiza el existente o se crea el primero).
-      const domicilioExistente = (domiciliosData ?? []).find(d => d.estudianteDni === actualizado.dni);
-      const datosDomicilio = { estudianteDni: actualizado.dni, calle: form.calle, numero: Number(form.numero) };
-      const domicilioGuardado = domicilioExistente
-        ? await apiFetch<Domicilio>(`/domicilios/${domicilioExistente.id}`, { method: 'PUT', body: JSON.stringify(datosDomicilio) })
-        : await apiFetch<Domicilio>('/domicilios', { method: 'POST', body: JSON.stringify(datosDomicilio) });
-      setDomicilios(prev => [
-        ...(prev ?? []).filter(d => d.estudianteDni !== actualizado.dni),
-        { ...domicilioGuardado, estudiante: actualizado },
+        ...actualizado.contactosEmergencia.map(c => ({ ...c, estudiante: actualizado })),
       ]);
 
       cerrarModal();
@@ -226,11 +200,11 @@ function DetalleEstudiante() {
 
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  const cargando = loading || loadingContactos || loadingDomicilios ||
+  const cargando = loading || loadingContactos ||
                    loadingInscripciones || loadingCursadas || loadingMaterias ||
                    loadingCursos || loadingPeriodos || loadingCargasNum || loadingCargasVal ||
                    loadingBloques || loadingCiclos || loadingMatriculas || loadingAulas;
-  const conError = error || errorContactos || errorDomicilios ||
+  const conError = error || errorContactos ||
                    errorInscripciones || errorCursadas || errorMaterias ||
                    errorCursos || errorPeriodos || errorCargasNum || errorCargasVal ||
                    errorBloques || errorCiclos || errorMatriculas || errorAulas;
@@ -351,16 +325,18 @@ function DetalleEstudiante() {
       setInscripciones(prev => [...(prev ?? []), nuevaInscripcion]);
 
       const cursoMasAlto = cursoEfectivoDe(estudiante.dni, [...inscripcionesDelEstudiante, nuevaInscripcion], cursadasTodas, cursos, cicloActual?.id);
-      if (cursoMasAlto) {
-        const matriculaActual = (matriculasData ?? []).find(m => m.estudianteDni === estudiante.dni);
+      // cursoEfectivoDe solo devuelve un curso cuando hay ciclo lectivo actual.
+      if (cursoMasAlto && cicloActual) {
+        // Una matrícula por ciclo lectivo: solo se toca la del ciclo actual (las anteriores son historial).
+        const matriculaActual = (matriculasData ?? []).find(m => m.estudianteDni === estudiante.dni && m.cicloLectivoId === cicloActual.id);
         if (!matriculaActual || matriculaActual.cursoId !== cursoMasAlto.id) {
-          const datosMatricula = { estudianteDni: estudiante.dni, cursoId: cursoMasAlto.id, fecha: hoy };
+          const datosMatricula = { estudianteDni: estudiante.dni, cursoId: cursoMasAlto.id, cicloLectivoId: cicloActual.id, fecha: hoy };
           const matriculaGuardada = matriculaActual
             ? await apiFetch<Matricula>(`/matriculas/${matriculaActual.id}`, { method: 'PUT', body: JSON.stringify(datosMatricula) })
             : await apiFetch<Matricula>('/matriculas', { method: 'POST', body: JSON.stringify(datosMatricula) });
           setMatriculas(prev => [
-            ...(prev ?? []).filter(m => m.estudianteDni !== estudiante.dni),
-            { ...matriculaGuardada, estudiante, curso: cursoMasAlto },
+            ...(prev ?? []).filter(m => m.id !== matriculaGuardada.id),
+            { ...matriculaGuardada, estudiante, curso: cursoMasAlto, cicloLectivo: cicloActual },
           ]);
         }
       }

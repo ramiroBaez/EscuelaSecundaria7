@@ -13,7 +13,7 @@ import { TOAST } from '../constants/toastMessages';
 
 function GestionAulas() {
   const { data: aulasData, setData: setAulas, loading, error } = useApiFetch<Aula[]>('/aulas');
-  const aulas = (aulasData ?? []).filter(a => a.activo);
+  const aulas = (aulasData ?? []).filter(a => a.habilitada);
 
   const [aulaAEliminar, setAulaAEliminar] = useState<number | null>(null);
   const { mostrarToast } = useToast();
@@ -43,7 +43,7 @@ function GestionAulas() {
       } else {
         const creada = await apiFetch<Aula>('/aulas', {
           method: 'POST',
-          body: JSON.stringify({ nombre: form.nombre, capacidad: Number(form.capacidad), activo: true }),
+          body: JSON.stringify({ nombre: form.nombre, capacidad: Number(form.capacidad), habilitada: true }),
         });
         setAulas(prev => [...(prev ?? []), creada]);
         cerrarModal();

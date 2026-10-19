@@ -52,29 +52,34 @@ type UsuarioSeed = {
 
 type MesaSeed = Omit<MesasDeExamen, "id" | "personalId"> & { personalRef: string };
 
-type AsignacionSeed = Omit<
-  AsignacionHoraria,
-  "id" | "personalId" | "asignacionHorariaCubiertaId" | "materiaId"
-> & {
+type AsignacionSeed = Omit<AsignacionHoraria, "id" | "personalId" | "titularId"> & {
   personalRef: string;
   bloqueHorarioIds: number[];
+  /** Solo en tipoCargo Preceptor: cursos que supervisa. */
   cursoIds?: number[];
-  /** Solo en tipoCargo Profesor: junto con cursoIds determina que cursadas dicta. */
-  materiaId?: number;
-  /** Posición (1-based) de la asignación cubierta dentro de `asignacionesHorarias`. */
-  asignacionHorariaCubiertaId?: number;
+  /** Posición (1-based) de la asignación del titular cubierto dentro de `asignacionesHorarias`. */
+  titularId?: number;
 };
+
+// Domicilio se carga junto con el estudiante que vive ahí; los que comparten
+// calle y número (hermanos) terminan apuntando al mismo Domicilio.
+type DomicilioSeed = Omit<Domicilio, "id"> & { estudianteDni: number };
+
+type EstudianteSeed = Omit<Estudiante, "id" | "domicilioId">;
+
+// El ciclo lectivo de cada matrícula se deduce de su fecha (ver cicloDeFecha).
+type MatriculaSeed = Omit<Matricula, "id" | "cicloLectivoId">;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Datos
 // ─────────────────────────────────────────────────────────────────────────────
 const aulas: Omit<Aula, "id">[] = [
-  { nombre: "Aula 1", capacidad: 30, activo: true },
-  { nombre: "Aula 2", capacidad: 30, activo: true },
-  { nombre: "Aula 3", capacidad: 25, activo: true },
-  { nombre: "Laboratorio A", capacidad: 25, activo: true },
-  { nombre: "Laboratorio B", capacidad: 20, activo: true },
-  { nombre: "Biblioteca", capacidad: 40, activo: true },
+  { nombre: "Aula 1", capacidad: 30, habilitada: true },
+  { nombre: "Aula 2", capacidad: 30, habilitada: true },
+  { nombre: "Aula 3", capacidad: 25, habilitada: true },
+  { nombre: "Laboratorio A", capacidad: 25, habilitada: true },
+  { nombre: "Laboratorio B", capacidad: 20, habilitada: true },
+  { nombre: "Biblioteca", capacidad: 40, habilitada: true },
 ];
 
 const bloquesHorarios: BloqueSeed[] = [
@@ -108,9 +113,9 @@ const bloquesHorarios: BloqueSeed[] = [
 ];
 
 const ciclosLectivos: Omit<CicloLectivo, "id">[] = [
-  { fechaIni: "2024-03-01", fechaFin: "2025-02-28", activo: false },
-  { fechaIni: "2025-03-01", fechaFin: "2026-02-28", activo: false },
-  { fechaIni: "2026-03-02", fechaFin: "2027-02-28", activo: true },
+  { fechaIni: "2024-03-01", fechaFin: "2025-02-28", actual: false },
+  { fechaIni: "2025-03-01", fechaFin: "2026-02-28", actual: false },
+  { fechaIni: "2026-03-02", fechaFin: "2027-02-28", actual: true },
 ];
 
 const orientaciones: Omit<Orientacion, "id">[] = [
@@ -134,18 +139,18 @@ const cursos: CursoSeed[] = [
 ];
 
 const materias: Omit<Materia, "id">[] = [
-  { nombre: "Matemática", nivel: 1, activo: true, curricular: true },
-  { nombre: "Lengua y Literatura", nivel: 1, activo: true, curricular: true },
-  { nombre: "Biología", nivel: 1, activo: true, curricular: true },
-  { nombre: "Historia", nivel: 2, activo: true, curricular: true },
-  { nombre: "Geografía", nivel: 2, activo: true, curricular: true },
-  { nombre: "Física", nivel: 2, activo: true, curricular: true },
-  { nombre: "Química", nivel: 3, activo: true, curricular: true },
-  { nombre: "Educación Ciudadana", nivel: 3, activo: true, curricular: true },
-  { nombre: "Inglés", nivel: 3, activo: true, curricular: false },
-  { nombre: "Economía", nivel: 4, activo: true, curricular: true },
-  { nombre: "Filosofía", nivel: 5, activo: true, curricular: true },
-  { nombre: "Psicología", nivel: 6, activo: true, curricular: true },
+  { nombre: "Matemática", nivel: 1, activo: true },
+  { nombre: "Lengua y Literatura", nivel: 1, activo: true },
+  { nombre: "Biología", nivel: 1, activo: true },
+  { nombre: "Historia", nivel: 2, activo: true },
+  { nombre: "Geografía", nivel: 2, activo: true },
+  { nombre: "Física", nivel: 2, activo: true },
+  { nombre: "Química", nivel: 3, activo: true },
+  { nombre: "Educación Ciudadana", nivel: 3, activo: true },
+  { nombre: "Inglés", nivel: 3, activo: true },
+  { nombre: "Economía", nivel: 4, activo: true },
+  { nombre: "Filosofía", nivel: 5, activo: true },
+  { nombre: "Psicología", nivel: 6, activo: true },
 ];
 
 const cursadas: Omit<Cursada, "id">[] = [
@@ -178,7 +183,7 @@ const cursadas: Omit<Cursada, "id">[] = [
   { cantidadClases: 32, tipo: "Curricular", cursoId: 2, materiaId: 1, aulaId: 2, cicloLectivoId: 3 },
 ];
 
-const domicilios: Omit<Domicilio, "id">[] = [
+const domicilios: DomicilioSeed[] = [
   { estudianteDni: 43935217, calle: "Calle 25", numero: 1520 },
   { estudianteDni: 45860344, calle: "Calle 44", numero: 2042 },
   { estudianteDni: 46236188, calle: "Calle 9", numero: 2466 },
@@ -288,7 +293,7 @@ const contactosEmergencia: Omit<ContactoEmergencia, "id">[] = [
   { estudianteDni: 44512345, activo: true, nombre: "Graciela", apellido: "Herrera", dni: 36842201, cuil: "27-36842201-3", email: "graciela.herrera@gmail.com", telefono: "2214903312" },
 ];
 
-const estudiantes: Omit<Estudiante, "id">[] = [
+const estudiantes: EstudianteSeed[] = [
   { activo: true, apellido: "Ramos", cuil: "27-43935217-7", dni: 43935217, email: "carolina.ramos@gmail.com", nombre: "Carolina", telefono: "2210116013", folio: 154, libro: 11, estado: "Regular", fechaNacimiento: "2004-02-18", nacionalidad: "Argentina", edad: 21 },
   { activo: true, apellido: "Vega", cuil: "20-45860344-4", dni: 45860344, email: "federico.vega@gmail.com", nombre: "Federico", telefono: "2210103586", folio: 340, libro: 3, estado: "Regular", fechaNacimiento: "2001-08-27", nacionalidad: "Uruguay", edad: 24 },
   { activo: true, apellido: "Silva", cuil: "20-46236188-8", dni: 46236188, email: "martin.silva@gmail.com", nombre: "Martín", telefono: "2210197560", folio: 233, libro: 2, estado: "Regular", fechaNacimiento: "2001-08-22", nacionalidad: "Chile", edad: 24 },
@@ -409,29 +414,31 @@ const usuarios: UsuarioSeed[] = [
 
 // personalRef => Personal.email (@unique)
 // bloqueHorarioIds / cursoIds => id autoincremental (BloqueHorario y Curso ya insertados)
-// asignacionHorariaCubiertaId => posición (1-based) en este mismo array (autorrelación)
+// Profesor: lo que dicta (curso + materia) sale de la cursada de sus bloques.
+// Preceptor: cursoIds son los cursos que supervisa.
+// titularId => posición (1-based) en este mismo array (autorrelación de cobertura)
 const asignacionesHorarias: AsignacionSeed[] = [
-  { personalRef: "lfernandez@ees7.edu.ar", bloqueHorarioIds: [1], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2019-04-22", fechaFin: "", cursoIds: [1], materiaId: 1 },
-  { personalRef: "ralvarez@ees7.edu.ar", bloqueHorarioIds: [3], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2018-03-05", fechaFin: "", cursoIds: [1], materiaId: 2 },
-  { personalRef: "mtorres@ees7.edu.ar", bloqueHorarioIds: [4], tipoCargo: "Profesor", situacionRevista: "Provisional", fechaIni: "2020-08-10", fechaFin: "", cursoIds: [1], materiaId: 3 },
-  { personalRef: "spaz@ees7.edu.ar", bloqueHorarioIds: [5], tipoCargo: "Profesor", situacionRevista: "TitularInterino", fechaIni: "2021-09-01", fechaFin: "", cursoIds: [2], materiaId: 2 },
-  { personalRef: "adiaz@ees7.edu.ar", bloqueHorarioIds: [7, 17, 18, 19, 20], tipoCargo: "Directivo", situacionRevista: "Titular", fechaIni: "2015-03-01", fechaFin: "" },
-  { personalRef: "cgomez@ees7.edu.ar", bloqueHorarioIds: [8], tipoCargo: "Preceptor", situacionRevista: "Titular", fechaIni: "2017-08-15", fechaFin: "", cursoIds: [1] },
-  { personalRef: "mrodriguez@ees7.edu.ar", bloqueHorarioIds: [9], tipoCargo: "Secretario", situacionRevista: "Titular", fechaIni: "2010-02-10", fechaFin: "" },
-  { personalRef: "mrodriguez@ees7.edu.ar", bloqueHorarioIds: [10], tipoCargo: "Vicedirectivo", situacionRevista: "Suplente", fechaIni: "2022-03-01", fechaFin: "" },
-  { personalRef: "vsosa@ees7.edu.ar", bloqueHorarioIds: [11], tipoCargo: "Preceptor", situacionRevista: "Provisional", fechaIni: "2021-06-01", fechaFin: "", cursoIds: [3] },
-  { personalRef: "drios@ees7.edu.ar", bloqueHorarioIds: [12], tipoCargo: "Profesor", situacionRevista: "Suplente", fechaIni: "2023-02-20", fechaFin: "", cursoIds: [3], materiaId: 4 },
-  { personalRef: "pnunez@ees7.edu.ar", bloqueHorarioIds: [13], tipoCargo: "EMATP", situacionRevista: "Titular", fechaIni: "2016-05-12", fechaFin: "" },
-  { personalRef: "jmedina@ees7.edu.ar", bloqueHorarioIds: [14], tipoCargo: "Prosecretario", situacionRevista: "Titular", fechaIni: "2012-11-03", fechaFin: "" },
-  { personalRef: "spaz@ees7.edu.ar", bloqueHorarioIds: [15], tipoCargo: "Preceptor", situacionRevista: "Suplente", fechaIni: "2023-03-01", fechaFin: "", cursoIds: [2] },
-  { personalRef: "fibanez@ees7.edu.ar", bloqueHorarioIds: [16], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2011-04-18", fechaFin: "", cursoIds: [3], materiaId: 5 },
-  { personalRef: "drios@ees7.edu.ar", bloqueHorarioIds: [1], tipoCargo: "Profesor", situacionRevista: "Suplente", fechaIni: "2026-06-15", fechaFin: "2026-07-15", asignacionHorariaCubiertaId: 1, cursoIds: [1], materiaId: 1 },
-  { personalRef: "lacosta@ees7.edu.ar", bloqueHorarioIds: [21], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2026-03-02", fechaFin: "", cursoIds: [5], materiaId: 7 },
-  { personalRef: "gmolina@ees7.edu.ar", bloqueHorarioIds: [23], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2020-03-01", fechaFin: "", cursoIds: [6], materiaId: 10 },
-  { personalRef: "cbenitez@ees7.edu.ar", bloqueHorarioIds: [23], tipoCargo: "Profesor", situacionRevista: "Suplente", fechaIni: "2026-06-20", fechaFin: "2026-08-20", asignacionHorariaCubiertaId: 17, cursoIds: [6], materiaId: 10 },
-  { personalRef: "hcastro@ees7.edu.ar", bloqueHorarioIds: [24], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2019-03-01", fechaFin: "", cursoIds: [7], materiaId: 11 },
-  { personalRef: "nvega@ees7.edu.ar", bloqueHorarioIds: [26, 27], tipoCargo: "Preceptor", situacionRevista: "Titular", fechaIni: "2024-02-01", fechaFin: "", cursoIds: [4, 6] },
-  { personalRef: "jherrera@ees7.edu.ar", bloqueHorarioIds: [25], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2022-03-01", fechaFin: "", cursoIds: [8], materiaId: 12 },
+  { personalRef: "lfernandez@ees7.edu.ar", bloqueHorarioIds: [1], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2019-04-22", fechaFin: null },
+  { personalRef: "ralvarez@ees7.edu.ar", bloqueHorarioIds: [3], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2018-03-05", fechaFin: null },
+  { personalRef: "mtorres@ees7.edu.ar", bloqueHorarioIds: [4], tipoCargo: "Profesor", situacionRevista: "Provisional", fechaIni: "2020-08-10", fechaFin: null },
+  { personalRef: "spaz@ees7.edu.ar", bloqueHorarioIds: [5], tipoCargo: "Profesor", situacionRevista: "TitularInterino", fechaIni: "2021-09-01", fechaFin: null },
+  { personalRef: "adiaz@ees7.edu.ar", bloqueHorarioIds: [7, 17, 18, 19, 20], tipoCargo: "Directivo", situacionRevista: "Titular", fechaIni: "2015-03-01", fechaFin: null },
+  { personalRef: "cgomez@ees7.edu.ar", bloqueHorarioIds: [8], tipoCargo: "Preceptor", situacionRevista: "Titular", fechaIni: "2017-08-15", fechaFin: null, cursoIds: [1] },
+  { personalRef: "mrodriguez@ees7.edu.ar", bloqueHorarioIds: [9], tipoCargo: "Secretario", situacionRevista: "Titular", fechaIni: "2010-02-10", fechaFin: null },
+  { personalRef: "mrodriguez@ees7.edu.ar", bloqueHorarioIds: [10], tipoCargo: "Vicedirectivo", situacionRevista: "Suplente", fechaIni: "2022-03-01", fechaFin: null },
+  { personalRef: "vsosa@ees7.edu.ar", bloqueHorarioIds: [11], tipoCargo: "Preceptor", situacionRevista: "Provisional", fechaIni: "2021-06-01", fechaFin: null, cursoIds: [3] },
+  { personalRef: "drios@ees7.edu.ar", bloqueHorarioIds: [12], tipoCargo: "Profesor", situacionRevista: "Suplente", fechaIni: "2023-02-20", fechaFin: null },
+  { personalRef: "pnunez@ees7.edu.ar", bloqueHorarioIds: [13], tipoCargo: "EMATP", situacionRevista: "Titular", fechaIni: "2016-05-12", fechaFin: null },
+  { personalRef: "jmedina@ees7.edu.ar", bloqueHorarioIds: [14], tipoCargo: "Prosecretario", situacionRevista: "Titular", fechaIni: "2012-11-03", fechaFin: null },
+  { personalRef: "spaz@ees7.edu.ar", bloqueHorarioIds: [15], tipoCargo: "Preceptor", situacionRevista: "Suplente", fechaIni: "2023-03-01", fechaFin: null, cursoIds: [2] },
+  { personalRef: "fibanez@ees7.edu.ar", bloqueHorarioIds: [16], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2011-04-18", fechaFin: null },
+  { personalRef: "drios@ees7.edu.ar", bloqueHorarioIds: [1], tipoCargo: "Profesor", situacionRevista: "Suplente", fechaIni: "2026-06-15", fechaFin: "2026-07-15", titularId: 1 },
+  { personalRef: "lacosta@ees7.edu.ar", bloqueHorarioIds: [21], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2026-03-02", fechaFin: null },
+  { personalRef: "gmolina@ees7.edu.ar", bloqueHorarioIds: [23], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2020-03-01", fechaFin: null },
+  { personalRef: "cbenitez@ees7.edu.ar", bloqueHorarioIds: [23], tipoCargo: "Profesor", situacionRevista: "Suplente", fechaIni: "2026-06-20", fechaFin: "2026-08-20", titularId: 17 },
+  { personalRef: "hcastro@ees7.edu.ar", bloqueHorarioIds: [24], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2019-03-01", fechaFin: null },
+  { personalRef: "nvega@ees7.edu.ar", bloqueHorarioIds: [26, 27], tipoCargo: "Preceptor", situacionRevista: "Titular", fechaIni: "2024-02-01", fechaFin: null, cursoIds: [4, 6] },
+  { personalRef: "jherrera@ees7.edu.ar", bloqueHorarioIds: [25], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2022-03-01", fechaFin: null },
 ];
 
 const asistenciasInstitucionales: Omit<AsistenciaInstitucional, "id">[] = [
@@ -644,7 +651,7 @@ const inscripcionesMesa: Omit<InscripcionMesa, "id">[] = [
   { mesaId: 10, estudianteDni: 45217843, fechaInscripcion: "2026-07-05", nota: null, asistio: false },
 ];
 
-const matriculas: Omit<Matricula, "id">[] = [
+const matriculas: MatriculaSeed[] = [
   { estudianteDni: 45860344, cursoId: 1, fecha: "2026-03-10" },
   { estudianteDni: 38290548, cursoId: 1, fecha: "2024-11-22" },
   { estudianteDni: 43908206, cursoId: 3, fecha: "2025-11-10" },
@@ -703,6 +710,17 @@ const periodosCarga: Omit<PeriodoCarga, "id">[] = [
   { descripcion: "2do Bimestre", tipo: "Valorativa", cicloLectivoId: 1, fechaIni: "2024-07-13", fechaFin: "2024-07-26" },
 ];
 
+/**
+ * Posición (1-based = id) del ciclo lectivo que contiene la fecha; si ninguno
+ * la contiene, el último que empezó antes. Las fechas son 'AAAA-MM-DD'.
+ */
+function cicloDeFecha(fecha: string): number {
+  const indice = ciclosLectivos.findIndex((c) => c.fechaIni <= fecha && fecha <= c.fechaFin);
+  if (indice !== -1) return indice + 1;
+  const anteriores = ciclosLectivos.filter((c) => c.fechaIni <= fecha);
+  return Math.max(1, anteriores.length);
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Inserción
 // Orden: primero las tablas independientes (padres), luego las dependientes
@@ -714,7 +732,29 @@ async function main() {
   await prisma.cicloLectivo.createMany({ data: ciclosLectivos });
   await prisma.orientacion.createMany({ data: orientaciones });
   await prisma.materia.createMany({ data: materias });
-  await prisma.estudiante.createMany({ data: estudiantes });
+
+  // Domicilio: uno por cada (calle, número) distinto; se reutiliza entre hermanos.
+  const domicilioIdPorDni = new Map<number, number>();
+  const domicilioIdPorDireccion = new Map<string, number>();
+  for (const { estudianteDni, calle, numero } of domicilios) {
+    const clave = `${calle}|${numero}`;
+    let domicilioId = domicilioIdPorDireccion.get(clave);
+    if (domicilioId === undefined) {
+      domicilioId = (await prisma.domicilio.create({ data: { calle, numero } })).id;
+      domicilioIdPorDireccion.set(clave, domicilioId);
+    }
+    domicilioIdPorDni.set(estudianteDni, domicilioId);
+  }
+
+  await prisma.estudiante.createMany({
+    data: estudiantes.map((estudiante) => {
+      const domicilioId = domicilioIdPorDni.get(estudiante.dni);
+      if (domicilioId === undefined) {
+        throw new Error(`El estudiante ${estudiante.dni} no tiene domicilio en el seed`);
+      }
+      return { ...estudiante, domicilioId };
+    }),
+  });
   await prisma.personal.createMany({ data: personal });
   await prisma.permiso.createMany({ data: permisos });
 
@@ -767,10 +807,11 @@ async function main() {
     });
   }
 
-  await prisma.domicilio.createMany({ data: domicilios });
   await prisma.contactoEmergencia.createMany({ data: contactosEmergencia });
   await prisma.asistenciaInstitucional.createMany({ data: asistenciasInstitucionales });
-  await prisma.matricula.createMany({ data: matriculas });
+  await prisma.matricula.createMany({
+    data: matriculas.map((matricula) => ({ ...matricula, cicloLectivoId: cicloDeFecha(matricula.fecha) })),
+  });
 
   // ── Nivel 3 ───────────────────────────────────────────────────────────
   // BloqueHorario depende de Cursada (FK opcional cursadaId).
@@ -780,7 +821,7 @@ async function main() {
 
   // ── Nivel 4 ───────────────────────────────────────────────────────────
   // AsignacionHoraria: FK a Personal por email, M-N con BloqueHorario y Curso
-  // por id, y autorrelación (asignacionHorariaCubierta) resuelta por posición.
+  // por id, y autorrelación de cobertura (titular) resuelta por posición.
   const asignacionIdPorPosicion: number[] = [];
   for (let i = 0; i < asignacionesHorarias.length; i++) {
     const a = asignacionesHorarias[i];
@@ -795,13 +836,8 @@ async function main() {
         ...(a.cursoIds && a.cursoIds.length > 0
           ? { cursos: { connect: a.cursoIds.map((id) => ({ id })) } }
           : {}),
-        ...(a.materiaId ? { materia: { connect: { id: a.materiaId } } } : {}),
-        ...(a.asignacionHorariaCubiertaId
-          ? {
-              asignacionHorariaCubierta: {
-                connect: { id: asignacionIdPorPosicion[a.asignacionHorariaCubiertaId - 1] },
-              },
-            }
+        ...(a.titularId
+          ? { titular: { connect: { id: asignacionIdPorPosicion[a.titularId - 1] } } }
           : {}),
       },
     });

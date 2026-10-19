@@ -3,28 +3,39 @@ import { prisma } from "../config/prisma";
 import { ALCANCE_TOTAL, filtroEstudiante, type Alcance } from "./alcance.service";
 import { NoEncontradoError } from "../errors/app.error";
 import { Estudiante } from "../types/estudiante.types";
+import { EstudianteCreate, EstudianteUpdate } from "../validations/estudiante.validation";
+import { DomicilioCreate } from "../validations/domicilio.validation";
 
 /**
- * Estudiante no pertenece a ninguna entidad "padre": el listado no requiere include.
+ * Relaciones cargadas en el LISTADO general (getAll): el domicilio, su única
+ * entidad "padre".
  */
-export type EstudianteListado = Estudiante;
+const estudianteListadoInclude = {
+  domicilio: true,
+} satisfies Prisma.EstudianteInclude;
 
 /**
  * Relaciones cargadas en el DETALLE (getById):
- * todas las listas de hijos (1:N).
+ * el domicilio + todas las listas de hijos (1:N).
  */
 const estudianteDetalleInclude = {
+  domicilio: true,
   asistencias: true,
   contactosEmergencia: true,
-  domicilios: true,
   inscripciones: true,
   inscripcionesMesa: true,
   matriculas: true,
 } satisfies Prisma.EstudianteInclude;
 
+export type EstudianteListado = Prisma.EstudianteGetPayload<{
+  include: typeof estudianteListadoInclude;
+}>;
+
 export type EstudianteDetalle = Prisma.EstudianteGetPayload<{
   include: typeof estudianteDetalleInclude;
 }>;
+
+type Transaccion = Prisma.TransactionClient;
 
 /**
  * Corta con 404 si la fila no existe o queda fuera del alcance del usuario.
@@ -43,8 +54,31 @@ async function asegurarEnAlcance(id: number, alcance: Alcance): Promise<void> {
   }
 }
 
+/**
+ * Devuelve el id del domicilio con esa calle y número, creándolo si no existe.
+ * Así los hermanos que viven juntos comparten el mismo Domicilio.
+ */
+async function resolverDomicilio(tx: Transaccion, domicilio: DomicilioCreate): Promise<number> {
+  const existente = await tx.domicilio.findFirst({
+    where: { calle: domicilio.calle, numero: domicilio.numero },
+    select: { id: true },
+  });
+  if (existente) return existente.id;
+
+  const creado = await tx.domicilio.create({ data: domicilio, select: { id: true } });
+  return creado.id;
+}
+
+/** Borra el domicilio si ya no vive ningún estudiante en él. */
+async function borrarDomicilioSiQuedoVacio(tx: Transaccion, domicilioId: number): Promise<void> {
+  const habitantes = await tx.estudiante.count({ where: { domicilioId } });
+  if (habitantes === 0) {
+    await tx.domicilio.delete({ where: { id: domicilioId } });
+  }
+}
+
 export async function getAll(alcance: Alcance = ALCANCE_TOTAL): Promise<EstudianteListado[]> {
-  return prisma.estudiante.findMany({ where: filtroEstudiante(alcance) });
+  return prisma.estudiante.findMany({ where: filtroEstudiante(alcance), include: estudianteListadoInclude });
 }
 
 export async function getById(
@@ -63,17 +97,70 @@ export async function getById(
   return dato;
 }
 
-export async function create(datos: Omit<Estudiante, "id">): Promise<Estudiante> {
-  return prisma.estudiante.create({ data: datos });
+/** Alta del estudiante junto con su domicilio y sus contactos de emergencia (al menos uno). */
+export async function create(datos: EstudianteCreate): Promise<EstudianteDetalle> {
+  const { domicilio, contactosEmergencia, ...campos } = datos;
+
+  return prisma.$transaction(async (tx) => {
+    const domicilioId = await resolverDomicilio(tx, domicilio);
+
+    return tx.estudiante.create({
+      data: {
+        ...campos,
+        domicilioId,
+        contactosEmergencia: {
+          create: contactosEmergencia.map((contacto) => ({ ...contacto, activo: true })),
+        },
+      },
+      include: estudianteDetalleInclude,
+    });
+  });
 }
 
+/**
+ * Edición del estudiante. Si llega `domicilio`, se reasigna (reutilizando uno
+ * existente si coincide). Si llegan `contactosEmergencia`, reemplazan a los
+ * activos: los anteriores se dan de baja lógica.
+ */
 export async function update(
   id: number,
-  datos: Partial<Omit<Estudiante, "id">>,
+  datos: EstudianteUpdate,
   alcance: Alcance = ALCANCE_TOTAL,
-): Promise<Estudiante> {
+): Promise<EstudianteDetalle> {
   await asegurarEnAlcance(id, alcance);
-  return prisma.estudiante.update({ where: { id }, data: datos });
+  const { domicilio, contactosEmergencia, ...campos } = datos;
+
+  return prisma.$transaction(async (tx) => {
+    const actual = await tx.estudiante.findUniqueOrThrow({ where: { id }, select: { domicilioId: true } });
+    const domicilioId = domicilio ? await resolverDomicilio(tx, domicilio) : actual.domicilioId;
+
+    const actualizado = await tx.estudiante.update({
+      where: { id },
+      data: { ...campos, domicilioId },
+      include: estudianteDetalleInclude,
+    });
+
+    if (domicilioId !== actual.domicilioId) {
+      await borrarDomicilioSiQuedoVacio(tx, actual.domicilioId);
+    }
+
+    if (contactosEmergencia) {
+      await tx.contactoEmergencia.updateMany({
+        where: { estudianteDni: actualizado.dni, activo: true },
+        data: { activo: false },
+      });
+      await tx.contactoEmergencia.createMany({
+        data: contactosEmergencia.map((contacto) => ({
+          ...contacto,
+          estudianteDni: actualizado.dni,
+          activo: true,
+        })),
+      });
+      return tx.estudiante.findUniqueOrThrow({ where: { id }, include: estudianteDetalleInclude });
+    }
+
+    return actualizado;
+  });
 }
 
 /** Baja logica: marca la fila como inactiva sin borrarla del historial. */
@@ -84,5 +171,10 @@ export async function desactivar(id: number, alcance: Alcance = ALCANCE_TOTAL): 
 
 export async function remove(id: number, alcance: Alcance = ALCANCE_TOTAL): Promise<Estudiante> {
   await asegurarEnAlcance(id, alcance);
-  return prisma.estudiante.delete({ where: { id } });
+
+  return prisma.$transaction(async (tx) => {
+    const eliminado = await tx.estudiante.delete({ where: { id } });
+    await borrarDomicilioSiQuedoVacio(tx, eliminado.domicilioId);
+    return eliminado;
+  });
 }

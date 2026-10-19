@@ -1,32 +1,27 @@
 import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
-import { ALCANCE_TOTAL, filtroEstudianteDni, type Alcance } from "./alcance.service";
+import { ALCANCE_TOTAL, filtroEstudiante, type Alcance } from "./alcance.service";
 import { NoEncontradoError } from "../errors/app.error";
 import { Domicilio } from "../types/domicilio.types";
 
 /**
- * Relaciones cargadas en el LISTADO general (getAll):
- * solo la entidad "padre" a la que pertenece.
+ * Relaciones cargadas en el LISTADO y en el DETALLE: los estudiantes que viven
+ * en el domicilio (puede ser compartido entre hermanos).
  */
-const domicilioListadoInclude = {
-  estudiante: true,
-} satisfies Prisma.DomicilioInclude;
-
-/**
- * Relaciones cargadas en el DETALLE (getById).
- * Domicilio no tiene hijos: coincide con el listado.
- */
-const domicilioDetalleInclude = {
-  estudiante: true,
+const domicilioInclude = {
+  estudiantes: true,
 } satisfies Prisma.DomicilioInclude;
 
 export type DomicilioListado = Prisma.DomicilioGetPayload<{
-  include: typeof domicilioListadoInclude;
+  include: typeof domicilioInclude;
 }>;
 
-export type DomicilioDetalle = Prisma.DomicilioGetPayload<{
-  include: typeof domicilioDetalleInclude;
-}>;
+export type DomicilioDetalle = DomicilioListado;
+
+/** Domicilios donde vive al menos un estudiante dentro del alcance. */
+function filtroDomicilio(alcance: Alcance): Prisma.DomicilioWhereInput {
+  return alcance.estudiantesDni === null ? {} : { estudiantes: { some: filtroEstudiante(alcance) } };
+}
 
 /**
  * Corta con 404 si la fila no existe o queda fuera del alcance del usuario.
@@ -36,7 +31,7 @@ export type DomicilioDetalle = Prisma.DomicilioGetPayload<{
  */
 async function asegurarEnAlcance(id: number, alcance: Alcance): Promise<void> {
   const enAlcance = await prisma.domicilio.findFirst({
-    where: { id, ...filtroEstudianteDni(alcance) },
+    where: { id, ...filtroDomicilio(alcance) },
     select: { id: true },
   });
 
@@ -46,7 +41,7 @@ async function asegurarEnAlcance(id: number, alcance: Alcance): Promise<void> {
 }
 
 export async function getAll(alcance: Alcance = ALCANCE_TOTAL): Promise<DomicilioListado[]> {
-  return prisma.domicilio.findMany({ where: filtroEstudianteDni(alcance), include: domicilioListadoInclude });
+  return prisma.domicilio.findMany({ where: filtroDomicilio(alcance), include: domicilioInclude });
 }
 
 export async function getById(
@@ -54,8 +49,8 @@ export async function getById(
   alcance: Alcance = ALCANCE_TOTAL,
 ): Promise<DomicilioDetalle> {
   const dato = await prisma.domicilio.findFirst({
-    where: { id, ...filtroEstudianteDni(alcance) },
-    include: domicilioDetalleInclude,
+    where: { id, ...filtroDomicilio(alcance) },
+    include: domicilioInclude,
   });
 
   if (!dato) {
@@ -78,6 +73,7 @@ export async function update(
   return prisma.domicilio.update({ where: { id }, data: datos });
 }
 
+/** Un domicilio con estudiantes no se puede borrar (FK Restrict desde Estudiante). */
 export async function remove(id: number, alcance: Alcance = ALCANCE_TOTAL): Promise<Domicilio> {
   await asegurarEnAlcance(id, alcance);
   return prisma.domicilio.delete({ where: { id } });

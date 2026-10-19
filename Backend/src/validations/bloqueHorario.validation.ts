@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { horaSchema } from "./common.validation";
 
 /**
  * Esquemas de validación (Zod) para la entidad BloqueHorario.
@@ -14,8 +15,8 @@ export const bloqueHorarioCreateSchema = z.object({
     ["Lunes", "Martes", "Miercoles", "Jueves", "Viernes", "Sabado"],
     "El día de la semana no es válido",
   ),
-  horaIni: z.string("La hora de inicio debe ser texto").trim().min(1, "La hora de inicio es obligatoria"),
-  horaFin: z.string("La hora de fin debe ser texto").trim().min(1, "La hora de fin es obligatoria"),
+  horaIni: horaSchema("La hora de inicio"),
+  horaFin: horaSchema("La hora de fin"),
 });
 
 export const bloqueHorarioUpdateSchema = bloqueHorarioCreateSchema.partial();

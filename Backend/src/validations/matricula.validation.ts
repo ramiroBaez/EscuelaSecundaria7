@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { fechaSchema } from "./common.validation";
 
 /**
  * Esquemas de validación (Zod) para la entidad Matricula.
@@ -13,7 +14,11 @@ export const matriculaCreateSchema = z.object({
     .number("El cursoId debe ser un número")
     .int("El cursoId debe ser un número entero")
     .positive("Debe ser un número positivo"),
-  fecha: z.string("La fecha debe ser texto").trim().min(1, "La fecha es obligatoria"),
+  cicloLectivoId: z
+    .number("El cicloLectivoId debe ser un número")
+    .int("El cicloLectivoId debe ser un número entero")
+    .positive("Debe ser un número positivo"),
+  fecha: fechaSchema("La fecha"),
 });
 
 export const matriculaUpdateSchema = matriculaCreateSchema.partial();

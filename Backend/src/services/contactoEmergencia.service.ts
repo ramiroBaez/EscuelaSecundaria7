@@ -1,7 +1,7 @@
 import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
 import { ALCANCE_TOTAL, filtroEstudianteDni, type Alcance } from "./alcance.service";
-import { NoEncontradoError } from "../errors/app.error";
+import { ConflictoError, NoEncontradoError } from "../errors/app.error";
 import { ContactoEmergencia } from "../types/contactoEmergencia.types";
 
 /**
@@ -45,6 +45,25 @@ async function asegurarEnAlcance(id: number, alcance: Alcance): Promise<void> {
   }
 }
 
+/**
+ * Multiplicidad 1..* del dominio: un estudiante no puede quedarse sin
+ * contactos de emergencia activos. Corta si `id` es el último que le queda.
+ */
+async function asegurarQueNoEsElUltimo(id: number): Promise<void> {
+  const contacto = await prisma.contactoEmergencia.findUniqueOrThrow({
+    where: { id },
+    select: { estudianteDni: true, activo: true },
+  });
+  if (!contacto.activo) return;
+
+  const otrosActivos = await prisma.contactoEmergencia.count({
+    where: { estudianteDni: contacto.estudianteDni, activo: true, id: { not: id } },
+  });
+  if (otrosActivos === 0) {
+    throw new ConflictoError("El estudiante debe tener al menos un contacto de emergencia activo");
+  }
+}
+
 export async function getAll(alcance: Alcance = ALCANCE_TOTAL): Promise<ContactoEmergenciaListado[]> {
   return prisma.contactoEmergencia.findMany({ where: filtroEstudianteDni(alcance), include: contactoEmergenciaListadoInclude });
 }
@@ -75,16 +94,21 @@ export async function update(
   alcance: Alcance = ALCANCE_TOTAL,
 ): Promise<ContactoEmergencia> {
   await asegurarEnAlcance(id, alcance);
+  if (datos.activo === false || datos.estudianteDni !== undefined) {
+    await asegurarQueNoEsElUltimo(id);
+  }
   return prisma.contactoEmergencia.update({ where: { id }, data: datos });
 }
 
 /** Baja logica: marca la fila como inactiva sin borrarla del historial. */
 export async function desactivar(id: number, alcance: Alcance = ALCANCE_TOTAL): Promise<ContactoEmergencia> {
   await asegurarEnAlcance(id, alcance);
+  await asegurarQueNoEsElUltimo(id);
   return prisma.contactoEmergencia.update({ where: { id }, data: { activo: false } });
 }
 
 export async function remove(id: number, alcance: Alcance = ALCANCE_TOTAL): Promise<ContactoEmergencia> {
   await asegurarEnAlcance(id, alcance);
+  await asegurarQueNoEsElUltimo(id);
   return prisma.contactoEmergencia.delete({ where: { id } });
 }
