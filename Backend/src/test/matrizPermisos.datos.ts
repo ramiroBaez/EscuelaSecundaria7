@@ -12,8 +12,8 @@
  * ("Mis Cursos"/"Mis Cursadas"); el alcance por fila sigue limitando lo sensible.
  * El docx quedó desactualizado en esas 18 celdas.
  *
- * Quedan afuera las filas de `/api/personas`: ese recurso no existe en la API
- * (la entidad se expone como `/api/personal`, que sí está en la matriz).
+ * Quedan afuera las filas de `/api/personas`: ese recurso ya no existe (Persona
+ * pasó a ser ContactoEmergencia, que tiene sus propias filas en esta matriz).
  */
 export const ROLES_MATRIZ = [
   "Administrador",
