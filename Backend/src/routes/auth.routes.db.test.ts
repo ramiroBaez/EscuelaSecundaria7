@@ -4,6 +4,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import request from "supertest";
 import app from "../app";
 import { prisma } from "../config/prisma";
+import { PERMISOS_POR_ROL } from "../constants/roles";
 
 const MENSAJE_CREDENCIALES = "Email o contraseña incorrectos";
 
@@ -74,12 +75,15 @@ describe("POST /api/auth/login (con DB)", () => {
 });
 
 describe("GET /api/auth/yo (con DB)", () => {
-  it("devuelve la identidad y los 100 permisos del Administrador", async () => {
+  it("devuelve la identidad y todos los permisos del Administrador", async () => {
     const res = await request(app).get("/api/auth/yo").set("Authorization", await loginComoAdmin());
 
     expect(res.status).toBe(200);
     expect(res.body.email).toBe(ADMIN.email);
-    expect(res.body.permisos).toHaveLength(100);
+    // El seed carga todo el catálogo para el Administrador: lo que viene de la base
+    // (roles → permisos) tiene que coincidir con la definición de constants/roles.
+    expect(res.body.permisos).toHaveLength(PERMISOS_POR_ROL.Administrador.length);
+    expect(res.body.permisos).toContain("p100");
   });
 });
 
