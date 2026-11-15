@@ -163,9 +163,10 @@ export async function actualizarNotaFinal(
   id: number,
   notaFinal: number | null,
   alcance: Alcance = ALCANCE_TOTAL,
+  estado?: Inscripcion["estado"],
 ): Promise<Inscripcion> {
   await asegurarEnAlcance(id, alcance);
-  return prisma.inscripcion.update({ where: { id }, data: { notaFinal } });
+  return prisma.inscripcion.update({ where: { id }, data: { notaFinal, ...(estado ? { estado } : {}) } });
 }
 
 export async function remove(id: number, alcance: Alcance = ALCANCE_TOTAL): Promise<Inscripcion> {

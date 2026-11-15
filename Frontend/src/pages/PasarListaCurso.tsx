@@ -31,7 +31,7 @@ const horaActual = (): string => {
 function PasarListaCurso() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { mostrarToast } = useToast();
+  const { mostrarToast, mostrarError } = useToast();
 
   const { data: cursosData, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/cursos');
   const { data: matriculasData, loading: loadingMatriculas, error: errorMatriculas } = useApiFetch<Matricula[]>('/matriculas');
@@ -225,7 +225,7 @@ function PasarListaCurso() {
       mostrarToast(TOAST.ASISTENCIA_GUARDADA);
       navigate(-1);
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo guardar la asistencia.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo guardar la asistencia.');
     }
   };
 

@@ -10,7 +10,12 @@ import { asegurarOtroAdministrador } from "./usuario.service";
 /**
  * Personal no pertenece a ninguna entidad "padre": el listado no requiere include.
  */
-export type PersonalListado = Personal;
+const personalListadoInclude = {
+  // Estado de la cuenta, para que el front no tenga que pedir `/usuarios` (que la conducción no puede ver).
+  usuario: { select: { id: true, activo: true } },
+} satisfies Prisma.PersonalInclude;
+
+export type PersonalListado = Prisma.PersonalGetPayload<{ include: typeof personalListadoInclude }>;
 
 /**
  * Relaciones cargadas en el DETALLE (getById):
@@ -20,7 +25,7 @@ const personalDetalleInclude = {
   asignaciones: true,
   mesasDeExamen: true,
   // Solo lo que necesita el front para mostrar el estado de la cuenta (nunca la contraseña).
-  usuario: { select: { id: true, activo: true } },
+  usuario: { select: { id: true, activo: true, roles: { select: { id: true, nombre: true } } } },
 } satisfies Prisma.PersonalInclude;
 
 export type PersonalDetalle = Prisma.PersonalGetPayload<{
@@ -28,7 +33,7 @@ export type PersonalDetalle = Prisma.PersonalGetPayload<{
 }>;
 
 export async function getAll(): Promise<PersonalListado[]> {
-  return prisma.personal.findMany();
+  return prisma.personal.findMany({ include: personalListadoInclude });
 }
 
 export async function getById(id: number): Promise<PersonalDetalle> {

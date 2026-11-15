@@ -5,6 +5,8 @@ export interface CicloLectivoContextType {
   cicloLectivoActivoId: number | null;
   seleccionarCicloLectivoActivo: (id: number) => void;
   reiniciarCicloLectivoActivo: () => void;
+  /** Vuelve a pedir los ciclos lectivos (p. ej. después de marcar uno como actual). */
+  recargarCiclosLectivos: () => void;
 }
 
 // Se crea el canal. El argumento es el valor por defecto si alguien llama

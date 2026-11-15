@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth';
+import { puedeAccederARuta } from '../../constants/accesos';
 import type { PeriodoCarga } from '../../types/PeriodoCarga';
 import { diasHasta, textoCantidadDias } from '../../constants/fechas';
 
@@ -10,6 +12,8 @@ export interface PeriodosCargaProps {
 
 function PeriodosCarga({ periodos, titulo = "Períodos de Carga Activos" }: PeriodosCargaProps) {
   const [expandido, setExpandido] = useState(true)
+  const { tieneRol } = useAuth();
+  const puedeGestionar = puedeAccederARuta('/seguimiento-evaluacion/periodos-carga', tieneRol);
 
   return (
     <div className="bg-background rounded-xl border border-outline-variant shadow-sm overflow-hidden flex flex-col">
@@ -77,6 +81,7 @@ function PeriodosCarga({ periodos, titulo = "Períodos de Carga Activos" }: Peri
         </ul>
       </div>
 
+      {puedeGestionar && (
       <div className="px-md py-sm bg-surface-container border-t border-outline-variant flex justify-center">
         <Link
           to="/seguimiento-evaluacion/periodos-carga"
@@ -85,6 +90,7 @@ function PeriodosCarga({ periodos, titulo = "Períodos de Carga Activos" }: Peri
           Gestionar períodos
         </Link>
       </div>
+      )}
 
     </div>
   )

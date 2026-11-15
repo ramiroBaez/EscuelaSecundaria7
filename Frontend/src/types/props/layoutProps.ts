@@ -38,7 +38,7 @@ export const menuData: MenuItem[] = [
       { name: 'Mis Cursadas', href: '/seguimiento-evaluacion/cursadas', roles: ACCESO.SEGUIMIENTO_CURSADAS },
       { name: 'Mis Cursos', href: '/seguimiento-evaluacion/mis-cursos', roles: ACCESO.SEGUIMIENTO_MIS_CURSOS },
       { name: 'Períodos de Carga', href: '/seguimiento-evaluacion/periodos-carga', roles: ACCESO.SEGUIMIENTO_PERIODOS_CARGA },
-      { name: 'Intensificaciones', href: '/seguimiento-evaluacion/intensificaciones', roles: ACCESO.SEGUIMIENTO_CURSADAS }
+      { name: 'Intensificaciones', href: '/seguimiento-evaluacion/intensificaciones', roles: ACCESO.SEGUIMIENTO_INTENSIFICACIONES }
     ],
     href: '/seguimiento-evaluacion'
   },

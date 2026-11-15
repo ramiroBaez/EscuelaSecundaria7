@@ -1,6 +1,5 @@
+import { useAccionUnica } from '../../hooks/useAccionUnica';
 import { useState, useRef, useEffect } from 'react';
-import { useToast } from '../../hooks/useToast';
-import { TOAST } from '../../constants/toastMessages';
 import type { FormCurso, ErroresCurso } from '../../types/formTypes/cursoFormTypes';
 import { NIVELES_OPCIONES, NIVELES_CON_ORIENTACION, TURNOS_OPCIONES } from '../../constants/cursoForm';
 
@@ -23,7 +22,7 @@ function CursoModal({
   onGuardar,
   onChange,
 }: CursoModalProps) {
-  const { mostrarToast } = useToast();
+  const { enCurso: guardando, ejecutar: ejecutarGuardar } = useAccionUnica(onGuardar);
   const [nivelOpen, setNivelOpen] = useState(false);
   const [turnoOpen, setTurnoOpen] = useState(false);
   const [orientacionOpen, setOrientacionOpen] = useState(false);
@@ -44,7 +43,6 @@ function CursoModal({
   }, []);
 
   const handleCancelar = () => {
-    mostrarToast(modoEdicion ? TOAST.CANCELANDO_EDICION : TOAST.CANCELANDO_CARGA);
     onClose();
   };
 
@@ -265,7 +263,9 @@ function CursoModal({
         {/* Footer */}
         <div className="shrink-0 flex justify-end px-6 py-4 border-t border-outline-variant bg-surface-container rounded-b-xl">
           <button
-            onClick={onGuardar}
+            onClick={ejecutarGuardar}
+            disabled={guardando}
+            aria-busy={guardando}
             className="cursor-pointer px-4 py-2.5 rounded-xl bg-primary text-background font-label text-label-md hover:opacity-90 transition-all duration-200 shadow-sm"
           >
             {modoEdicion ? 'Guardar cambios' : 'Agregar Curso'}

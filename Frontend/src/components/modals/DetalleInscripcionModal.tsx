@@ -1,8 +1,7 @@
+import { useAccionUnica } from '../../hooks/useAccionUnica';
 import type { Estudiante } from '../../types/Estudiante';
 import type { NotaValorativa } from '../../types/CargaValorativa';
 import type { TipoCalificacion } from '../../types/PeriodoCarga';
-import { useToast } from '../../hooks/useToast';
-import { TOAST } from '../../constants/toastMessages';
 import { formatFecha } from '../../constants/fechas';
 import PorcentajeAsistencia from '../elements/PorcentajeAsistencia';
 
@@ -45,10 +44,9 @@ function DetalleInscripcionModal({
   onChangeNotaFinal,
   onGuardarNotaFinal,
 }: DetalleInscripcionModalProps) {
-  const { mostrarToast } = useToast();
+  const { enCurso: guardando, ejecutar: ejecutarGuardar } = useAccionUnica(onGuardarNotaFinal);
 
   const handleCancelar = () => {
-    mostrarToast(TOAST.CANCELANDO_EDICION);
     onClose();
   };
 
@@ -167,7 +165,9 @@ function DetalleInscripcionModal({
             </button>
           ) : (
             <button
-              onClick={onGuardarNotaFinal}
+              onClick={ejecutarGuardar}
+            disabled={guardando}
+            aria-busy={guardando}
               className="cursor-pointer px-4 py-2.5 rounded-xl bg-primary text-background font-label text-label-md hover:opacity-90 transition-all duration-200 shadow-sm"
             >
               Guardar

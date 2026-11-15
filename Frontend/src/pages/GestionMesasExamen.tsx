@@ -6,7 +6,7 @@ import { useToast } from '../hooks/useToast';
 import { useCicloLectivo } from '../hooks/useCicloLectivo';
 import { useAuth } from '../hooks/useAuth';
 import { apiFetch, ApiError } from '../services/api';
-import { GESTION } from '../constants/roles';
+import { PERMISOS } from '../constants/permisos';
 import type { MesasDeExamen } from '../types/MesasDeExamen';
 import type { InscripcionMesa } from '../types/InscripcionMesa';
 import type { Materia } from '../types/Materia';
@@ -53,8 +53,11 @@ function GestionMesasExamen() {
   const mesasOrdenadas = [...mesas].sort((a, b) => `${a.fecha}${a.hora}`.localeCompare(`${b.fecha}${b.hora}`));
 
   const [mesaAEliminar, setMesaAEliminar] = useState<number | null>(null);
-  const { mostrarToast } = useToast();
-  const { tieneRol } = useAuth();
+  const { mostrarToast, mostrarError } = useToast();
+  const { tienePermiso } = useAuth();
+  const puedeCrear = tienePermiso(PERMISOS.MESAS_EXAMEN.crear);
+  const puedeEditar = tienePermiso(PERMISOS.MESAS_EXAMEN.editar);
+  const puedeEliminar = tienePermiso(PERMISOS.MESAS_EXAMEN.eliminar);
 
   const {
     modalAbierto, modoEdicion, idEditando,
@@ -113,7 +116,7 @@ function GestionMesasExamen() {
         mostrarToast(TOAST.MESA_EXAMEN_CREADA);
       }
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo guardar la mesa de examen.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo guardar la mesa de examen.');
     }
   };
 
@@ -128,7 +131,7 @@ function GestionMesasExamen() {
       setInscripciones(prev => (prev ?? []).filter(i => i.mesaId !== mesaAEliminar));
       mostrarToast(TOAST.MESA_EXAMEN_ELIMINADA);
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo eliminar la mesa de examen.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo eliminar la mesa de examen.');
     } finally {
       setMesaAEliminar(null);
     }
@@ -157,7 +160,7 @@ function GestionMesasExamen() {
               : 'Administra las mesas de examen para la inscripción de los egresados.'}
           </p>
         </div>
-        {tieneRol(...GESTION) && (
+        {puedeCrear && (
           <button
             onClick={abrirModalNuevo}
             disabled={!cicloActivo || !esCicloActualEfectivo}
@@ -240,6 +243,7 @@ function GestionMesasExamen() {
                           >
                             <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                           </button>
+                          {puedeEditar && (
                           <button
                             onClick={() => abrirModalEdicion(mesa)}
                             disabled={!esCicloActualEfectivo}
@@ -248,6 +252,8 @@ function GestionMesasExamen() {
                           >
                             <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                           </button>
+                          )}
+                          {puedeEliminar && (
                           <button
                             onClick={() => setMesaAEliminar(mesa.id)}
                             disabled={!esCicloActualEfectivo}
@@ -256,6 +262,7 @@ function GestionMesasExamen() {
                           >
                             <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                           </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -308,6 +315,7 @@ function GestionMesasExamen() {
                       >
                         <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                       </button>
+                      {puedeEditar && (
                       <button
                         onClick={() => abrirModalEdicion(mesa)}
                         disabled={!esCicloActualEfectivo}
@@ -316,6 +324,8 @@ function GestionMesasExamen() {
                       >
                         <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                       </button>
+                      )}
+                      {puedeEliminar && (
                       <button
                         onClick={() => setMesaAEliminar(mesa.id)}
                         disabled={!esCicloActualEfectivo}
@@ -324,6 +334,7 @@ function GestionMesasExamen() {
                       >
                         <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                       </button>
+                      )}
                     </div>
                   </div>
 

@@ -36,7 +36,12 @@ export async function update(req: Request, res: Response) {
 export async function actualizarNotaFinal(req: Request, res: Response) {
   const id = Number(req.params.id);
   const alcance = await alcanceDe(req.usuario);
-  const actualizada = await inscripcionService.actualizarNotaFinal(id, req.body.notaFinal, alcance);
+  const actualizada = await inscripcionService.actualizarNotaFinal(
+    id,
+    req.body.notaFinal,
+    alcance,
+    req.body.estado,
+  );
   return res.status(200).json(actualizada);
 }
 

@@ -44,7 +44,7 @@ function RolesYUsuarios() {
     validarForm:   validarUsuario,
   } = useUsuarioModal();
 
-  const { mostrarToast } = useToast();
+  const { mostrarToast, mostrarError } = useToast();
 
   // Seleccionar primer rol al cargar. Ajuste de estado durante el render (no en
   // un efecto): el guard `!selectedRolId` hace que solo se dispare una vez.
@@ -70,7 +70,7 @@ function RolesYUsuarios() {
       ));
       mostrarToast(TOAST.USUARIO_ELIMINADO);
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo eliminar el usuario.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo eliminar el usuario.');
     } finally {
       setUsuarioAEliminar(null);
     }
@@ -93,7 +93,7 @@ function RolesYUsuarios() {
       cerrarModalUsuario();
       mostrarToast(TOAST.USUARIO_MODIFICADO);
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo modificar el usuario.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo modificar el usuario.');
     }
   };
 

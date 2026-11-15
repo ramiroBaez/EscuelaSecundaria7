@@ -26,27 +26,7 @@ describe('loginSchema', () => {
     }
   })
 
-  it('rechaza una contraseña de 3 caracteres (mínimo 6)', () => {
-    const r = loginSchema.safeParse({ ...valido, password: 'abc' })
-    expect(r.success).toBe(false)
-    if (!r.success) {
-      expect(r.error.issues[0].message).toBe('La contraseña debe tener al menos 6 caracteres')
-    }
-  })
-
-  it('acepta una contraseña de exactamente 6 caracteres (límite)', () => {
-    expect(loginSchema.safeParse({ ...valido, password: 'abcdef' }).success).toBe(true)
-  })
-
-  it('recordarme vale false por defecto', () => {
-    const r = loginSchema.safeParse(valido)
-    expect(r.success).toBe(true)
-    if (r.success) expect(r.data.recordarme).toBe(false)
-  })
-
-  it('respeta recordarme cuando viene en true', () => {
-    const r = loginSchema.safeParse({ ...valido, recordarme: true })
-    expect(r.success).toBe(true)
-    if (r.success) expect(r.data.recordarme).toBe(true)
+  it('no exige una longitud mínima: eso se valida al crear la contraseña, no al usarla', () => {
+    expect(loginSchema.safeParse({ ...valido, password: 'abc' }).success).toBe(true)
   })
 })

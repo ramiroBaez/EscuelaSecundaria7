@@ -3,8 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useApiFetch } from '../hooks/useApiFetch';
 import { useEstudianteModal } from '../hooks/useEstudianteModal';
 import { useAuth } from '../hooks/useAuth';
+import { PERMISOS } from '../constants/permisos';
 import { apiFetch, ApiError } from '../services/api';
-import { GESTION } from '../constants/roles';
 import type { Estudiante, EstudianteDetalle } from '../types/Estudiante';
 import type { ContactoEmergencia } from '../types/ContactoEmergencia';
 import { evaluarElegibilidadCursada, promedioCargaHorariaCiclo, TOPE_INTENSIFICACIONES_SIMULTANEAS, type Inscripcion, type EstadoInscripcion, type TipoInscripcion } from '../types/Inscripcion';
@@ -29,7 +29,7 @@ import type { CursadaOpcion } from '../components/modals/CargaIntensificacionMod
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { useToast } from '../hooks/useToast';
 import { TOAST } from '../constants/toastMessages';
-import { calcularEdad, formatFecha } from '../constants/fechas';
+import { calcularEdad, formatFecha, hoyISO } from '../constants/fechas';
 
 const ESTADOS_INSCRIPCION: Array<EstadoInscripcion | 'Todos'> = [
   'Todos', 'Regular', 'Aprobada', 'Libre', 'Desaprobado', 'Discontinuo',
@@ -38,6 +38,7 @@ const ESTADOS_INSCRIPCION: Array<EstadoInscripcion | 'Todos'> = [
 function DetalleEstudiante() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { tienePermiso } = useAuth();
   const { data, loading, error } = useApiFetch<Estudiante[]>('/estudiantes');
   const { data: contactosData, setData: setContactos, loading: loadingContactos, error: errorContactos } = useApiFetch<ContactoEmergencia[]>('/contactos-emergencia');
   const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useApiFetch<Inscripcion[]>('/inscripciones');
@@ -45,8 +46,8 @@ function DetalleEstudiante() {
   const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/materias');
   const { data: cursosData, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/cursos');
   const { data: periodosCargaData, loading: loadingPeriodos, error: errorPeriodos } = useApiFetch<PeriodoCarga[]>('/periodos-carga');
-  const { data: cargasNumericasData, loading: loadingCargasNum, error: errorCargasNum } = useApiFetch<CargaNumerica[]>('/cargas-numericas');
-  const { data: cargasValorativasData, loading: loadingCargasVal, error: errorCargasVal } = useApiFetch<CargaValorativa[]>('/cargas-valorativas');
+  const { data: cargasNumericasData, loading: loadingCargasNum, error: errorCargasNum } = useApiFetch<CargaNumerica[]>(tienePermiso(PERMISOS.CARGAS_NUMERICAS.ver) ? '/cargas-numericas' : null);
+  const { data: cargasValorativasData, loading: loadingCargasVal, error: errorCargasVal } = useApiFetch<CargaValorativa[]>(tienePermiso(PERMISOS.CARGAS_VALORATIVAS.ver) ? '/cargas-valorativas' : null);
   const { data: bloquesData, loading: loadingBloques, error: errorBloques } = useApiFetch<BloqueHorario[]>('/bloques-horarios');
   const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/ciclos-lectivos');
   const { data: matriculasData, setData: setMatriculas, loading: loadingMatriculas, error: errorMatriculas } = useApiFetch<Matricula[]>('/matriculas');
@@ -62,8 +63,7 @@ function DetalleEstudiante() {
   const contactos  = contactosData  ?? [];
   const cicloActual = cicloLectivoActual(ciclosData ?? []);
 
-  const { mostrarToast } = useToast();
-  const { tieneRol } = useAuth();
+  const { mostrarToast, mostrarError } = useToast();
 
   const {
     modalAbierto, form, errores, erroresContactos,
@@ -131,7 +131,7 @@ function DetalleEstudiante() {
       cerrarModal();
       mostrarToast(TOAST.ESTUDIANTE_MODIFICADO);
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo guardar el estudiante.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo guardar el estudiante.');
     }
   };
 
@@ -298,13 +298,29 @@ function DetalleEstudiante() {
   };
 
   const handleInscribirCursada = async ({ cursadaId, tipo, cursadaIntensificacionId }: { cursadaId: number; tipo: TipoInscripcion; cursadaIntensificacionId?: number }) => {
-    const hoy = new Date().toISOString().slice(0, 10);
+    const hoy = hoyISO();
     const cursadaElegida = cursadasTodas.find(c => c.id === cursadaId)!;
     const cursadaIntensifElegida = cursadaIntensificacionId !== undefined
       ? cursadasTodas.find(c => c.id === cursadaIntensificacionId) ?? null
       : null;
 
     try {
+      // El back exige que el estudiante esté matriculado en el ciclo para inscribirlo: si todavía
+      // no lo está, se lo matricula en el curso de esta cursada (después se ajusta al curso más alto).
+      let matriculasLocales = matriculasData ?? [];
+      if (cicloActual && !matriculasLocales.some(m => m.estudianteDni === estudiante.dni && m.cicloLectivoId === cicloActual.id)) {
+        const cursoDeLaCursada = cursos.find(c => c.id === cursadaElegida.cursoId);
+        const matricula = await apiFetch<Matricula>('/matriculas', {
+          method: 'POST',
+          body: JSON.stringify({ estudianteDni: estudiante.dni, cursoId: cursadaElegida.cursoId, cicloLectivoId: cicloActual.id, fecha: hoy }),
+        });
+        if (cursoDeLaCursada) {
+          const nueva = { ...matricula, estudiante, curso: cursoDeLaCursada, cicloLectivo: cicloActual };
+          matriculasLocales = [...matriculasLocales, nueva];
+          setMatriculas(prev => [...(prev ?? []), nueva]);
+        }
+      }
+
       const creada = await apiFetch<Inscripcion>('/inscripciones', {
         method: 'POST',
         body: JSON.stringify({
@@ -328,7 +344,7 @@ function DetalleEstudiante() {
       // cursoEfectivoDe solo devuelve un curso cuando hay ciclo lectivo actual.
       if (cursoMasAlto && cicloActual) {
         // Una matrícula por ciclo lectivo: solo se toca la del ciclo actual (las anteriores son historial).
-        const matriculaActual = (matriculasData ?? []).find(m => m.estudianteDni === estudiante.dni && m.cicloLectivoId === cicloActual.id);
+        const matriculaActual = matriculasLocales.find(m => m.estudianteDni === estudiante.dni && m.cicloLectivoId === cicloActual.id);
         if (!matriculaActual || matriculaActual.cursoId !== cursoMasAlto.id) {
           const datosMatricula = { estudianteDni: estudiante.dni, cursoId: cursoMasAlto.id, cicloLectivoId: cicloActual.id, fecha: hoy };
           const matriculaGuardada = matriculaActual
@@ -344,7 +360,7 @@ function DetalleEstudiante() {
       setSeleccionCursadaAbierta(false);
       mostrarToast(TOAST.INSCRIPCION_CREADA);
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo crear la inscripción.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo crear la inscripción.');
     }
   };
 
@@ -367,6 +383,7 @@ function DetalleEstudiante() {
           </button>
 
           <div className="flex items-center gap-sm flex-wrap">
+            {tienePermiso(PERMISOS.ESTUDIANTES.editar) && (
             <button
               onClick={() => abrirModalEdicion(estudiante, contactosDelEstudiante, domicilioDelEstudiante)}
               className="cursor-pointer flex items-center gap-xs px-4 py-2 border border-outline-variant text-on-surface-variant font-label text-label-md rounded-xl hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
@@ -374,6 +391,8 @@ function DetalleEstudiante() {
               <span className="material-symbols-outlined text-[1.25rem]">edit</span>
               Editar
             </button>
+            )}
+            {tienePermiso(PERMISOS.ESTUDIANTES.editar) && (
             <button
               onClick={() => setConfirmEliminar(true)}
               className="cursor-pointer flex items-center gap-xs px-4 py-2 border border-outline-variant text-on-surface-variant font-label text-label-md rounded-xl hover:bg-error-container hover:text-error hover:border-error transition-colors duration-150"
@@ -381,6 +400,7 @@ function DetalleEstudiante() {
               <span className="material-symbols-outlined text-[1.25rem]">delete</span>
               Eliminar
             </button>
+            )}
           </div>
         </div>
 
@@ -483,7 +503,7 @@ function DetalleEstudiante() {
                 </button>
               ))}
             </div>
-            {tieneRol(...GESTION) && (
+            {tienePermiso(PERMISOS.INSCRIPCIONES.crear) && (
               <button
                 type="button"
                 onClick={() => setSeleccionCursadaAbierta(true)}
@@ -647,7 +667,7 @@ function DetalleEstudiante() {
               setConfirmEliminar(false);
               navigate(-1);
             } catch (e) {
-              mostrarToast(e instanceof ApiError ? e.message : 'No se pudo eliminar al estudiante.');
+              mostrarError(e instanceof ApiError ? e.message : 'No se pudo eliminar al estudiante.');
               setConfirmEliminar(false);
             }
           }}

@@ -1,6 +1,5 @@
+import { useAccionUnica } from '../../hooks/useAccionUnica';
 import { useState, useRef, useEffect } from 'react';
-import { useToast } from '../../hooks/useToast';
-import { TOAST } from '../../constants/toastMessages';
 import type { FormMesaExamen, ErroresMesaExamen } from '../../types/formTypes/mesaExamenFormTypes';
 import type { Materia } from '../../types/Materia';
 import type { Personal } from '../../types/Personal';
@@ -27,7 +26,7 @@ function MesaExamenModal({
   onGuardar,
   onChange,
 }: MesaExamenModalProps) {
-  const { mostrarToast } = useToast();
+  const { enCurso: guardando, ejecutar: ejecutarGuardar } = useAccionUnica(onGuardar);
   const [materiaOpen, setMateriaOpen] = useState(false);
   const [personalOpen, setPersonalOpen] = useState(false);
   const materiaRef = useRef<HTMLDivElement>(null);
@@ -69,7 +68,6 @@ function MesaExamenModal({
   }, [materias, form.materiaId, personal, form.personalId]);
 
   const handleCancelar = () => {
-    mostrarToast(modoEdicion ? TOAST.CANCELANDO_EDICION : TOAST.CANCELANDO_CARGA);
     onClose();
   };
 
@@ -296,7 +294,9 @@ function MesaExamenModal({
         {/* Footer */}
         <div className="shrink-0 flex justify-end px-6 py-4 border-t border-outline-variant bg-surface-container rounded-b-xl">
           <button
-            onClick={onGuardar}
+            onClick={ejecutarGuardar}
+            disabled={guardando}
+            aria-busy={guardando}
             className="cursor-pointer px-4 py-2.5 rounded-xl bg-primary text-background font-label text-label-md hover:opacity-90 transition-all duration-200 shadow-sm"
           >
             {modoEdicion ? 'Guardar cambios' : 'Agregar Mesa de Examen'}

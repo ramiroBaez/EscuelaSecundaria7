@@ -4,7 +4,7 @@ import { useAulaModal } from '../hooks/useAulaModal';
 import { useToast } from '../hooks/useToast';
 import { useAuth } from '../hooks/useAuth';
 import { apiFetch, ApiError } from '../services/api';
-import { GESTION } from '../constants/roles';
+import { PERMISOS } from '../constants/permisos';
 import type { Aula } from '../types/Aula';
 import AulaModal from '../components/modals/AulaModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
@@ -16,8 +16,11 @@ function GestionAulas() {
   const aulas = (aulasData ?? []).filter(a => a.habilitada);
 
   const [aulaAEliminar, setAulaAEliminar] = useState<number | null>(null);
-  const { mostrarToast } = useToast();
-  const { tieneRol } = useAuth();
+  const { mostrarToast, mostrarError } = useToast();
+  const { tienePermiso } = useAuth();
+  const puedeCrear = tienePermiso(PERMISOS.AULAS.crear);
+  const puedeEditar = tienePermiso(PERMISOS.AULAS.editar);
+  const puedeEliminar = tienePermiso(PERMISOS.AULAS.editar);
 
   const {
     modalAbierto, modoEdicion, idEditando,
@@ -50,7 +53,7 @@ function GestionAulas() {
         mostrarToast(TOAST.AULA_CREADA);
       }
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo guardar el aula.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo guardar el aula.');
     }
   };
 
@@ -63,7 +66,7 @@ function GestionAulas() {
       setAulas(prev => (prev ?? []).map(a => a.id === aulaAEliminar ? desactivada : a));
       mostrarToast(TOAST.AULA_ELIMINADA);
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo eliminar el aula.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo eliminar el aula.');
     } finally {
       setAulaAEliminar(null);
     }
@@ -88,7 +91,7 @@ function GestionAulas() {
             Administra las aulas disponibles en el sistema.
           </p>
         </div>
-        {tieneRol(...GESTION) && (
+        {puedeCrear && (
           <button
             onClick={abrirModalNuevo}
             className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
@@ -131,6 +134,7 @@ function GestionAulas() {
                     <td></td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-xs">
+                        {puedeEditar && (
                         <button
                           onClick={() => abrirModalEdicion(aula)}
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
@@ -138,6 +142,8 @@ function GestionAulas() {
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                         </button>
+                        )}
+                        {puedeEliminar && (
                         <button
                           onClick={() => setAulaAEliminar(aula.id)}
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
@@ -145,6 +151,7 @@ function GestionAulas() {
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                         </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -171,6 +178,7 @@ function GestionAulas() {
                   <span className="font-body text-xs text-on-surface-variant">{aula.capacidad} estudiantes</span>
                 </div>
                 <div className="flex items-center gap-xs flex-wrap shrink-0">
+                  {puedeEditar && (
                   <button
                     onClick={() => abrirModalEdicion(aula)}
                     className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
@@ -178,6 +186,8 @@ function GestionAulas() {
                   >
                     <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                   </button>
+                  )}
+                  {puedeEliminar && (
                   <button
                     onClick={() => setAulaAEliminar(aula.id)}
                     className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
@@ -185,6 +195,7 @@ function GestionAulas() {
                   >
                     <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                   </button>
+                  )}
                 </div>
               </div>
             ))}

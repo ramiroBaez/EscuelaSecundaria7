@@ -27,7 +27,7 @@ function DetalleEstudianteMiCurso() {
   const { data: cursosData, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/cursos');
   const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useApiFetch<Estudiante[]>('/estudiantes');
   const { data: asistenciasData, setData: setAsistencias, loading: loadingAsistencias, error: errorAsistencias } = useApiFetch<AsistenciaInstitucional[]>('/asistencias-institucionales');
-  const { mostrarToast } = useToast();
+  const { mostrarToast, mostrarError } = useToast();
 
   const curso = (cursosData ?? []).find(c => String(c.id) === cursoId);
   const estudiante = (estudiantesData ?? []).find(e => String(e.id) === id);
@@ -54,7 +54,7 @@ function DetalleEstudianteMiCurso() {
       setAsistencias(prev => (prev ?? []).map(a => a.id === asistenciaDelDia.id ? { ...actualizada, estudiante: asistenciaDelDia.estudiante } : a));
       if (justificada) mostrarToast(TOAST.ASISTENCIA_JUSTIFICADA);
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo actualizar la asistencia.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo actualizar la asistencia.');
     }
   };
 
@@ -120,7 +120,7 @@ function DetalleEstudianteMiCurso() {
       setAsistencias(prev => (prev ?? []).map(a => a.id === asistenciaDelDia.id ? { ...actualizada, estudiante: asistenciaDelDia.estudiante } : a));
       mostrarToast(TOAST.ASISTENCIA_MODIFICADA);
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo actualizar la asistencia.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo actualizar la asistencia.');
     }
   };
 

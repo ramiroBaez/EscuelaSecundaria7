@@ -1,3 +1,5 @@
+import { hoyISO } from '../constants/fechas';
+
 export interface CicloLectivo {
   id: number;
   fechaIni: string;
@@ -13,12 +15,13 @@ export const nombreCicloLectivo = (ciclo: Pick<CicloLectivo, 'fechaIni' | 'fecha
 };
 
 /**
- * El ciclo lectivo actual: el marcado como `actual`. Si ninguno lo está, el de fecha de
- * inicio más reciente.
+ * El ciclo lectivo actual: el marcado como `actual` o, si ninguno lo está, el que contiene la
+ * fecha de hoy. Si tampoco hay uno que contenga hoy, no hay ciclo actual (`undefined`).
  */
-export const cicloLectivoActual = (ciclos: CicloLectivo[]): CicloLectivo | undefined =>
-  ciclos.find(ciclo => ciclo.actual) ??
-  ciclos.reduce<CicloLectivo | undefined>(
-    (actual, ciclo) => (!actual || ciclo.fechaIni > actual.fechaIni ? ciclo : actual),
-    undefined
+export const cicloLectivoActual = (ciclos: CicloLectivo[]): CicloLectivo | undefined => {
+  const hoy = hoyISO();
+  return (
+    ciclos.find(ciclo => ciclo.actual) ??
+    ciclos.find(ciclo => ciclo.fechaIni <= hoy && hoy <= ciclo.fechaFin)
   );
+};

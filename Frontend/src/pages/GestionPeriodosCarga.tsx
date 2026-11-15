@@ -5,7 +5,7 @@ import { useToast } from '../hooks/useToast';
 import { useCicloLectivo } from '../hooks/useCicloLectivo';
 import { useAuth } from '../hooks/useAuth';
 import { apiFetch, ApiError } from '../services/api';
-import { GESTION } from '../constants/roles';
+import { PERMISOS } from '../constants/permisos';
 import type { PeriodoCarga } from '../types/PeriodoCarga';
 import { cicloLectivoActual, nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
 import PeriodoCargaModal from '../components/modals/PeriodoCargaModal';
@@ -39,8 +39,11 @@ function GestionPeriodosCarga() {
   const hayPeriodoVigente = periodos.some(p => estaVigente(p.fechaIni, p.fechaFin));
 
   const [periodoAEliminar, setPeriodoAEliminar] = useState<number | null>(null);
-  const { mostrarToast } = useToast();
-  const { tieneRol } = useAuth();
+  const { mostrarToast, mostrarError } = useToast();
+  const { tienePermiso } = useAuth();
+  const puedeCrear = tienePermiso(PERMISOS.PERIODOS_CARGA.crear);
+  const puedeEditar = tienePermiso(PERMISOS.PERIODOS_CARGA.editar);
+  const puedeEliminar = tienePermiso(PERMISOS.PERIODOS_CARGA.eliminar);
 
   const {
     modalAbierto, modoEdicion, idEditando,
@@ -80,7 +83,7 @@ function GestionPeriodosCarga() {
         mostrarToast(TOAST.PERIODO_CARGA_CREADO);
       }
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo guardar el período de carga.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo guardar el período de carga.');
     }
   };
 
@@ -93,7 +96,7 @@ function GestionPeriodosCarga() {
       setPeriodos(prev => (prev ?? []).filter(p => p.id !== periodoAEliminar));
       mostrarToast(TOAST.PERIODO_CARGA_ELIMINADO);
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo eliminar el período de carga.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo eliminar el período de carga.');
     } finally {
       setPeriodoAEliminar(null);
     }
@@ -122,7 +125,7 @@ function GestionPeriodosCarga() {
               : 'Administra los períodos bimestrales y cuatrimestrales de carga de calificaciones y asistencia.'}
           </p>
         </div>
-        {tieneRol(...GESTION) && (
+        {puedeCrear && (
           <button
             onClick={abrirModalNuevo}
             disabled={!cicloActivo || !esCicloActualEfectivo}
@@ -198,6 +201,7 @@ function GestionPeriodosCarga() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-xs">
+                          {puedeEditar && (
                           <button
                             onClick={() => abrirModalEdicion(periodo)}
                             disabled={!esCicloActualEfectivo}
@@ -206,6 +210,8 @@ function GestionPeriodosCarga() {
                           >
                             <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                           </button>
+                          )}
+                          {puedeEliminar && (
                           <button
                             onClick={() => setPeriodoAEliminar(periodo.id)}
                             disabled={!esCicloActualEfectivo}
@@ -214,6 +220,7 @@ function GestionPeriodosCarga() {
                           >
                             <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                           </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -248,6 +255,7 @@ function GestionPeriodosCarga() {
                     {vigente && <EstadoBadge estado="Vigente" />}
                   </div>
                   <div className="flex items-center gap-xs flex-wrap shrink-0">
+                    {puedeEditar && (
                     <button
                       onClick={() => abrirModalEdicion(periodo)}
                       disabled={!esCicloActualEfectivo}
@@ -256,6 +264,8 @@ function GestionPeriodosCarga() {
                     >
                       <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                     </button>
+                    )}
+                    {puedeEliminar && (
                     <button
                       onClick={() => setPeriodoAEliminar(periodo.id)}
                       disabled={!esCicloActualEfectivo}
@@ -264,6 +274,7 @@ function GestionPeriodosCarga() {
                     >
                       <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                     </button>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-center justify-between gap-3 flex-wrap border-t border-outline-variant pt-3 font-body text-xs text-on-surface-variant">

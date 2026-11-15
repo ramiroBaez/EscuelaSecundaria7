@@ -1,6 +1,5 @@
+import { useAccionUnica } from '../../hooks/useAccionUnica';
 import { useState, useRef, useEffect } from 'react';
-import { useToast } from '../../hooks/useToast';
-import { TOAST } from '../../constants/toastMessages';
 import type { ErroresBloqueLibre, FormPersonal, ErroresPrincipalesPersonal, ErroresHorario, HorarioForm } from '../../types/formTypes/personalFormTypes';
 import type { OpcionConLabel } from '../../types/OpcionConLabel';
 import { TIPO_CARGO_OPCIONES } from '../../constants/cargoJerarquia';
@@ -31,6 +30,10 @@ interface PersonalModalProps {
   onDiasBloqueLibreChange: (horarioIdx: number, bloqueIdx: number, dias: string[]) => void;
   onAgregarBloqueLibre: (horarioIdx: number) => void;
   onEliminarBloqueLibre: (horarioIdx: number, bloqueIdx: number) => void;
+  /** Alta con cuenta de usuario: si se pasa, se muestra el campo de contraseña inicial. */
+  contrasenia?: string;
+  onContrasenia?: (valor: string) => void;
+  errorContrasenia?: string;
 }
 
 interface DropdownCampoProps {
@@ -368,13 +371,15 @@ function PersonalModal({
   onDiasBloqueLibreChange,
   onAgregarBloqueLibre,
   onEliminarBloqueLibre,
+  contrasenia,
+  onContrasenia,
+  errorContrasenia,
 }: PersonalModalProps) {
+  const { enCurso: guardando, ejecutar: ejecutarGuardar } = useAccionUnica(onGuardar);
   const [horarioAConfirmar, setHorarioAConfirmar] = useState<number | null>(null);
   const [bloqueAConfirmar, setBloqueAConfirmar] = useState<string | null>(null);
-  const { mostrarToast } = useToast();
 
   const handleCancelar = () => {
-    mostrarToast(modoEdicion ? TOAST.CANCELANDO_EDICION : TOAST.CANCELANDO_CARGA);
     onClose();
   };
 
@@ -471,6 +476,22 @@ function PersonalModal({
                 {errores.telefono && <p className="font-body text-xs text-error">{errores.telefono}</p>}
               </div>
             </div>
+
+            {onContrasenia && !modoEdicion && (
+              <div className="flex flex-col gap-1.5">
+                <label className="font-label text-label-md text-on-surface-variant">Contraseña inicial</label>
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  value={contrasenia ?? ''}
+                  onChange={e => onContrasenia(e.target.value)}
+                  placeholder="Mínimo 8 caracteres"
+                  style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
+                  className={`w-full px-3 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${errorContrasenia ? 'border-error' : 'border-outline-variant'}`}
+                />
+                {errorContrasenia && <p className="font-body text-xs text-error">{errorContrasenia}</p>}
+              </div>
+            )}
 
             <div className="flex flex-col gap-1.5">
               <label className="font-label text-label-md text-on-surface-variant">CUIL</label>
@@ -735,7 +756,9 @@ function PersonalModal({
         {/* Footer */}
         <div className="flex justify-end px-6 py-4 border-t border-outline-variant bg-surface-container rounded-b-xl shrink-0">
           <button
-            onClick={onGuardar}
+            onClick={ejecutarGuardar}
+            disabled={guardando}
+            aria-busy={guardando}
             className="cursor-pointer px-4 py-2.5 rounded-xl bg-primary text-background font-label text-label-md hover:opacity-90 transition-all duration-200 shadow-sm"
           >
             {modoEdicion ? 'Guardar cambios' : 'Crear personal'}

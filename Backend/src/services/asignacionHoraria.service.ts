@@ -275,7 +275,7 @@ export async function reemplazarDePersonal(
           tipoCargo: campos.tipoCargo,
           fechaIni: campos.fechaIni,
           fechaFin: campos.fechaFin ?? null,
-          titularId: campos.titularId ?? null,
+          titularId: campos.titularId !== undefined ? campos.titularId : actual.titularId,
           bloqueHorarioIds: bloqueHorarioIds ?? actual.bloquesHorarios.map((bloque) => bloque.id),
           cursoIds: cursoIds ?? actual.cursos.map((curso) => curso.id),
         };
@@ -286,7 +286,8 @@ export async function reemplazarDePersonal(
             data: {
               ...campos,
               fechaFin: campos.fechaFin ?? null,
-              titularId: campos.titularId ?? null,
+              // La cobertura no se toca si el body no la menciona.
+              ...(campos.titularId !== undefined ? { titularId: campos.titularId } : {}),
               bloquesHorarios: { set: conectarIds(estado.bloqueHorarioIds) },
               cursos: { set: conectarIds(estado.cursoIds) },
             },

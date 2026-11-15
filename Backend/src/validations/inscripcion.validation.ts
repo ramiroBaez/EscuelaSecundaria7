@@ -49,6 +49,10 @@ export const notaFinalSchema = z.object({
     .min(0, "La nota final debe estar entre 0 y 10")
     .max(10, "La nota final debe estar entre 0 y 10")
     .nullable(),
+  // El estado resultante (p. ej. Aprobada o Desaprobado según el umbral vigente) lo calcula el front.
+  estado: z
+    .enum(["Aprobada", "Libre", "Regular", "Desaprobado", "Discontinuo"], "El estado de la inscripción no es válido")
+    .optional(),
 });
 
 export type InscripcionCreate = z.infer<typeof inscripcionCreateSchema>;

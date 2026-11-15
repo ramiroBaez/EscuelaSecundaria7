@@ -152,7 +152,14 @@ export async function register({ email, contrasenia, roles }: RegisterInput) {
 export async function obtenerPerfil(usuarioId: number) {
   const usuario = await prisma.usuario.findUnique({
     where: { id: usuarioId },
-    include: { personal: true, roles: { select: { id: true, nombre: true } } },
+    include: {
+      personal: {
+        include: {
+          asignaciones: { include: { bloquesHorarios: true, cursos: true, suplentes: true } },
+        },
+      },
+      roles: { select: { id: true, nombre: true } },
+    },
   });
 
   if (!usuario) {

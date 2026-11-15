@@ -15,6 +15,8 @@ export interface BusquedaContextType {
   setBusquedaInscripciones: (valor: string) => void;
   busquedaMatriculados: string;
   setBusquedaMatriculados: (valor: string) => void;
+  /** Vacía todas las búsquedas y filtros (al cerrar sesión). */
+  reiniciarBusquedas: () => void;
 }
 
 // Canal de comunicación para las búsquedas del sistema

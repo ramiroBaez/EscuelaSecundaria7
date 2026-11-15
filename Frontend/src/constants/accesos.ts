@@ -32,6 +32,10 @@ export const ACCESO = {
   // Seguimiento > Cursadas / Intensificaciones: Docente (dicta) + conducción.
   SEGUIMIENTO_CURSADAS: [ROLES.DOCENTE, ...GESTION],
 
+  // Seguimiento > Intensificaciones: solo quien carga o audita notas (los de conducción no
+  // tienen `ver` de cargas de intensificación: sus notas salen de Reportes).
+  SEGUIMIENTO_INTENSIFICACIONES: [ROLES.ADMINISTRADOR, ROLES.DOCENTE, ROLES.EMATP],
+
   // Seguimiento > Períodos de carga: solo conducción (planificación del ciclo).
   SEGUIMIENTO_PERIODOS_CARGA: GESTION,
 
@@ -44,3 +48,31 @@ export const ACCESO = {
   // Reportes y estadísticas: mismo alcance de consulta que estructura institucional.
   REPORTES: [...GESTION, ROLES.EMATP],
 } as const satisfies Record<string, RolSistema[]>;
+
+/**
+ * Roles que pueden entrar a cada ruta que aparece como tarjeta (Home y páginas índice). Se busca
+ * por prefijo, de la más específica a la más general. Una ruta que no está acá no se filtra.
+ */
+const ACCESO_POR_RUTA: [string, readonly RolSistema[]][] = [
+  ['/seguimiento-evaluacion/intensificaciones', ACCESO.SEGUIMIENTO_INTENSIFICACIONES],
+  ['/seguimiento-evaluacion/periodos-carga', ACCESO.SEGUIMIENTO_PERIODOS_CARGA],
+  ['/seguimiento-evaluacion/mis-cursos', ACCESO.SEGUIMIENTO_MIS_CURSOS],
+  ['/seguimiento-evaluacion/cursadas', ACCESO.SEGUIMIENTO_CURSADAS],
+  ['/seguimiento-evaluacion', ACCESO.SEGUIMIENTO],
+  ['/trayectorias-estudiantiles/estudiantes', ACCESO.TRAYECTORIAS_ESTUDIANTES],
+  ['/trayectorias-estudiantiles/mesas-examen', ACCESO.TRAYECTORIAS_MESAS_EXAMEN],
+  ['/trayectorias-estudiantiles', ACCESO.TRAYECTORIAS],
+  ['/estructura-institucional', ACCESO.ESTRUCTURA_INSTITUCIONAL],
+  ['/recursos-humanos', ACCESO.RECURSOS_HUMANOS],
+  ['/reportes-estadisticas', ACCESO.REPORTES],
+  ['/roles-usuarios', ACCESO.ROLES_USUARIOS],
+];
+
+/** `true` si el usuario puede entrar a la ruta (según su rol); las rutas sin regla son libres. */
+export function puedeAccederARuta(
+  url: string,
+  tieneRol: (...roles: RolSistema[]) => boolean,
+): boolean {
+  const regla = ACCESO_POR_RUTA.find(([prefijo]) => url === prefijo || url.startsWith(prefijo + '/'));
+  return !regla || tieneRol(...regla[1]);
+}

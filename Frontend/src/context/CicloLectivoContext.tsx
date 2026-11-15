@@ -29,7 +29,7 @@ export function CicloLectivoProvider({ children }: { children: ReactNode }) {
   // Sin sesión todavía no hay token: recién se pide cuando hay usuario logueado
   // (si no, el pedido siempre daría 401 y nunca se reintentaría solo).
   const { usuarioActual } = useAuth();
-  const { data: ciclosData } = useApiFetch<CicloLectivo[]>(usuarioActual ? '/ciclos-lectivos' : null);
+  const { data: ciclosData, recargar: recargarCiclosLectivos } = useApiFetch<CicloLectivo[]>(usuarioActual ? '/ciclos-lectivos' : null);
   const ciclos = ciclosData ?? [];
 
   const [cicloLectivoActivoIdSesion, setCicloLectivoActivoIdSesion] = useState<number | null>(() => {
@@ -44,16 +44,17 @@ export function CicloLectivoProvider({ children }: { children: ReactNode }) {
     sessionStorage.setItem(CLAVE_SESSION, String(id));
   };
 
-  // Se invoca al iniciar sesión (login): vuelve a parar el ciclo activo en
-  // el actual, sin importar qué haya quedado elegido en una sesión previa.
+  // Se invoca al iniciar sesión (login): descarta la elección de una sesión previa. Al volver a
+  // `null`, el ciclo activo pasa a ser el actual de los datos, aunque todavía no hayan llegado
+  // (en el login no hay usuario, así que la lista de ciclos recién se pide después).
   const reiniciarCicloLectivoActivo = () => {
-    const actual = cicloLectivoActual(ciclos);
-    if (actual) seleccionarCicloLectivoActivo(actual.id);
+    sessionStorage.removeItem(CLAVE_SESSION);
+    setCicloLectivoActivoIdSesion(null);
   };
 
   return (
     <CicloLectivoContext.Provider
-      value={{ cicloLectivoActivoId, seleccionarCicloLectivoActivo, reiniciarCicloLectivoActivo }}
+      value={{ cicloLectivoActivoId, seleccionarCicloLectivoActivo, reiniciarCicloLectivoActivo, recargarCiclosLectivos }}
     >
       {children}
     </CicloLectivoContext.Provider>

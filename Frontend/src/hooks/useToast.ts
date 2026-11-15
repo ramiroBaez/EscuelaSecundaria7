@@ -1,7 +1,10 @@
 import { createContext, useContext } from 'react';
 
 export interface ToastContextType {
+  /** Aviso de éxito (ícono de check). */
   mostrarToast: (mensaje?: string) => void;
+  /** Aviso de error (ícono de advertencia, color de error). */
+  mostrarError: (mensaje: string) => void;
 }
 
 export const ToastContext = createContext<ToastContextType | null>(null);

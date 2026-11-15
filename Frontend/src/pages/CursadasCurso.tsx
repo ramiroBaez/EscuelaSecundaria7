@@ -5,8 +5,8 @@ import { useCicloLectivo } from '../hooks/useCicloLectivo';
 import { useCursadaModal } from '../hooks/useCursadaModal';
 import { useToast } from '../hooks/useToast';
 import { useAuth } from '../hooks/useAuth';
+import { PERMISOS } from '../constants/permisos';
 import { apiFetch, ApiError } from '../services/api';
-import { SOLO_ADMIN } from '../constants/roles';
 import { nombreCurso, type Curso } from '../types/Curso';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
@@ -24,11 +24,11 @@ function CursadasCurso() {
   const navigate = useNavigate();
 
   const { data: cursosData, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/cursos');
-  const { data: cursadasData, setData: setCursadas, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/cursadas');
+  const { data: cursadasData, setData: setCursadas, recargar: recargarCursadas, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/cursadas');
   const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/materias');
   const { data: aulasData, loading: loadingAulas, error: errorAulas } = useApiFetch<Aula[]>('/aulas');
   const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/ciclos-lectivos');
-  const { data: bloquesData, setData: setBloques, loading: loadingBloques, error: errorBloques } = useApiFetch<BloqueHorario[]>('/bloques-horarios');
+  const { data: bloquesData, setData: setBloques, recargar: recargarBloques, loading: loadingBloques, error: errorBloques } = useApiFetch<BloqueHorario[]>('/bloques-horarios');
 
   const curso = (cursosData ?? []).find(c => String(c.id) === id);
   const materias = materiasData ?? [];
@@ -62,8 +62,8 @@ function CursadasCurso() {
   const aulaOpciones = aulas.filter(a => a.habilitada).map(a => ({ id: a.id, label: a.nombre }));
 
   const [cursadaAEliminar, setCursadaAEliminar] = useState<number | null>(null);
-  const { mostrarToast } = useToast();
-  const { tieneRol } = useAuth();
+  const { mostrarToast, mostrarError } = useToast();
+  const { tienePermiso } = useAuth();
 
   const {
     modalAbierto: modalCursadaAbierto, modoEdicion: modoEdicionCursada, idEditando: idEditandoCursada,
@@ -146,7 +146,12 @@ function CursadasCurso() {
         mostrarToast(TOAST.CURSADA_CREADA);
       }
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo guardar la cursada.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo guardar la cursada.');
+      // El guardado tiene varios pasos (cursada y bloques): si uno falla, los anteriores ya
+      // quedaron en el back. Se vuelve a pedir todo para que la pantalla no muestre un estado viejo
+      // (y un reintento no intente crear de nuevo lo que ya existe).
+      recargarCursadas();
+      recargarBloques();
     }
   };
 
@@ -166,7 +171,7 @@ function CursadasCurso() {
       setBloques(prev => (prev ?? []).filter(b => b.cursadaId !== cursadaAEliminar));
       mostrarToast(TOAST.CURSADA_ELIMINADA);
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo eliminar la cursada.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo eliminar la cursada.');
     } finally {
       setCursadaAEliminar(null);
     }
@@ -225,7 +230,7 @@ function CursadasCurso() {
             </p>
           </div>
           <div className="flex items-center gap-sm flex-wrap shrink-0">
-            {cicloActivo && esCicloActual && tieneRol(...SOLO_ADMIN) && (
+            {cicloActivo && esCicloActual && tienePermiso(PERMISOS.CURSADAS.crear) && (
               <button
                 onClick={abrirModalNuevoCursada}
                 className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
@@ -314,6 +319,7 @@ function CursadasCurso() {
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                         </button>
+                        {tienePermiso(PERMISOS.CURSADAS.editar) && (
                         <button
                           onClick={() => esCicloActual && abrirModalEdicionCursada(cursada, bloquesDeCursada(cursada.id))}
                           disabled={!esCicloActual}
@@ -322,6 +328,8 @@ function CursadasCurso() {
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                         </button>
+                        )}
+                        {tienePermiso(PERMISOS.CURSADAS.eliminar) && (
                         <button
                           onClick={() => setCursadaAEliminar(cursada.id)}
                           disabled={!esCicloActual}
@@ -330,6 +338,7 @@ function CursadasCurso() {
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                         </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -365,6 +374,7 @@ function CursadasCurso() {
                       >
                         <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                       </button>
+                      {tienePermiso(PERMISOS.CURSADAS.editar) && (
                       <button
                         onClick={() => esCicloActual && abrirModalEdicionCursada(cursada, bloquesDeCursada(cursada.id))}
                         disabled={!esCicloActual}
@@ -373,6 +383,8 @@ function CursadasCurso() {
                       >
                         <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                       </button>
+                      )}
+                      {tienePermiso(PERMISOS.CURSADAS.eliminar) && (
                       <button
                         onClick={() => setCursadaAEliminar(cursada.id)}
                         disabled={!esCicloActual}
@@ -381,6 +393,7 @@ function CursadasCurso() {
                       >
                         <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                       </button>
+                      )}
                     </div>
                   </div>
                 </div>

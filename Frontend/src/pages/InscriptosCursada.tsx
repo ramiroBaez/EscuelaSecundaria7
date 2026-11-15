@@ -2,6 +2,8 @@ import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useApiFetch } from '../hooks/useApiFetch';
+import { useAuth } from '../hooks/useAuth';
+import { PERMISOS } from '../constants/permisos';
 import { useApiFetchMany } from '../hooks/useApiFetchMany';
 import { useToast } from '../hooks/useToast';
 import { apiFetch, ApiError } from '../services/api';
@@ -37,21 +39,22 @@ function InscriptosCursada() {
   const { cursadaId } = useParams<{ cursadaId: string }>();
   const navigate = useNavigate();
 
+  const { tienePermiso } = useAuth();
   const { data: cursosData, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/cursos');
   const { data: cursadasData, setData: setCursadas, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/cursadas');
   const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/materias');
   const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useApiFetch<Estudiante[]>('/estudiantes');
   const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useApiFetch<Inscripcion[]>('/inscripciones');
   const { data: periodosData, loading: loadingPeriodos, error: errorPeriodos } = useApiFetch<PeriodoCarga[]>('/periodos-carga');
-  const { data: cargasValorativasData, setData: setCargasValorativas, loading: loadingCV, error: errorCV } = useApiFetch<CargaValorativa[]>('/cargas-valorativas');
-  const { data: cargasNumericasData, setData: setCargasNumericas, loading: loadingCN, error: errorCN } = useApiFetch<CargaNumerica[]>('/cargas-numericas');
-  const { data: cargasIntensificacionData, setData: setCargasIntensificacion, loading: loadingCI, error: errorCI } = useApiFetch<CargaIntensificacion[]>('/cargas-intensificacion');
+  const { data: cargasValorativasData, setData: setCargasValorativas, loading: loadingCV, error: errorCV } = useApiFetch<CargaValorativa[]>(tienePermiso(PERMISOS.CARGAS_VALORATIVAS.ver) ? '/cargas-valorativas' : null);
+  const { data: cargasNumericasData, setData: setCargasNumericas, loading: loadingCN, error: errorCN } = useApiFetch<CargaNumerica[]>(tienePermiso(PERMISOS.CARGAS_NUMERICAS.ver) ? '/cargas-numericas' : null);
+  const { data: cargasIntensificacionData, setData: setCargasIntensificacion, loading: loadingCI, error: errorCI } = useApiFetch<CargaIntensificacion[]>(tienePermiso(PERMISOS.CARGAS_INTENSIFICACION.ver) ? '/cargas-intensificacion' : null);
   const { loading: loadingBloques, error: errorBloques } = useApiFetch<BloqueHorario[]>('/bloques-horarios');
   const { data: horariosData, loading: loadingHorarios, error: errorHorarios } = useApiFetch<AsignacionHoraria[]>('/asignaciones-horarias');
   const { data: personalData, loading: loadingPersonal, error: errorPersonal } = useApiFetch<Personal[]>('/personal');
   // El listado de AsignacionHoraria no trae bloquesHorarios/cursos: hace falta el detalle de
   // cada una para saber qué cursada o curso cubre.
-  const { data: horariosDetalleData } =
+  const { data: horariosDetalleData, loading: loadingDetalle, error: errorDetalle } =
     useApiFetchMany<AsignacionHorariaDetalle>('/asignaciones-horarias', (horariosData ?? []).map(h => h.id));
 
   const cursos = cursosData ?? [];
@@ -161,8 +164,8 @@ function InscriptosCursada() {
     setCantidadClasesInput(null);
     if (cantidad === cursada.cantidadClases) return;
     try {
-      const actualizada = await apiFetch<Cursada>(`/cursadas/${cursada.id}`, {
-        method: 'PUT',
+      const actualizada = await apiFetch<Cursada>(`/cursadas/${cursada.id}/cantidad-clases`, {
+        method: 'PATCH',
         body: JSON.stringify({ cantidadClases: cantidad }),
       });
       setCursadas(prev => (prev ?? []).map(c => c.id === cursada.id
@@ -170,7 +173,7 @@ function InscriptosCursada() {
         : c
       ));
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo actualizar la cantidad de clases.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo actualizar la cantidad de clases.');
     }
   };
 
@@ -179,7 +182,7 @@ function InscriptosCursada() {
   // alguno de los dos (o ambos) en null. El guardado es global: un único botón
   // persiste los cambios pendientes de todos los estudiantes a la vez.
 
-  const { mostrarToast } = useToast();
+  const { mostrarToast, mostrarError } = useToast();
   const [inputsCarga, setInputsCarga] = useState<Record<number, { calificacion: string; inasistencias: string }>>({});
   const [erroresCarga, setErroresCarga] = useState<Record<number, ErroresCarga>>({});
 
@@ -293,11 +296,13 @@ function InscriptosCursada() {
     setErroresCarga(prev => ({ ...prev, ...nuevosErrores }));
     if (huboErrores) return;
 
-    try {
-      let listaValorativa = cargasValorativas;
-      let listaNumerica = cargasNumericas;
-      let listaIntensificacion = cargasIntensificacion;
+    // Las listas se van armando con lo que el back ya guardó fila por fila, y se vuelcan al estado
+    // SIEMPRE (también si una fila falla): así la pantalla refleja lo que quedó guardado.
+    let listaValorativa = cargasValorativas;
+    let listaNumerica = cargasNumericas;
+    let listaIntensificacion = cargasIntensificacion;
 
+    try {
       for (const { inscripcionId, calificacion: calificacionInput, inasistencias } of filasValidas) {
         const inscripcion = inscripcionesDeCursada.find(i => i.id === inscripcionId)!;
 
@@ -340,13 +345,14 @@ function InscriptosCursada() {
         }
       }
 
-      setCargasValorativas(listaValorativa);
-      setCargasNumericas(listaNumerica);
-      setCargasIntensificacion(listaIntensificacion);
       setInputsCarga({});
       mostrarToast(TOAST.CARGA_GUARDADA);
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo guardar la carga.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo guardar la carga.');
+    } finally {
+      setCargasValorativas(listaValorativa);
+      setCargasNumericas(listaNumerica);
+      setCargasIntensificacion(listaIntensificacion);
     }
   };
 
@@ -409,8 +415,8 @@ function InscriptosCursada() {
     const estado = estadoPorNotaFinal(notaFinal);
 
     try {
-      const actualizada = await apiFetch<Inscripcion>(`/inscripciones/${inscripcionEnDetalle.id}`, {
-        method: 'PUT',
+      const actualizada = await apiFetch<Inscripcion>(`/inscripciones/${inscripcionEnDetalle.id}/nota-final`, {
+        method: 'PATCH',
         body: JSON.stringify({ notaFinal, estado }),
       });
       setInscripciones(prev => (prev ?? []).map(i => i.id === inscripcionEnDetalle.id
@@ -420,7 +426,7 @@ function InscriptosCursada() {
       mostrarToast(TOAST.NOTA_FINAL_GUARDADA);
       cerrarDetalle();
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo guardar la nota final.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo guardar la nota final.');
     }
   };
 
@@ -440,9 +446,9 @@ function InscriptosCursada() {
 
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  const loading = loadingCursos || loadingCursadas || loadingMaterias || loadingEstudiantes || loadingInscripciones
+  const loading = loadingCursos || (loadingDetalle && horariosDetalleData === null) || loadingCursadas || loadingMaterias || loadingEstudiantes || loadingInscripciones
     || loadingPeriodos || loadingCV || loadingCN || loadingCI || loadingBloques || loadingHorarios || loadingPersonal;
-  const error   = errorCursos   || errorCursadas   || errorMaterias   || errorEstudiantes   || errorInscripciones
+  const error   = errorCursos || errorDetalle   || errorCursadas   || errorMaterias   || errorEstudiantes   || errorInscripciones
     || errorPeriodos   || errorCV   || errorCN   || errorCI   || errorBloques   || errorHorarios   || errorPersonal;
   if (loading || error) return <EstadoCarga loading={loading} error={error} />;
 

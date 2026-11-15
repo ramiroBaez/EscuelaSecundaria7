@@ -80,7 +80,4 @@ export const TOAST = {
   ASISTENCIA_MODIFICADA:    'Asistencia modificada con éxito',
 
   // Cancelaciones
-  CANCELANDO_EDICION:      'Cancelando edición...',
-  CANCELANDO_CARGA:        'Cancelando carga...',
-  CANCELANDO_ELIMINACION:  'Cancelando eliminación...',
 } as const;

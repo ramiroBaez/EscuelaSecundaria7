@@ -35,6 +35,7 @@ import InscriptosMesaExamen from './pages/InscriptosMesaExamen';
 import GestionPeriodosCarga from './pages/GestionPeriodosCarga';
 import MiPerfil from './pages/MiPerfil';
 import SinPermiso from './pages/SinPermiso.tsx';
+import NoEncontrada from './pages/NoEncontrada.tsx';
 import Login from './pages/Login.tsx';
 import { TemaProvider } from './context/TemaContext';
 import { TamanioTextoProvider } from './context/TamanioTextoContext';
@@ -55,6 +56,7 @@ function AppRoutes() {
           <Route path="/" element={<Home />} />
           <Route path="/mi-perfil" element={<MiPerfil />} />
           <Route path="/sin-permiso" element={<SinPermiso />} />
+          <Route path="*" element={<NoEncontrada />} />
 
           <Route element={<PrivateRoute roles={ACCESO.REPORTES} />}>
             <Route path="/reportes-estadisticas" element={<Reportes />} />
@@ -105,6 +107,9 @@ function AppRoutes() {
           <Route element={<PrivateRoute roles={ACCESO.SEGUIMIENTO_CURSADAS} />}>
             <Route path="/seguimiento-evaluacion/cursadas" element={<GestionCursadas />} />
             <Route path="/seguimiento-evaluacion/cursadas/:cursadaId/inscriptos" element={<InscriptosCursada />} />
+          </Route>
+
+          <Route element={<PrivateRoute roles={ACCESO.SEGUIMIENTO_INTENSIFICACIONES} />}>
             <Route path="/seguimiento-evaluacion/intensificaciones" element={<Intensificaciones />} />
           </Route>
 

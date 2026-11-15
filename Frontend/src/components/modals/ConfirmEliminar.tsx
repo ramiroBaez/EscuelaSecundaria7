@@ -1,12 +1,9 @@
-import { useToast } from '../../hooks/useToast';
-import { TOAST } from '../../constants/toastMessages';
-
+import { useAccionUnica } from '../../hooks/useAccionUnica';
 interface ConfirmEliminarProps {
   onConfirmar: () => void;
   onCancelar: () => void;
   titulo?: string;
   mensaje?: React.ReactNode;
-  mensajeCancelacion?: string;
 }
 
 function ConfirmEliminar({
@@ -14,12 +11,10 @@ function ConfirmEliminar({
   onCancelar,
   titulo = 'Eliminar Estudiante',
   mensaje = '¿Estás seguro de que querés eliminar este estudiante? Esta acción no se puede deshacer.',
-  mensajeCancelacion = TOAST.CANCELANDO_ELIMINACION,
 }: ConfirmEliminarProps) {
-  const { mostrarToast } = useToast();
+  const { enCurso: guardando, ejecutar: ejecutarGuardar } = useAccionUnica(onConfirmar);
 
   const handleCancelar = () => {
-    mostrarToast(mensajeCancelacion);
     onCancelar();
   };
 
@@ -41,7 +36,9 @@ function ConfirmEliminar({
         </div>
         <div className="shrink-0 px-5 pb-5 pt-2 flex justify-end rounded-b-2xl">
           <button
-            onClick={onConfirmar}
+            onClick={ejecutarGuardar}
+            disabled={guardando}
+            aria-busy={guardando}
             className="cursor-pointer bg-[#800000] dark:bg-[#a8372b] hover:opacity-90 text-white font-label text-label-md px-5 py-2.5 rounded-xl transition-all font-bold shadow-md"
           >
             Eliminar

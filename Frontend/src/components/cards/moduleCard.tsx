@@ -1,4 +1,6 @@
 import {Link} from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth';
+import { puedeAccederARuta } from '../../constants/accesos';
 
 export interface Module {
     id: number;
@@ -13,10 +15,12 @@ export interface ModuleCardProps {
 }
 
 function ModuleCard({ modules }: ModuleCardProps) {
+    const { tieneRol } = useAuth();
+    const visibles = modules.filter(module => puedeAccederARuta(module.url, tieneRol));
     return(
 
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-md">
-            {modules.map( (module) => (
+            {visibles.map( (module) => (
                 <Link to={module.url} key={module.id} className="block h-full">
                 <div className="h-full group bg-background p-6 rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-300 flex flex-col gap-4 cursor-pointer">
 

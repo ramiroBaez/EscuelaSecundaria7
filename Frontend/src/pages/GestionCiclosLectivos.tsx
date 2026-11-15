@@ -5,7 +5,7 @@ import { useToast } from '../hooks/useToast';
 import { useAuth } from '../hooks/useAuth';
 import { useCicloLectivo } from '../hooks/useCicloLectivo';
 import { apiFetch, ApiError } from '../services/api';
-import { GESTION } from '../constants/roles';
+import { PERMISOS } from '../constants/permisos';
 import { cicloLectivoActual, nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
 import CicloLectivoModal from '../components/modals/CicloLectivoModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
@@ -14,19 +14,22 @@ import { TOAST } from '../constants/toastMessages';
 import { formatFecha } from '../constants/fechas';
 
 function GestionCiclosLectivos() {
-  const { data: ciclosData, setData: setCiclos, loading, error } = useApiFetch<CicloLectivo[]>('/ciclos-lectivos');
+  const { data: ciclosData, setData: setCiclos, recargar, loading, error } = useApiFetch<CicloLectivo[]>('/ciclos-lectivos');
   const ciclos = ciclosData ?? [];
   const cicloActualId = cicloLectivoActual(ciclos)?.id;
   // El ciclo actual (más reciente) va primero, seguido del resto en orden de recentismo.
   const ciclosOrdenados = [...ciclos].sort((a, b) => b.fechaIni.localeCompare(a.fechaIni));
 
   const [cicloAEliminar, setCicloAEliminar] = useState<number | null>(null);
-  const { mostrarToast } = useToast();
-  const { tieneRol } = useAuth();
+  const { mostrarToast, mostrarError } = useToast();
+  const { tienePermiso } = useAuth();
+  const puedeCrear = tienePermiso(PERMISOS.CICLOS_LECTIVOS.crear);
+  const puedeEditar = tienePermiso(PERMISOS.CICLOS_LECTIVOS.editar);
+  const puedeEliminar = tienePermiso(PERMISOS.CICLOS_LECTIVOS.eliminar);
 
   // El ciclo "activo" para esta sesión (ver CicloLectivoContext: arranca en
   // el ciclo actual y nunca se escribe de vuelta en los datos).
-  const { cicloLectivoActivoId, seleccionarCicloLectivoActivo } = useCicloLectivo();
+  const { cicloLectivoActivoId, seleccionarCicloLectivoActivo, recargarCiclosLectivos } = useCicloLectivo();
 
   const {
     modalAbierto, modoEdicion, idEditando,
@@ -59,7 +62,7 @@ function GestionCiclosLectivos() {
         mostrarToast(TOAST.CICLO_LECTIVO_CREADO);
       }
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo guardar el ciclo lectivo.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo guardar el ciclo lectivo.');
     }
   };
 
@@ -68,6 +71,19 @@ function GestionCiclosLectivos() {
   const handleMarcarActivo = (id: number) => {
     seleccionarCicloLectivoActivo(id);
     mostrarToast(TOAST.CICLO_LECTIVO_MARCADO_ACTIVO);
+  };
+
+  // ── Marcar como ciclo lectivo ACTUAL (el de toda la institución; el back desmarca al anterior) ──
+
+  const handleMarcarActual = async (id: number) => {
+    try {
+      await apiFetch(`/ciclos-lectivos/${id}`, { method: 'PUT', body: JSON.stringify({ actual: true }) });
+      recargar();
+      recargarCiclosLectivos();
+      mostrarToast('Ciclo lectivo marcado como actual');
+    } catch (e) {
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo marcar el ciclo lectivo como actual.');
+    }
   };
 
   // ── Eliminar (borrado físico: la lista no filtra por activo) ────────────────
@@ -79,7 +95,7 @@ function GestionCiclosLectivos() {
       setCiclos(prev => (prev ?? []).filter(c => c.id !== cicloAEliminar));
       mostrarToast(TOAST.CICLO_LECTIVO_ELIMINADO);
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo eliminar el ciclo lectivo.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo eliminar el ciclo lectivo.');
     } finally {
       setCicloAEliminar(null);
     }
@@ -104,7 +120,7 @@ function GestionCiclosLectivos() {
             Administra los ciclos lectivos disponibles en el sistema.
           </p>
         </div>
-        {tieneRol(...GESTION) && (
+        {puedeCrear && (
           <button
             onClick={abrirModalNuevo}
             className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
@@ -160,7 +176,7 @@ function GestionCiclosLectivos() {
                   </div>
                 </div>
                 <div className="flex items-center gap-xs shrink-0">
-                  {!esActivo && (
+                  {!esActivo && puedeEditar && (
                     <button
                       onClick={() => handleMarcarActivo(ciclo.id)}
                       className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
@@ -169,6 +185,17 @@ function GestionCiclosLectivos() {
                       <span className="material-symbols-outlined text-[1.25rem]">check_circle</span>
                     </button>
                   )}
+                  {!ciclo.actual && puedeEditar && (
+                    <button
+                      onClick={() => handleMarcarActual(ciclo.id)}
+                      className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                      title="Marcar como actual"
+                      aria-label="Marcar como ciclo lectivo actual"
+                    >
+                      <span className="material-symbols-outlined text-[1.25rem]">event_available</span>
+                    </button>
+                  )}
+                  {puedeEditar && (
                   <button
                     onClick={() => abrirModalEdicion(ciclo)}
                     className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
@@ -176,7 +203,8 @@ function GestionCiclosLectivos() {
                   >
                     <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                   </button>
-                  {ciclo.id !== cicloActualId && !esActivo && (
+                  )}
+                  {ciclo.id !== cicloActualId && !esActivo && puedeEliminar && (
                     <button
                       onClick={() => setCicloAEliminar(ciclo.id)}
                       className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"

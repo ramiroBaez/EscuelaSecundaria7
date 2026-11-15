@@ -5,11 +5,9 @@ import { loginSchema, type LoginFormData } from '../types/schemas/loginSchema';
 import { useNavigate, useLocation, type Location } from 'react-router-dom';
 import LogoEscuela from '../components/elements/LogoEscuela';
 import CheIcon from '../components/elements/CheIcon';
-import { useFetch } from '../hooks/useFetch';
 import { useAuth } from '../hooks/useAuth';
 import { useCicloLectivo } from '../hooks/useCicloLectivo';
 import { ApiError } from '../services/api';
-import { cicloLectivoActual, nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
 
 function Login() {
     const navigate = useNavigate();
@@ -19,16 +17,9 @@ function Login() {
     const [mostrarPassword, setMostrarPassword] = useState(false);
     const [errorServidor, setErrorServidor] = useState<string | null>(null);
 
-    // Decorativo (nombre del ciclo lectivo en el panel institucional): no requiere estar
-    // autenticado, así que se sigue leyendo del mock en vez de /ciclos-lectivos.
-    const { data: ciclosData } = useFetch<CicloLectivo[]>('/data/ciclosLectivos.json');
-
-    const cicloActual = cicloLectivoActual(ciclosData ?? []);
-    const nombreCicloActual = cicloActual ? nombreCicloLectivo(cicloActual) : '';
-
     const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({
         resolver: zodResolver(loginSchema),
-        defaultValues: { email: '', password: '', recordarme: false } satisfies LoginFormData,
+        defaultValues: { email: '', password: '' } satisfies LoginFormData,
     });
 
     const onSubmit = async (data: LoginFormData) => {
@@ -70,7 +61,7 @@ function Login() {
                             Sistema de Gestión Institucional <br/>EES N°7 "Che Guevara"
                         </h1>
                         <p className="font-body text-body-sm text-on-login-hero/80">
-                            Ciclo Lectivo {nombreCicloActual}. <br/>Accedé con tu cuenta institucional.
+                            Accedé con tu cuenta institucional.
                         </p>
                     </div>
 
@@ -101,7 +92,7 @@ function Login() {
                             Iniciar Sesión
                         </h1>
                         <p className="font-body text-body-sm text-on-surface-variant">
-                            EES N°7 · Ciclo Lectivo {nombreCicloActual}
+                            EES N°7 · Che Guevara
                         </p>
                     </div>
 
@@ -156,12 +147,6 @@ function Login() {
                                 <label htmlFor="password" className="font-label text-label-md text-on-surface">
                                     Contraseña
                                 </label>
-                                <button
-                                    type="button"
-                                    className="text-primary font-label text-xs hover:underline cursor-pointer"
-                                >
-                                    ¿Olvidaste tu contraseña?
-                                </button>
                             </div>
                             <div className="relative">
                                 <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[1.25rem] pointer-events-none">
@@ -193,18 +178,6 @@ function Login() {
                                 <p className="font-body text-xs text-error mt-0.5">{errors.password.message}</p>
                             )}
                         </div>
-
-                        {/* Recordarme */}
-                        <label className="flex items-center gap-2.5 cursor-pointer select-none">
-                            <input
-                                type="checkbox"
-                                {...register('recordarme')}
-                                className="w-4 h-4 accent-primary cursor-pointer rounded border-outline-variant"
-                            />
-                            <span className="font-body text-body-sm text-on-surface-variant">
-                                Recordarme en este dispositivo
-                            </span>
-                        </label>
 
                         <button
                             type="submit"

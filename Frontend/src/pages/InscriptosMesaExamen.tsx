@@ -5,7 +5,7 @@ import { useInscripcionMesaModal } from '../hooks/useInscripcionMesaModal';
 import { useToast } from '../hooks/useToast';
 import { apiFetch, ApiError } from '../services/api';
 import { useAuth } from '../hooks/useAuth';
-import { GESTION } from '../constants/roles';
+import { PERMISOS } from '../constants/permisos';
 import type { MesasDeExamen } from '../types/MesasDeExamen';
 import type { InscripcionMesa } from '../types/InscripcionMesa';
 import type { Materia } from '../types/Materia';
@@ -54,8 +54,11 @@ function InscriptosMesaExamen() {
   const estudianteDe = (dni: number) => estudiantes.find(e => e.dni === dni);
 
   const [inscripcionAEliminar, setInscripcionAEliminar] = useState<number | null>(null);
-  const { mostrarToast } = useToast();
-  const { tieneRol } = useAuth();
+  const { mostrarToast, mostrarError } = useToast();
+  const { tienePermiso } = useAuth();
+  const puedeCrear = tienePermiso(PERMISOS.INSCRIPCIONES_MESA.crear);
+  const puedeEditar = tienePermiso(PERMISOS.INSCRIPCIONES_MESA.editar);
+  const puedeEliminar = tienePermiso(PERMISOS.INSCRIPCIONES_MESA.eliminar);
 
   const {
     modalAbierto, modoEdicion, idEditando,
@@ -100,7 +103,7 @@ function InscriptosMesaExamen() {
         mostrarToast(TOAST.INSCRIPCION_MESA_CREADA);
       }
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo guardar la inscripción.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo guardar la inscripción.');
     }
   };
 
@@ -113,7 +116,7 @@ function InscriptosMesaExamen() {
       setInscripciones(prev => (prev ?? []).filter(i => i.id !== inscripcionAEliminar));
       mostrarToast(TOAST.INSCRIPCION_MESA_ELIMINADA);
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo eliminar la inscripción.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo eliminar la inscripción.');
     } finally {
       setInscripcionAEliminar(null);
     }
@@ -176,7 +179,7 @@ function InscriptosMesaExamen() {
               {formatFecha(mesa.fecha)} a las {mesa.hora} · Docente a cargo: {nombreDocente(mesa.personalId)}
             </p>
           </div>
-          {tieneRol(...GESTION) && (
+          {puedeCrear && (
             <button
               onClick={abrirModalNuevo}
               disabled={cupoLleno || !esCicloActualEfectivo}
@@ -264,6 +267,7 @@ function InscriptosMesaExamen() {
                           >
                             <span className="material-symbols-outlined text-[1.25rem]">note_add</span>
                           </button>
+                          {puedeEliminar && (
                           <button
                             onClick={() => setInscripcionAEliminar(inscripcion.id)}
                             disabled={!esCicloActualEfectivo}
@@ -272,6 +276,7 @@ function InscriptosMesaExamen() {
                           >
                             <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                           </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -304,6 +309,7 @@ function InscriptosMesaExamen() {
                       <p className="font-body text-xs text-on-surface-variant mt-0.5">DNI {estudiante ? estudiante.dni : '—'}</p>
                     </div>
                     <div className="flex items-center gap-xs flex-wrap shrink-0">
+                      {puedeEditar && (
                       <button
                         onClick={() => abrirModalEdicion(inscripcion)}
                         disabled={!esCicloActualEfectivo}
@@ -312,6 +318,8 @@ function InscriptosMesaExamen() {
                       >
                         <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                       </button>
+                      )}
+                      {puedeEliminar && (
                       <button
                         onClick={() => setInscripcionAEliminar(inscripcion.id)}
                         disabled={!esCicloActualEfectivo}
@@ -320,6 +328,7 @@ function InscriptosMesaExamen() {
                       >
                         <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                       </button>
+                      )}
                     </div>
                   </div>
                   <div className="flex items-center justify-between gap-3 flex-wrap border-t border-outline-variant pt-3 font-body text-xs text-on-surface-variant">

@@ -24,7 +24,7 @@ export function useCursoModal() {
       nivel: String(curso.nivel),
       nombre: curso.nombre,
       turno: curso.turno,
-      orientacionId: curso.orientacionId !== undefined ? String(curso.orientacionId) : '',
+      orientacionId: curso.orientacionId != null ? String(curso.orientacionId) : '',
     });
     setErrores({});
     setModoEdicion(true);

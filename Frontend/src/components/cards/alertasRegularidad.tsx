@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth';
+import { puedeAccederARuta } from '../../constants/accesos';
 
 interface RegularidadProps {
     casosLibres: number;
@@ -8,6 +10,8 @@ interface RegularidadProps {
 function AlertasRegularidad({ casosLibres }: RegularidadProps) {
     const [expandido, setExpandido] = useState(true);
     const navigate = useNavigate();
+    const { tieneRol } = useAuth();
+    const puedeRevisar = puedeAccederARuta('/trayectorias-estudiantiles/estudiantes', tieneRol);
 
     return (
         <div className="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-sm overflow-hidden flex flex-col">
@@ -47,6 +51,7 @@ function AlertasRegularidad({ casosLibres }: RegularidadProps) {
                 </ul>
             </div>
 
+            {puedeRevisar && (
             <div className="px-md py-sm bg-surface-container border-t border-outline-variant flex justify-center">
                 <button
                     onClick={() => {
@@ -57,6 +62,7 @@ function AlertasRegularidad({ casosLibres }: RegularidadProps) {
                     Revisar
                 </button>
             </div>
+            )}
         </div>
     );
 }
