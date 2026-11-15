@@ -50,11 +50,6 @@ export interface AsignacionHoraria {
    */
   titularId: number | null;
   titular: AsignacionHoraria | null;
-}
-
-export interface AsignacionHorariaDetalle extends AsignacionHoraria {
-  /** Asignaciones que cubren a esta (cuando esta es la del titular). */
-  suplentes: AsignacionHoraria[];
   /**
    * Uno o más bloques (ej. un Directivo puede tener un horario distinto cada día).
    * En un Profesor determinan qué dicta: el curso y la materia salen de la cursada de cada bloque.
@@ -62,4 +57,9 @@ export interface AsignacionHorariaDetalle extends AsignacionHoraria {
   bloquesHorarios: BloqueHorario[];
   /** Solo para Preceptor: uno o más cursos a cargo. */
   cursos: Curso[];
+}
+
+export interface AsignacionHorariaDetalle extends AsignacionHoraria {
+  /** Asignaciones que cubren a esta (cuando esta es la del titular). */
+  suplentes: AsignacionHoraria[];
 }

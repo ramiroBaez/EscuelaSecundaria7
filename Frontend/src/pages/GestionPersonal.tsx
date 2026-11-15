@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApiFetch } from '../hooks/useApiFetch';
-import { useApiFetchMany } from '../hooks/useApiFetchMany';
 import { usePersonalModal } from '../hooks/usePersonalModal';
 import { useBusqueda } from '../hooks/useBusqueda';
 import { useToast } from '../hooks/useToast';
@@ -25,10 +24,10 @@ import PersonalModal from '../components/modals/PersonalModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import EstadoCarga from '../components/elements/EstadoCarga';
+import { Buscador } from '../components/elements/Buscador';
 import { TOAST } from '../constants/toastMessages';
 import { formatFecha } from '../constants/fechas';
 import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
-import Buscador from '../components/elements/Buscador';
 
 function GestionPersonal() {
   const navigate = useNavigate();
@@ -173,8 +172,6 @@ function GestionPersonal() {
         form.horarios,
         [...(bloquesData ?? [])],
       );
-      // Las editadas en el lugar conservan su id: se fuerza a `useApiFetchMany` a volver a pedir
-      // el detalle (bloquesHorarios/cursos/suplentes) aunque el listado no cambie de ids.
       setHorarios(prev => [...(prev ?? []).filter(h => h.personalId !== persona.id), ...nuevosHorarios]);
       recargarHorariosDetalle();
       recargarPersonal();
@@ -240,7 +237,7 @@ function GestionPersonal() {
 
       {/* Buscador */}
       <div className="flex flex-wrap items-center gap-4">
-        <Buscador valor={busquedaPersonal} onChange={setBusquedaPersonal} placeholder="Buscar por nombre o apellido..." />
+        <Buscador value={busquedaPersonal} onChange={setBusquedaPersonal} placeholder="Buscar por nombre o apellido..." />
 
         {/* Filtro Docentes / No Docentes */}
         <div className="flex items-center flex-wrap gap-1 p-1 rounded-xl bg-surface-container border border-outline-variant">

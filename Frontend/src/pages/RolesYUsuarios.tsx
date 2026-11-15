@@ -7,6 +7,7 @@ import { apiFetch, ApiError } from '../services/api';
 import type { Usuario } from '../types/Usuario';
 import type { Rol, RolDetalle } from '../types/Rol';
 import type { Permiso } from '../types/Permiso';
+import { Buscador } from '../components/elements/Buscador';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import UsuarioModal from '../components/modals/UsuarioModal';
 import PanelRoles from '../components/cards/PanelRoles';
@@ -14,7 +15,6 @@ import PanelPermisos from '../components/cards/PanelPermisos';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import { TOAST } from '../constants/toastMessages';
 import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
-import Buscador from '../components/elements/Buscador';
 import { useAuth } from '../hooks/useAuth';
 
 function RolesYUsuarios() {
@@ -64,14 +64,9 @@ function RolesYUsuarios() {
 
   const handleEliminarUsuario = async () => {
     if (!usuarioAEliminar) return;
-    const usuarioActual = usuarios.find(u => u.id === usuarioAEliminar);
     try {
       const desactivado = await apiFetch<Usuario>(`/usuarios/${usuarioAEliminar}`, { method: 'PATCH' });
-      // PATCH devuelve el usuario sin el Personal anidado (solo lo traen el listado y el
-      // detalle): se reutiliza el que ya teníamos en memoria para no perderlo del estado local.
-      setUsuarios(prev => (prev ?? []).map(u =>
-        u.id === usuarioAEliminar ? { ...desactivado, personal: usuarioActual?.personal ?? u.personal } : u
-      ));
+      setUsuarios(prev => (prev ?? []).map(u => u.id === usuarioAEliminar ? desactivado : u));
       mostrarToast(TOAST.USUARIO_ELIMINADO);
     } catch (e) {
       mostrarError(e instanceof ApiError ? e.message : 'No se pudo eliminar el usuario.');
@@ -82,18 +77,13 @@ function RolesYUsuarios() {
 
   const handleGuardarUsuario = async () => {
     if (!validarUsuario() || !usuarioEditando) return;
-    const usuarioActual = usuarios.find(u => u.id === usuarioEditando);
 
     try {
       const actualizado = await apiFetch<Usuario>(`/usuarios/${usuarioEditando}`, {
         method: 'PUT',
         body: JSON.stringify({ contrasenia: formUsuario.contrasenia }),
       });
-      // PUT devuelve el usuario sin el Personal anidado (solo lo traen el listado y el
-      // detalle): se reutiliza el que ya teníamos en memoria para no perderlo del estado local.
-      setUsuarios(prev => (prev ?? []).map(u =>
-        u.id === usuarioEditando ? { ...actualizado, personal: usuarioActual?.personal ?? u.personal } : u
-      ));
+      setUsuarios(prev => (prev ?? []).map(u => u.id === usuarioEditando ? actualizado : u));
       cerrarModalUsuario();
       mostrarToast(TOAST.USUARIO_MODIFICADO);
     } catch (e) {
@@ -147,7 +137,7 @@ function RolesYUsuarios() {
           <>
             {/* SearchBar */}
             <div className="px-4 pt-3 pb-2 bg-surface-container border-b border-outline-variant">
-              <Buscador valor={busquedaUsuarios} onChange={setBusquedaUsuarios} placeholder="Buscar por nombre o apellido..." />
+              <Buscador value={busquedaUsuarios} onChange={setBusquedaUsuarios} placeholder="Buscar por nombre o apellido..." />
             </div>
 
             {/* Barra superior: contador */}

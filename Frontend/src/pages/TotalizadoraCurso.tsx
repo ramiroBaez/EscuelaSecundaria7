@@ -8,7 +8,7 @@ import type { Totalizadora } from '../types/Reportes';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import CicloEnVista from '../components/elements/CicloEnVista';
 import EstadoBadge from '../components/elements/EstadoBadge';
-import Buscador from '../components/elements/Buscador';
+import { Buscador } from '';
 import { abreviarPeriodo } from '../constants/periodoCargaForm';
 import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
 
@@ -78,7 +78,7 @@ function TotalizadoraCurso() {
 
       {estudiantes.length > 0 && (
         <Buscador
-          valor={busquedaMatriculados}
+          value={busquedaMatriculados}
           onChange={setBusquedaMatriculados}
           placeholder="Buscar por nombre o apellido..."
         />

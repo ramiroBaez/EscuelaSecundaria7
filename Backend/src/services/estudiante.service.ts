@@ -13,6 +13,7 @@ import { calcularEdad } from "../utils/fechas";
  */
 const estudianteListadoInclude = {
   domicilio: true,
+  contactosEmergencia: true,
 } satisfies Prisma.EstudianteInclude;
 
 /**

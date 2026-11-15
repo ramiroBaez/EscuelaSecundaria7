@@ -11,30 +11,19 @@ import { validarCarga } from "./cargaReglas.service";
 import { CargaNumerica } from "../types/cargaNumerica.types";
 
 /**
- * Relaciones cargadas en el LISTADO general (getAll):
- * las dos entidades "padre" a las que pertenece.
+ * Relaciones cargadas en el listado y el detalle de CargaNumerica
+ * (las dos entidades "padre" a las que pertenece).
  */
-const cargaNumericaListadoInclude = {
-  inscripcion: true,
-  periodoCarga: true,
-} satisfies Prisma.CargaNumericaInclude;
-
-/**
- * Relaciones cargadas en el DETALLE (getById).
- * CargaNumerica no tiene hijos: coincide con el listado.
- */
-const cargaNumericaDetalleInclude = {
+const cargaNumericaInclude = {
   inscripcion: true,
   periodoCarga: true,
 } satisfies Prisma.CargaNumericaInclude;
 
 export type CargaNumericaListado = Prisma.CargaNumericaGetPayload<{
-  include: typeof cargaNumericaListadoInclude;
+  include: typeof cargaNumericaInclude;
 }>;
 
-export type CargaNumericaDetalle = Prisma.CargaNumericaGetPayload<{
-  include: typeof cargaNumericaDetalleInclude;
-}>;
+export type CargaNumericaDetalle = CargaNumericaListado;
 
 /**
  * Corta con 404 si la fila no existe o queda fuera del alcance del usuario.
@@ -54,7 +43,7 @@ async function asegurarEnAlcance(id: number, alcance: Alcance): Promise<void> {
 }
 
 export async function getAll(alcance: Alcance = ALCANCE_TOTAL): Promise<CargaNumericaListado[]> {
-  return prisma.cargaNumerica.findMany({ where: filtroCargaPorCursada(alcance), include: cargaNumericaListadoInclude });
+  return prisma.cargaNumerica.findMany({ where: filtroCargaPorCursada(alcance), include: cargaNumericaInclude });
 }
 
 export async function getById(
@@ -63,7 +52,7 @@ export async function getById(
 ): Promise<CargaNumericaDetalle> {
   const dato = await prisma.cargaNumerica.findFirst({
     where: { id, ...filtroCargaPorCursada(alcance) },
-    include: cargaNumericaDetalleInclude,
+    include: cargaNumericaInclude,
   });
 
   if (!dato) {

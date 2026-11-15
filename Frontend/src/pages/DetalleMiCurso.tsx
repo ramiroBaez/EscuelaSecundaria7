@@ -6,9 +6,9 @@ import { nombreCurso, type Curso } from '../types/Curso';
 import type { AsistenciaInstitucional } from '../types/AsistenciaInstitucional';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import EstadoCarga from '../components/elements/EstadoCarga';
+import { Buscador } from '../components/elements/Buscador';
 import { formatFecha, hoyISO } from '../constants/fechas';
 import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
-import Buscador from '../components/elements/Buscador';
 
 // Detalle de un curso desde "Mis Cursos" (Seguimiento y Evaluación): listado de sus
 // matriculados, de solo lectura, con acceso a pasar lista. No depende de Estructura
@@ -99,7 +99,7 @@ function DetalleMiCurso() {
 
       {/* Buscador */}
       {matriculados.length > 0 && (
-        <Buscador valor={busquedaMatriculados} onChange={setBusquedaMatriculados} placeholder="Buscar por nombre o apellido..." />
+        <Buscador value={busquedaMatriculados} onChange={setBusquedaMatriculados} placeholder="Buscar por nombre o apellido..." />
       )}
 
       {/* Contador */}

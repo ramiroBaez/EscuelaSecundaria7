@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useApiFetch } from '../hooks/useApiFetch';
-import { useApiFetchMany } from '../hooks/useApiFetchMany';
 import { useToast } from '../hooks/useToast';
 import { useBusqueda } from '../hooks/useBusqueda';
 import { useAuth } from '../hooks/useAuth';
@@ -18,10 +17,11 @@ import type { BloqueHorario } from '../types/BloqueHorario';
 import type { PeriodoCarga } from '../types/PeriodoCarga';
 import type { CargaValorativa } from '../types/CargaValorativa';
 import type { CargaNumerica } from '../types/CargaNumerica';
-import type { AsignacionHoraria, AsignacionHorariaDetalle } from '../types/AsignacionHoraria';
+import type { AsignacionHoraria } from '../types/AsignacionHoraria';
 import type { Personal } from '../types/Personal';
 import type { Aula } from '../types/Aula';
 import { cicloLectivoActual, type CicloLectivo } from '../types/CicloLectivo';
+import { Buscador } from '../components/elements/Buscador';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import SeleccionEstudianteInscripcionModal from '../components/modals/SeleccionEstudianteInscripcionModal';
 import type { CursadaOpcion } from '../types/Cursada';
@@ -32,7 +32,6 @@ import { diasHasta, hoyISO } from '../constants/fechas';
 import { SOLO_NUMEROS } from '../constants/regexPatterns';
 import { abreviarPeriodo } from '../constants/periodoCargaForm';
 import { asignacionQueCubreCursada, asignacionPreceptorDeCurso } from '../constants/cursadasCobertura';
-import Buscador from '../components/elements/Buscador';
 import CicloEnVista from '../components/elements/CicloEnVista';
 
 function GestionInscripcionesCursada() {
@@ -44,7 +43,6 @@ function GestionInscripcionesCursada() {
   const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/cursadas');
   const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/materias');
   const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useApiFetch<Estudiante[]>('/estudiantes');
-  const { data: estudiantesCompletosData, loading: loadingEstudiantesCompletos, error: errorEstudiantesCompletos } = useApiFetch<Estudiante[]>('/estudiantes');
   const { data: matriculasData, setData: setMatriculas, loading: loadingMatriculas, error: errorMatriculas } = useApiFetch<Matricula[]>('/matriculas');
   const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useApiFetch<Inscripcion[]>('/inscripciones');
   const { data: bloquesData, loading: loadingBloques, error: errorBloques } = useApiFetch<BloqueHorario[]>('/bloques-horarios');
@@ -64,7 +62,6 @@ function GestionInscripcionesCursada() {
   const cursadas = cursadasData ?? [];
   const materias = materiasData ?? [];
   const estudiantes = estudiantesData ?? [];
-  const estudiantesCompletos = estudiantesCompletosData ?? [];
   const inscripciones = inscripcionesData ?? [];
   const bloques = bloquesData ?? [];
   const ciclos = ciclosData ?? [];
@@ -72,7 +69,7 @@ function GestionInscripcionesCursada() {
   const cargasValorativas = cargasValorativasData ?? [];
   const cargasNumericas = cargasNumericasData ?? [];
   const aulas = aulasData ?? [];
-  const horariosDetalle = horariosDetalleData ?? [];
+  const horarios = horariosData ?? [];
   const personal = personalData ?? [];
 
   const curso = cursos.find(c => String(c.id) === cursoId);
@@ -80,12 +77,12 @@ function GestionInscripcionesCursada() {
 
   // Profesor a cargo: la asignación horaria de tipo Profesor, vigente, cuyos bloques cubren
   // esta cursada (mismo criterio que se usa para no permitir cursadas duplicadas al asignar).
-  const asignacionProfesor = cursada ? asignacionQueCubreCursada(cursada.id, horariosDetalle) : undefined;
+  const asignacionProfesor = cursada ? asignacionQueCubreCursada(cursada.id, horarios) : undefined;
   const profesorACargo = asignacionProfesor ? personal.find(p => p.id === asignacionProfesor.personalId) : undefined;
 
   // Preceptor a cargo del curso de esta cursada (a diferencia del profesor, está a cargo de
   // uno o más cursos enteros, no de una cursada puntual).
-  const asignacionPreceptor = curso ? asignacionPreceptorDeCurso(curso.id, horariosDetalle) : undefined;
+  const asignacionPreceptor = curso ? asignacionPreceptorDeCurso(curso.id, horarios) : undefined;
   const preceptorACargo = asignacionPreceptor ? personal.find(p => p.id === asignacionPreceptor.personalId) : undefined;
 
   const esCicloActualEfectivo = cursada !== undefined && cursada.cicloLectivoId === cicloLectivoActual(ciclos)?.id;
@@ -93,7 +90,6 @@ function GestionInscripcionesCursada() {
 
   const nombreMateria = (materiaId: number) => materias.find(m => m.id === materiaId)?.nombre ?? '—';
   const estudianteDe = (dni: number) => estudiantes.find(e => e.dni === dni);
-  const estudianteCompletoDe = (dni: number) => estudiantesCompletos.find(e => e.dni === dni);
 
   const inscripcionesDeCursada = cursada ? inscripciones.filter(i => i.cursadaId === cursada.id) : [];
 
@@ -273,7 +269,7 @@ function GestionInscripcionesCursada() {
   const [errorNotaFinal, setErrorNotaFinal] = useState<string | undefined>(undefined);
 
   const inscripcionEnDetalle = inscripcionesDeCursada.find(i => i.id === detalleAbierto);
-  const estudianteEnDetalle = inscripcionEnDetalle ? estudianteCompletoDe(inscripcionEnDetalle.estudianteDni) : undefined;
+  const estudianteEnDetalle = inscripcionEnDetalle ? estudianteDe(inscripcionEnDetalle.estudianteDni) : undefined;
 
   const abrirDetalle = (inscripcion: Inscripcion) => {
     setDetalleAbierto(inscripcion.id);
@@ -410,7 +406,7 @@ function GestionInscripcionesCursada() {
 
       {/* Buscador */}
       {inscripcionesDeCursada.length > 0 && (
-        <Buscador valor={busquedaInscripciones} onChange={setBusquedaInscripciones} placeholder="Buscar por nombre o apellido..." />
+        <Buscador value={busquedaInscripciones} onChange={setBusquedaInscripciones} placeholder="Buscar por nombre o apellido..." />
       )}
 
       {/* Contador */}

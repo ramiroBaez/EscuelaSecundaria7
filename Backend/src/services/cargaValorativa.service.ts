@@ -11,30 +11,19 @@ import { validarCarga } from "./cargaReglas.service";
 import { CargaValorativa } from "../types/cargaValorativa.types";
 
 /**
- * Relaciones cargadas en el LISTADO general (getAll):
- * las dos entidades "padre" a las que pertenece.
+ * Relaciones cargadas en el listado y el detalle de CargaValorativa
+ * (las dos entidades "padre" a las que pertenece).
  */
-const cargaValorativaListadoInclude = {
-  inscripcion: true,
-  periodoCarga: true,
-} satisfies Prisma.CargaValorativaInclude;
-
-/**
- * Relaciones cargadas en el DETALLE (getById).
- * CargaValorativa no tiene hijos: coincide con el listado.
- */
-const cargaValorativaDetalleInclude = {
+const cargaValorativaInclude = {
   inscripcion: true,
   periodoCarga: true,
 } satisfies Prisma.CargaValorativaInclude;
 
 export type CargaValorativaListado = Prisma.CargaValorativaGetPayload<{
-  include: typeof cargaValorativaListadoInclude;
+  include: typeof cargaValorativaInclude;
 }>;
 
-export type CargaValorativaDetalle = Prisma.CargaValorativaGetPayload<{
-  include: typeof cargaValorativaDetalleInclude;
-}>;
+export type CargaValorativaDetalle = CargaValorativaListado;
 
 /**
  * Corta con 404 si la fila no existe o queda fuera del alcance del usuario.
@@ -54,7 +43,7 @@ async function asegurarEnAlcance(id: number, alcance: Alcance): Promise<void> {
 }
 
 export async function getAll(alcance: Alcance = ALCANCE_TOTAL): Promise<CargaValorativaListado[]> {
-  return prisma.cargaValorativa.findMany({ where: filtroCargaPorCursada(alcance), include: cargaValorativaListadoInclude });
+  return prisma.cargaValorativa.findMany({ where: filtroCargaPorCursada(alcance), include: cargaValorativaInclude });
 }
 
 export async function getById(
@@ -63,7 +52,7 @@ export async function getById(
 ): Promise<CargaValorativaDetalle> {
   const dato = await prisma.cargaValorativa.findFirst({
     where: { id, ...filtroCargaPorCursada(alcance) },
-    include: cargaValorativaDetalleInclude,
+    include: cargaValorativaInclude,
   });
 
   if (!dato) {

@@ -18,18 +18,18 @@ import type {
 } from "../validations/auth.validation";
 
 /** Relaciones necesarias para resolver la identidad y los permisos efectivos. */
-const usuarioAuthInclude = {
+export const usuarioAuthInclude = {
   personal: true,
   roles: { include: { permisos: true } },
 } satisfies Prisma.UsuarioInclude;
 
-type UsuarioAuth = Prisma.UsuarioGetPayload<{ include: typeof usuarioAuthInclude }>;
+export type UsuarioAuth = Prisma.UsuarioGetPayload<{ include: typeof usuarioAuthInclude }>;
 
 /**
  * Proyecta un Usuario de Prisma a su forma pública.
  * NUNCA incluye el campo `contrasenia`.
  */
-function aUsuarioPublico(usuario: Omit<UsuarioAuth, "contrasenia">): UsuarioAutenticado {
+export function aUsuarioPublico(usuario: Omit<UsuarioAuth, "contrasenia">): UsuarioAutenticado {
   // Un usuario puede tener varios roles: sus permisos efectivos son la UNIÓN.
   const permisos = [
     ...new Set(usuario.roles.flatMap((rol) => rol.permisos.map((permiso) => permiso.codigo))),

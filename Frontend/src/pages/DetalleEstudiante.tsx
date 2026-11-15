@@ -6,7 +6,6 @@ import { useAuth } from '../hooks/useAuth';
 import { PERMISOS } from '../constants/permisos';
 import { apiFetch, ApiError } from '../services/api';
 import type { Estudiante, EstudianteDetalle } from '../types/Estudiante';
-import type { ContactoEmergencia } from '../types/ContactoEmergencia';
 import { evaluarElegibilidadCursada, promedioCargaHorariaCiclo, TOPE_INTENSIFICACIONES_SIMULTANEAS, type Inscripcion, type EstadoInscripcion, type TipoInscripcion } from '../types/Inscripcion';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
@@ -40,7 +39,6 @@ function DetalleEstudiante() {
   const navigate = useNavigate();
   const { tienePermiso } = useAuth();
   const { data, loading, error } = useApiFetch<Estudiante[]>('/estudiantes');
-  const { data: contactosData, setData: setContactos, loading: loadingContactos, error: errorContactos } = useApiFetch<ContactoEmergencia[]>('/contactos-emergencia');
   const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useApiFetch<Inscripcion[]>('/inscripciones');
   const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/cursadas');
   const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/materias');
@@ -60,7 +58,6 @@ function DetalleEstudiante() {
   const [filtroEstado, setFiltroEstado]       = useState<EstadoInscripcion | 'Todos'>('Todos');
   const [seleccionCursadaAbierta, setSeleccionCursadaAbierta] = useState(false);
 
-  const contactos  = contactosData  ?? [];
   const cicloActual = cicloLectivoActual(ciclosData ?? []);
 
   const { mostrarToast, mostrarError } = useToast();
@@ -82,7 +79,7 @@ function DetalleEstudiante() {
     setEstudiante(found ?? null);
   }
 
-  const contactosDelEstudiante = estudiante ? contactos.filter(c => c.estudianteDni === estudiante.dni && c.activo) : [];
+  const contactosDelEstudiante = estudiante ? estudiante.contactosEmergencia.filter(c => c.activo) : [];
   const domicilioDelEstudiante = estudiante?.domicilio;
 
   // ── Guardar ───────────────────────────────────────────────────────────────
@@ -120,12 +117,6 @@ function DetalleEstudiante() {
         body: JSON.stringify(datosPrincipales),
       });
       setEstudiante(actualizado);
-
-      // El detalle devuelto trae los contactos (activos y dados de baja), sin el `estudiante` anidado.
-      setContactos(prev => [
-        ...(prev ?? []).filter(c => c.estudianteDni !== actualizado.dni),
-        ...actualizado.contactosEmergencia.map(c => ({ ...c, estudiante: actualizado })),
-      ]);
 
       cerrarModal();
       mostrarToast(TOAST.ESTUDIANTE_MODIFICADO);
@@ -200,11 +191,11 @@ function DetalleEstudiante() {
 
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  const cargando = loading || loadingContactos ||
+  const cargando = loading ||
                    loadingInscripciones || loadingCursadas || loadingMaterias ||
                    loadingCursos || loadingPeriodos || loadingCargasNum || loadingCargasVal ||
                    loadingBloques || loadingCiclos || loadingMatriculas || loadingAulas;
-  const conError = error || errorContactos ||
+  const conError = error ||
                    errorInscripciones || errorCursadas || errorMaterias ||
                    errorCursos || errorPeriodos || errorCargasNum || errorCargasVal ||
                    errorBloques || errorCiclos || errorMatriculas || errorAulas;

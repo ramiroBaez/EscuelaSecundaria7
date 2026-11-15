@@ -10,11 +10,13 @@ import {
 
 /**
  * Relaciones cargadas en el LISTADO general (getAll):
- * solo las entidades "padre" a las que pertenece, para no sobrecargar la consulta.
+ * padres + bloques horarios y cursos (para evitar N+1 en el cliente).
  */
 const asignacionHorariaListadoInclude = {
   personal: true,
   titular: true,
+  bloquesHorarios: true,
+  cursos: true,
 } satisfies Prisma.AsignacionHorariaInclude;
 
 /**
@@ -184,10 +186,11 @@ export async function create(datos: AsignacionHorariaCreate): Promise<Asignacion
       bloquesHorarios: { connect: conectarIds(bloqueHorarioIds) },
       cursos: { connect: conectarIds(cursoIds) },
     },
+    include: asignacionHorariaListadoInclude,
   });
 }
 
-export async function update(id: number, datos: AsignacionHorariaUpdate): Promise<AsignacionHoraria> {
+export async function update(id: number, datos: AsignacionHorariaUpdate): Promise<AsignacionHorariaListado> {
   const actual = await prisma.asignacionHoraria.findUnique({
     where: { id },
     include: { bloquesHorarios: { select: { id: true } }, cursos: { select: { id: true } } },
@@ -216,6 +219,7 @@ export async function update(id: number, datos: AsignacionHorariaUpdate): Promis
       ...(bloqueHorarioIds ? { bloquesHorarios: { set: conectarIds(bloqueHorarioIds) } } : {}),
       ...(cursoIds ? { cursos: { set: conectarIds(cursoIds) } } : {}),
     },
+    include: asignacionHorariaListadoInclude,
   });
 }
 

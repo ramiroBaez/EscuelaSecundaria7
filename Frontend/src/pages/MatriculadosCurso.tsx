@@ -7,7 +7,7 @@ import EstadoBadge from '../components/elements/EstadoBadge';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { formatFecha } from '../constants/fechas';
 import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
-import Buscador from '../components/elements/Buscador';
+import { Buscador } from '';
 
 function MatriculadosCurso() {
   const { id } = useParams<{ id: string }>();
@@ -78,7 +78,7 @@ function MatriculadosCurso() {
 
       {/* Buscador */}
       {matriculados.length > 0 && (
-        <Buscador valor={busquedaMatriculados} onChange={setBusquedaMatriculados} placeholder="Buscar por nombre o apellido..." />
+        <Buscador value={busquedaMatriculados} onChange={setBusquedaMatriculados} placeholder="Buscar por nombre o apellido..." />
       )}
 
       {/* Contador */}

@@ -64,10 +64,6 @@ function Login() {
                             Accedé con tu cuenta institucional.
                         </p>
                     </div>
-
-                    <p className="font-body text-body-sm text-on-login-hero/60">
-                        {/*para hacer bulto*/}
-                    </p>
                 </div>
 
                 {/* Formulario */}

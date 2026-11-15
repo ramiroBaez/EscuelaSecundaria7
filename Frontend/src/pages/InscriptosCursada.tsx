@@ -64,7 +64,7 @@ function InscriptosCursada() {
   const cargasValorativas = cargasValorativasData ?? [];
   const cargasNumericas = cargasNumericasData ?? [];
   const cargasIntensificacion = cargasIntensificacionData ?? [];
-  const horariosDetalle = horariosDetalleData ?? [];
+  const horarios = horariosData ?? [];
   const personal = personalData ?? [];
 
   const cursada = cursadas.find(c => String(c.id) === cursadaId);
@@ -72,12 +72,12 @@ function InscriptosCursada() {
 
   // Profesor a cargo: la asignación horaria de tipo Profesor, vigente, cuyos bloques cubren
   // esta cursada (mismo criterio que se usa para no permitir cursadas duplicadas al asignar).
-  const asignacionProfesor = cursada ? asignacionQueCubreCursada(cursada.id, horariosDetalle) : undefined;
+  const asignacionProfesor = cursada ? asignacionQueCubreCursada(cursada.id, horarios) : undefined;
   const profesorACargo = asignacionProfesor ? personal.find(p => p.id === asignacionProfesor.personalId) : undefined;
 
   // Preceptor a cargo del curso de esta cursada (a diferencia del profesor, está a cargo de
   // uno o más cursos enteros, no de una cursada puntual).
-  const asignacionPreceptor = curso ? asignacionPreceptorDeCurso(curso.id, horariosDetalle) : undefined;
+  const asignacionPreceptor = curso ? asignacionPreceptorDeCurso(curso.id, horarios) : undefined;
   const preceptorACargo = asignacionPreceptor ? personal.find(p => p.id === asignacionPreceptor.personalId) : undefined;
 
   // El período de carga vigente es el que, para el ciclo lectivo de esta cursada,

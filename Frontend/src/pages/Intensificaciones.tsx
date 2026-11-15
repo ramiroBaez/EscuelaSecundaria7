@@ -10,10 +10,10 @@ import type { Inscripcion } from '../types/Inscripcion';
 import type { PeriodoCarga } from '../types/PeriodoCarga';
 import type { CargaIntensificacion } from '../types/CargaIntensificacion';
 import EstadoCarga from '../components/elements/EstadoCarga';
+import { Buscador } from '../components/elements/Buscador';
 import { diasHasta } from '../constants/fechas';
 import { abreviarPeriodo } from '../constants/periodoCargaForm';
 import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
-import Buscador from '../components/elements/Buscador';
 
 // Totalizadora de intensificaciones: misma idea que la Totalizadora de Cursadas (ver
 // TotalizadoraCurso), pero solo con las inscripciones de tipo "Intensifica" de los
@@ -190,7 +190,7 @@ function Intensificaciones() {
 
       {/* Buscador */}
       {matriculados.length > 0 && (
-            <Buscador valor={busquedaMatriculados} onChange={setBusquedaMatriculados} placeholder="Buscar por nombre o apellido..." />
+            <Buscador value={busquedaMatriculados} onChange={setBusquedaMatriculados} placeholder="Buscar por nombre o apellido..." />
           )}
 
           {/* Contador */}

@@ -20,12 +20,12 @@ export interface Estudiante extends Persona {
   /** Puede ser compartido con hermanos que viven en el mismo domicilio. */
   domicilioId: number;
   domicilio: Domicilio;
+  /** Al menos uno activo. */
+  contactosEmergencia: ContactoEmergencia[];
 }
 
 export interface EstudianteDetalle extends Estudiante {
   asistencias: AsistenciaInstitucional[];
-  /** Al menos uno activo. */
-  contactosEmergencia: ContactoEmergencia[];
   inscripciones: Inscripcion[];
   inscripcionesMesa: InscripcionMesa[];
   matriculas: Matricula[];

@@ -92,7 +92,7 @@ export async function asegurarOtroAdministrador(
   }
 }
 
-export async function update(id: number, datos: UsuarioUpdate): Promise<UsuarioPublico> {
+export async function update(id: number, datos: UsuarioUpdate): Promise<UsuarioListado> {
   const { rolIds, contrasenia, activo } = datos;
 
   let rolesNuevos: { id: number; nombre: string }[] | undefined;
@@ -129,16 +129,22 @@ export async function update(id: number, datos: UsuarioUpdate): Promise<UsuarioP
       ...(rolesNuevos ? { roles: { set: rolesNuevos.map((rol) => ({ id: rol.id })) } } : {}),
     },
     omit: usuarioOmit,
+    include: usuarioListadoInclude,
   });
 }
 
 /** Baja lógica: marca el usuario como inactivo sin borrarlo. */
-export async function desactivar(id: number): Promise<UsuarioPublico> {
+export async function desactivar(id: number): Promise<UsuarioListado> {
   await asegurarOtroAdministrador(id, false, true);
-  return prisma.usuario.update({ where: { id }, data: { activo: false }, omit: usuarioOmit });
+  return prisma.usuario.update({
+    where: { id },
+    data: { activo: false },
+    omit: usuarioOmit,
+    include: usuarioListadoInclude,
+  });
 }
 
-export async function remove(id: number): Promise<UsuarioPublico> {
+export async function remove(id: number): Promise<UsuarioListado> {
   await asegurarOtroAdministrador(id, false, false);
-  return prisma.usuario.delete({ where: { id }, omit: usuarioOmit });
+  return prisma.usuario.delete({ where: { id }, omit: usuarioOmit, include: usuarioListadoInclude });
 }

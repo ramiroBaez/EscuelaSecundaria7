@@ -8,7 +8,7 @@ import { useAuth } from '../hooks/useAuth';
 import { apiFetch, ApiError } from '../services/api';
 import { PERMISOS } from '../constants/permisos';
 import type { Estudiante, EstudianteDetalle } from '../types/Estudiante';
-import type { ContactoEmergencia } from '../types/ContactoEmergencia';
+import { Buscador } from '../components/elements/Buscador';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import EstudianteModal from '../components/modals/EstudianteModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
@@ -16,7 +16,6 @@ import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
 import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
 import { calcularEdad } from '../constants/fechas';
-import Buscador from '../components/elements/Buscador';
 
 function GestionEstudiantes() {
   const navigate = useNavigate();
@@ -75,8 +74,7 @@ function GestionEstudiantes() {
 
   const handleAbrirEdicion = (id: number) => {
     const completo = estudiantesCompletos.find(e => e.id === id);
-    const contactosDelEstudiante = (contactosData ?? []).filter(c => c.estudianteDni === completo?.dni && c.activo);
-    if (completo) abrirModalEdicion(completo, contactosDelEstudiante, completo.domicilio);
+    if (completo) abrirModalEdicion(completo, completo.contactosEmergencia.filter(c => c.activo), completo.domicilio);
   };
 
   // ── Guardar ───────────────────────────────────────────────────────────────
@@ -125,12 +123,6 @@ function GestionEstudiantes() {
         });
         setEstudiantes(prev => [...(prev ?? []), estudianteGuardado]);
       }
-
-      // El detalle devuelto trae los contactos (activos y dados de baja), sin el `estudiante` anidado.
-      setContactos(prev => [
-        ...(prev ?? []).filter(c => c.estudianteDni !== estudianteGuardado.dni),
-        ...estudianteGuardado.contactosEmergencia.map(c => ({ ...c, estudiante: estudianteGuardado })),
-      ]);
 
       cerrarModal();
       mostrarToast(modoEdicion ? TOAST.ESTUDIANTE_MODIFICADO : TOAST.ESTUDIANTE_CREADO);
@@ -187,7 +179,7 @@ function GestionEstudiantes() {
       </div>
 
       {/* Buscador */}
-      <Buscador valor={busqueda} onChange={setBusqueda} placeholder="Buscar por nombre o apellido..." />
+      <Buscador value={busqueda} onChange={setBusqueda} placeholder="Buscar por nombre o apellido..." />
 
       {/* Chip de filtro activo */}
       {filtroEstado && (

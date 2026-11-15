@@ -3,6 +3,7 @@ import jwt from "jsonwebtoken";
 import { prisma } from "../config/prisma";
 import { env } from "../config/env";
 import { NoAutenticadoError, NoAutorizadoError } from "../errors/app.error";
+import { aUsuarioPublico, usuarioAuthInclude } from "../services/auth.service";
 import type { PayloadToken, UsuarioAutenticado } from "../types/auth.types";
 
 const PREFIJO_BEARER = "Bearer ";
@@ -43,10 +44,7 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
     where: { id: payload.usuarioId },
     // Nunca se carga el hash de la contraseña fuera del login.
     omit: { contrasenia: true },
-    include: {
-      personal: true,
-      roles: { include: { permisos: true } },
-    },
+    include: usuarioAuthInclude,
   });
 
   if (!usuario) {
@@ -59,21 +57,7 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
     throw new NoAutenticadoError("El usuario está inactivo");
   }
 
-  // Un usuario puede tener varios roles (M-N): sus permisos efectivos son la
-  // UNIÓN de los permisos de todos ellos, sin duplicados.
-  const permisos = [
-    ...new Set(usuario.roles.flatMap((rol) => rol.permisos.map((permiso) => permiso.codigo))),
-  ];
-
-  req.usuario = {
-    id: usuario.id,
-    personalId: usuario.personalId,
-    email: usuario.personal.email,
-    nombre: usuario.personal.nombre,
-    apellido: usuario.personal.apellido,
-    roles: usuario.roles.map((rol) => rol.nombre),
-    permisos,
-  };
+  req.usuario = aUsuarioPublico(usuario);
 
   return next();
 }
