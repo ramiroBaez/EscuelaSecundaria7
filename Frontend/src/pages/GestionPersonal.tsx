@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApiFetch } from '../hooks/useApiFetch';
-import { useApiFetchMany } from '../hooks/useApiFetchMany';
 import { usePersonalModal } from '../hooks/usePersonalModal';
 import { useBusqueda } from '../hooks/useBusqueda';
 import { useToast } from '../hooks/useToast';
@@ -11,7 +10,7 @@ import { sincronizarAsignaciones } from '../services/asignaciones';
 import { GESTION } from '../constants/roles';
 import type { Personal } from '../types/Personal';
 import type { Usuario } from '../types/Usuario';
-import type { AsignacionHoraria, AsignacionHorariaDetalle } from '../types/AsignacionHoraria';
+import type { AsignacionHoraria } from '../types/AsignacionHoraria';
 import type { BloqueHorario } from '../types/BloqueHorario';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
@@ -24,6 +23,7 @@ import PersonalModal from '../components/modals/PersonalModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import EstadoCarga from '../components/elements/EstadoCarga';
+import { Buscador } from '../components/elements/Buscador';
 import { TOAST } from '../constants/toastMessages';
 import { formatFecha } from '../constants/fechas';
 import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
@@ -46,11 +46,7 @@ function GestionPersonal() {
   const ciclos = ciclosData ?? [];
   const cicloActualId = cicloLectivoActual(ciclos)?.id;
 
-  // El listado de AsignacionHoraria no trae bloquesHorarios/cursos: hace falta el detalle de
-  // cada una para poder editar/mostrar coberturas.
-  const { data: horariosDetalleData, recargar: recargarHorariosDetalle } =
-    useApiFetchMany<AsignacionHorariaDetalle>('/asignaciones-horarias', (horariosData ?? []).map(h => h.id));
-  const horarios = horariosDetalleData ?? [];
+  const horarios = horariosData ?? [];
 
   const horariosDe = (personalId: number) => horarios.filter(h => h.personalId === personalId);
   const esDocente = (personalId: number) => horariosDe(personalId).some(h => h.tipoCargo === 'Profesor');
@@ -152,10 +148,7 @@ function GestionPersonal() {
         form.horarios,
         [...(bloquesData ?? [])],
       );
-      // Las editadas en el lugar conservan su id: se fuerza a `useApiFetchMany` a volver a pedir
-      // el detalle (bloquesHorarios/cursos/suplentes) aunque el listado no cambie de ids.
       setHorarios(prev => [...(prev ?? []).filter(h => h.personalId !== persona.id), ...nuevosHorarios]);
-      recargarHorariosDetalle();
 
       setUsuarios(prev => {
         const lista = prev ?? [];
@@ -189,11 +182,7 @@ function GestionPersonal() {
       const usuarioAsociado = usuarios.find(u => u.personalId === personalAEliminar);
       if (usuarioAsociado) {
         const usuarioDesactivado = await apiFetch<Usuario>(`/usuarios/${usuarioAsociado.id}`, { method: 'PATCH' });
-        // PATCH devuelve el usuario sin el Personal anidado (solo lo traen el listado y el
-        // detalle): se reutiliza el que ya teníamos en memoria para no perderlo del estado local.
-        setUsuarios(prev => (prev ?? []).map(u =>
-          u.id === usuarioAsociado.id ? { ...usuarioDesactivado, personal: usuarioAsociado.personal } : u
-        ));
+        setUsuarios(prev => (prev ?? []).map(u => u.id === usuarioAsociado.id ? usuarioDesactivado : u));
       }
 
       mostrarToast(TOAST.PERSONAL_ELIMINADO);
@@ -240,46 +229,7 @@ function GestionPersonal() {
 
       {/* Buscador */}
       <div className="flex flex-wrap items-center gap-4">
-        <div style={{ position: 'relative', width: '100%', maxWidth: '480px' }}>
-          <span
-            className="material-symbols-outlined"
-            style={{
-              position: 'absolute',
-              left: '12px',
-              top: '50%',
-              transform: 'translateY(-50%)',
-              pointerEvents: 'none',
-              fontSize: '20px',
-              color: 'var(--on-surface-variant)',
-              lineHeight: 1,
-            }}
-            aria-hidden="true"
-          >
-            search
-          </span>
-          <input
-            type="text"
-            value={busquedaPersonal}
-            onChange={(e) => setBusquedaPersonal(e.target.value)}
-            placeholder="Buscar por nombre o apellido..."
-            style={{
-              display: 'block',
-              width: '100%',
-              boxSizing: 'border-box',
-              paddingTop: '8px',
-              paddingBottom: '8px',
-              paddingLeft: '44px',
-              paddingRight: '16px',
-              color: 'var(--on-surface)',
-              backgroundColor: 'var(--surface-container)',
-              border: '1px solid var(--outline-variant)',
-              borderRadius: '12px',
-              fontSize: '14px',
-              fontFamily: 'inherit',
-              outline: 'none',
-            }}
-          />
-        </div>
+        <Buscador value={busquedaPersonal} onChange={setBusquedaPersonal} />
 
         {/* Filtro Docentes / No Docentes */}
         <div className="flex items-center flex-wrap gap-1 p-1 rounded-xl bg-surface-container border border-outline-variant">

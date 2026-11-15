@@ -5,30 +5,19 @@ import { NoEncontradoError } from "../errors/app.error";
 import { CargaIntensificacion } from "../types/cargaIntensificacion.types";
 
 /**
- * Relaciones cargadas en el LISTADO general (getAll):
- * las dos entidades "padre" a las que pertenece.
+ * Relaciones cargadas en el listado y el detalle de CargaIntensificacion
+ * (las dos entidades "padre" a las que pertenece).
  */
-const cargaIntensificacionListadoInclude = {
-  inscripcion: true,
-  periodoCarga: true,
-} satisfies Prisma.CargaIntensificacionInclude;
-
-/**
- * Relaciones cargadas en el DETALLE (getById).
- * CargaIntensificacion no tiene hijos: coincide con el listado.
- */
-const cargaIntensificacionDetalleInclude = {
+const cargaIntensificacionInclude = {
   inscripcion: true,
   periodoCarga: true,
 } satisfies Prisma.CargaIntensificacionInclude;
 
 export type CargaIntensificacionListado = Prisma.CargaIntensificacionGetPayload<{
-  include: typeof cargaIntensificacionListadoInclude;
+  include: typeof cargaIntensificacionInclude;
 }>;
 
-export type CargaIntensificacionDetalle = Prisma.CargaIntensificacionGetPayload<{
-  include: typeof cargaIntensificacionDetalleInclude;
-}>;
+export type CargaIntensificacionDetalle = CargaIntensificacionListado;
 
 /**
  * Corta con 404 si la fila no existe o queda fuera del alcance del usuario.
@@ -48,7 +37,7 @@ async function asegurarEnAlcance(id: number, alcance: Alcance): Promise<void> {
 }
 
 export async function getAll(alcance: Alcance = ALCANCE_TOTAL): Promise<CargaIntensificacionListado[]> {
-  return prisma.cargaIntensificacion.findMany({ where: filtroCargaPorCursada(alcance), include: cargaIntensificacionListadoInclude });
+  return prisma.cargaIntensificacion.findMany({ where: filtroCargaPorCursada(alcance), include: cargaIntensificacionInclude });
 }
 
 export async function getById(
@@ -57,7 +46,7 @@ export async function getById(
 ): Promise<CargaIntensificacionDetalle> {
   const dato = await prisma.cargaIntensificacion.findFirst({
     where: { id, ...filtroCargaPorCursada(alcance) },
-    include: cargaIntensificacionDetalleInclude,
+    include: cargaIntensificacionInclude,
   });
 
   if (!dato) {

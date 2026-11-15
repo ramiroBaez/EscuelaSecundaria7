@@ -37,16 +37,4 @@ describe('loginSchema', () => {
   it('acepta una contraseña de exactamente 6 caracteres (límite)', () => {
     expect(loginSchema.safeParse({ ...valido, password: 'abcdef' }).success).toBe(true)
   })
-
-  it('recordarme vale false por defecto', () => {
-    const r = loginSchema.safeParse(valido)
-    expect(r.success).toBe(true)
-    if (r.success) expect(r.data.recordarme).toBe(false)
-  })
-
-  it('respeta recordarme cuando viene en true', () => {
-    const r = loginSchema.safeParse({ ...valido, recordarme: true })
-    expect(r.success).toBe(true)
-    if (r.success) expect(r.data.recordarme).toBe(true)
-  })
 })

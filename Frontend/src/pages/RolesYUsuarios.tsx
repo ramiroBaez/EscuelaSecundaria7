@@ -7,6 +7,7 @@ import { apiFetch, ApiError } from '../services/api';
 import type { Usuario } from '../types/Usuario';
 import type { Rol, RolDetalle } from '../types/Rol';
 import type { Permiso } from '../types/Permiso';
+import { Buscador } from '../components/elements/Buscador';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import UsuarioModal from '../components/modals/UsuarioModal';
 import PanelRoles from '../components/cards/PanelRoles';
@@ -60,14 +61,9 @@ function RolesYUsuarios() {
 
   const handleEliminarUsuario = async () => {
     if (!usuarioAEliminar) return;
-    const usuarioActual = usuarios.find(u => u.id === usuarioAEliminar);
     try {
       const desactivado = await apiFetch<Usuario>(`/usuarios/${usuarioAEliminar}`, { method: 'PATCH' });
-      // PATCH devuelve el usuario sin el Personal anidado (solo lo traen el listado y el
-      // detalle): se reutiliza el que ya teníamos en memoria para no perderlo del estado local.
-      setUsuarios(prev => (prev ?? []).map(u =>
-        u.id === usuarioAEliminar ? { ...desactivado, personal: usuarioActual?.personal ?? u.personal } : u
-      ));
+      setUsuarios(prev => (prev ?? []).map(u => u.id === usuarioAEliminar ? desactivado : u));
       mostrarToast(TOAST.USUARIO_ELIMINADO);
     } catch (e) {
       mostrarToast(e instanceof ApiError ? e.message : 'No se pudo eliminar el usuario.');
@@ -78,18 +74,13 @@ function RolesYUsuarios() {
 
   const handleGuardarUsuario = async () => {
     if (!validarUsuario() || !usuarioEditando) return;
-    const usuarioActual = usuarios.find(u => u.id === usuarioEditando);
 
     try {
       const actualizado = await apiFetch<Usuario>(`/usuarios/${usuarioEditando}`, {
         method: 'PUT',
         body: JSON.stringify({ contrasenia: formUsuario.contrasenia }),
       });
-      // PUT devuelve el usuario sin el Personal anidado (solo lo traen el listado y el
-      // detalle): se reutiliza el que ya teníamos en memoria para no perderlo del estado local.
-      setUsuarios(prev => (prev ?? []).map(u =>
-        u.id === usuarioEditando ? { ...actualizado, personal: usuarioActual?.personal ?? u.personal } : u
-      ));
+      setUsuarios(prev => (prev ?? []).map(u => u.id === usuarioEditando ? actualizado : u));
       cerrarModalUsuario();
       mostrarToast(TOAST.USUARIO_MODIFICADO);
     } catch (e) {
@@ -143,46 +134,7 @@ function RolesYUsuarios() {
           <>
             {/* SearchBar */}
             <div className="px-4 pt-3 pb-2 bg-surface-container border-b border-outline-variant">
-              <div style={{ position: 'relative', width: '100%', maxWidth: '480px' }}>
-                <span
-                  className="material-symbols-outlined"
-                  style={{
-                    position: 'absolute',
-                    left: '12px',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    pointerEvents: 'none',
-                    fontSize: '20px',
-                    color: 'var(--on-surface-variant)',
-                    lineHeight: 1,
-                  }}
-                  aria-hidden="true"
-                >
-                  search
-                </span>
-                <input
-                  type="text"
-                  value={busquedaUsuarios}
-                  onChange={e => setBusquedaUsuarios(e.target.value)}
-                  placeholder="Buscar por nombre o apellido..."
-                  style={{
-                    display: 'block',
-                    width: '100%',
-                    boxSizing: 'border-box',
-                    paddingTop: '8px',
-                    paddingBottom: '8px',
-                    paddingLeft: '44px',
-                    paddingRight: '16px',
-                    color: 'var(--on-surface)',
-                    backgroundColor: 'var(--background)',
-                    border: '1px solid var(--outline-variant)',
-                    borderRadius: '12px',
-                    fontSize: '14px',
-                    fontFamily: 'inherit',
-                    outline: 'none',
-                  }}
-                />
-              </div>
+              <Buscador value={busquedaUsuarios} onChange={setBusquedaUsuarios} fondo="background" />
             </div>
 
             {/* Barra superior: contador */}

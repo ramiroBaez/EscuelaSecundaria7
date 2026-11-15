@@ -8,7 +8,7 @@ import { useAuth } from '../hooks/useAuth';
 import { apiFetch, ApiError } from '../services/api';
 import { GESTION } from '../constants/roles';
 import type { Estudiante, EstudianteDetalle } from '../types/Estudiante';
-import type { ContactoEmergencia } from '../types/ContactoEmergencia';
+import { Buscador } from '../components/elements/Buscador';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import EstudianteModal from '../components/modals/EstudianteModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
@@ -22,7 +22,6 @@ function GestionEstudiantes() {
   const location = useLocation();
 
   const { data: estudiantesData, setData: setEstudiantes, loading, error } = useApiFetch<Estudiante[]>('/estudiantes');
-  const { data: contactosData, setData: setContactos } = useApiFetch<ContactoEmergencia[]>('/contactos-emergencia');
 
   // El listado y el detalle de Estudiante tienen la misma forma en la API real (a diferencia
   // de los mocks, que los separaba en dos archivos distintos) — una sola fuente alcanza.
@@ -71,8 +70,7 @@ function GestionEstudiantes() {
 
   const handleAbrirEdicion = (id: number) => {
     const completo = estudiantesCompletos.find(e => e.id === id);
-    const contactosDelEstudiante = (contactosData ?? []).filter(c => c.estudianteDni === completo?.dni && c.activo);
-    if (completo) abrirModalEdicion(completo, contactosDelEstudiante, completo.domicilio);
+    if (completo) abrirModalEdicion(completo, completo.contactosEmergencia.filter(c => c.activo), completo.domicilio);
   };
 
   // ── Guardar ───────────────────────────────────────────────────────────────
@@ -121,12 +119,6 @@ function GestionEstudiantes() {
         });
         setEstudiantes(prev => [...(prev ?? []), estudianteGuardado]);
       }
-
-      // El detalle devuelto trae los contactos (activos y dados de baja), sin el `estudiante` anidado.
-      setContactos(prev => [
-        ...(prev ?? []).filter(c => c.estudianteDni !== estudianteGuardado.dni),
-        ...estudianteGuardado.contactosEmergencia.map(c => ({ ...c, estudiante: estudianteGuardado })),
-      ]);
 
       cerrarModal();
       mostrarToast(modoEdicion ? TOAST.ESTUDIANTE_MODIFICADO : TOAST.ESTUDIANTE_CREADO);
@@ -181,46 +173,7 @@ function GestionEstudiantes() {
       </div>
 
       {/* Buscador */}
-      <div style={{ position: 'relative', width: '100%', maxWidth: '480px' }}>
-        <span
-          className="material-symbols-outlined"
-          style={{
-            position: 'absolute',
-            left: '12px',
-            top: '50%',
-            transform: 'translateY(-50%)',
-            pointerEvents: 'none',
-            fontSize: '20px',
-            color: 'var(--on-surface-variant)',
-            lineHeight: 1,
-          }}
-          aria-hidden="true"
-        >
-          search
-        </span>
-        <input
-          type="text"
-          value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
-          placeholder="Buscar por nombre o apellido..."
-          style={{
-            display: 'block',
-            width: '100%',
-            boxSizing: 'border-box',
-            paddingTop: '8px',
-            paddingBottom: '8px',
-            paddingLeft: '44px',
-            paddingRight: '16px',
-            color: 'var(--on-surface)',
-            backgroundColor: 'var(--surface-container)',
-            border: '1px solid var(--outline-variant)',
-            borderRadius: '12px',
-            fontSize: '14px',
-            fontFamily: 'inherit',
-            outline: 'none',
-          }}
-        />
-      </div>
+      <Buscador value={busqueda} onChange={setBusqueda} />
 
       {/* Chip de filtro activo */}
       {filtroEstado && (

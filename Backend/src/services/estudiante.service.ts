@@ -12,6 +12,7 @@ import { DomicilioCreate } from "../validations/domicilio.validation";
  */
 const estudianteListadoInclude = {
   domicilio: true,
+  contactosEmergencia: true,
 } satisfies Prisma.EstudianteInclude;
 
 /**

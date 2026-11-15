@@ -6,7 +6,7 @@ export const loginSchema = z.object({
         .string()
         .min(1, 'La contraseña es obligatoria')
         .min(6, 'La contraseña debe tener al menos 6 caracteres'),
-    recordarme: z.boolean().default(false),
 });
 
 export type LoginFormData = z.infer<typeof loginSchema>;
+

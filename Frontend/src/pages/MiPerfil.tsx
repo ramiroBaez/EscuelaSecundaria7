@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { useApiFetch } from '../hooks/useApiFetch';
-import { useApiFetchMany } from '../hooks/useApiFetchMany';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { apiFetch, ApiError } from '../services/api';
 import type { Personal } from '../types/Personal';
 import type { Usuario, UsuarioDetalle } from '../types/Usuario';
-import { situacionRevistaLabel, type AsignacionHoraria, type AsignacionHorariaDetalle } from '../types/AsignacionHoraria';
+import { situacionRevistaLabel, type AsignacionHoraria } from '../types/AsignacionHoraria';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
 import { nombreCurso, type Curso } from '../types/Curso';
@@ -112,12 +111,8 @@ function MiPerfil() {
   const materias = materiasData ?? [];
   const cursosLista = cursosData ?? [];
 
-  const idsHorariosPropios = (horariosData ?? []).filter(h => h.personalId === personalIdActual).map(h => h.id);
-  // El listado de AsignacionHoraria no trae bloquesHorarios: hace falta el detalle de cada una.
-  const { data: horariosDetalleData } = useApiFetchMany<AsignacionHorariaDetalle>('/asignaciones-horarias', idsHorariosPropios);
-
   // Vigentes primero (sin fecha de fin) y, dentro de cada grupo, de la más reciente a la más antigua.
-  const horarios = (horariosDetalleData ?? []).sort((a, b) => {
+  const horarios = (horariosData ?? []).filter(h => h.personalId === personalIdActual).sort((a, b) => {
     const aVigente = a.fechaFin === null;
     const bVigente = b.fechaFin === null;
     if (aVigente !== bVigente) return aVigente ? -1 : 1;

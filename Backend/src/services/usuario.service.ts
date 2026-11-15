@@ -59,17 +59,18 @@ export async function getById(id: number): Promise<UsuarioDetalle> {
   return dato;
 }
 
-export async function create(datos: Omit<Usuario, "id">): Promise<UsuarioPublico> {
+export async function create(datos: Omit<Usuario, "id">): Promise<UsuarioListado> {
   return prisma.usuario.create({
     data: { ...datos, contrasenia: await bcrypt.hash(datos.contrasenia, env.BCRYPT_ROUNDS) },
     omit: usuarioOmit,
+    include: usuarioListadoInclude,
   });
 }
 
 export async function update(
   id: number,
   datos: Partial<Omit<Usuario, "id">>,
-): Promise<UsuarioPublico> {
+): Promise<UsuarioListado> {
   return prisma.usuario.update({
     where: { id },
     data: {
@@ -81,14 +82,24 @@ export async function update(
         : {}),
     },
     omit: usuarioOmit,
+    include: usuarioListadoInclude,
   });
 }
 
 /** Baja lógica: marca el usuario como inactivo sin borrarlo. */
-export async function desactivar(id: number): Promise<UsuarioPublico> {
-  return prisma.usuario.update({ where: { id }, data: { activo: false }, omit: usuarioOmit });
+export async function desactivar(id: number): Promise<UsuarioListado> {
+  return prisma.usuario.update({
+    where: { id },
+    data: { activo: false },
+    omit: usuarioOmit,
+    include: usuarioListadoInclude,
+  });
 }
 
-export async function remove(id: number): Promise<UsuarioPublico> {
-  return prisma.usuario.delete({ where: { id }, omit: usuarioOmit });
+export async function remove(id: number): Promise<UsuarioListado> {
+  return prisma.usuario.delete({
+    where: { id },
+    omit: usuarioOmit,
+    include: usuarioListadoInclude,
+  });
 }

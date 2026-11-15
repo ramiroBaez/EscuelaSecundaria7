@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useApiFetch } from '../hooks/useApiFetch';
-import { useApiFetchMany } from '../hooks/useApiFetchMany';
 import { usePersonalModal } from '../hooks/usePersonalModal';
 import { useToast } from '../hooks/useToast';
 import { useAuth } from '../hooks/useAuth';
@@ -10,7 +9,7 @@ import { sincronizarAsignaciones } from '../services/asignaciones';
 import { GESTION, SOLO_ADMIN } from '../constants/roles';
 import type { Personal } from '../types/Personal';
 import type { Usuario, UsuarioDetalle } from '../types/Usuario';
-import { situacionRevistaLabel, type AsignacionHoraria, type AsignacionHorariaDetalle } from '../types/AsignacionHoraria';
+import { situacionRevistaLabel, type AsignacionHoraria } from '../types/AsignacionHoraria';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
 import { nombreCurso, type Curso } from '../types/Curso';
@@ -68,13 +67,8 @@ function DetallePersonal() {
   const ciclos = ciclosData ?? [];
   const todosLosHorarios = horariosData ?? [];
   const cicloActualId = cicloLectivoActual(ciclos)?.id;
-  // El listado de AsignacionHoraria no trae bloquesHorarios/cursos: hace falta el detalle de
-  // cada una (de todo el personal, para saber qué cursadas/cursos ya están cubiertos).
-  const { data: todosLosHorariosDetalleData, recargar: recargarHorariosDetalle } =
-    useApiFetchMany<AsignacionHorariaDetalle>('/asignaciones-horarias', todosLosHorarios.map(h => h.id));
-  const todosLosHorariosDetalle = todosLosHorariosDetalleData ?? [];
   // Vigentes primero (sin fecha de fin) y, dentro de cada grupo, de la más reciente a la más antigua.
-  const horarios = todosLosHorariosDetalle.filter(h => h.personalId === Number(id)).sort((a, b) => {
+  const horarios = todosLosHorarios.filter(h => h.personalId === Number(id)).sort((a, b) => {
     const aVigente = a.fechaFin === null;
     const bVigente = b.fechaFin === null;
     if (aVigente !== bVigente) return aVigente ? -1 : 1;
@@ -117,7 +111,7 @@ function DetallePersonal() {
   // cubierta por otro profesor vigente.
   const cursadaOpciones = (horario: HorarioForm) => {
     const disponibles = cursadasDisponiblesParaHorario(
-      cursadas, cicloActualId, todosLosHorariosDetalle, personal?.id
+      cursadas, cicloActualId, todosLosHorarios, personal?.id
     );
     // La cursada ya asignada a este horario debe seguir apareciendo aunque esté temporalmente cubierta.
     const actual = horario.cursadaId ? cursadas.find(c => c.id === Number(horario.cursadaId)) : undefined;
@@ -149,10 +143,7 @@ function DetallePersonal() {
         form.horarios,
         [...(bloquesData ?? [])],
       );
-      // Las editadas en el lugar conservan su id: se fuerza a `useApiFetchMany` a volver a pedir
-      // el detalle (bloquesHorarios/cursos/suplentes) aunque el listado no cambie de ids.
       setHorarios(prev => [...(prev ?? []).filter(h => h.personalId !== actualizado.id), ...nuevosHorarios]);
-      recargarHorariosDetalle();
 
       setUsuarios(prev => {
         const lista = prev ?? [];
