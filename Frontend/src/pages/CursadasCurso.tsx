@@ -18,6 +18,7 @@ import { TOAST } from '../constants/toastMessages';
 import CursadaModal from '../components/modals/CursadaModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import EstadoCarga from '../components/elements/EstadoCarga';
+import CicloEnVista from '../components/elements/CicloEnVista';
 
 function CursadasCurso() {
   const { id } = useParams<{ id: string }>();
@@ -225,11 +226,12 @@ function CursadasCurso() {
             </h1>
             <p className="font-body text-body-sm text-on-surface-variant mt-1">
               {cicloActivo
-                ? `Materias que se cursan en este curso durante el ciclo lectivo ${nombreCicloLectivo(cicloActivo)}${esCicloActual ? ' (actual)' : ''}.`
+                ? 'Materias que se cursan en este curso durante el ciclo lectivo en vista.'
                 : 'No hay un ciclo lectivo activo configurado.'}
             </p>
           </div>
-          <div className="flex items-center gap-sm flex-wrap shrink-0">
+          <div className="flex items-end gap-4 flex-wrap shrink-0">
+            {cicloActivo && <CicloEnVista ciclo={cicloActivo} soloLectura={!esCicloActual} />}
             {cicloActivo && esCicloActual && tienePermiso(PERMISOS.CURSADAS.crear) && (
               <button
                 onClick={abrirModalNuevoCursada}
@@ -242,14 +244,6 @@ function CursadasCurso() {
           </div>
         </div>
       </div>
-
-      {/* Aviso de ciclo histórico */}
-      {cicloActivo && !esCicloActual && (
-        <div className="flex items-start gap-2 px-4 py-3 rounded-xl border border-outline-variant bg-surface-container font-body text-body-sm text-on-surface-variant">
-          <span className="material-symbols-outlined text-[1.25rem] shrink-0">lock</span>
-          Estás viendo un ciclo lectivo histórico. No se pueden agregar, editar ni eliminar cursadas ni bloques horarios para preservar el historial.
-        </div>
-      )}
 
       {/* Contador */}
       <p className="font-body text-body-sm text-on-surface-variant -mt-4">
