@@ -59,6 +59,7 @@ function CampoContactoEditable({
             onClick={onGuardar}
             className="cursor-pointer p-1 rounded-lg text-primary hover:bg-surface-container-high transition-colors duration-150"
             title="Guardar"
+            aria-label="Guardar"
           >
             <span className="material-symbols-outlined text-[1.25rem]">check</span>
           </button>
@@ -66,6 +67,7 @@ function CampoContactoEditable({
             onClick={onCancelar}
             className="cursor-pointer p-1 rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors duration-150"
             title="Cancelar"
+            aria-label="Cancelar"
           >
             <span className="material-symbols-outlined text-[1.25rem]">close</span>
           </button>
@@ -73,7 +75,7 @@ function CampoContactoEditable({
       ) : (
         <div className="flex items-center gap-2">
           <span className="font-body text-body-sm text-on-surface font-medium">{valor || '—'}</span>
-          <button
+          <button aria-label="Editar"
             onClick={onIniciarEdicion}
             className="cursor-pointer p-1 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
             title={`Editar ${label.toLowerCase()}`}

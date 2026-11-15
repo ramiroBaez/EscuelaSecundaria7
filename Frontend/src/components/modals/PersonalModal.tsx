@@ -1,3 +1,4 @@
+import { useCerrarConEscape } from '../../hooks/useCerrarConEscape';
 import { useAccionUnica } from '../../hooks/useAccionUnica';
 import { useState, useRef, useEffect } from 'react';
 import type { ErroresBloqueLibre, FormPersonal, ErroresPrincipalesPersonal, ErroresHorario, HorarioForm } from '../../types/formTypes/personalFormTypes';
@@ -7,6 +8,7 @@ import { SITUACION_REVISTA_OPCIONES } from '../../constants/personalForm';
 import { situacionRevistaLabel, type SituacionRevista } from '../../types/AsignacionHoraria';
 import { DIAS_SEMANA_OPCIONES } from '../../constants/bloqueHorarioForm';
 import { normalizarBusqueda as norm } from '../../constants/normalizarTexto';
+import { diaLabel, type DiaSemana } from '../../types/BloqueHorario';
 
 type CamposEscalaresHorario = 'tipoCargo' | 'situacionRevista' | 'fechaIni' | 'fechaFin';
 
@@ -250,6 +252,7 @@ function ComboBoxMultiple({ label, valores, opciones, placeholder, sinResultados
                 onClick={() => onToggle(Number(o.id))}
                 className="cursor-pointer p-1 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
                 title="Quitar"
+                aria-label="Quitar"
               >
                 <span className="material-symbols-outlined text-[1.1rem] leading-none">close</span>
               </button>
@@ -334,7 +337,7 @@ function SelectorDias({ valores, error, onChange }: SelectorDiasProps) {
                 : 'border-outline-variant text-on-surface-variant hover:bg-surface-container-high'
             }`}
           >
-            {dia}
+            {diaLabel(dia as DiaSemana)}
           </button>
         ))}
         <button
@@ -383,19 +386,26 @@ function PersonalModal({
     onClose();
   };
 
+  useCerrarConEscape(handleCancelar);
+
   return (
     <div className="fixed inset-0 bg-black/50 z-[9999] flex items-center justify-center p-4 cursor-not-allowed">
 
-      <div className="bg-background border border-outline-variant w-full max-w-2xl rounded-xl shadow-md cursor-auto max-h-[90vh] flex flex-col">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="titulo-PersonalModal"
+        className="bg-background border border-outline-variant w-full max-w-2xl rounded-xl shadow-md cursor-auto max-h-[90vh] flex flex-col">
 
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-outline-variant bg-surface-container rounded-t-xl gap-4 shrink-0">
-          <h3 className="font-headline text-headline-md font-bold text-on-surface">
+          <h3 id="titulo-PersonalModal" className="font-headline text-headline-md font-bold text-on-surface">
             {modoEdicion ? 'Editar personal' : 'Nuevo personal'}
           </h3>
           <button
             onClick={handleCancelar}
             className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors duration-150 shrink-0"
+            aria-label="Cerrar"
           >
             <span className="material-symbols-outlined text-[1.5rem]">close</span>
           </button>
@@ -553,6 +563,7 @@ function PersonalModal({
                           onClick={() => setHorarioAConfirmar(idx)}
                           className="cursor-pointer p-1 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
                           title="Eliminar asignación"
+                          aria-label="Eliminar asignación"
                         >
                           <span className="material-symbols-outlined text-[1.1rem] leading-none">delete</span>
                         </button>
@@ -702,6 +713,7 @@ function PersonalModal({
                                     onClick={() => setBloqueAConfirmar(claveConfirmar)}
                                     className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
                                     title="Eliminar bloque horario"
+                                    aria-label="Eliminar bloque horario"
                                   >
                                     <span className="material-symbols-outlined text-[1.1rem] leading-none">delete</span>
                                   </button>

@@ -22,10 +22,3 @@ export interface RespuestaLogin {
   token: string;
   usuario: UsuarioAutenticado;
 }
-
-/**
- * Estado de la sesión mientras se rehidrata desde el token guardado.
- * `cargando`: todavía no se sabe si el token es válido (bloquea PrivateRoute).
- * `autenticado` / `anonimo`: ya se resolvió.
- */
-export type EstadoSesion = "cargando" | "autenticado" | "anonimo";

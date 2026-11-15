@@ -1,6 +1,7 @@
+import { useCerrarConEscape } from '../../hooks/useCerrarConEscape';
 import { useState } from 'react';
 import { normalizarBusqueda as norm } from '../../constants/normalizarTexto';
-import type { CursadaOpcion } from './CargaIntensificacionModal';
+import type { CursadaOpcion } from '../../types/Cursada';
 
 interface SeleccionCursadaIntensificacionModalProps {
   estudianteNombre: string;
@@ -33,14 +34,20 @@ function SeleccionCursadaIntensificacionModal({
     onConfirmar(seleccionId);
   };
 
+  useCerrarConEscape(onClose);
+
   return (
     <div className="fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4 cursor-not-allowed">
-      <div className="bg-background rounded-xl border border-outline-variant shadow-md w-full max-w-md flex flex-col cursor-auto">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="titulo-SeleccionCursadaIntensificacionModal"
+        className="bg-background rounded-xl border border-outline-variant shadow-md w-full max-w-md flex flex-col cursor-auto">
 
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-outline-variant bg-surface-container rounded-t-xl gap-4">
           <div>
-            <h2 className="font-headline text-headline-sm font-bold text-on-surface">
+            <h2 id="titulo-SeleccionCursadaIntensificacionModal" className="font-headline text-headline-sm font-bold text-on-surface">
               Cursada de Intensificación
             </h2>
             <p className="font-body text-body-sm text-on-surface-variant mt-0.5">{estudianteNombre}</p>
@@ -48,6 +55,7 @@ function SeleccionCursadaIntensificacionModal({
           <button
             onClick={onClose}
             className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors duration-150 shrink-0"
+            aria-label="Cerrar"
           >
             <span className="material-symbols-outlined text-[1.5rem]">close</span>
           </button>

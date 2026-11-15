@@ -25,7 +25,7 @@ import EstudianteModal from '../components/modals/EstudianteModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import CertificadoModal, { type TipoCertificado } from '../components/modals/CertificadoModal';
 import SeleccionCursadaInscripcionModal, { type CursadaSugerida } from '../components/modals/SeleccionCursadaInscripcionModal';
-import type { CursadaOpcion } from '../components/modals/CargaIntensificacionModal';
+import type { CursadaOpcion } from '../types/Cursada';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { useToast } from '../hooks/useToast';
 import { TOAST } from '../constants/toastMessages';
@@ -662,12 +662,15 @@ function DetalleEstudiante() {
       {/* Confirmación de eliminación (baja lógica) */}
       {confirmEliminar && (
         <ConfirmEliminar
+          titulo="Dar de baja Estudiante"
+          mensaje="¿Estás seguro de que querés dar de baja a este estudiante? Dejará de aparecer en los listados, pero se conserva su historial."
+          textoConfirmar="Dar de baja"
           onConfirmar={async () => {
             try {
               await apiFetch<Estudiante>(`/estudiantes/${estudiante.id}`, { method: 'PATCH' });
               mostrarToast(TOAST.ESTUDIANTE_ELIMINADO);
               setConfirmEliminar(false);
-              navigate(-1);
+              navigate('/trayectorias-estudiantiles/estudiantes', { replace: true });
             } catch (e) {
               mostrarError(e instanceof ApiError ? e.message : 'No se pudo eliminar al estudiante.');
               setConfirmEliminar(false);

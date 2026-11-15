@@ -4,7 +4,8 @@ import type { TipoInscripcion } from '../../types/Inscripcion';
 import { normalizarBusqueda as norm } from '../../constants/normalizarTexto';
 import SelectTipoInscripcion from '../elements/SelectTipoInscripcion';
 import SeleccionCursadaIntensificacionModal from './SeleccionCursadaIntensificacionModal';
-import type { CursadaOpcion } from './CargaIntensificacionModal';
+import type { CursadaOpcion } from '../../types/Cursada';
+import Buscador from '../elements/Buscador';
 
 export interface CursadaSugerida {
   id: number;
@@ -130,6 +131,7 @@ function SeleccionCursadaInscripcionModal({
                 faltaCursadaIntensificacion ? 'border-error text-error' : 'border-outline-variant text-on-surface hover:bg-surface-container-high'
               }`}
               title="Elegir la cursada en la que intensificará"
+              aria-label="Elegir la cursada en la que intensificará"
             >
               {cursadaIntensifElegida ? `Intensifica en ${cursadaIntensifElegida.materiaNombre} · ${cursadaIntensifElegida.cursoNombre}` : 'Elegir cursada de intensificación'}
             </button>
@@ -145,6 +147,7 @@ function SeleccionCursadaInscripcionModal({
             onClick={cancelarInscripcion}
             className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:text-error transition-colors duration-150"
             title="Cancelar"
+            aria-label="Cancelar"
           >
             <span className="material-symbols-outlined text-[1.1rem] leading-none">close</span>
           </button>
@@ -156,12 +159,16 @@ function SeleccionCursadaInscripcionModal({
   return (
     <Fragment>
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 cursor-not-allowed">
-      <div className="bg-background rounded-xl border border-outline-variant shadow-md w-full max-w-4xl h-[90vh] flex flex-col cursor-auto">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="titulo-SeleccionCursadaInscripcionModal"
+        className="bg-background rounded-xl border border-outline-variant shadow-md w-full max-w-4xl h-[90vh] flex flex-col cursor-auto">
 
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-outline-variant bg-surface-container rounded-t-xl gap-4 shrink-0">
           <div>
-            <h2 className="font-headline text-headline-md font-bold text-on-surface">
+            <h2 id="titulo-SeleccionCursadaInscripcionModal" className="font-headline text-headline-md font-bold text-on-surface">
               Inscribir a una Cursada
             </h2>
             <p className="font-body text-body-sm text-on-surface-variant mt-0.5">{estudianteNombre}</p>
@@ -169,6 +176,7 @@ function SeleccionCursadaInscripcionModal({
           <button
             onClick={onClose}
             className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors duration-150 shrink-0"
+            aria-label="Cerrar"
           >
             <span className="material-symbols-outlined text-[1.5rem]">close</span>
           </button>
@@ -176,46 +184,7 @@ function SeleccionCursadaInscripcionModal({
 
         {/* Buscador */}
         <div className="px-6 pt-5 shrink-0">
-          <div style={{ position: 'relative', width: '100%', maxWidth: '360px' }}>
-            <span
-              className="material-symbols-outlined"
-              style={{
-                position: 'absolute',
-                left: '12px',
-                top: '50%',
-                transform: 'translateY(-50%)',
-                pointerEvents: 'none',
-                fontSize: '20px',
-                color: 'var(--on-surface-variant)',
-                lineHeight: 1,
-              }}
-              aria-hidden="true"
-            >
-              search
-            </span>
-            <input
-              type="text"
-              value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
-              placeholder="Buscar por materia o curso..."
-              style={{
-                display: 'block',
-                width: '100%',
-                boxSizing: 'border-box',
-                paddingTop: '8px',
-                paddingBottom: '8px',
-                paddingLeft: '44px',
-                paddingRight: '16px',
-                color: 'var(--on-surface)',
-                backgroundColor: 'var(--surface-container)',
-                border: '1px solid var(--outline-variant)',
-                borderRadius: '12px',
-                fontSize: '14px',
-                fontFamily: 'inherit',
-                outline: 'none',
-              }}
-            />
-          </div>
+          <Buscador valor={busqueda} onChange={setBusqueda} placeholder="Buscar por materia o curso..." />
         </div>
 
         {/* Body */}
@@ -286,6 +255,7 @@ function SeleccionCursadaInscripcionModal({
                                     disabled={otraActiva}
                                     className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
                                     title="Inscribir"
+                                    aria-label="Inscribir"
                                   >
                                     <span className="material-symbols-outlined text-[1.25rem]">person_add</span>
                                   </button>
@@ -345,6 +315,7 @@ function SeleccionCursadaInscripcionModal({
                             disabled={otraActiva}
                             className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150 shrink-0 disabled:cursor-not-allowed disabled:opacity-40"
                             title="Inscribir"
+                            aria-label="Inscribir"
                           >
                             <span className="material-symbols-outlined text-[1.25rem]">person_add</span>
                           </button>

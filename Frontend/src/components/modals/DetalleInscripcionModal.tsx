@@ -1,7 +1,8 @@
+import { useCerrarConEscape } from '../../hooks/useCerrarConEscape';
 import { useAccionUnica } from '../../hooks/useAccionUnica';
 import type { Estudiante } from '../../types/Estudiante';
 import type { NotaValorativa } from '../../types/CargaValorativa';
-import type { TipoCalificacion } from '../../types/PeriodoCarga';
+import { tipoCalificacionLabel, type TipoCalificacion } from '../../types/PeriodoCarga';
 import { formatFecha } from '../../constants/fechas';
 import PorcentajeAsistencia from '../elements/PorcentajeAsistencia';
 
@@ -50,14 +51,20 @@ function DetalleInscripcionModal({
     onClose();
   };
 
+  useCerrarConEscape(handleCancelar);
+
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 cursor-not-allowed">
-      <div className="bg-background rounded-xl border border-outline-variant shadow-md w-full max-w-2xl max-h-[90vh] flex flex-col cursor-auto">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="titulo-DetalleInscripcionModal"
+        className="bg-background rounded-xl border border-outline-variant shadow-md w-full max-w-2xl max-h-[90vh] flex flex-col cursor-auto">
 
         {/* Header — el título son los datos personales del estudiante */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-outline-variant bg-surface-container rounded-t-xl gap-4">
           <div className="min-w-0">
-            <h2 className="font-headline text-headline-md font-bold text-on-surface truncate">
+            <h2 id="titulo-DetalleInscripcionModal" className="font-headline text-headline-md font-bold text-on-surface truncate">
               {estudiante.apellido}, {estudiante.nombre}
             </h2>
             <p className="font-body text-body-sm text-on-surface-variant mt-0.5">
@@ -67,6 +74,7 @@ function DetalleInscripcionModal({
           <button
             onClick={handleCancelar}
             className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors duration-150 shrink-0"
+            aria-label="Cerrar"
           >
             <span className="material-symbols-outlined text-[1.5rem]">close</span>
           </button>
@@ -138,7 +146,7 @@ function DetalleInscripcionModal({
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-body text-body-sm text-on-surface font-medium">{periodo.descripcion}</span>
                         <span className="inline-flex items-center px-2 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container/50 text-on-secondary-container">
-                          {periodo.tipo}
+                          {tipoCalificacionLabel(periodo.tipo)}
                         </span>
                       </div>
                       <div className="flex items-center gap-4 font-body text-body-sm text-on-surface-variant">

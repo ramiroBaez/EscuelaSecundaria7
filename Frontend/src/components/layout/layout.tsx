@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import Sidebar from './sidebar';
 import Topbar from './topbar';
-import { topbarProps, menuData } from '../../types/props/layoutProps';
+import { menuData } from '../../types/props/layoutProps';
 
 function Layout() {
     // En escritorio (>= lg) la sidebar arranca abierta; en mobile/tablet arranca
@@ -13,7 +13,6 @@ function Layout() {
         <div className="min-h-screen bg-background">
 
             <Topbar
-                {...topbarProps}
                 onToggleMenu={() => setIsSidebarOpen(!isSidebarOpen)}
             />
 

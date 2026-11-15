@@ -28,6 +28,7 @@ import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
 import { formatFecha } from '../constants/fechas';
 import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
+import Buscador from '../components/elements/Buscador';
 
 function GestionPersonal() {
   const navigate = useNavigate();
@@ -223,7 +224,7 @@ function GestionPersonal() {
             Gestión de Personal
           </h1>
           <p className="font-body text-body-sm text-on-surface-variant mt-1">
-            Administra al personal institucional y los cargos que tiene asignados.
+            Administrá al personal institucional y los cargos que tiene asignados.
           </p>
         </div>
         {puedeCrear && (
@@ -239,46 +240,7 @@ function GestionPersonal() {
 
       {/* Buscador */}
       <div className="flex flex-wrap items-center gap-4">
-        <div style={{ position: 'relative', width: '100%', maxWidth: '480px' }}>
-          <span
-            className="material-symbols-outlined"
-            style={{
-              position: 'absolute',
-              left: '12px',
-              top: '50%',
-              transform: 'translateY(-50%)',
-              pointerEvents: 'none',
-              fontSize: '20px',
-              color: 'var(--on-surface-variant)',
-              lineHeight: 1,
-            }}
-            aria-hidden="true"
-          >
-            search
-          </span>
-          <input
-            type="text"
-            value={busquedaPersonal}
-            onChange={(e) => setBusquedaPersonal(e.target.value)}
-            placeholder="Buscar por nombre o apellido..."
-            style={{
-              display: 'block',
-              width: '100%',
-              boxSizing: 'border-box',
-              paddingTop: '8px',
-              paddingBottom: '8px',
-              paddingLeft: '44px',
-              paddingRight: '16px',
-              color: 'var(--on-surface)',
-              backgroundColor: 'var(--surface-container)',
-              border: '1px solid var(--outline-variant)',
-              borderRadius: '12px',
-              fontSize: '14px',
-              fontFamily: 'inherit',
-              outline: 'none',
-            }}
-          />
-        </div>
+        <Buscador valor={busquedaPersonal} onChange={setBusquedaPersonal} placeholder="Buscar por nombre o apellido..." />
 
         {/* Filtro Docentes / No Docentes */}
         <div className="flex items-center flex-wrap gap-1 p-1 rounded-xl bg-surface-container border border-outline-variant">
@@ -400,6 +362,7 @@ function GestionPersonal() {
                               onClick={() => navigate(`/recursos-humanos/personal/${p.id}`)}
                               className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                               title="Ver detalle"
+                              aria-label="Ver detalle"
                             >
                               <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                             </button>
@@ -408,6 +371,7 @@ function GestionPersonal() {
                               onClick={() => abrirModalEdicion(p, horariosDePersonal)}
                               className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                               title="Editar"
+                              aria-label="Editar"
                             >
                               <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                             </button>
@@ -417,6 +381,7 @@ function GestionPersonal() {
                               onClick={() => setPersonalAEliminar(p.id)}
                               className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
                               title="Eliminar"
+                              aria-label="Eliminar"
                             >
                               <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                             </button>
@@ -462,6 +427,7 @@ function GestionPersonal() {
                         onClick={() => navigate(`/recursos-humanos/personal/${p.id}`)}
                         className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                         title="Ver detalle"
+                        aria-label="Ver detalle"
                       >
                         <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                       </button>
@@ -470,6 +436,7 @@ function GestionPersonal() {
                         onClick={() => abrirModalEdicion(p, horariosDePersonal)}
                         className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                         title="Editar"
+                        aria-label="Editar"
                       >
                         <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                       </button>
@@ -479,6 +446,7 @@ function GestionPersonal() {
                         onClick={() => setPersonalAEliminar(p.id)}
                         className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
                         title="Eliminar"
+                        aria-label="Eliminar"
                       >
                         <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                       </button>
@@ -556,8 +524,9 @@ function GestionPersonal() {
       {/* Modal confirmación de eliminación */}
       {personalAEliminar !== null && (
         <ConfirmEliminar
-          titulo="Eliminar Personal"
-          mensaje="¿Estás seguro de que querés eliminar a esta persona? Esta acción no se puede deshacer."
+          titulo="Dar de baja Personal"
+          mensaje="¿Estás seguro de que querés dar de baja a esta persona? También se desactiva su usuario, y se conserva su historial."
+          textoConfirmar="Dar de baja"
           onConfirmar={handleEliminar}
           onCancelar={() => setPersonalAEliminar(null)}
         />

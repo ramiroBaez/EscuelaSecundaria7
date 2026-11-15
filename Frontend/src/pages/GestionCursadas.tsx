@@ -92,7 +92,7 @@ function GestionCursadas() {
         </h1>
         <p className="font-body text-body-sm text-on-surface-variant mt-1">
           {cicloActivo
-            ? `Todas las cursadas registradas durante el ciclo lectivo ${nombreCicloLectivo(cicloActivo)}${esCicloActual ? ' (actual)' : ''}.`
+            ? `Las cursadas registradas durante el ciclo lectivo ${nombreCicloLectivo(cicloActivo)}${esCicloActual ? ' (actual)' : ''}.`
             : 'No hay un ciclo lectivo activo configurado.'}
         </p>
       </div>
@@ -224,6 +224,7 @@ function GestionCursadas() {
                       <button
                         onClick={() => navigate(`/seguimiento-evaluacion/cursadas/${cursada.id}/inscriptos`)}
                         title="Ver detalle"
+                        aria-label="Ver detalle"
                         className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                       >
                         <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
@@ -260,6 +261,7 @@ function GestionCursadas() {
                     <button
                       onClick={() => navigate(`/seguimiento-evaluacion/cursadas/${cursada.id}/inscriptos`)}
                       title="Ver detalle"
+                      aria-label="Ver detalle"
                       className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                     >
                       <span className="material-symbols-outlined text-[1.25rem]">visibility</span>

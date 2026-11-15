@@ -16,7 +16,6 @@ import type { PeriodoCarga } from '../types/PeriodoCarga';
 import type { CargaValorativa, NotaValorativa } from '../types/CargaValorativa';
 import type { CargaNumerica } from '../types/CargaNumerica';
 import type { CargaIntensificacion } from '../types/CargaIntensificacion';
-import type { BloqueHorario } from '../types/BloqueHorario';
 import type { AsignacionHoraria, AsignacionHorariaDetalle } from '../types/AsignacionHoraria';
 import type { Personal } from '../types/Personal';
 import type { ErroresCarga } from '../types/formTypes/cargaFormTypes';
@@ -49,7 +48,6 @@ function InscriptosCursada() {
   const { data: cargasValorativasData, setData: setCargasValorativas, loading: loadingCV, error: errorCV } = useApiFetch<CargaValorativa[]>(tienePermiso(PERMISOS.CARGAS_VALORATIVAS.ver) ? '/cargas-valorativas' : null);
   const { data: cargasNumericasData, setData: setCargasNumericas, loading: loadingCN, error: errorCN } = useApiFetch<CargaNumerica[]>(tienePermiso(PERMISOS.CARGAS_NUMERICAS.ver) ? '/cargas-numericas' : null);
   const { data: cargasIntensificacionData, setData: setCargasIntensificacion, loading: loadingCI, error: errorCI } = useApiFetch<CargaIntensificacion[]>(tienePermiso(PERMISOS.CARGAS_INTENSIFICACION.ver) ? '/cargas-intensificacion' : null);
-  const { loading: loadingBloques, error: errorBloques } = useApiFetch<BloqueHorario[]>('/bloques-horarios');
   const { data: horariosData, loading: loadingHorarios, error: errorHorarios } = useApiFetch<AsignacionHoraria[]>('/asignaciones-horarias');
   const { data: personalData, loading: loadingPersonal, error: errorPersonal } = useApiFetch<Personal[]>('/personal');
   // El listado de AsignacionHoraria no trae bloquesHorarios/cursos: hace falta el detalle de
@@ -451,9 +449,9 @@ function InscriptosCursada() {
   // ── Estados de carga ──────────────────────────────────────────────────────
 
   const loading = loadingCursos || (loadingDetalle && horariosDetalleData === null) || loadingCursadas || loadingMaterias || loadingEstudiantes || loadingInscripciones
-    || loadingPeriodos || loadingCV || loadingCN || loadingCI || loadingBloques || loadingHorarios || loadingPersonal;
+    || loadingPeriodos || loadingCV || loadingCN || loadingCI || loadingHorarios || loadingPersonal;
   const error   = errorCursos || errorDetalle   || errorCursadas   || errorMaterias   || errorEstudiantes   || errorInscripciones
-    || errorPeriodos   || errorCV   || errorCN   || errorCI   || errorBloques   || errorHorarios   || errorPersonal;
+    || errorPeriodos   || errorCV   || errorCN   || errorCI     || errorHorarios   || errorPersonal;
   if (loading || error) return <EstadoCarga loading={loading} error={error} />;
 
   if (!cursada) {
@@ -736,6 +734,7 @@ function InscriptosCursada() {
                         <button
                           onClick={() => abrirDetalle(inscripcion)}
                           title="Cargar nota final"
+                          aria-label="Cargar nota final"
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">note_alt</span>
@@ -776,6 +775,7 @@ function InscriptosCursada() {
                       <button
                         onClick={() => abrirDetalle(inscripcion)}
                         title="Cargar nota final"
+                        aria-label="Cargar nota final"
                         className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                       >
                         <span className="material-symbols-outlined text-[1.25rem]">note_alt</span>

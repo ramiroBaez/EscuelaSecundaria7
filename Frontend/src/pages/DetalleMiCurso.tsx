@@ -8,6 +8,7 @@ import EstadoBadge from '../components/elements/EstadoBadge';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { formatFecha, hoyISO } from '../constants/fechas';
 import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
+import Buscador from '../components/elements/Buscador';
 
 // Detalle de un curso desde "Mis Cursos" (Seguimiento y Evaluación): listado de sus
 // matriculados, de solo lectura, con acceso a pasar lista. No depende de Estructura
@@ -98,46 +99,7 @@ function DetalleMiCurso() {
 
       {/* Buscador */}
       {matriculados.length > 0 && (
-        <div style={{ position: 'relative', width: '100%', maxWidth: '480px' }}>
-          <span
-            className="material-symbols-outlined"
-            style={{
-              position: 'absolute',
-              left: '12px',
-              top: '50%',
-              transform: 'translateY(-50%)',
-              pointerEvents: 'none',
-              fontSize: '20px',
-              color: 'var(--on-surface-variant)',
-              lineHeight: 1,
-            }}
-            aria-hidden="true"
-          >
-            search
-          </span>
-          <input
-            type="text"
-            value={busquedaMatriculados}
-            onChange={(e) => setBusquedaMatriculados(e.target.value)}
-            placeholder="Buscar por nombre o apellido..."
-            style={{
-              display: 'block',
-              width: '100%',
-              boxSizing: 'border-box',
-              paddingTop: '8px',
-              paddingBottom: '8px',
-              paddingLeft: '44px',
-              paddingRight: '16px',
-              color: 'var(--on-surface)',
-              backgroundColor: 'var(--surface-container)',
-              border: '1px solid var(--outline-variant)',
-              borderRadius: '12px',
-              fontSize: '14px',
-              fontFamily: 'inherit',
-              outline: 'none',
-            }}
-          />
-        </div>
+        <Buscador valor={busquedaMatriculados} onChange={setBusquedaMatriculados} placeholder="Buscar por nombre o apellido..." />
       )}
 
       {/* Contador */}
@@ -187,6 +149,7 @@ function DetalleMiCurso() {
                         onClick={() => navigate(`/seguimiento-evaluacion/mis-cursos/${curso.id}/estudiantes/${estudiante.id}`)}
                         className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                         title="Ver detalle"
+                        aria-label="Ver detalle"
                       >
                         <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                       </button>
@@ -222,6 +185,7 @@ function DetalleMiCurso() {
                       onClick={() => navigate(`/seguimiento-evaluacion/mis-cursos/${curso.id}/estudiantes/${estudiante.id}`)}
                       className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                       title="Ver detalle"
+                      aria-label="Ver detalle"
                     >
                       <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                     </button>

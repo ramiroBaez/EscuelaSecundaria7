@@ -14,6 +14,8 @@ import PanelPermisos from '../components/cards/PanelPermisos';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import { TOAST } from '../constants/toastMessages';
 import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
+import Buscador from '../components/elements/Buscador';
+import { useAuth } from '../hooks/useAuth';
 
 function RolesYUsuarios() {
   const { data: rolesData,    loading: loadingRoles,    error: errorRoles    } = useApiFetch<Rol[]>('/roles');
@@ -21,6 +23,8 @@ function RolesYUsuarios() {
   const { data: usuariosData, setData: setUsuarios, loading: loadingUsuarios, error: errorUsuarios } = useApiFetch<Usuario[]>('/usuarios');
 
   const roles    = rolesData ?? [];
+  // El Administrador no puede darse de baja a sí mismo: se quedaría sin acceso.
+  const { usuarioActual } = useAuth();
   const permisos = permisosData ?? [];
   const usuarios = (usuariosData ?? []).filter(u => u.activo);
 
@@ -29,7 +33,7 @@ function RolesYUsuarios() {
   const [usuarioAEliminar, setUsuarioAEliminar] = useState<number | null>(null);
 
   // Detalle del rol seleccionado: la lista de roles no trae los permisos anidados, solo el detalle.
-  const { data: rolDetalleData } = useApiFetch<RolDetalle>(`/roles/${selectedRolId}`);
+  const { data: rolDetalleData } = useApiFetch<RolDetalle>(selectedRolId ? `/roles/${selectedRolId}` : null);
 
   const { busquedaUsuarios, setBusquedaUsuarios } = useBusqueda();
 
@@ -143,46 +147,7 @@ function RolesYUsuarios() {
           <>
             {/* SearchBar */}
             <div className="px-4 pt-3 pb-2 bg-surface-container border-b border-outline-variant">
-              <div style={{ position: 'relative', width: '100%', maxWidth: '480px' }}>
-                <span
-                  className="material-symbols-outlined"
-                  style={{
-                    position: 'absolute',
-                    left: '12px',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    pointerEvents: 'none',
-                    fontSize: '20px',
-                    color: 'var(--on-surface-variant)',
-                    lineHeight: 1,
-                  }}
-                  aria-hidden="true"
-                >
-                  search
-                </span>
-                <input
-                  type="text"
-                  value={busquedaUsuarios}
-                  onChange={e => setBusquedaUsuarios(e.target.value)}
-                  placeholder="Buscar por nombre o apellido..."
-                  style={{
-                    display: 'block',
-                    width: '100%',
-                    boxSizing: 'border-box',
-                    paddingTop: '8px',
-                    paddingBottom: '8px',
-                    paddingLeft: '44px',
-                    paddingRight: '16px',
-                    color: 'var(--on-surface)',
-                    backgroundColor: 'var(--background)',
-                    border: '1px solid var(--outline-variant)',
-                    borderRadius: '12px',
-                    fontSize: '14px',
-                    fontFamily: 'inherit',
-                    outline: 'none',
-                  }}
-                />
-              </div>
+              <Buscador valor={busquedaUsuarios} onChange={setBusquedaUsuarios} placeholder="Buscar por nombre o apellido..." />
             </div>
 
             {/* Barra superior: contador */}
@@ -226,16 +191,20 @@ function RolesYUsuarios() {
                               onClick={() => abrirModalEdicion(user, user.personal)}
                               className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                               title="Editar usuario"
+                              aria-label="Editar usuario"
                             >
                               <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                             </button>
+                            {user.id !== usuarioActual?.id && (
                             <button
                               onClick={() => setUsuarioAEliminar(user.id)}
                               className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
                               title="Eliminar usuario"
+                              aria-label="Eliminar usuario"
                             >
                               <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                             </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -247,7 +216,7 @@ function RolesYUsuarios() {
                 {/* Footer */}
                 <div className="px-4 py-3 bg-surface-container border-t border-outline-variant">
                   <p className="font-body text-body-sm text-on-surface-variant">
-                    {usuarios.length} {usuarios.length === 1 ? 'usuario' : 'usuarios'}
+                    {usuariosFiltrados.length} {usuariosFiltrados.length === 1 ? 'usuario' : 'usuarios'}
                   </p>
                 </div>
                 </div>
@@ -269,16 +238,20 @@ function RolesYUsuarios() {
                             onClick={() => abrirModalEdicion(user, user.personal)}
                             className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                             title="Editar usuario"
+                            aria-label="Editar usuario"
                           >
                             <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                           </button>
+                          {user.id !== usuarioActual?.id && (
                           <button
                             onClick={() => setUsuarioAEliminar(user.id)}
                             className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
                             title="Eliminar usuario"
+                            aria-label="Eliminar usuario"
                           >
                             <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                           </button>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -321,10 +294,11 @@ function RolesYUsuarios() {
       {/* Modal confirmar eliminar usuario */}
       {usuarioAEliminar && (
         <ConfirmEliminar
-          titulo="Eliminar usuario"
+          titulo="Dar de baja usuario"
+          textoConfirmar="Dar de baja"
           mensaje={
             <>
-              ¿Estás seguro de que querés eliminar al usuario{' '}
+              ¿Estás seguro de que querés dar de baja al usuario{' '}
               <strong className="text-on-surface">
                 {(() => { const u = usuarios.find(u => u.id === usuarioAEliminar); return u ? `${u.personal.apellido}, ${u.personal.nombre}` : ''; })()}
               </strong>? Esta acción no se puede deshacer.

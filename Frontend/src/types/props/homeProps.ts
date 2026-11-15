@@ -1,11 +1,14 @@
 import type {Metrica} from '../../components/cards/metricaCard';
 import type {Seccion} from '../../components/cards/seccionCard';
 
-export const metricasData: Metrica[] = [
+/**
+ * Definición visual de las métricas del Home. El valor NO va acá: lo calcula la pantalla con los
+ * datos reales (y solo si el usuario tiene permiso para ver ese recurso).
+ */
+export const metricasData: Omit<Metrica, 'valor'>[] = [
   {
     id: 1,
     titulo: "Total Estudiantes",
-    valor: "1.245",
     icono: "school",
     claseFondo: "bg-primary",
     claseTexto: "text-background",
@@ -13,7 +16,6 @@ export const metricasData: Metrica[] = [
   {
     id: 2,
     titulo: "Personal Activo",
-    valor: 112,
     icono: "badge",
     claseFondo: "bg-secondary-container",
     claseTexto: "text-on-secondary-container",
@@ -21,7 +23,6 @@ export const metricasData: Metrica[] = [
   {
     id: 3,
     titulo: "Cursos Activos",
-    valor: 42,
     icono: "table_rows",
     claseFondo: "bg-surface-container-high",
     claseTexto: "text-on-surface-variant",
@@ -32,7 +33,7 @@ export const seccionesData: Seccion[] = [
   {
     id: 1,
     titulo: "Estructura Institucional",
-    descripcion: "Gestiona materias, cursos, divisiones y la configuración de ciclos lectivos.",
+    descripcion: "Gestioná materias, cursos, divisiones y la configuración de ciclos lectivos.",
     icono: "account_tree",
     url: "/estructura-institucional"
   },

@@ -247,9 +247,10 @@ function DetalleMatriculadoCurso() {
             <>
               ¿Estás seguro de que querés desinscribir a <strong>{estudiante.apellido}, {estudiante.nombre}</strong> de{' '}
               <strong>{nombreMateria(inscripcionEnEliminacion.cursada.materiaId)}</strong>? Si esta era su última cursada
-              de {nombreCurso(curso)}, su matrícula pasará al curso más alto entre sus cursadas restantes.
+              de {nombreCurso(curso)}, su matrícula pasará al curso más alto entre sus cursadas restantes. Se eliminan también las notas cargadas en esa cursada.
             </>
           }
+          textoConfirmar="Desinscribir"
           onConfirmar={handleDesinscribir}
           onCancelar={() => setInscripcionAEliminar(null)}
         />

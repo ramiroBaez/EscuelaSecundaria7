@@ -21,8 +21,8 @@ export const seguimientoData: Module[] = [
     {
         id: 3,
         icono: "calendar_today",
-        titulo: "Periodos de Carga",
-        descripcion: "Gestión de periodos de carga",
+        titulo: "Períodos de Carga",
+        descripcion: "Gestión de períodos de carga",
         url: "/seguimiento-evaluacion/periodos-carga"
     },
 

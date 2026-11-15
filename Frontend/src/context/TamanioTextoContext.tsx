@@ -14,7 +14,15 @@ const CLASE_POR_TAMANIO: Record<TamanioTexto, string | null> = {
 };
 
 export function TamanioTextoProvider({ children }: { children: ReactNode }) {
-  const [tamanio, setTamanio] = useState<TamanioTexto>('normal');
+  // El index.html ya aplicó la clase guardada antes de pintar: acá solo se lee para el estado.
+  const [tamanio, setTamanio] = useState<TamanioTexto>(() => {
+    try {
+      const guardado = localStorage.getItem('tamanioTexto');
+      return NIVELES_TAMANIO_TEXTO.find(nivel => nivel === guardado) ?? 'normal';
+    } catch {
+      return 'normal';
+    }
+  });
 
   const aplicar = (nuevo: TamanioTexto) => {
     const el = document.documentElement;
@@ -25,6 +33,9 @@ export function TamanioTextoProvider({ children }: { children: ReactNode }) {
     const claseNueva = CLASE_POR_TAMANIO[nuevo];
     if (claseNueva) el.classList.add(claseNueva);
     setTamanio(nuevo);
+    try {
+      localStorage.setItem('tamanioTexto', nuevo);
+    } catch { /* sin almacenamiento: la preferencia vale solo para esta sesión */ }
   };
 
   const moverNivel = (delta: 1 | -1) => {

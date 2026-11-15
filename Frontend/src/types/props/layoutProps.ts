@@ -1,5 +1,4 @@
 import type { MenuItem } from "../../components/layout/sidebar";
-import type { TopbarProps } from "../../components/layout/topbar";
 import { ACCESO } from "../../constants/accesos";
 
 export const menuData: MenuItem[] = [
@@ -72,7 +71,3 @@ export const menuData: MenuItem[] = [
     href: '/roles-usuarios'
   },
 ];
-
-export const topbarProps: Omit<TopbarProps, 'onToggleMenu'> = {
-  nombreEscuela: "EES N°7 Che Guevara",
-};

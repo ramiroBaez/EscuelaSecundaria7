@@ -399,15 +399,16 @@ function DetallePersonal() {
       {/* Confirmación de eliminación (baja lógica, en cascada sobre el usuario) */}
       {confirmEliminar && (
         <ConfirmEliminar
-          titulo="Eliminar Personal"
-          mensaje="¿Estás seguro de que querés eliminar a esta persona? Esta acción no se puede deshacer."
+          titulo="Dar de baja Personal"
+          mensaje="¿Estás seguro de que querés dar de baja a esta persona? También se desactiva su usuario, y se conserva su historial."
+          textoConfirmar="Dar de baja"
           onConfirmar={async () => {
             try {
               await apiFetch<Personal>(`/personal/${personal.id}`, { method: 'PATCH' });
               // El back desactiva también la cuenta del usuario, en la misma transacción.
               mostrarToast(TOAST.PERSONAL_ELIMINADO);
               setConfirmEliminar(false);
-              navigate(-1);
+              navigate('/recursos-humanos/personal', { replace: true });
             } catch (e) {
               mostrarError(e instanceof ApiError ? e.message : 'No se pudo eliminar al personal.');
               setConfirmEliminar(false);

@@ -16,6 +16,7 @@ import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
 import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
 import { calcularEdad } from '../constants/fechas';
+import Buscador from '../components/elements/Buscador';
 
 function GestionEstudiantes() {
   const navigate = useNavigate();
@@ -171,7 +172,7 @@ function GestionEstudiantes() {
             Gestión de Estudiantes
           </h1>
           <p className="font-body text-body-sm text-on-surface-variant mt-1">
-            Administra el listado de estudiantes del sistema.
+            Administrá el listado de estudiantes del sistema.
           </p>
         </div>
         {puedeCrear && (
@@ -186,46 +187,7 @@ function GestionEstudiantes() {
       </div>
 
       {/* Buscador */}
-      <div style={{ position: 'relative', width: '100%', maxWidth: '480px' }}>
-        <span
-          className="material-symbols-outlined"
-          style={{
-            position: 'absolute',
-            left: '12px',
-            top: '50%',
-            transform: 'translateY(-50%)',
-            pointerEvents: 'none',
-            fontSize: '20px',
-            color: 'var(--on-surface-variant)',
-            lineHeight: 1,
-          }}
-          aria-hidden="true"
-        >
-          search
-        </span>
-        <input
-          type="text"
-          value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
-          placeholder="Buscar por nombre o apellido..."
-          style={{
-            display: 'block',
-            width: '100%',
-            boxSizing: 'border-box',
-            paddingTop: '8px',
-            paddingBottom: '8px',
-            paddingLeft: '44px',
-            paddingRight: '16px',
-            color: 'var(--on-surface)',
-            backgroundColor: 'var(--surface-container)',
-            border: '1px solid var(--outline-variant)',
-            borderRadius: '12px',
-            fontSize: '14px',
-            fontFamily: 'inherit',
-            outline: 'none',
-          }}
-        />
-      </div>
+      <Buscador valor={busqueda} onChange={setBusqueda} placeholder="Buscar por nombre o apellido..." />
 
       {/* Chip de filtro activo */}
       {filtroEstado && (
@@ -236,6 +198,7 @@ function GestionEstudiantes() {
               onClick={() => setFiltroEstado('')}
               className="ml-1 hover:opacity-70 cursor-pointer flex items-center"
               title="Quitar filtro"
+              aria-label="Quitar filtro"
             >
               <span className="material-symbols-outlined text-[1rem]">close</span>
             </button>
@@ -287,6 +250,7 @@ function GestionEstudiantes() {
                           onClick={() => navigate(`/trayectorias-estudiantiles/estudiantes/${est.id}`)}
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                           title="Ver detalle"
+                          aria-label="Ver detalle"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                         </button>
@@ -295,6 +259,7 @@ function GestionEstudiantes() {
                           onClick={() => handleAbrirEdicion(est.id)}
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                           title="Editar"
+                          aria-label="Editar"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                         </button>
@@ -304,6 +269,7 @@ function GestionEstudiantes() {
                           onClick={() => setEstudianteAEliminar(est.id)}
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
                           title="Eliminar"
+                          aria-label="Eliminar"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                         </button>
@@ -341,6 +307,7 @@ function GestionEstudiantes() {
                       onClick={() => navigate(`/trayectorias-estudiantiles/estudiantes/${est.id}`)}
                       className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                       title="Ver detalle"
+                      aria-label="Ver detalle"
                     >
                       <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                     </button>
@@ -349,6 +316,7 @@ function GestionEstudiantes() {
                       onClick={() => handleAbrirEdicion(est.id)}
                       className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                       title="Editar"
+                      aria-label="Editar"
                     >
                       <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                     </button>
@@ -358,6 +326,7 @@ function GestionEstudiantes() {
                       onClick={() => setEstudianteAEliminar(est.id)}
                       className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
                       title="Eliminar"
+                      aria-label="Eliminar"
                     >
                       <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                     </button>
@@ -392,6 +361,9 @@ function GestionEstudiantes() {
       {/* Modal confirmación de eliminación */}
       {estudianteAEliminar !== null && (
         <ConfirmEliminar
+          titulo="Dar de baja Estudiante"
+          mensaje="¿Estás seguro de que querés dar de baja a este estudiante? Dejará de aparecer en los listados, pero se conserva su historial."
+          textoConfirmar="Dar de baja"
           onConfirmar={handleEliminar}
           onCancelar={() => setEstudianteAEliminar(null)}
         />

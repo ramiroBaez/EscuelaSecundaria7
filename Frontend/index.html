@@ -1,15 +1,27 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>EES N°7 - Che Guevara </title>
-    <link rel="icon" href="./src/assets/faviconEscuela.png" type="image/png">
+    <title>EES N°7 - Che Guevara</title>
+    <link rel="icon" href="/faviconEscuela.png" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    <script>
+      // Aplica el tema y el tamaño de letra guardados ANTES de pintar, para que no haya un
+      // destello del tema claro al recargar. Si el almacenamiento no está disponible, se ignora.
+      try {
+        var raiz = document.documentElement;
+        if (localStorage.getItem('tema') === 'oscuro') raiz.classList.add('dark');
+        var clase = { grande: 'texto-grande', 'extra-grande': 'texto-extra-grande' }[localStorage.getItem('tamanioTexto')];
+        if (clase) raiz.classList.add(clase);
+      } catch (e) { /* sin preferencias guardadas */ }
+    </script>
   </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
   </body>
 </html>

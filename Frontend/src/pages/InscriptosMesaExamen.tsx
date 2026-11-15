@@ -260,7 +260,7 @@ function InscriptosMesaExamen() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-xs">
-                          <button
+                          <button aria-label="Cargar nota"
                             onClick={() => abrirModalEdicion(inscripcion)}
                             disabled={!esCicloActualEfectivo}
                             title={esCicloActualEfectivo ? 'Cargar nota' : 'No se puede editar: ciclo lectivo histórico'}
@@ -269,7 +269,7 @@ function InscriptosMesaExamen() {
                             <span className="material-symbols-outlined text-[1.25rem]">note_add</span>
                           </button>
                           {puedeEliminar && (
-                          <button
+                          <button aria-label="Eliminar"
                             onClick={() => setInscripcionAEliminar(inscripcion.id)}
                             disabled={!esCicloActualEfectivo}
                             title={esCicloActualEfectivo ? 'Eliminar inscripción' : 'No se puede eliminar: ciclo lectivo histórico'}
@@ -311,7 +311,7 @@ function InscriptosMesaExamen() {
                     </div>
                     <div className="flex items-center gap-xs flex-wrap shrink-0">
                       {puedeEditar && (
-                      <button
+                      <button aria-label="Editar"
                         onClick={() => abrirModalEdicion(inscripcion)}
                         disabled={!esCicloActualEfectivo}
                         title={esCicloActualEfectivo ? 'Cargar nota' : 'No se puede editar: ciclo lectivo histórico'}
@@ -321,7 +321,7 @@ function InscriptosMesaExamen() {
                       </button>
                       )}
                       {puedeEliminar && (
-                      <button
+                      <button aria-label="Eliminar"
                         onClick={() => setInscripcionAEliminar(inscripcion.id)}
                         disabled={!esCicloActualEfectivo}
                         title={esCicloActualEfectivo ? 'Eliminar inscripción' : 'No se puede eliminar: ciclo lectivo histórico'}

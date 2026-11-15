@@ -4,6 +4,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { puedeAccederARuta } from '../../constants/accesos';
 import type { PeriodoCarga } from '../../types/PeriodoCarga';
 import { diasHasta, textoCantidadDias } from '../../constants/fechas';
+import { tipoCalificacionLabel } from '../../types/PeriodoCarga';
 
 export interface PeriodosCargaProps {
   periodos: PeriodoCarga[];
@@ -32,6 +33,7 @@ function PeriodosCarga({ periodos, titulo = "Períodos de Carga Activos" }: Peri
           onClick={() => setExpandido(prev => !prev)}
           className="text-on-secondary-container hover:opacity-70 transition-opacity cursor-pointer flex items-center"
           aria-expanded={expandido}
+          aria-label={expandido ? "Contraer panel" : "Expandir panel"}
         >
           <span className={`material-symbols-outlined text-[1.5rem] transition-transform duration-300 ease-in-out ${expandido ? 'rotate-180' : ''}`}>
             expand_more
@@ -62,7 +64,7 @@ function PeriodosCarga({ periodos, titulo = "Períodos de Carga Activos" }: Peri
                     {periodo.descripcion}
                   </p>
                   <p className="font-body text-body-sm text-on-surface-variant">
-                    Calificación {periodo.tipo}
+                    Calificación {tipoCalificacionLabel(periodo.tipo)}
                   </p>
                 </div>
 

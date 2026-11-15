@@ -117,7 +117,7 @@ function GestionCiclosLectivos() {
             Gestión de Ciclos Lectivos
           </h1>
           <p className="font-body text-body-sm text-on-surface-variant mt-1">
-            Administra los ciclos lectivos disponibles en el sistema.
+            Administrá los ciclos lectivos disponibles en el sistema.
           </p>
         </div>
         {puedeCrear && (
@@ -181,6 +181,7 @@ function GestionCiclosLectivos() {
                       onClick={() => handleMarcarActivo(ciclo.id)}
                       className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                       title="Marcar como activo"
+                      aria-label="Marcar como activo"
                     >
                       <span className="material-symbols-outlined text-[1.25rem]">check_circle</span>
                     </button>
@@ -200,6 +201,7 @@ function GestionCiclosLectivos() {
                     onClick={() => abrirModalEdicion(ciclo)}
                     className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                     title="Editar"
+                    aria-label="Editar"
                   >
                     <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                   </button>
@@ -209,6 +211,7 @@ function GestionCiclosLectivos() {
                       onClick={() => setCicloAEliminar(ciclo.id)}
                       className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
                       title="Eliminar"
+                      aria-label="Eliminar"
                     >
                       <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                     </button>

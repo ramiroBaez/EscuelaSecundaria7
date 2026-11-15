@@ -352,6 +352,8 @@ function PasarListaCurso() {
                           <label onClick={(e) => e.stopPropagation()} className="switch-lg">
                             <input
                               type="checkbox"
+                              role="switch"
+                              aria-label={`Presente: ${est.apellido}, ${est.nombre}`}
                               checked={presente}
                               disabled={!accesible}
                               onChange={() => toggleAsistencia(est.id)}
@@ -411,6 +413,8 @@ function PasarListaCurso() {
                     <span className="switch-lg">
                       <input
                         type="checkbox"
+                        role="switch"
+                        aria-label={`Presente: ${est.apellido}, ${est.nombre}`}
                         checked={presente}
                         disabled={!accesible}
                         onChange={() => toggleAsistencia(est.id)}

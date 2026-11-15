@@ -1,3 +1,4 @@
+import { useCerrarConEscape } from '../../hooks/useCerrarConEscape';
 import { useAccionUnica } from '../../hooks/useAccionUnica';
 import { useState } from 'react';
 import type {
@@ -43,18 +44,25 @@ function EstudianteModal({
     onClose();
   };
 
+  useCerrarConEscape(handleCancelar);
+
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 cursor-not-allowed">
-      <div className="bg-background rounded-xl border border-outline-variant shadow-md w-full max-w-2xl max-h-[90vh] flex flex-col cursor-auto">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="titulo-EstudianteModal"
+        className="bg-background rounded-xl border border-outline-variant shadow-md w-full max-w-2xl max-h-[90vh] flex flex-col cursor-auto">
 
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-outline-variant bg-surface-container rounded-t-xl gap-4">
-          <h2 className="font-headline text-headline-md font-bold text-on-surface">
+          <h2 id="titulo-EstudianteModal" className="font-headline text-headline-md font-bold text-on-surface">
             {modoEdicion ? 'Editar Estudiante' : 'Nuevo Estudiante'}
           </h2>
           <button
             onClick={handleCancelar}
             className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors duration-150 shrink-0"
+            aria-label="Cerrar"
           >
             <span className="material-symbols-outlined text-[1.5rem]">close</span>
           </button>
@@ -134,6 +142,7 @@ function EstudianteModal({
                           onClick={() => setContactoAConfirmar(idx)}
                           className="cursor-pointer p-1 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
                           title="Eliminar contacto"
+                          aria-label="Eliminar contacto"
                         >
                           <span className="material-symbols-outlined text-[1.1rem] leading-none">delete</span>
                         </button>

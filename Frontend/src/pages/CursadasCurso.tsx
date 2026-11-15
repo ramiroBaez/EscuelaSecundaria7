@@ -310,11 +310,12 @@ function CursadasCurso() {
                           onClick={() => navigate(`/estructura-institucional/cursos/${curso.id}/cursadas/${cursada.id}/inscripciones`)}
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                           title="Ver inscripciones"
+                          aria-label="Ver inscripciones"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                         </button>
                         {tienePermiso(PERMISOS.CURSADAS.editar) && (
-                        <button
+                        <button aria-label="Editar"
                           onClick={() => esCicloActual && abrirModalEdicionCursada(cursada, bloquesDeCursada(cursada.id))}
                           disabled={!esCicloActual}
                           className="cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
@@ -324,7 +325,7 @@ function CursadasCurso() {
                         </button>
                         )}
                         {tienePermiso(PERMISOS.CURSADAS.eliminar) && (
-                        <button
+                        <button aria-label="Eliminar"
                           onClick={() => setCursadaAEliminar(cursada.id)}
                           disabled={!esCicloActual}
                           className="cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
@@ -365,11 +366,12 @@ function CursadasCurso() {
                         onClick={() => navigate(`/estructura-institucional/cursos/${curso.id}/cursadas/${cursada.id}/inscripciones`)}
                         className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                         title="Ver inscripciones"
+                        aria-label="Ver inscripciones"
                       >
                         <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                       </button>
                       {tienePermiso(PERMISOS.CURSADAS.editar) && (
-                      <button
+                      <button aria-label="Editar"
                         onClick={() => esCicloActual && abrirModalEdicionCursada(cursada, bloquesDeCursada(cursada.id))}
                         disabled={!esCicloActual}
                         className="cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
@@ -379,7 +381,7 @@ function CursadasCurso() {
                       </button>
                       )}
                       {tienePermiso(PERMISOS.CURSADAS.eliminar) && (
-                      <button
+                      <button aria-label="Eliminar"
                         onClick={() => setCursadaAEliminar(cursada.id)}
                         disabled={!esCicloActual}
                         className="cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
@@ -439,7 +441,7 @@ function CursadasCurso() {
       {cursadaAEliminar !== null && (
         <ConfirmEliminar
           titulo="Eliminar Cursada"
-          mensaje="¿Estás seguro de que querés eliminar esta cursada? Esta acción no se puede deshacer, y se eliminarán también sus bloques horarios y asignaciones horarias asociadas."
+          mensaje="¿Estás seguro de que querés eliminar esta cursada? Esta acción no se puede deshacer, y se eliminarán también sus bloques horarios, las inscripciones y las notas cargadas."
           onConfirmar={handleEliminarCursada}
           onCancelar={() => setCursadaAEliminar(null)}
         />

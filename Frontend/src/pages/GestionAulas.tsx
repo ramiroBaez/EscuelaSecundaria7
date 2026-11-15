@@ -88,7 +88,7 @@ function GestionAulas() {
             Gestión de Aulas
           </h1>
           <p className="font-body text-body-sm text-on-surface-variant mt-1">
-            Administra las aulas disponibles en el sistema.
+            Administrá las aulas disponibles en el sistema.
           </p>
         </div>
         {puedeCrear && (
@@ -139,6 +139,7 @@ function GestionAulas() {
                           onClick={() => abrirModalEdicion(aula)}
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                           title="Editar"
+                          aria-label="Editar"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                         </button>
@@ -148,6 +149,7 @@ function GestionAulas() {
                           onClick={() => setAulaAEliminar(aula.id)}
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
                           title="Eliminar"
+                          aria-label="Eliminar"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                         </button>
@@ -183,6 +185,7 @@ function GestionAulas() {
                     onClick={() => abrirModalEdicion(aula)}
                     className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                     title="Editar"
+                    aria-label="Editar"
                   >
                     <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                   </button>
@@ -192,6 +195,7 @@ function GestionAulas() {
                     onClick={() => setAulaAEliminar(aula.id)}
                     className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
                     title="Eliminar"
+                    aria-label="Eliminar"
                   >
                     <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                   </button>
@@ -218,8 +222,9 @@ function GestionAulas() {
       {/* Modal confirmación de eliminación */}
       {aulaAEliminar !== null && (
         <ConfirmEliminar
-          titulo="Eliminar Aula"
-          mensaje="¿Estás seguro de que querés eliminar esta aula? Esta acción no se puede deshacer."
+          titulo="Dar de baja Aula"
+          mensaje="¿Estás seguro de que querés dar de baja esta aula? Dejará de aparecer en los listados, pero se conserva su historial."
+          textoConfirmar="Dar de baja"
           onConfirmar={handleEliminar}
           onCancelar={() => setAulaAEliminar(null)}
         />

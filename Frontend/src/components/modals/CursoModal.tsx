@@ -1,3 +1,4 @@
+import { useCerrarConEscape } from '../../hooks/useCerrarConEscape';
 import { useAccionUnica } from '../../hooks/useAccionUnica';
 import { useState, useRef, useEffect } from 'react';
 import type { FormCurso, ErroresCurso } from '../../types/formTypes/cursoFormTypes';
@@ -69,18 +70,25 @@ function CursoModal({
   const turnoLabelActual = TURNOS_OPCIONES.find(t => t.value === form.turno)?.label;
   const orientacionLabelActual = orientacionOpciones.find(e => String(e.id) === form.orientacionId)?.nombre;
 
+  useCerrarConEscape(handleCancelar);
+
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 cursor-not-allowed">
-      <div className="bg-background rounded-xl border border-outline-variant shadow-md w-full max-w-2xl max-h-[90vh] flex flex-col cursor-auto">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="titulo-CursoModal"
+        className="bg-background rounded-xl border border-outline-variant shadow-md w-full max-w-2xl max-h-[90vh] flex flex-col cursor-auto">
 
         {/* Header */}
         <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-outline-variant bg-surface-container rounded-t-xl gap-4">
-          <h2 className="font-headline text-headline-md font-bold text-on-surface">
+          <h2 id="titulo-CursoModal" className="font-headline text-headline-md font-bold text-on-surface">
             {modoEdicion ? 'Editar Curso' : 'Nuevo Curso'}
           </h2>
           <button
             onClick={handleCancelar}
             className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors duration-150 shrink-0"
+            aria-label="Cerrar"
           >
             <span className="material-symbols-outlined text-[1.5rem]">close</span>
           </button>

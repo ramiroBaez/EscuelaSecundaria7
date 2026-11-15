@@ -1,3 +1,4 @@
+import { useCerrarConEscape } from '../../hooks/useCerrarConEscape';
 import { useApiFetch } from '../../hooks/useApiFetch';
 import type { Estudiante } from '../../types/Estudiante';
 import { nombreCurso } from '../../types/Curso';
@@ -94,18 +95,20 @@ function CertificadoModal({ tipo, estudiante, onClose }: CertificadoModalProps) 
   const noCorresponde = tipo === 'regular' && datos !== null && !datos.esRegular;
   const puedeImprimir = datos !== null && !noCorresponde;
 
+  useCerrarConEscape(onClose);
+
   return (
     <div className="fixed inset-0 bg-black/50 z-[9999] flex items-center justify-center p-4 cursor-not-allowed">
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={TITULOS[tipo]}
+        aria-labelledby="titulo-CertificadoModal"
         className="bg-background border border-outline-variant w-full max-w-2xl rounded-xl shadow-md cursor-auto max-h-[90vh] flex flex-col"
       >
 
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-outline-variant bg-surface-container rounded-t-xl gap-4 shrink-0">
-          <h3 className="font-headline text-headline-md font-bold text-on-surface">
+          <h3 id="titulo-CertificadoModal" className="font-headline text-headline-md font-bold text-on-surface">
             {TITULOS[tipo]}
           </h3>
           <button

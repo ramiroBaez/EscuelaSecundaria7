@@ -148,7 +148,7 @@ function GestionCursos() {
             Gestión de Cursos
           </h1>
           <p className="font-body text-body-sm text-on-surface-variant mt-1">
-            Administra los cursos disponibles en el sistema.
+            Administrá los cursos disponibles en el sistema.
           </p>
         </div>
         {puedeCrear && (
@@ -327,6 +327,7 @@ function GestionCursos() {
                         <button
                           onClick={() => navigate(`/estructura-institucional/cursos/${curso.id}/cursadas`)}
                           title="Ver detalle"
+                          aria-label="Ver detalle"
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
@@ -334,6 +335,7 @@ function GestionCursos() {
                         <button
                           onClick={() => navigate(`/estructura-institucional/cursos/${curso.id}/matriculados`)}
                           title="Ver matriculados"
+                          aria-label="Ver matriculados"
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">groups</span>
@@ -341,6 +343,7 @@ function GestionCursos() {
                         <button
                           onClick={() => navigate(`/estructura-institucional/cursos/${curso.id}/totalizadora`)}
                           title="Totalizadora"
+                          aria-label="Totalizadora"
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">title</span>
@@ -350,6 +353,7 @@ function GestionCursos() {
                           onClick={() => abrirModalEdicion(curso)}
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                           title="Editar"
+                          aria-label="Editar"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                         </button>
@@ -359,6 +363,7 @@ function GestionCursos() {
                           onClick={() => setCursoAEliminar(curso.id)}
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
                           title="Eliminar"
+                          aria-label="Eliminar"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                         </button>
@@ -397,6 +402,7 @@ function GestionCursos() {
                   <button
                     onClick={() => navigate(`/estructura-institucional/cursos/${curso.id}/cursadas`)}
                     title="Ver detalle"
+                    aria-label="Ver detalle"
                     className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                   >
                     <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
@@ -404,6 +410,7 @@ function GestionCursos() {
                   <button
                     onClick={() => navigate(`/estructura-institucional/cursos/${curso.id}/matriculados`)}
                     title="Ver matriculados"
+                    aria-label="Ver matriculados"
                     className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                   >
                     <span className="material-symbols-outlined text-[1.25rem]">groups</span>
@@ -411,6 +418,7 @@ function GestionCursos() {
                   <button
                     onClick={() => navigate(`/estructura-institucional/cursos/${curso.id}/totalizadora`)}
                     title="Totalizadora"
+                    aria-label="Totalizadora"
                     className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                   >
                     <span className="material-symbols-outlined text-[1.25rem]">title</span>
@@ -420,6 +428,7 @@ function GestionCursos() {
                     onClick={() => abrirModalEdicion(curso)}
                     className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                     title="Editar"
+                    aria-label="Editar"
                   >
                     <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                   </button>
@@ -429,6 +438,7 @@ function GestionCursos() {
                     onClick={() => setCursoAEliminar(curso.id)}
                     className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
                     title="Eliminar"
+                    aria-label="Eliminar"
                   >
                     <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                   </button>
@@ -457,8 +467,9 @@ function GestionCursos() {
       {/* Modal confirmación de eliminación */}
       {cursoAEliminar !== null && (
         <ConfirmEliminar
-          titulo="Eliminar Curso"
-          mensaje="¿Estás seguro de que querés eliminar este curso? Esta acción no se puede deshacer."
+          titulo="Dar de baja Curso"
+          mensaje="¿Estás seguro de que querés dar de baja este curso? Dejará de aparecer en los listados, pero se conserva su historial."
+          textoConfirmar="Dar de baja"
           onConfirmar={handleEliminar}
           onCancelar={() => setCursoAEliminar(null)}
         />

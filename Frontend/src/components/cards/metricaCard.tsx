@@ -13,7 +13,7 @@ export interface MetricaCardProps {
 
 function MetricaCard({ metricas }: MetricaCardProps) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-md">
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-md">
       {metricas.map((metrica) => (
         <div key={metrica.id} className="bg-background p-md rounded-xl border border-outline-variant shadow-sm flex items-center gap-md">
           <div className={`p-sm rounded-lg ${metrica.claseFondo} ${metrica.claseTexto}`}>
