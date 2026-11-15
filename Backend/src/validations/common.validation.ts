@@ -10,7 +10,9 @@ export const idParamSchema = z.object({
   id: z.coerce
     .number()
     .int("El id debe ser un número entero")
-    .positive("El id debe ser un número positivo"),
+    .positive("El id debe ser un número positivo")
+    // Int de Postgres (32 bits): un id mayor haría fallar la consulta con un 500.
+    .max(2147483647, "El id es demasiado grande"),
 });
 
 export type IdParam = z.infer<typeof idParamSchema>;

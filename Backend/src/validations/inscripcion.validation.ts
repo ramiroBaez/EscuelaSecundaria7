@@ -23,6 +23,7 @@ export const inscripcionCreateSchema = z.object({
     .number("El cursadaIntensificacionId debe ser un número")
     .int("El cursadaIntensificacionId debe ser un número entero")
     .positive("Debe ser un número positivo")
+    .nullable()
     .optional(),
   estado: z.enum(
     ["Aprobada", "Libre", "Regular", "Desaprobado", "Discontinuo"],
@@ -33,6 +34,8 @@ export const inscripcionCreateSchema = z.object({
     .number("La nota final debe ser un número")
     .int("La nota final debe ser un número entero")
     .nonnegative("No puede ser un número negativo")
+    .max(10, "La nota final no puede ser mayor a 10")
+    .nullable()
     .optional(),
 });
 

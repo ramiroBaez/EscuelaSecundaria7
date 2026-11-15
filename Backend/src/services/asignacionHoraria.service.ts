@@ -40,6 +40,7 @@ export type AsignacionHorariaDetalle = Prisma.AsignacionHorariaGetPayload<{
 /** Estado completo de una asignación sobre el que se validan las reglas del dominio. */
 type EstadoAsignacion = {
   id?: number;
+  personalId?: number;
   tipoCargo: AsignacionHoraria["tipoCargo"];
   fechaIni: string;
   fechaFin: string | null;
@@ -67,6 +68,26 @@ async function validarReglas(
 
   if (estado.id !== undefined && estado.titularId === estado.id) {
     throw new SolicitudInvalidaError("Una asignación no puede cubrirse a sí misma");
+  }
+
+  if (estado.titularId !== null) {
+    const titular = await db.asignacionHoraria.findUnique({ where: { id: estado.titularId } });
+
+    if (!titular) {
+      throw new SolicitudInvalidaError("La asignación del titular no existe");
+    }
+
+    if (titular.situacionRevista === "Suplente") {
+      throw new SolicitudInvalidaError("El titular no puede ser a su vez una suplencia");
+    }
+
+    const empiezaAntes = estado.fechaIni < titular.fechaIni;
+    const terminaDespues =
+      titular.fechaFin !== null && (estado.fechaFin === null || estado.fechaFin > titular.fechaFin);
+
+    if (empiezaAntes || terminaDespues) {
+      throw new SolicitudInvalidaError("Las fechas de la suplencia deben estar dentro de las del titular");
+    }
   }
 
   if (estado.tipoCargo === "Preceptor") {
@@ -110,6 +131,22 @@ async function validarReglas(
 
 const conectarIds = (ids: number[]) => ids.map((id) => ({ id }));
 
+/** Una asignación nueva solo puede ser de un personal que existe y está activo. */
+async function asegurarPersonalActivo(
+  personalId: number,
+  db: Prisma.TransactionClient | typeof prisma = prisma,
+): Promise<void> {
+  const personal = await db.personal.findUnique({ where: { id: personalId }, select: { activo: true } });
+
+  if (!personal) {
+    throw new SolicitudInvalidaError("El personal no existe");
+  }
+
+  if (!personal.activo) {
+    throw new ConflictoError("El personal está dado de baja: no se le pueden asignar cargos");
+  }
+}
+
 export async function getAll(): Promise<AsignacionHorariaListado[]> {
   return prisma.asignacionHoraria.findMany({ include: asignacionHorariaListadoInclude });
 }
@@ -130,7 +167,9 @@ export async function getById(id: number): Promise<AsignacionHorariaDetalle> {
 export async function create(datos: AsignacionHorariaCreate): Promise<AsignacionHoraria> {
   const { bloqueHorarioIds = [], cursoIds = [], ...campos } = datos;
 
+  await asegurarPersonalActivo(campos.personalId);
   await validarReglas({
+    personalId: campos.personalId,
     tipoCargo: campos.tipoCargo,
     fechaIni: campos.fechaIni,
     fechaFin: campos.fechaFin ?? null,
@@ -262,6 +301,7 @@ export async function reemplazarDePersonal(
           bloqueHorarioIds: bloqueHorarioIds ?? [],
           cursoIds: cursoIds ?? [],
         };
+        await asegurarPersonalActivo(personalId, tx);
         await validarReglas(estado, tx);
         resultado.push(
           await tx.asignacionHoraria.create({

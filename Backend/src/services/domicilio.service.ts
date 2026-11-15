@@ -60,10 +60,6 @@ export async function getById(
   return dato;
 }
 
-export async function create(datos: Omit<Domicilio, "id">): Promise<Domicilio> {
-  return prisma.domicilio.create({ data: datos });
-}
-
 export async function update(
   id: number,
   datos: Partial<Omit<Domicilio, "id">>,
@@ -74,7 +70,3 @@ export async function update(
 }
 
 /** Un domicilio con estudiantes no se puede borrar (FK Restrict desde Estudiante). */
-export async function remove(id: number, alcance: Alcance = ALCANCE_TOTAL): Promise<Domicilio> {
-  await asegurarEnAlcance(id, alcance);
-  return prisma.domicilio.delete({ where: { id } });
-}

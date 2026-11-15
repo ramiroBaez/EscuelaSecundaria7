@@ -17,11 +17,14 @@ export const cargaNumericaCreateSchema = z.object({
   calificacion: z
     .number("La calificación debe ser un número")
     .nonnegative("No puede ser un número negativo")
+    .max(10, "La calificación no puede ser mayor a 10")
+    .nullable()
     .optional(),
   inasistencias: z
     .number("Las inasistencias deben ser un número")
     .int("Las inasistencias deben ser un número entero")
     .nonnegative("No puede ser un número negativo")
+    .nullable()
     .optional(),
 });
 

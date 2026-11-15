@@ -1,5 +1,6 @@
 import { prisma } from "../config/prisma";
 import { NoEncontradoError } from "../errors/app.error";
+import { hoyISO } from "../utils/fechas";
 import type { UsuarioAutenticado } from "../types/auth.types";
 
 /**
@@ -44,13 +45,7 @@ const ROLES_SIN_RESTRICCION = new Set([
   "EMATP",
 ]);
 
-/** Fecha de hoy en formato ISO `YYYY-MM-DD`, en hora local. */
-function hoyISO(): string {
-  const ahora = new Date();
-  const mes = String(ahora.getMonth() + 1).padStart(2, "0");
-  const dia = String(ahora.getDate()).padStart(2, "0");
-  return `${ahora.getFullYear()}-${mes}-${dia}`;
-}
+
 
 /**
  * Resuelve a qué filas llega el usuario, a partir de sus asignaciones horarias.

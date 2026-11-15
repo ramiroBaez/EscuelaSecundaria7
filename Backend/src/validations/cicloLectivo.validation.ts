@@ -5,14 +5,26 @@ import { fechaSchema } from "./common.validation";
  * Esquemas de validación (Zod) para la entidad CicloLectivo.
  * Basado en prisma/schema.prisma. Se omite el id autoincremental.
  */
-export const cicloLectivoCreateSchema = z.object({
+const cicloLectivoBaseSchema = z.object({
   fechaIni: fechaSchema("La fecha de inicio"),
   fechaFin: fechaSchema("La fecha de fin"),
   // A lo sumo un ciclo es el actual: marcar uno desmarca a los demás.
   actual: z.boolean("El campo actual debe ser verdadero o falso"),
 });
 
-export const cicloLectivoUpdateSchema = cicloLectivoCreateSchema.partial();
+const fechasEnOrden = (datos: { fechaIni?: string; fechaFin?: string }, ctx: z.RefinementCtx) => {
+  if (datos.fechaIni && datos.fechaFin && datos.fechaFin < datos.fechaIni) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["fechaFin"],
+      error: "La fecha de fin no puede ser anterior a la fecha de inicio",
+    });
+  }
+};
+
+export const cicloLectivoCreateSchema = cicloLectivoBaseSchema.superRefine(fechasEnOrden);
+
+export const cicloLectivoUpdateSchema = cicloLectivoBaseSchema.partial().superRefine(fechasEnOrden);
 
 export type CicloLectivoCreate = z.infer<typeof cicloLectivoCreateSchema>;
 export type CicloLectivoUpdate = z.infer<typeof cicloLectivoUpdateSchema>;

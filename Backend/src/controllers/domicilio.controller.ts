@@ -20,21 +20,9 @@ export async function getById(req: Request, res: Response) {
   return res.status(200).json(dato);
 }
 
-export async function create(req: Request, res: Response) {
-  const creado = await domicilioService.create(req.body);
-  return res.status(201).json(creado);
-}
-
 export async function update(req: Request, res: Response) {
   const id = Number(req.params.id);
   const alcance = await alcanceDe(req.usuario);
   const actualizado = await domicilioService.update(id, req.body, alcance);
   return res.status(200).json(actualizado);
-}
-
-export async function remove(req: Request, res: Response) {
-  const id = Number(req.params.id);
-  const alcance = await alcanceDe(req.usuario);
-  const eliminado = await domicilioService.remove(id, alcance);
-  return res.status(200).json(eliminado);
 }

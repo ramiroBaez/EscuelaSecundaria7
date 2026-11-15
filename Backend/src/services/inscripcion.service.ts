@@ -1,7 +1,7 @@
 import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
 import { ALCANCE_TOTAL, filtroInscripcionPorCursada, type Alcance } from "./alcance.service";
-import { NoEncontradoError } from "../errors/app.error";
+import { ConflictoError, NoEncontradoError, SolicitudInvalidaError } from "../errors/app.error";
 import { Inscripcion } from "../types/inscripcion.types";
 
 /**
@@ -73,7 +73,68 @@ export async function getById(
   return dato;
 }
 
+/**
+ * `Intensifica` si y solo si tiene cursada de intensificación, y distinta de la
+ * cursada de la inscripción (se intensifica en otra cursada, no en la misma).
+ */
+function validarIntensificacion(estado: {
+  tipo: Inscripcion["tipo"];
+  cursadaId: number;
+  cursadaIntensificacionId: number | null | undefined;
+}): void {
+  const intensificacionId = estado.cursadaIntensificacionId ?? null;
+
+  if (estado.tipo === "Intensifica") {
+    if (intensificacionId === null) {
+      throw new SolicitudInvalidaError("Una inscripción de tipo Intensifica requiere la cursada de intensificación");
+    }
+    if (intensificacionId === estado.cursadaId) {
+      throw new SolicitudInvalidaError("La cursada de intensificación debe ser distinta de la cursada");
+    }
+  } else if (intensificacionId !== null) {
+    throw new SolicitudInvalidaError("Solo las inscripciones de tipo Intensifica llevan cursada de intensificación");
+  }
+}
+
+/**
+ * Al inscribir: el estudiante está activo, no es Egresado ni Desertor y está
+ * matriculado en el ciclo lectivo de la cursada (la de intensificación, si es una).
+ */
+async function validarEstudianteMatriculado(
+  datos: Omit<Inscripcion, "id">,
+): Promise<void> {
+  const [estudiante, cursada] = await Promise.all([
+    prisma.estudiante.findUnique({ where: { dni: datos.estudianteDni } }),
+    prisma.cursada.findUnique({
+      where: { id: datos.tipo === "Intensifica" && datos.cursadaIntensificacionId ? datos.cursadaIntensificacionId : datos.cursadaId },
+    }),
+  ]);
+
+  if (!estudiante) {
+    throw new SolicitudInvalidaError("El estudiante no existe");
+  }
+
+  if (!cursada) {
+    throw new SolicitudInvalidaError("La cursada no existe");
+  }
+
+  if (!estudiante.activo || estudiante.estado === "Egresado" || estudiante.estado === "Desertor") {
+    throw new ConflictoError("El estudiante no está activo: no se lo puede inscribir a una cursada");
+  }
+
+  const matricula = await prisma.matricula.findFirst({
+    where: { estudianteDni: datos.estudianteDni, cicloLectivoId: cursada.cicloLectivoId },
+    select: { id: true },
+  });
+
+  if (!matricula) {
+    throw new ConflictoError("El estudiante no está matriculado en el ciclo lectivo de la cursada");
+  }
+}
+
 export async function create(datos: Omit<Inscripcion, "id">): Promise<Inscripcion> {
+  validarIntensificacion(datos);
+  await validarEstudianteMatriculado(datos);
   return prisma.inscripcion.create({ data: datos });
 }
 
@@ -83,6 +144,17 @@ export async function update(
   alcance: Alcance = ALCANCE_TOTAL,
 ): Promise<Inscripcion> {
   await asegurarEnAlcance(id, alcance);
+
+  const actual = await prisma.inscripcion.findUniqueOrThrow({ where: { id } });
+  validarIntensificacion({
+    tipo: datos.tipo ?? actual.tipo,
+    cursadaId: datos.cursadaId ?? actual.cursadaId,
+    cursadaIntensificacionId:
+      datos.cursadaIntensificacionId !== undefined
+        ? datos.cursadaIntensificacionId
+        : actual.cursadaIntensificacionId,
+  });
+
   return prisma.inscripcion.update({ where: { id }, data: datos });
 }
 

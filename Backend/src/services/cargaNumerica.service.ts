@@ -7,6 +7,7 @@ import {
   type Alcance,
 } from "./alcance.service";
 import { NoEncontradoError } from "../errors/app.error";
+import { validarCarga } from "./cargaReglas.service";
 import { CargaNumerica } from "../types/cargaNumerica.types";
 
 /**
@@ -77,6 +78,7 @@ export async function create(
   alcance: Alcance = ALCANCE_TOTAL,
 ): Promise<CargaNumerica> {
   await asegurarInscripcionEnAlcance(datos.inscripcionId, alcance);
+  await validarCarga(datos.inscripcionId, datos.periodoCargaId, "Numerica", { verificarVentana: true });
   return prisma.cargaNumerica.create({ data: datos });
 }
 
@@ -88,6 +90,18 @@ export async function update(
   await asegurarEnAlcance(id, alcance);
   if (datos.inscripcionId !== undefined) {
     await asegurarInscripcionEnAlcance(datos.inscripcionId, alcance);
+  }
+  if (datos.inscripcionId !== undefined || datos.periodoCargaId !== undefined) {
+    const actual = await prisma.cargaNumerica.findUniqueOrThrow({
+      where: { id },
+      select: { inscripcionId: true, periodoCargaId: true },
+    });
+    await validarCarga(
+      datos.inscripcionId ?? actual.inscripcionId,
+      datos.periodoCargaId ?? actual.periodoCargaId,
+      "Numerica",
+      { verificarVentana: false },
+    );
   }
   return prisma.cargaNumerica.update({ where: { id }, data: datos });
 }

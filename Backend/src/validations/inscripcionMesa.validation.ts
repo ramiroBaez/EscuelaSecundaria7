@@ -20,6 +20,8 @@ export const inscripcionMesaCreateSchema = z.object({
     .number("La nota debe ser un número")
     .int("La nota debe ser un número entero")
     .nonnegative("No puede ser un número negativo")
+    .max(10, "La nota no puede ser mayor a 10")
+    .nullable()
     .optional(),
   asistio: z.boolean("El campo asistió debe ser verdadero o falso"),
 });

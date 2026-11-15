@@ -3,7 +3,7 @@ import * as domicilioController from "../controllers/domicilio.controller";
 import { validate, validateParams } from "../middlewares/validate.middleware";
 import { authorize } from "../middlewares/auth.middleware";
 import { PERMISOS } from "../constants/permisos";
-import { domicilioCreateSchema, domicilioUpdateSchema } from "../validations/domicilio.validation";
+import { domicilioUpdateSchema } from "../validations/domicilio.validation";
 import { idParamSchema } from "../validations/common.validation";
 
 const router = Router();
@@ -16,7 +16,8 @@ const P = PERMISOS.DOMICILIOS;
 
 router.get("/", authorize(P.ver), domicilioController.getAll);
 router.get("/:id", authorize(P.ver), validateParams(idParamSchema), domicilioController.getById);
-router.post("/", authorize(P.crear), validate(domicilioCreateSchema), domicilioController.create);
+// No hay POST ni DELETE: el domicilio se crea y se borra junto con el estudiante
+// (ver estudiante.service), que reutiliza el de un hermano si coincide.
 router.put(
   "/:id",
   authorize(P.editar),
@@ -25,6 +26,5 @@ router.put(
   domicilioController.update,
 );
 // Borrado fisico: solo el Administrador tiene este permiso.
-router.delete("/:id", authorize(P.eliminar), validateParams(idParamSchema), domicilioController.remove);
 
 export default router;

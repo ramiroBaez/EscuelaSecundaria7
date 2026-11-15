@@ -1,7 +1,7 @@
 import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
 import { ALCANCE_TOTAL, type Alcance } from "./alcance.service";
-import { NoEncontradoError } from "../errors/app.error";
+import { ConflictoError, NoEncontradoError, SolicitudInvalidaError } from "../errors/app.error";
 import { Cursada } from "../types/cursada.types";
 
 /**
@@ -51,11 +51,63 @@ export async function getById(id: number): Promise<CursadaDetalle> {
   return dato;
 }
 
+/**
+ * Reglas de la cursada. Solo se validan las referencias que cambian: editar la
+ * cantidad de clases de una cursada vieja no tiene que fallar porque su materia
+ * o su aula se dieron de baja después.
+ * - La materia es del mismo nivel que el curso.
+ * - El aula está habilitada; el curso y la materia, activos.
+ */
+async function validarReferencias(
+  referencias: { cursoId: number; materiaId: number; aulaId: number },
+  cambios: { curso: boolean; materia: boolean; aula: boolean },
+): Promise<void> {
+  const [curso, materia, aula] = await Promise.all([
+    prisma.curso.findUnique({ where: { id: referencias.cursoId } }),
+    prisma.materia.findUnique({ where: { id: referencias.materiaId } }),
+    prisma.aula.findUnique({ where: { id: referencias.aulaId } }),
+  ]);
+
+  if (!curso) throw new SolicitudInvalidaError("El curso no existe");
+  if (!materia) throw new SolicitudInvalidaError("La materia no existe");
+  if (!aula) throw new SolicitudInvalidaError("El aula no existe");
+
+  if ((cambios.curso || cambios.materia) && curso.nivel !== materia.nivel) {
+    throw new SolicitudInvalidaError(
+      `La materia es de nivel ${materia.nivel} y el curso de nivel ${curso.nivel}: tienen que coincidir`,
+    );
+  }
+
+  if (cambios.curso && !curso.activo) throw new ConflictoError("El curso está dado de baja");
+  if (cambios.materia && !materia.activo) throw new ConflictoError("La materia está dada de baja");
+  if (cambios.aula && !aula.habilitada) throw new ConflictoError("El aula no está habilitada");
+}
+
 export async function create(datos: Omit<Cursada, "id">): Promise<Cursada> {
+  await validarReferencias(datos, { curso: true, materia: true, aula: true });
   return prisma.cursada.create({ data: datos });
 }
 
-export async function update(id: number, datos: Omit<Cursada, "id">): Promise<Cursada> {
+export async function update(id: number, datos: Partial<Omit<Cursada, "id">>): Promise<Cursada> {
+  const actual = await prisma.cursada.findUnique({ where: { id } });
+
+  if (!actual) {
+    throw new NoEncontradoError();
+  }
+
+  await validarReferencias(
+    {
+      cursoId: datos.cursoId ?? actual.cursoId,
+      materiaId: datos.materiaId ?? actual.materiaId,
+      aulaId: datos.aulaId ?? actual.aulaId,
+    },
+    {
+      curso: datos.cursoId !== undefined && datos.cursoId !== actual.cursoId,
+      materia: datos.materiaId !== undefined && datos.materiaId !== actual.materiaId,
+      aula: datos.aulaId !== undefined && datos.aulaId !== actual.aulaId,
+    },
+  );
+
   return prisma.cursada.update({ where: { id }, data: datos });
 }
 

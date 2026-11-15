@@ -5,6 +5,7 @@ import { NoEncontradoError } from "../errors/app.error";
 import { Estudiante } from "../types/estudiante.types";
 import { EstudianteCreate, EstudianteUpdate } from "../validations/estudiante.validation";
 import { DomicilioCreate } from "../validations/domicilio.validation";
+import { calcularEdad } from "../utils/fechas";
 
 /**
  * Relaciones cargadas en el LISTADO general (getAll): el domicilio, su única
@@ -59,13 +60,20 @@ async function asegurarEnAlcance(id: number, alcance: Alcance): Promise<void> {
  * Así los hermanos que viven juntos comparten el mismo Domicilio.
  */
 async function resolverDomicilio(tx: Transaccion, domicilio: DomicilioCreate): Promise<number> {
-  const existente = await tx.domicilio.findFirst({
-    where: { calle: domicilio.calle, numero: domicilio.numero },
-    select: { id: true },
+  // "Calle 25", "calle 25" y "CALLE  25" son la misma dirección: se compara sin
+  // distinguir mayúsculas ni espacios.
+  const clave = (calle: string) => calle.toLowerCase().replace(/\s+/g, "");
+  const candidatos = await tx.domicilio.findMany({
+    where: { numero: domicilio.numero },
+    select: { id: true, calle: true },
   });
+  const existente = candidatos.find((candidato) => clave(candidato.calle) === clave(domicilio.calle));
   if (existente) return existente.id;
 
-  const creado = await tx.domicilio.create({ data: domicilio, select: { id: true } });
+  const creado = await tx.domicilio.create({
+    data: { ...domicilio, calle: domicilio.calle.trim().replace(/\s+/g, " ") },
+    select: { id: true },
+  });
   return creado.id;
 }
 
@@ -107,6 +115,7 @@ export async function create(datos: EstudianteCreate): Promise<EstudianteDetalle
     return tx.estudiante.create({
       data: {
         ...campos,
+        edad: calcularEdad(campos.fechaNacimiento),
         domicilioId,
         contactosEmergencia: {
           create: contactosEmergencia.map((contacto) => ({ ...contacto, activo: true })),
@@ -136,7 +145,12 @@ export async function update(
 
     const actualizado = await tx.estudiante.update({
       where: { id },
-      data: { ...campos, domicilioId },
+      data: {
+        ...campos,
+        // La edad se deriva siempre de la fecha de nacimiento.
+        ...(campos.fechaNacimiento ? { edad: calcularEdad(campos.fechaNacimiento) } : {}),
+        domicilioId,
+      },
       include: estudianteDetalleInclude,
     });
 
