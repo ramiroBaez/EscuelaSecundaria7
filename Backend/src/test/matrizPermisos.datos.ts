@@ -12,6 +12,11 @@
  * ("Mis Cursos"/"Mis Cursadas"); el alcance por fila sigue limitando lo sensible.
  * El docx quedó desactualizado en esas 18 celdas.
  *
+ * AJUSTE (Preceptor): también tiene ✅ en GET (lista y :id) de aulas,
+ * bloques-horarios, ciclos-lectivos, cursadas, cursos y materias, por la misma
+ * razón (Mis Cursos, Pasar Lista y el contexto de ciclo lectivo dan 403 sin
+ * ellos). Se documenta en "Cambios v1.1.md".
+ *
  * Quedan afuera las filas de `/api/personas`: ese recurso ya no existe (Persona
  * pasó a ser ContactoEmergencia, que tiene sus propias filas en esta matriz).
  */
@@ -41,14 +46,14 @@ export const MATRIZ: ReadonlyArray<readonly [string, string]> = [
   ["POST /api/asistencias-institucionales", "✅❌❌❌❌✅✅❌"],
   ["PUT /api/asistencias-institucionales/:id", "✅❌❌❌❌✅✅❌"],
   ["DELETE /api/asistencias-institucionales/:id", "✅❌❌❌❌❌❌❌"],
-  ["GET /api/aulas", "✅✅✅✅✅❌✅✅"],
-  ["GET /api/aulas/:id", "✅✅✅✅✅❌✅✅"],
+  ["GET /api/aulas", "✅✅✅✅✅✅✅✅"],
+  ["GET /api/aulas/:id", "✅✅✅✅✅✅✅✅"],
   ["POST /api/aulas", "✅✅✅✅✅❌❌❌"],
   ["PUT /api/aulas/:id", "✅✅✅✅✅❌❌❌"],
   ["PATCH /api/aulas/:id", "✅✅✅✅✅❌❌❌"],
   ["DELETE /api/aulas/:id", "✅✅✅✅✅❌❌❌"],
-  ["GET /api/bloques-horarios", "✅✅✅✅✅❌✅✅"],
-  ["GET /api/bloques-horarios/:id", "✅✅✅✅✅❌✅✅"],
+  ["GET /api/bloques-horarios", "✅✅✅✅✅✅✅✅"],
+  ["GET /api/bloques-horarios/:id", "✅✅✅✅✅✅✅✅"],
   ["POST /api/bloques-horarios", "✅✅✅✅✅❌❌❌"],
   ["PUT /api/bloques-horarios/:id", "✅✅✅✅✅❌❌❌"],
   ["DELETE /api/bloques-horarios/:id", "✅✅✅✅✅❌❌❌"],
@@ -67,8 +72,8 @@ export const MATRIZ: ReadonlyArray<readonly [string, string]> = [
   ["POST /api/cargas-valorativas", "✅❌❌❌❌❌✅❌"],
   ["PUT /api/cargas-valorativas/:id", "✅❌❌❌❌❌✅❌"],
   ["DELETE /api/cargas-valorativas/:id", "✅❌❌❌❌❌❌❌"],
-  ["GET /api/ciclos-lectivos", "✅✅✅✅✅❌✅✅"],
-  ["GET /api/ciclos-lectivos/:id", "✅✅✅✅✅❌✅✅"],
+  ["GET /api/ciclos-lectivos", "✅✅✅✅✅✅✅✅"],
+  ["GET /api/ciclos-lectivos/:id", "✅✅✅✅✅✅✅✅"],
   ["POST /api/ciclos-lectivos", "✅✅✅✅✅❌❌❌"],
   ["PUT /api/ciclos-lectivos/:id", "✅✅✅✅✅❌❌❌"],
   ["PATCH /api/ciclos-lectivos/:id", "✅✅✅✅✅❌❌❌"],
@@ -79,13 +84,13 @@ export const MATRIZ: ReadonlyArray<readonly [string, string]> = [
   ["PUT /api/contactos-emergencia/:id", "✅✅✅✅✅❌❌❌"],
   ["PATCH /api/contactos-emergencia/:id", "✅✅✅✅✅❌❌❌"],
   ["DELETE /api/contactos-emergencia/:id", "✅❌❌❌❌❌❌❌"],
-  ["GET /api/cursadas", "✅✅✅✅✅❌✅✅"],
-  ["GET /api/cursadas/:id", "✅✅✅✅✅❌✅✅"],
+  ["GET /api/cursadas", "✅✅✅✅✅✅✅✅"],
+  ["GET /api/cursadas/:id", "✅✅✅✅✅✅✅✅"],
   ["POST /api/cursadas", "✅❌❌❌❌❌❌❌"],
   ["PUT /api/cursadas/:id", "✅❌❌❌❌❌❌❌"],
   ["DELETE /api/cursadas/:id", "✅❌❌❌❌❌❌❌"],
-  ["GET /api/cursos", "✅✅✅✅✅❌✅✅"],
-  ["GET /api/cursos/:id", "✅✅✅✅✅❌✅✅"],
+  ["GET /api/cursos", "✅✅✅✅✅✅✅✅"],
+  ["GET /api/cursos/:id", "✅✅✅✅✅✅✅✅"],
   ["POST /api/cursos", "✅❌❌❌❌❌❌❌"],
   ["PUT /api/cursos/:id", "✅❌❌❌❌❌❌❌"],
   ["PATCH /api/cursos/:id", "✅❌❌❌❌❌❌❌"],
@@ -111,8 +116,8 @@ export const MATRIZ: ReadonlyArray<readonly [string, string]> = [
   ["POST /api/inscripciones-mesa", "✅✅✅✅✅❌❌❌"],
   ["PUT /api/inscripciones-mesa/:id", "✅✅✅✅✅❌❌❌"],
   ["DELETE /api/inscripciones-mesa/:id", "✅❌❌❌❌❌❌❌"],
-  ["GET /api/materias", "✅✅✅✅✅❌✅✅"],
-  ["GET /api/materias/:id", "✅✅✅✅✅❌✅✅"],
+  ["GET /api/materias", "✅✅✅✅✅✅✅✅"],
+  ["GET /api/materias/:id", "✅✅✅✅✅✅✅✅"],
   ["POST /api/materias", "✅✅✅✅✅❌❌❌"],
   ["PUT /api/materias/:id", "✅✅✅✅✅❌❌❌"],
   ["PATCH /api/materias/:id", "✅✅✅✅✅❌❌❌"],

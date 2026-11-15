@@ -10,6 +10,8 @@ export interface AuthContextValue {
   estaAutenticado: boolean;
   /** `true` si el usuario logueado tiene alguno de los roles pasados. */
   tieneRol: (...roles: RolSistema[]) => boolean;
+  /** `true` si el usuario logueado tiene el código de permiso (ver `constants/permisos.ts`). */
+  tienePermiso: (codigo: string) => boolean;
   login: (credenciales: Credenciales) => Promise<void>;
   logout: () => void;
 }
@@ -20,6 +22,7 @@ export const AuthContext = createContext<AuthContextValue>({
   cargando: false,
   estaAutenticado: false,
   tieneRol: () => false,
+  tienePermiso: () => false,
   login: async () => {},
   logout: () => {},
 });

@@ -40,10 +40,10 @@ const gestion = (recurso: PermisosDeRecurso): string[] => [
   recurso.editar,
 ];
 
-/** Los 100 codigos del catalogo: el Administrador los recibe completos. */
+/** Todos los codigos del catalogo: el Administrador los recibe completos. */
 const ADMINISTRADOR: string[] = Object.values(P).flatMap(todas);
 
-/** "EMATP: consulta total del sistema" => Ver sobre los 25 recursos. */
+/** "EMATP: consulta total del sistema" => Ver sobre todos los recursos. */
 const EMATP: string[] = Object.values(P).map((recurso) => recurso.ver);
 
 /**
@@ -58,6 +58,8 @@ const CONDUCCION: string[] = [
   // Consulta de cursos y cursadas de estructura institucional.
   P.CURSOS.ver,
   P.CURSADAS.ver,
+  // Consulta de reportes (boletines, certificados, metricas y totalizadora).
+  P.REPORTES.ver,
   // Planificacion de la trayectoria de los estudiantes.
   ...gestion(P.ESTUDIANTES),
   ...gestion(P.DOMICILIOS),
@@ -88,6 +90,14 @@ const PRECEPTOR: string[] = [
   P.INSCRIPCIONES.ver,
   P.DOMICILIOS.ver,
   P.CONTACTOS_EMERGENCIA.ver,
+  // Catalogo de solo lectura (igual que el Docente): sin esto, Mis Cursos,
+  // Pasar Lista y el contexto de ciclo lectivo dan 403.
+  P.CURSOS.ver,
+  P.CURSADAS.ver,
+  P.MATERIAS.ver,
+  P.AULAS.ver,
+  P.CICLOS_LECTIVOS.ver,
+  P.BLOQUES_HORARIOS.ver,
 ];
 
 /** Profesor: acotado por fila a las cursadas (curso + materia) que dicta. */

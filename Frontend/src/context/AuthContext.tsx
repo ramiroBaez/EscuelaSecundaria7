@@ -20,6 +20,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const tieneRol = (...roles: RolSistema[]) =>
     usuarioActual !== null && roles.some(rol => usuarioActual.roles.includes(rol));
 
+  const tienePermiso = (codigo: string) =>
+    usuarioActual !== null && usuarioActual.permisos.includes(codigo);
+
   const login = async (credenciales: Credenciales) => {
     const { token, usuario } = await iniciarSesion(credenciales);
     guardarToken(token);
@@ -66,6 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         cargando,
         estaAutenticado,
         tieneRol,
+        tienePermiso,
         login,
         logout,
       }}
