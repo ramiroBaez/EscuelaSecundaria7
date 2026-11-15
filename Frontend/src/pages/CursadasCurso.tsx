@@ -230,7 +230,7 @@ function CursadasCurso() {
                 : 'No hay un ciclo lectivo activo configurado.'}
             </p>
           </div>
-          <div className="flex items-end gap-4 flex-wrap shrink-0">
+          <div className="flex flex-col items-start sm:items-end gap-3 shrink-0">
             {cicloActivo && <CicloEnVista ciclo={cicloActivo} soloLectura={!esCicloActual} />}
             {cicloActivo && esCicloActual && tienePermiso(PERMISOS.CURSADAS.crear) && (
               <button

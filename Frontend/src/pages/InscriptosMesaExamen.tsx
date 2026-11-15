@@ -182,7 +182,7 @@ function InscriptosMesaExamen() {
               {formatFecha(mesa.fecha)} a las {mesa.hora} · Docente a cargo: {nombreDocente(mesa.personalId)}
             </p>
           </div>
-          <div className="flex items-end gap-4 flex-wrap shrink-0">
+          <div className="flex flex-col items-start sm:items-end gap-3 shrink-0">
             {cicloDeLaMesa && <CicloEnVista ciclo={cicloDeLaMesa} soloLectura={!esCicloActualEfectivo} />}
             {puedeCrear && (
               <button

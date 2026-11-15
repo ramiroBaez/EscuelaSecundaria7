@@ -391,7 +391,7 @@ function GestionInscripcionesCursada() {
               Preceptor a cargo: {preceptorACargo ? `${preceptorACargo.apellido}, ${preceptorACargo.nombre}` : 'Sin asignar'}
             </p>
           </div>
-          <div className="flex items-end gap-4 flex-wrap shrink-0">
+          <div className="flex flex-col items-start sm:items-end gap-3 shrink-0">
             {cicloDeLaCursada && <CicloEnVista ciclo={cicloDeLaCursada} soloLectura={!esCicloActualEfectivo} />}
             {tienePermiso(PERMISOS.INSCRIPCIONES.crear) && (
               <button
