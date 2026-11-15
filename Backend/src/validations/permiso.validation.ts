@@ -13,7 +13,9 @@ export const permisoCreateSchema = z.object({
   descripcion: z.string("La descripción debe ser texto").trim().min(1, "La descripción es obligatoria"),
 });
 
-export const permisoUpdateSchema = permisoCreateSchema.partial();
+// `codigo` NO se puede editar: es la clave que usa `authorize()` y la que referencia
+// la base. Con .strict(), mandarlo da 400 en vez de ignorarse en silencio.
+export const permisoUpdateSchema = permisoCreateSchema.omit({ codigo: true }).partial().strict();
 
 export type PermisoCreate = z.infer<typeof permisoCreateSchema>;
 export type PermisoUpdate = z.infer<typeof permisoUpdateSchema>;

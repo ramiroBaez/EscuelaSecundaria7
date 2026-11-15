@@ -3,7 +3,7 @@ import * as usuarioController from "../controllers/usuario.controller";
 import { validate, validateParams } from "../middlewares/validate.middleware";
 import { authorize } from "../middlewares/auth.middleware";
 import { PERMISOS } from "../constants/permisos";
-import { usuarioCreateSchema, usuarioUpdateSchema } from "../validations/usuario.validation";
+import { usuarioUpdateSchema } from "../validations/usuario.validation";
 import { idParamSchema } from "../validations/common.validation";
 
 const router = Router();
@@ -16,7 +16,7 @@ const P = PERMISOS.USUARIOS;
 
 router.get("/", authorize(P.ver), usuarioController.getAll);
 router.get("/:id", authorize(P.ver), validateParams(idParamSchema), usuarioController.getById);
-router.post("/", authorize(P.crear), validate(usuarioCreateSchema), usuarioController.create);
+// No hay POST /: el alta exige roles (multiplicidad 1..*), ver POST /api/auth/register.
 router.put(
   "/:id",
   authorize(P.editar),

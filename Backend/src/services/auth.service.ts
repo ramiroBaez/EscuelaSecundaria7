@@ -10,7 +10,12 @@ import {
   SolicitudInvalidaError,
 } from "../errors/app.error";
 import type { PayloadToken, UsuarioAutenticado } from "../types/auth.types";
-import type { LoginInput, RegisterInput } from "../validations/auth.validation";
+import type {
+  CambiarContrasenia,
+  LoginInput,
+  PerfilUpdate,
+  RegisterInput,
+} from "../validations/auth.validation";
 
 /** Relaciones necesarias para resolver la identidad y los permisos efectivos. */
 const usuarioAuthInclude = {
@@ -24,7 +29,7 @@ type UsuarioAuth = Prisma.UsuarioGetPayload<{ include: typeof usuarioAuthInclude
  * Proyecta un Usuario de Prisma a su forma pública.
  * NUNCA incluye el campo `contrasenia`.
  */
-function aUsuarioPublico(usuario: UsuarioAuth): UsuarioAutenticado {
+function aUsuarioPublico(usuario: Omit<UsuarioAuth, "contrasenia">): UsuarioAutenticado {
   // Un usuario puede tener varios roles: sus permisos efectivos son la UNIÓN.
   const permisos = [
     ...new Set(usuario.roles.flatMap((rol) => rol.permisos.map((permiso) => permiso.codigo))),
@@ -57,6 +62,8 @@ export async function login({ email, contrasenia }: LoginInput) {
   const usuario = await prisma.usuario.findFirst({
     where: { personal: { email } },
     include: usuarioAuthInclude,
+    // Único lugar que necesita el hash: se pide explícitamente (ver config/prisma.ts).
+    omit: { contrasenia: false },
   });
 
   if (!usuario) {
@@ -139,4 +146,52 @@ export async function register({ email, contrasenia, roles }: RegisterInput) {
   });
 
   return aUsuarioPublico(creado);
+}
+
+/** Personal del usuario autenticado, con el estado de su cuenta y sus roles. */
+export async function obtenerPerfil(usuarioId: number) {
+  const usuario = await prisma.usuario.findUnique({
+    where: { id: usuarioId },
+    include: { personal: true, roles: { select: { id: true, nombre: true } } },
+  });
+
+  if (!usuario) {
+    throw new NoEncontradoError();
+  }
+
+  const { personal, roles } = usuario;
+  return { ...personal, usuario: { id: usuario.id, activo: usuario.activo, roles } };
+}
+
+/**
+ * Actualiza los datos de contacto (email y teléfono) del propio usuario. No pasa
+ * por `PUT /api/personal/:id`: cualquier usuario autenticado puede editar SU
+ * contacto, pero no los datos de otros ni el resto del legajo.
+ */
+export async function actualizarPerfil(personalId: number, datos: PerfilUpdate) {
+  return prisma.personal.update({ where: { id: personalId }, data: datos });
+}
+
+/** Cambia la contraseña del propio usuario, verificando la actual. */
+export async function cambiarContrasenia(
+  usuarioId: number,
+  { contraseniaActual, contraseniaNueva }: CambiarContrasenia,
+): Promise<void> {
+  const usuario = await prisma.usuario.findUnique({
+    where: { id: usuarioId },
+    omit: { contrasenia: false },
+  });
+
+  if (!usuario) {
+    throw new NoEncontradoError();
+  }
+
+  if (!(await bcrypt.compare(contraseniaActual, usuario.contrasenia))) {
+    throw new SolicitudInvalidaError("La contraseña actual es incorrecta");
+  }
+
+  await prisma.usuario.update({
+    where: { id: usuarioId },
+    data: { contrasenia: await bcrypt.hash(contraseniaNueva, env.BCRYPT_ROUNDS) },
+  });
 }

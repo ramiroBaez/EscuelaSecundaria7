@@ -1,6 +1,11 @@
 import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
-import { ALCANCE_TOTAL, filtroEstudianteDni, type Alcance } from "./alcance.service";
+import {
+  ALCANCE_TOTAL,
+  asegurarEstudianteEnAlcance,
+  filtroEstudianteDni,
+  type Alcance,
+} from "./alcance.service";
 import { NoEncontradoError } from "../errors/app.error";
 import { AsistenciaInstitucional } from "../types/asistenciaInstitucional.types";
 
@@ -65,7 +70,11 @@ export async function getById(
   return dato;
 }
 
-export async function create(datos: Omit<AsistenciaInstitucional, "id">): Promise<AsistenciaInstitucional> {
+export async function create(
+  datos: Omit<AsistenciaInstitucional, "id">,
+  alcance: Alcance = ALCANCE_TOTAL,
+): Promise<AsistenciaInstitucional> {
+  asegurarEstudianteEnAlcance(datos.estudianteDni, alcance);
   return prisma.asistenciaInstitucional.create({ data: datos });
 }
 
@@ -75,6 +84,9 @@ export async function update(
   alcance: Alcance = ALCANCE_TOTAL,
 ): Promise<AsistenciaInstitucional> {
   await asegurarEnAlcance(id, alcance);
+  if (datos.estudianteDni !== undefined) {
+    asegurarEstudianteEnAlcance(datos.estudianteDni, alcance);
+  }
   return prisma.asistenciaInstitucional.update({ where: { id }, data: datos });
 }
 

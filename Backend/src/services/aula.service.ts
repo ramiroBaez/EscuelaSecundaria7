@@ -9,12 +9,10 @@ import { Aula } from "../types/aula.types";
 export type AulaListado = Aula;
 
 /**
- * Relaciones cargadas en el DETALLE (getById):
- * lista de hijos (1:N).
+ * Relaciones cargadas en el DETALLE (getById): ninguna. No se incluyen las
+ * cursadas: el Docente y el Preceptor tienen `ver` de aulas y las verían todas.
  */
-const aulaDetalleInclude = {
-  cursadas: true,
-} satisfies Prisma.AulaInclude;
+const aulaDetalleInclude = {} satisfies Prisma.AulaInclude;
 
 export type AulaDetalle = Prisma.AulaGetPayload<{ include: typeof aulaDetalleInclude }>;
 

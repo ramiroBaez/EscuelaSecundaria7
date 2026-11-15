@@ -38,5 +38,15 @@ export const inscripcionCreateSchema = z.object({
 
 export const inscripcionUpdateSchema = inscripcionCreateSchema.partial();
 
+/** PATCH /:id/nota-final: lo único de la inscripción que puede tocar un Docente. `null` borra la nota. */
+export const notaFinalSchema = z.object({
+  notaFinal: z
+    .number("La nota final debe ser un número")
+    .int("La nota final debe ser un número entero")
+    .min(0, "La nota final debe estar entre 0 y 10")
+    .max(10, "La nota final debe estar entre 0 y 10")
+    .nullable(),
+});
+
 export type InscripcionCreate = z.infer<typeof inscripcionCreateSchema>;
 export type InscripcionUpdate = z.infer<typeof inscripcionUpdateSchema>;

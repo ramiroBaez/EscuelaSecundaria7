@@ -32,6 +32,14 @@ export async function update(req: Request, res: Response) {
   return res.status(200).json(actualizado);
 }
 
+/** PATCH /:id/nota-final -> actualiza solo la nota final (Admin y Docente). */
+export async function actualizarNotaFinal(req: Request, res: Response) {
+  const id = Number(req.params.id);
+  const alcance = await alcanceDe(req.usuario);
+  const actualizada = await inscripcionService.actualizarNotaFinal(id, req.body.notaFinal, alcance);
+  return res.status(200).json(actualizada);
+}
+
 export async function remove(req: Request, res: Response) {
   const id = Number(req.params.id);
   const alcance = await alcanceDe(req.usuario);

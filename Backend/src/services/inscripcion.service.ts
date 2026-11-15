@@ -1,6 +1,6 @@
 import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
-import { ALCANCE_TOTAL, filtroCursada, type Alcance } from "./alcance.service";
+import { ALCANCE_TOTAL, filtroInscripcionPorCursada, type Alcance } from "./alcance.service";
 import { NoEncontradoError } from "../errors/app.error";
 import { Inscripcion } from "../types/inscripcion.types";
 
@@ -44,7 +44,7 @@ export type InscripcionDetalle = Prisma.InscripcionGetPayload<{
  */
 async function asegurarEnAlcance(id: number, alcance: Alcance): Promise<void> {
   const enAlcance = await prisma.inscripcion.findFirst({
-    where: { id, ...filtroCursada(alcance) },
+    where: { id, ...filtroInscripcionPorCursada(alcance) },
     select: { id: true },
   });
 
@@ -54,7 +54,7 @@ async function asegurarEnAlcance(id: number, alcance: Alcance): Promise<void> {
 }
 
 export async function getAll(alcance: Alcance = ALCANCE_TOTAL): Promise<InscripcionListado[]> {
-  return prisma.inscripcion.findMany({ where: filtroCursada(alcance), include: inscripcionListadoInclude });
+  return prisma.inscripcion.findMany({ where: filtroInscripcionPorCursada(alcance), include: inscripcionListadoInclude });
 }
 
 export async function getById(
@@ -62,7 +62,7 @@ export async function getById(
   alcance: Alcance = ALCANCE_TOTAL,
 ): Promise<InscripcionDetalle> {
   const dato = await prisma.inscripcion.findFirst({
-    where: { id, ...filtroCursada(alcance) },
+    where: { id, ...filtroInscripcionPorCursada(alcance) },
     include: inscripcionDetalleInclude,
   });
 
@@ -84,6 +84,16 @@ export async function update(
 ): Promise<Inscripcion> {
   await asegurarEnAlcance(id, alcance);
   return prisma.inscripcion.update({ where: { id }, data: datos });
+}
+
+/** Actualiza solo la nota final. Para el Docente aplica su alcance (404 si no es de sus cursadas). */
+export async function actualizarNotaFinal(
+  id: number,
+  notaFinal: number | null,
+  alcance: Alcance = ALCANCE_TOTAL,
+): Promise<Inscripcion> {
+  await asegurarEnAlcance(id, alcance);
+  return prisma.inscripcion.update({ where: { id }, data: { notaFinal } });
 }
 
 export async function remove(id: number, alcance: Alcance = ALCANCE_TOTAL): Promise<Inscripcion> {

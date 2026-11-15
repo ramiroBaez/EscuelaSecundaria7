@@ -18,3 +18,22 @@ export async function register(req: Request, res: Response) {
 export async function yo(req: Request, res: Response) {
   return res.status(200).json(obtenerUsuarioAutenticado(req));
 }
+
+/** GET /api/auth/yo/perfil -> 200 con el Personal del usuario autenticado. */
+export async function perfil(req: Request, res: Response) {
+  const usuario = obtenerUsuarioAutenticado(req);
+  return res.status(200).json(await authService.obtenerPerfil(usuario.id));
+}
+
+/** PUT /api/auth/yo/perfil -> 200 con el Personal actualizado (solo email y teléfono). */
+export async function actualizarPerfil(req: Request, res: Response) {
+  const usuario = obtenerUsuarioAutenticado(req);
+  return res.status(200).json(await authService.actualizarPerfil(usuario.personalId, req.body));
+}
+
+/** PUT /api/auth/yo/contrasenia -> 204. Exige la contraseña actual. */
+export async function cambiarContrasenia(req: Request, res: Response) {
+  const usuario = obtenerUsuarioAutenticado(req);
+  await authService.cambiarContrasenia(usuario.id, req.body);
+  return res.status(204).send();
+}

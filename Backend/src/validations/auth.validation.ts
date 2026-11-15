@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { emailSchema } from "./common.validation";
+import { contraseniaSchema } from "./usuario.validation";
 
 /**
  * Esquemas de validación (Zod) para el módulo de autenticación.
@@ -25,14 +26,35 @@ export const loginSchema = z.object({
  */
 export const registerSchema = z.object({
   email: emailSchema,
+  // Sin .trim(): el login no lo hace, así que una contraseña con espacios en los
+  // bordes quedaría guardada distinta de la que se tipea al ingresar.
   contrasenia: z
     .string("La contraseña debe ser texto")
-    .trim()
     .min(8, "La contraseña debe tener al menos 8 caracteres"),
   roles: z
     .array(z.string("Cada rol debe ser texto").trim().min(1, "El nombre del rol es obligatorio"))
     .min(1, "Debe indicar al menos un rol"),
 });
 
+/** Datos de contacto que el propio usuario puede editar de su Personal. */
+export const perfilUpdateSchema = z
+  .object({
+    email: emailSchema,
+    telefono: z
+      .string("El teléfono debe ser texto")
+      .trim()
+      .regex(/^\d+$/, "El teléfono solo puede tener números"),
+  })
+  .partial()
+  .strict();
+
+/** Cambio de contraseña: exige la actual, así una sesión abandonada no alcanza para cambiarla. */
+export const cambiarContraseniaSchema = z.object({
+  contraseniaActual: z.string("La contraseña actual debe ser texto").min(1, "La contraseña actual es obligatoria"),
+  contraseniaNueva: contraseniaSchema,
+});
+
+export type PerfilUpdate = z.infer<typeof perfilUpdateSchema>;
+export type CambiarContrasenia = z.infer<typeof cambiarContraseniaSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;

@@ -3,7 +3,12 @@ import * as authController from "../controllers/auth.controller";
 import { validate } from "../middlewares/validate.middleware";
 import { authenticate, authorize } from "../middlewares/auth.middleware";
 import { PERMISOS } from "../constants/permisos";
-import { loginSchema, registerSchema } from "../validations/auth.validation";
+import {
+  cambiarContraseniaSchema,
+  loginSchema,
+  perfilUpdateSchema,
+  registerSchema,
+} from "../validations/auth.validation";
 
 const router = Router();
 
@@ -23,5 +28,16 @@ router.post(
 
 // Devuelve la identidad y los permisos efectivos del token actual.
 router.get("/yo", authenticate, authController.yo);
+
+// Perfil propio: cualquier usuario autenticado, sin permiso específico. Solo opera sobre
+// su propio Personal/Usuario (sale del token), así que no hay nada que acotar por fila.
+router.get("/yo/perfil", authenticate, authController.perfil);
+router.put("/yo/perfil", authenticate, validate(perfilUpdateSchema), authController.actualizarPerfil);
+router.put(
+  "/yo/contrasenia",
+  authenticate,
+  validate(cambiarContraseniaSchema),
+  authController.cambiarContrasenia,
+);
 
 export default router;

@@ -10,10 +10,10 @@ export type CicloLectivoListado = CicloLectivo;
 
 /**
  * Relaciones cargadas en el DETALLE (getById):
- * listas de hijos (1:N).
+ * períodos de carga y mesas de examen. NO se incluyen las cursadas: el Docente y
+ * el Preceptor tienen `ver` de ciclos lectivos y las verían todas.
  */
 const cicloLectivoDetalleInclude = {
-  cursadas: true,
   periodosCarga: true,
   mesasDeExamen: true,
 } satisfies Prisma.CicloLectivoInclude;

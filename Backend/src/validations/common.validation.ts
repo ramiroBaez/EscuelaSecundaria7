@@ -25,7 +25,8 @@ export const fechaSchema = (campo: string) =>
 export const horaSchema = (campo: string) =>
   z.iso.time({ precision: -1, error: `${campo} debe tener el formato HH:mm` });
 
-export const emailSchema = z.email("El email no tiene un formato válido");
+/** Email normalizado a minúsculas: así "Ana@x.com" y "ana@x.com" son la misma cuenta. */
+export const emailSchema = z.email("El email no tiene un formato válido").toLowerCase();
 
 /** Nivel (año) de un curso o una materia: de 1 a 6. */
 export const nivelSchema = z

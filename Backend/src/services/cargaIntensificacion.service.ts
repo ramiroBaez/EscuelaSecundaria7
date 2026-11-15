@@ -1,6 +1,11 @@
 import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
-import { ALCANCE_TOTAL, filtroCargaPorCursada, type Alcance } from "./alcance.service";
+import {
+  ALCANCE_TOTAL,
+  asegurarInscripcionEnAlcance,
+  filtroCargaPorCursada,
+  type Alcance,
+} from "./alcance.service";
 import { NoEncontradoError } from "../errors/app.error";
 import { CargaIntensificacion } from "../types/cargaIntensificacion.types";
 
@@ -67,7 +72,11 @@ export async function getById(
   return dato;
 }
 
-export async function create(datos: Omit<CargaIntensificacion, "id">): Promise<CargaIntensificacion> {
+export async function create(
+  datos: Omit<CargaIntensificacion, "id">,
+  alcance: Alcance = ALCANCE_TOTAL,
+): Promise<CargaIntensificacion> {
+  await asegurarInscripcionEnAlcance(datos.inscripcionId, alcance);
   return prisma.cargaIntensificacion.create({ data: datos });
 }
 
@@ -77,6 +86,9 @@ export async function update(
   alcance: Alcance = ALCANCE_TOTAL,
 ): Promise<CargaIntensificacion> {
   await asegurarEnAlcance(id, alcance);
+  if (datos.inscripcionId !== undefined) {
+    await asegurarInscripcionEnAlcance(datos.inscripcionId, alcance);
+  }
   return prisma.cargaIntensificacion.update({ where: { id }, data: datos });
 }
 

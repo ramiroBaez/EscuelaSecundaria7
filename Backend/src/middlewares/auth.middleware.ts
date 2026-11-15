@@ -31,7 +31,8 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
 
   let payload: PayloadToken;
   try {
-    payload = jwt.verify(token, env.JWT_SECRET) as PayloadToken;
+    // Algoritmo fijado: evita aceptar tokens firmados con otro (p. ej. "none").
+    payload = jwt.verify(token, env.JWT_SECRET, { algorithms: ["HS256"] }) as PayloadToken;
   } catch {
     // Cubre firma inválida, token mal formado y token expirado. Se traduce a un
     // error propio para que el errorHandler no dependa de jsonwebtoken.

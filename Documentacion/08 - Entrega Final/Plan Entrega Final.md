@@ -11,7 +11,7 @@ Rutas: `B/` = `Backend/src`, `F/` = `Frontend/src`.
 - [x] Auditoría completa (Backend, Frontend de gestión, Frontend académico y contrato front↔back).
 - [x] Rama `fix/entrega-final` creada desde `test/c21-testing`.
 - [x] **Etapa 0, base compartida:** permisos del Preceptor y `REPORTES` (p101-p104) en el back, `F/constants/permisos.ts`, `tienePermiso` en `AuthContext`/`useAuth`, `Buscador.tsx` y `useApiFetch` (loading inicial, `AbortController`, `recargar()`). Rama de trabajo: `feat/entrega-final-fases`. Commit `chore(entrega): base compartida de permisos y helpers`.
-- [ ] Etapa 1: Backend, seguridad, alcance y permisos
+- [x] Etapa 1: Backend, seguridad, alcance y permisos. Hecho: `omit` global de `contrasenia` (login con `omit: { contrasenia: false }`), alcance en altas/ediciones de cargas y asistencias, `alcance.service` con lista blanca y asignaciones vigentes, includes sin datos sensibles, roles del sistema y último Administrador protegidos, `Permiso.codigo` no editable, `POST /usuarios` eliminado y `PUT /usuarios/:id` con `rolIds`, alta de personal con usuario transaccional (exige `USUARIOS.crear`), baja de personal que desactiva la cuenta, sin `.trim()` en contraseñas, email en minúsculas, `jwt.verify` con HS256 y los endpoints nuevos (`auth/yo/perfil`, `auth/yo/contrasenia`, `cursadas/:id/cantidad-clases`, `inscripciones/:id/nota-final`, `personal/:id/asignaciones`). Pendiente de esta etapa: tests nuevos (van en la Etapa 7). `npm run test:db` falla solo en el test de permisos del Administrador hasta re-sembrar la DB (Etapa 2).
 - [ ] Etapa 2: Backend, reglas, migración, errores y seed
 - [ ] Etapa 3: Frontend, shell, permisos y pantallas rotas
 - [ ] Etapa 4: Frontend, lógica académica
