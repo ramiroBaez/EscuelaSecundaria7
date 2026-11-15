@@ -17,6 +17,7 @@ import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
 import { formatFecha, hoyISO } from '../constants/fechas';
+import CicloEnVista from '../components/elements/CicloEnVista';
 
 function InscriptosMesaExamen() {
   const { id } = useParams<{ id: string }>();
@@ -42,6 +43,7 @@ function InscriptosMesaExamen() {
   // Si la mesa pertenece a un ciclo lectivo que no es el actual (por fecha),
   // es historial: no se puede inscribir, cargar nota ni eliminar inscripciones.
   const esCicloActualEfectivo = mesa !== undefined && mesa.cicloLectivoId === cicloLectivoActual(ciclos)?.id;
+  const cicloDeLaMesa = ciclos.find(c => c.id === mesa?.cicloLectivoId);
 
   const egresados = estudiantes.filter(e => e.estado === 'Egresado');
   const egresadosDisponibles = egresados.filter(e => !inscriptosMesa.some(i => i.estudianteDni === e.dni));
@@ -180,33 +182,28 @@ function InscriptosMesaExamen() {
               {formatFecha(mesa.fecha)} a las {mesa.hora} · Docente a cargo: {nombreDocente(mesa.personalId)}
             </p>
           </div>
-          {puedeCrear && (
-            <button
-              onClick={abrirModalNuevo}
-              disabled={cupoLleno || !esCicloActualEfectivo}
-              title={
-                !esCicloActualEfectivo
-                  ? 'No se pueden inscribir egresados en un ciclo lectivo que no es el actual'
-                  : cupoLleno
-                  ? 'El cupo de la mesa está completo'
-                  : undefined
-              }
-              className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:opacity-50"
-            >
-              <span className="material-symbols-outlined text-[1.25rem]">person_add</span>
-              Inscribir Egresado
-            </button>
-          )}
+          <div className="flex items-end gap-4 flex-wrap shrink-0">
+            {cicloDeLaMesa && <CicloEnVista ciclo={cicloDeLaMesa} soloLectura={!esCicloActualEfectivo} />}
+            {puedeCrear && (
+              <button
+                onClick={abrirModalNuevo}
+                disabled={cupoLleno || !esCicloActualEfectivo}
+                title={
+                  !esCicloActualEfectivo
+                    ? 'No se pueden inscribir egresados en un ciclo lectivo que no es el actual'
+                    : cupoLleno
+                    ? 'El cupo de la mesa está completo'
+                    : undefined
+                }
+                className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:opacity-50"
+              >
+                <span className="material-symbols-outlined text-[1.25rem]">person_add</span>
+                Inscribir Egresado
+              </button>
+            )}
+          </div>
         </div>
       </div>
-
-      {/* Aviso de ciclo histórico */}
-      {!esCicloActualEfectivo && (
-        <div className="flex items-start gap-2 px-4 py-3 rounded-xl border border-outline-variant bg-surface-container font-body text-body-sm text-on-surface-variant">
-          <span className="material-symbols-outlined text-[1.25rem] shrink-0">lock</span>
-          Estás viendo un ciclo lectivo histórico. No se pueden inscribir egresados, cargar notas ni eliminar inscripciones para preservar el historial.
-        </div>
-      )}
 
       {/* Contador */}
       <p className="font-body text-body-sm text-on-surface-variant -mt-4">

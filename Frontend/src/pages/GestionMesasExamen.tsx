@@ -18,6 +18,7 @@ import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
 import { formatFecha } from '../constants/fechas';
+import CicloEnVista from '../components/elements/CicloEnVista';
 
 function GestionMesasExamen() {
   const navigate = useNavigate();
@@ -163,32 +164,27 @@ function GestionMesasExamen() {
               : 'Administrá las mesas de examen para la inscripción de los egresados.'}
           </p>
         </div>
-        {puedeCrear && (
-          <button
-            onClick={abrirModalNuevo}
-            disabled={!cicloActivo || !esCicloActualEfectivo}
-            title={
-              !cicloActivo
-                ? 'Marcá un ciclo lectivo como activo para crear mesas de examen'
-                : !esCicloActualEfectivo
-                ? 'No se pueden crear mesas de examen en un ciclo lectivo que no es el actual'
-                : undefined
-            }
-            className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:opacity-50"
-          >
-            <span className="material-symbols-outlined text-[1.25rem]">add</span>
-            Nueva Mesa de Examen
-          </button>
-        )}
-      </div>
-
-      {/* Aviso de ciclo histórico */}
-      {cicloActivo && !esCicloActualEfectivo && (
-        <div className="flex items-start gap-2 -mt-4 px-4 py-3 rounded-xl border border-outline-variant bg-surface-container font-body text-body-sm text-on-surface-variant">
-          <span className="material-symbols-outlined text-[1.25rem] shrink-0">lock</span>
-          Estás viendo un ciclo lectivo histórico. No se pueden crear, editar ni eliminar mesas de examen para preservar el historial.
+        <div className="flex items-end gap-4 flex-wrap shrink-0">
+          {cicloActivo && <CicloEnVista ciclo={cicloActivo} soloLectura={!esCicloActualEfectivo} />}
+          {puedeCrear && (
+            <button
+              onClick={abrirModalNuevo}
+              disabled={!cicloActivo || !esCicloActualEfectivo}
+              title={
+                !cicloActivo
+                  ? 'Marcá un ciclo lectivo como activo para crear mesas de examen'
+                  : !esCicloActualEfectivo
+                  ? 'No se pueden crear mesas de examen en un ciclo lectivo que no es el actual'
+                  : undefined
+              }
+              className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:opacity-50"
+            >
+              <span className="material-symbols-outlined text-[1.25rem]">add</span>
+              Nueva Mesa de Examen
+            </button>
+          )}
         </div>
-      )}
+      </div>
 
       {/* Contador */}
       <p className="font-body text-body-sm text-on-surface-variant -mt-4">

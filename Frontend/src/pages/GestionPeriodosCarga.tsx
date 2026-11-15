@@ -14,6 +14,7 @@ import EstadoBadge from '../components/elements/EstadoBadge';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
 import { formatFecha, estaVigente } from '../constants/fechas';
+import CicloEnVista from '../components/elements/CicloEnVista';
 
 function GestionPeriodosCarga() {
   const { data: periodosData, setData: setPeriodos, loading: loadingPeriodos, error: errorPeriodos } = useApiFetch<PeriodoCarga[]>('/periodos-carga');
@@ -125,32 +126,27 @@ function GestionPeriodosCarga() {
               : 'Administrá los períodos bimestrales y cuatrimestrales de carga de calificaciones y asistencia.'}
           </p>
         </div>
-        {puedeCrear && (
-          <button
-            onClick={abrirModalNuevo}
-            disabled={!cicloActivo || !esCicloActualEfectivo}
-            title={
-              !cicloActivo
-                ? 'Marcá un ciclo lectivo como activo para crear períodos de carga'
-                : !esCicloActualEfectivo
-                ? 'No se pueden crear períodos de carga en un ciclo lectivo que no es el actual'
-                : undefined
-            }
-            className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:opacity-50"
-          >
-            <span className="material-symbols-outlined text-[1.25rem]">add</span>
-            Nuevo Período de Carga
-          </button>
-        )}
-      </div>
-
-      {/* Aviso de ciclo histórico */}
-      {cicloActivo && !esCicloActualEfectivo && (
-        <div className="flex items-start gap-2 -mt-4 px-4 py-3 rounded-xl border border-outline-variant bg-surface-container font-body text-body-sm text-on-surface-variant">
-          <span className="material-symbols-outlined text-[1.25rem] shrink-0">lock</span>
-          Estás viendo un ciclo lectivo histórico. No se pueden crear, editar ni eliminar períodos de carga para preservar el historial.
+        <div className="flex items-end gap-4 flex-wrap shrink-0">
+          {cicloActivo && <CicloEnVista ciclo={cicloActivo} soloLectura={!esCicloActualEfectivo} />}
+          {puedeCrear && (
+            <button
+              onClick={abrirModalNuevo}
+              disabled={!cicloActivo || !esCicloActualEfectivo}
+              title={
+                !cicloActivo
+                  ? 'Marcá un ciclo lectivo como activo para crear períodos de carga'
+                  : !esCicloActualEfectivo
+                  ? 'No se pueden crear períodos de carga en un ciclo lectivo que no es el actual'
+                  : undefined
+              }
+              className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:opacity-50"
+            >
+              <span className="material-symbols-outlined text-[1.25rem]">add</span>
+              Nuevo Período de Carga
+            </button>
+          )}
         </div>
-      )}
+      </div>
 
       {/* Contador */}
       <p className="font-body text-body-sm text-on-surface-variant -mt-4">

@@ -33,6 +33,7 @@ import { SOLO_NUMEROS } from '../constants/regexPatterns';
 import { abreviarPeriodo } from '../constants/periodoCargaForm';
 import { asignacionQueCubreCursada, asignacionPreceptorDeCurso } from '../constants/cursadasCobertura';
 import Buscador from '../components/elements/Buscador';
+import CicloEnVista from '../components/elements/CicloEnVista';
 
 function GestionInscripcionesCursada() {
   const { cursoId, cursadaId } = useParams<{ cursoId: string; cursadaId: string }>();
@@ -88,6 +89,7 @@ function GestionInscripcionesCursada() {
   const preceptorACargo = asignacionPreceptor ? personal.find(p => p.id === asignacionPreceptor.personalId) : undefined;
 
   const esCicloActualEfectivo = cursada !== undefined && cursada.cicloLectivoId === cicloLectivoActual(ciclos)?.id;
+  const cicloDeLaCursada = ciclos.find(c => c.id === cursada?.cicloLectivoId);
 
   const nombreMateria = (materiaId: number) => materias.find(m => m.id === materiaId)?.nombre ?? '—';
   const estudianteDe = (dni: number) => estudiantes.find(e => e.dni === dni);
@@ -389,27 +391,22 @@ function GestionInscripcionesCursada() {
               Preceptor a cargo: {preceptorACargo ? `${preceptorACargo.apellido}, ${preceptorACargo.nombre}` : 'Sin asignar'}
             </p>
           </div>
-          {tienePermiso(PERMISOS.INSCRIPCIONES.crear) && (
-            <button
-              onClick={() => setSeleccionAbierta(true)}
-              disabled={!esCicloActualEfectivo}
-              title={esCicloActualEfectivo ? undefined : 'No se pueden agregar inscripciones: ciclo lectivo histórico'}
-              className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <span className="material-symbols-outlined text-[1.25rem]">person_add</span>
-              Agregar Inscripción
-            </button>
-          )}
+          <div className="flex items-end gap-4 flex-wrap shrink-0">
+            {cicloDeLaCursada && <CicloEnVista ciclo={cicloDeLaCursada} soloLectura={!esCicloActualEfectivo} />}
+            {tienePermiso(PERMISOS.INSCRIPCIONES.crear) && (
+              <button
+                onClick={() => setSeleccionAbierta(true)}
+                disabled={!esCicloActualEfectivo}
+                title={esCicloActualEfectivo ? undefined : 'No se pueden agregar inscripciones: ciclo lectivo histórico'}
+                className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <span className="material-symbols-outlined text-[1.25rem]">person_add</span>
+                Agregar Inscripción
+              </button>
+            )}
+          </div>
         </div>
       </div>
-
-      {/* Aviso de ciclo histórico */}
-      {!esCicloActualEfectivo && (
-        <div className="flex items-start gap-2 px-4 py-3 rounded-xl border border-outline-variant bg-surface-container font-body text-body-sm text-on-surface-variant">
-          <span className="material-symbols-outlined text-[1.25rem] shrink-0">lock</span>
-          Estás viendo un ciclo lectivo histórico. No se pueden agregar inscripciones para preservar el historial.
-        </div>
-      )}
 
       {/* Buscador */}
       {inscripcionesDeCursada.length > 0 && (
