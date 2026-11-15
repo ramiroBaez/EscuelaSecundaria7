@@ -68,7 +68,9 @@ export function prismaMockDeModelo() {
   return {
     findMany: vi.fn().mockResolvedValue([]),
     findUnique: vi.fn().mockResolvedValue(null),
+    findUniqueOrThrow: vi.fn().mockResolvedValue({}),
     findFirst: vi.fn().mockResolvedValue(null),
+    findFirstOrThrow: vi.fn().mockResolvedValue({}),
     create: vi.fn().mockResolvedValue({}),
     createMany: vi.fn().mockResolvedValue({ count: 0 }),
     update: vi.fn().mockResolvedValue({}),
