@@ -3,12 +3,12 @@ import * as usuarioController from "../controllers/usuario.controller";
 import { validate, validateParams } from "../middlewares/validate.middleware";
 import { authorize } from "../middlewares/auth.middleware";
 import { PERMISOS } from "../constants/permisos";
-import { usuarioCreateSchema, usuarioUpdateSchema } from "../validations/usuario.validation";
+import { usuarioUpdateSchema } from "../validations/usuario.validation";
 import { idParamSchema } from "../validations/common.validation";
 
 const router = Router();
 
-// La autenticacion (authenticate) se aplica de forma global en index.ts; aca
+// La autenticacion (authenticate) se aplica de forma global en app.ts; aca
 // solo se declara el permiso que exige cada operacion. `authorize` va antes de
 // `validate`: no tiene sentido validar el body de quien no puede ejecutar la
 // accion, y evita filtrar reglas de negocio en los mensajes de validacion.
@@ -16,7 +16,7 @@ const P = PERMISOS.USUARIOS;
 
 router.get("/", authorize(P.ver), usuarioController.getAll);
 router.get("/:id", authorize(P.ver), validateParams(idParamSchema), usuarioController.getById);
-router.post("/", authorize(P.crear), validate(usuarioCreateSchema), usuarioController.create);
+// No hay POST /: el alta exige roles (multiplicidad 1..*), ver POST /api/auth/register.
 router.put(
   "/:id",
   authorize(P.editar),

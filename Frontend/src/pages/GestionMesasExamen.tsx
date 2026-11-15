@@ -6,7 +6,7 @@ import { useToast } from '../hooks/useToast';
 import { useCicloLectivo } from '../hooks/useCicloLectivo';
 import { useAuth } from '../hooks/useAuth';
 import { apiFetch, ApiError } from '../services/api';
-import { GESTION } from '../constants/roles';
+import { PERMISOS } from '../constants/permisos';
 import type { MesasDeExamen } from '../types/MesasDeExamen';
 import type { InscripcionMesa } from '../types/InscripcionMesa';
 import type { Materia } from '../types/Materia';
@@ -18,6 +18,7 @@ import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
 import { formatFecha } from '../constants/fechas';
+import CicloEnVista from '../components/elements/CicloEnVista';
 
 function GestionMesasExamen() {
   const navigate = useNavigate();
@@ -28,8 +29,10 @@ function GestionMesasExamen() {
   const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/ciclos-lectivos');
   const { data: horariosData, loading: loadingHorarios, error: errorHorarios } = useApiFetch<AsignacionHoraria[]>('/asignaciones-horarias');
 
-  const materias = (materiasData ?? []).filter(m => m.activo);
-  const personal = (personalData ?? []).filter(p => p.activo);
+  // Se conservan también los inactivos: una mesa ya cargada con una materia o un docente dados de
+  // baja tiene que seguir mostrando su nombre (y poder editarse). Para ELEGIR, solo activos (ver más abajo).
+  const materias = materiasData ?? [];
+  const personal = personalData ?? [];
   const inscripciones = inscripcionesData ?? [];
   const ciclos = ciclosData ?? [];
   const horarios = horariosData ?? [];
@@ -53,8 +56,11 @@ function GestionMesasExamen() {
   const mesasOrdenadas = [...mesas].sort((a, b) => `${a.fecha}${a.hora}`.localeCompare(`${b.fecha}${b.hora}`));
 
   const [mesaAEliminar, setMesaAEliminar] = useState<number | null>(null);
-  const { mostrarToast } = useToast();
-  const { tieneRol } = useAuth();
+  const { mostrarToast, mostrarError } = useToast();
+  const { tienePermiso } = useAuth();
+  const puedeCrear = tienePermiso(PERMISOS.MESAS_EXAMEN.crear);
+  const puedeEditar = tienePermiso(PERMISOS.MESAS_EXAMEN.editar);
+  const puedeEliminar = tienePermiso(PERMISOS.MESAS_EXAMEN.eliminar);
 
   const {
     modalAbierto, modoEdicion, idEditando,
@@ -74,12 +80,13 @@ function GestionMesasExamen() {
   const cantidadInscriptos = (mesaId: number) => inscripciones.filter(i => i.mesaId === mesaId).length;
 
   // El docente ya asignado se mantiene visible aunque deje de estar disponible para esa fecha.
-  const personalDocente = personal.filter(p => esDocente(p.id));
+  const personalDocente = personal.filter(p => esDocente(p.id) && (p.activo || String(p.id) === form.personalId));
+  const materiasElegibles = materias.filter(m => m.activo || String(m.id) === form.materiaId);
 
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = async () => {
-    if (!validarForm(esDocenteDisponible) || !cicloActivo || !esCicloActualEfectivo) return;
+    if (!validarForm(esDocenteDisponible, cicloActivo) || !cicloActivo || !esCicloActualEfectivo) return;
 
     const materiaElegida = materias.find(m => m.id === Number(form.materiaId))!;
     const personalElegido = personal.find(p => p.id === Number(form.personalId))!;
@@ -113,7 +120,7 @@ function GestionMesasExamen() {
         mostrarToast(TOAST.MESA_EXAMEN_CREADA);
       }
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo guardar la mesa de examen.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo guardar la mesa de examen.');
     }
   };
 
@@ -128,7 +135,7 @@ function GestionMesasExamen() {
       setInscripciones(prev => (prev ?? []).filter(i => i.mesaId !== mesaAEliminar));
       mostrarToast(TOAST.MESA_EXAMEN_ELIMINADA);
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo eliminar la mesa de examen.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo eliminar la mesa de examen.');
     } finally {
       setMesaAEliminar(null);
     }
@@ -154,35 +161,30 @@ function GestionMesasExamen() {
           <p className="font-body text-body-sm text-on-surface-variant mt-1">
             {cicloActivo
               ? `Mesas de examen para la inscripción de los egresados en el ciclo lectivo ${nombreCicloLectivo(cicloActivo)}.`
-              : 'Administra las mesas de examen para la inscripción de los egresados.'}
+              : 'Administrá las mesas de examen para la inscripción de los egresados.'}
           </p>
         </div>
-        {tieneRol(...GESTION) && (
-          <button
-            onClick={abrirModalNuevo}
-            disabled={!cicloActivo || !esCicloActualEfectivo}
-            title={
-              !cicloActivo
-                ? 'Marcá un ciclo lectivo como activo para crear mesas de examen'
-                : !esCicloActualEfectivo
-                ? 'No se pueden crear mesas de examen en un ciclo lectivo que no es el actual'
-                : undefined
-            }
-            className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:opacity-50"
-          >
-            <span className="material-symbols-outlined text-[1.25rem]">add</span>
-            Nueva Mesa de Examen
-          </button>
-        )}
-      </div>
-
-      {/* Aviso de ciclo histórico */}
-      {cicloActivo && !esCicloActualEfectivo && (
-        <div className="flex items-start gap-2 -mt-4 px-4 py-3 rounded-xl border border-outline-variant bg-surface-container font-body text-body-sm text-on-surface-variant">
-          <span className="material-symbols-outlined text-[1.25rem] shrink-0">lock</span>
-          Estás viendo un ciclo lectivo histórico. No se pueden crear, editar ni eliminar mesas de examen para preservar el historial.
+        <div className="flex flex-col items-start sm:items-end gap-3 shrink-0">
+          {cicloActivo && <CicloEnVista ciclo={cicloActivo} soloLectura={!esCicloActualEfectivo} />}
+          {puedeCrear && (
+            <button
+              onClick={abrirModalNuevo}
+              disabled={!cicloActivo || !esCicloActualEfectivo}
+              title={
+                !cicloActivo
+                  ? 'Marcá un ciclo lectivo como activo para crear mesas de examen'
+                  : !esCicloActualEfectivo
+                  ? 'No se pueden crear mesas de examen en un ciclo lectivo que no es el actual'
+                  : undefined
+              }
+              className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:opacity-50"
+            >
+              <span className="material-symbols-outlined text-[1.25rem]">add</span>
+              Nueva Mesa de Examen
+            </button>
+          )}
         </div>
-      )}
+      </div>
 
       {/* Contador */}
       <p className="font-body text-body-sm text-on-surface-variant -mt-4">
@@ -237,10 +239,12 @@ function GestionMesasExamen() {
                             onClick={() => navigate(`/trayectorias-estudiantiles/mesas-examen/${mesa.id}`)}
                             className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                             title="Ver inscriptos"
+                            aria-label="Ver inscriptos"
                           >
                             <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                           </button>
-                          <button
+                          {puedeEditar && (
+                          <button aria-label="Editar"
                             onClick={() => abrirModalEdicion(mesa)}
                             disabled={!esCicloActualEfectivo}
                             title={esCicloActualEfectivo ? 'Editar' : 'No se puede editar: ciclo lectivo histórico'}
@@ -248,7 +252,9 @@ function GestionMesasExamen() {
                           >
                             <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                           </button>
-                          <button
+                          )}
+                          {puedeEliminar && (
+                          <button aria-label="Eliminar"
                             onClick={() => setMesaAEliminar(mesa.id)}
                             disabled={!esCicloActualEfectivo}
                             title={esCicloActualEfectivo ? 'Eliminar' : 'No se puede eliminar: ciclo lectivo histórico'}
@@ -256,6 +262,7 @@ function GestionMesasExamen() {
                           >
                             <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                           </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -305,10 +312,12 @@ function GestionMesasExamen() {
                         onClick={() => navigate(`/trayectorias-estudiantiles/mesas-examen/${mesa.id}`)}
                         className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                         title="Ver inscriptos"
+                        aria-label="Ver inscriptos"
                       >
                         <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                       </button>
-                      <button
+                      {puedeEditar && (
+                      <button aria-label="Editar"
                         onClick={() => abrirModalEdicion(mesa)}
                         disabled={!esCicloActualEfectivo}
                         title={esCicloActualEfectivo ? 'Editar' : 'No se puede editar: ciclo lectivo histórico'}
@@ -316,7 +325,9 @@ function GestionMesasExamen() {
                       >
                         <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                       </button>
-                      <button
+                      )}
+                      {puedeEliminar && (
+                      <button aria-label="Eliminar"
                         onClick={() => setMesaAEliminar(mesa.id)}
                         disabled={!esCicloActualEfectivo}
                         title={esCicloActualEfectivo ? 'Eliminar' : 'No se puede eliminar: ciclo lectivo histórico'}
@@ -324,6 +335,7 @@ function GestionMesasExamen() {
                       >
                         <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                       </button>
+                      )}
                     </div>
                   </div>
 
@@ -354,7 +366,7 @@ function GestionMesasExamen() {
           modoEdicion={modoEdicion}
           form={form}
           errores={errores}
-          materias={materias}
+          materias={materiasElegibles}
           personal={personalDocente}
           onClose={cerrarModal}
           onGuardar={handleGuardar}

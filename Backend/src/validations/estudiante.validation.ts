@@ -32,10 +32,7 @@ const estudianteBaseSchema = z.object({
   ),
   fechaNacimiento: fechaSchema("La fecha de nacimiento"),
   nacionalidad: z.string("La nacionalidad debe ser texto").trim().min(1, "La nacionalidad es obligatoria"),
-  edad: z
-    .number("La edad debe ser un número")
-    .int("La edad debe ser un número entero")
-    .nonnegative("No puede ser un número negativo"),
+  // La edad NO la manda el cliente: el service la calcula de `fechaNacimiento`.
 });
 
 const contactosSchema = z

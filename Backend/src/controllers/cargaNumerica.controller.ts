@@ -21,7 +21,8 @@ export async function getById(req: Request, res: Response) {
 }
 
 export async function create(req: Request, res: Response) {
-  const creado = await cargaNumericaService.create(req.body);
+  const alcance = await alcanceDe(req.usuario);
+  const creado = await cargaNumericaService.create(req.body, alcance);
   return res.status(201).json(creado);
 }
 

@@ -49,7 +49,10 @@ export function useMesaExamenModal() {
 
   // `esDocenteDisponible` valida que el personal elegido tenga cargo de Profesor (la lista de
   // opciones del modal ya filtra por esto, pero se revalida acá por consistencia).
-  const validarForm = (esDocenteDisponible: (personalId: string, fecha: string) => boolean): boolean => {
+  const validarForm = (
+    esDocenteDisponible: (personalId: string, fecha: string) => boolean,
+    ciclo?: { fechaIni: string; fechaFin: string },
+  ): boolean => {
     const resultado = mesaExamenSchema.safeParse(form);
     if (!resultado.success) {
       const errs: ErroresMesaExamen = {};
@@ -58,6 +61,12 @@ export function useMesaExamenModal() {
         if (!errs[f]) errs[f] = issue.message;
       });
       setErrores(errs);
+      return false;
+    }
+
+    // La mesa tiene que ser dentro del ciclo lectivo.
+    if (ciclo && (form.fecha < ciclo.fechaIni || form.fecha > ciclo.fechaFin)) {
+      setErrores({ fecha: `La fecha debe estar dentro del ciclo lectivo (${ciclo.fechaIni} a ${ciclo.fechaFin})` });
       return false;
     }
 

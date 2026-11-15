@@ -4,6 +4,9 @@ import Layout from './components/layout/layout.tsx';
 import PrivateRoute, { RutaPublica } from './components/layout/PrivateRoute.tsx';
 import Home from './pages/Home.tsx';
 import Reportes from './pages/Reportes.tsx';
+import ReporteBoletines from './pages/ReporteBoletines.tsx';
+import ReporteCertificados from './pages/ReporteCertificados.tsx';
+import ReporteMetricas from './pages/ReporteMetricas.tsx';
 import Seguimiento from './pages/Seguimiento.tsx';
 import Trayectorias from './pages/Trayectorias.tsx';
 import RolesYUsuarios from './pages/RolesYUsuarios';
@@ -35,6 +38,7 @@ import InscriptosMesaExamen from './pages/InscriptosMesaExamen';
 import GestionPeriodosCarga from './pages/GestionPeriodosCarga';
 import MiPerfil from './pages/MiPerfil';
 import SinPermiso from './pages/SinPermiso.tsx';
+import NoEncontrada from './pages/NoEncontrada.tsx';
 import Login from './pages/Login.tsx';
 import { TemaProvider } from './context/TemaContext';
 import { TamanioTextoProvider } from './context/TamanioTextoContext';
@@ -55,9 +59,13 @@ function AppRoutes() {
           <Route path="/" element={<Home />} />
           <Route path="/mi-perfil" element={<MiPerfil />} />
           <Route path="/sin-permiso" element={<SinPermiso />} />
+          <Route path="*" element={<NoEncontrada />} />
 
           <Route element={<PrivateRoute roles={ACCESO.REPORTES} />}>
             <Route path="/reportes-estadisticas" element={<Reportes />} />
+            <Route path="/reportes-estadisticas/boletines" element={<ReporteBoletines />} />
+            <Route path="/reportes-estadisticas/certificados" element={<ReporteCertificados />} />
+            <Route path="/reportes-estadisticas/metricas" element={<ReporteMetricas />} />
           </Route>
 
           <Route element={<PrivateRoute roles={ACCESO.SEGUIMIENTO} />}>
@@ -105,6 +113,9 @@ function AppRoutes() {
           <Route element={<PrivateRoute roles={ACCESO.SEGUIMIENTO_CURSADAS} />}>
             <Route path="/seguimiento-evaluacion/cursadas" element={<GestionCursadas />} />
             <Route path="/seguimiento-evaluacion/cursadas/:cursadaId/inscriptos" element={<InscriptosCursada />} />
+          </Route>
+
+          <Route element={<PrivateRoute roles={ACCESO.SEGUIMIENTO_INTENSIFICACIONES} />}>
             <Route path="/seguimiento-evaluacion/intensificaciones" element={<Intensificaciones />} />
           </Route>
 

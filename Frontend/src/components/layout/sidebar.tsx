@@ -62,13 +62,16 @@ function Sidebar({ menu, isOpen, onClose }: SidebarProps) {
       {/* Overlay para móviles */}
       {isOpen && (
         <div 
-          className="fixed inset-0 bg-black/50 z-30 md:hidden transition-opacity" 
+          className="fixed inset-0 bg-black/50 z-30 lg:hidden transition-opacity" 
           onClick={onClose}
           aria-hidden="true"
         />
       )}
 
       <nav
+        // `inert` saca del tab y de los lectores de pantalla al menú mientras está cerrado (fuera de pantalla).
+        inert={!isOpen}
+        aria-label="Menú principal"
         className={`fixed left-0 top-0 h-full w-[min(22.5rem,88vw)] bg-surface-container border-r border-outline-variant py-6 pl-5 pr-1 pt-20 pb-8 z-40 transition-transform duration-300 ease-in-out flex flex-col
         ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}
       >
@@ -127,6 +130,7 @@ function Sidebar({ menu, isOpen, onClose }: SidebarProps) {
               <li key={item.id} className="group">
                 <button 
                   onClick={() => toggleMenu(item.id)} 
+                  aria-expanded={isOpenSub}
                   className={`w-full flex items-center justify-between px-4 py-3.5 rounded-xl transition-colors cursor-pointer 
                     ${isParentActive 
                       ? 'bg-secondary-container text-on-secondary-container font-semibold' 
@@ -146,8 +150,7 @@ function Sidebar({ menu, isOpen, onClose }: SidebarProps) {
 
                 {/* Lista de Sub-ítems (Acordeón) */}
                 <div className={`grid transition-all duration-300 ease-in-out ${isOpenSub ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
-                  <ul className="overflow-hidden">
-                    <div className="mt-1.5 ml-[3.25rem] space-y-1.5 pb-2">
+                  <ul inert={!isOpenSub} className="overflow-hidden mt-1.5 ml-[3.25rem] space-y-1.5 pb-2">
                       {item.subItems.map((subItem) => {
                         const isSubItemActive =
                           location.pathname === subItem.href ||
@@ -168,7 +171,6 @@ function Sidebar({ menu, isOpen, onClose }: SidebarProps) {
                           </li>
                         );
                       })}
-                    </div>
                   </ul>
                 </div>
               </li>
@@ -208,6 +210,7 @@ function Sidebar({ menu, isOpen, onClose }: SidebarProps) {
             <label className="theme-toggle-switch" title="Cambiar tema">
               <input
                 type="checkbox"
+                aria-label="Cambiar tema (oscuro)"
                 checked={esOscuro}
                 onChange={cambiarTema}
               />

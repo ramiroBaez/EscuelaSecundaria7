@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTema } from '../../hooks/useTema';
 import { useTamanioTexto } from '../../hooks/useTamanioTexto';
@@ -7,12 +7,29 @@ import LogoEscuela from '../elements/LogoEscuela';
 import CheIcon from '../elements/CheIcon';
 
 export interface TopbarProps {
-    nombreEscuela: string;
     onToggleMenu?: () => void;
 }
 
 function Topbar({ onToggleMenu }: TopbarProps) {
     const [menuAbierto, setMenuAbierto] = useState<boolean>(false);
+    const menuUsuarioRef = useRef<HTMLDivElement>(null);
+
+    // El menú de usuario se cierra al tocar afuera o con Esc.
+    useEffect(() => {
+        if (!menuAbierto) return;
+        const alTocarAfuera = (e: MouseEvent) => {
+            if (menuUsuarioRef.current && !menuUsuarioRef.current.contains(e.target as Node)) setMenuAbierto(false);
+        };
+        const alApretarTecla = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') setMenuAbierto(false);
+        };
+        document.addEventListener('mousedown', alTocarAfuera);
+        document.addEventListener('keydown', alApretarTecla);
+        return () => {
+            document.removeEventListener('mousedown', alTocarAfuera);
+            document.removeEventListener('keydown', alApretarTecla);
+        };
+    }, [menuAbierto]);
     const navigate = useNavigate();
     const { esOscuro, cambiarTema } = useTema();
     const { tamanio, aumentarTamanio, disminuirTamanio } = useTamanioTexto();
@@ -82,6 +99,7 @@ function Topbar({ onToggleMenu }: TopbarProps) {
                     <label className="theme-toggle-switch" title="Cambiar tema">
                         <input
                             type="checkbox"
+                            aria-label="Cambiar tema (oscuro)"
                             checked={esOscuro}
                             onChange={cambiarTema}
                         />
@@ -96,11 +114,14 @@ function Topbar({ onToggleMenu }: TopbarProps) {
                     </label>
                 </div>
 
-                <div className="relative">
+                <div className="relative" ref={menuUsuarioRef}>
                     <button
                         onClick={() => setMenuAbierto(!menuAbierto)}
                         type="button"
                         title="Opciones de usuario"
+                        aria-label="Opciones de usuario"
+                        aria-haspopup="menu"
+                        aria-expanded={menuAbierto}
                         className="w-10 h-10 rounded-full bg-secondary-container border border-outline-variant flex items-center justify-center text-on-secondary-container font-bold cursor-pointer select-none hover:opacity-80 transition-opacity shrink-0"
                     >
                         {iniciales}

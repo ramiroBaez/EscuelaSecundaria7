@@ -1,4 +1,6 @@
 import { prisma } from "../config/prisma";
+import { NoEncontradoError } from "../errors/app.error";
+import { hoyISO } from "../utils/fechas";
 import type { UsuarioAutenticado } from "../types/auth.types";
 
 /**
@@ -29,12 +31,21 @@ export const ALCANCE_TOTAL: Alcance = {
 };
 
 /**
- * Roles cuyo acceso está acotado a sus propios cursos o cursadas, según la
- * sección "Roles del sistema" de matriz-permisos.md. Cualquier otro rol
- * (Administrador, Directivo, Vicedirectivo, Secretario, Prosecretario, EMATP)
- * ve el sistema completo.
+ * Roles que ven el sistema completo, según la sección "Roles del sistema" de
+ * matriz-permisos.md. Es una lista blanca: cualquier otro rol (Preceptor,
+ * Docente, o uno creado a mano) queda restringido, así un rol nuevo nunca
+ * obtiene alcance total por omisión.
  */
-const ROLES_ACOTADOS = new Set(["Preceptor", "Docente"]);
+const ROLES_SIN_RESTRICCION = new Set([
+  "Administrador",
+  "Directivo",
+  "Vicedirectivo",
+  "Secretario",
+  "Prosecretario",
+  "EMATP",
+]);
+
+
 
 /**
  * Resuelve a qué filas llega el usuario, a partir de sus asignaciones horarias.
@@ -50,7 +61,7 @@ const ROLES_ACOTADOS = new Set(["Preceptor", "Docente"]);
  * ocurre con la unión de permisos.
  */
 export async function resolverAlcance(usuario: UsuarioAutenticado): Promise<Alcance> {
-  const tieneRolSinRestriccion = usuario.roles.some((rol) => !ROLES_ACOTADOS.has(rol));
+  const tieneRolSinRestriccion = usuario.roles.some((rol) => ROLES_SIN_RESTRICCION.has(rol));
 
   if (tieneRolSinRestriccion) {
     return ALCANCE_TOTAL;
@@ -59,9 +70,13 @@ export async function resolverAlcance(usuario: UsuarioAutenticado): Promise<Alca
   const esPreceptor = usuario.roles.includes("Preceptor");
   const esProfesor = usuario.roles.includes("Docente");
 
+  // Solo cuentan las asignaciones vigentes: sin fecha de fin o que todavía no terminó.
+  const hoy = hoyISO();
+
   const asignaciones = await prisma.asignacionHoraria.findMany({
     where: {
       personalId: usuario.personalId,
+      OR: [{ fechaFin: null }, { fechaFin: { gte: hoy } }],
       tipoCargo: { in: [...(esPreceptor ? ["Preceptor" as const] : []), ...(esProfesor ? ["Profesor" as const] : [])] },
     },
     select: {
@@ -96,7 +111,7 @@ export async function resolverAlcance(usuario: UsuarioAutenticado): Promise<Alca
 
   if (cursosDePreceptor.length > 0) {
     const cursadas = await prisma.cursada.findMany({
-      where: { cursoId: { in: cursosDePreceptor } },
+      where: { cursoId: { in: cursosDePreceptor }, cicloLectivo: { actual: true } },
       select: { id: true },
     });
 
@@ -121,7 +136,12 @@ export async function resolverAlcance(usuario: UsuarioAutenticado): Promise<Alca
   // Estudiantes inscriptos en las cursadas del profesor.
   if (cursadasIds.size > 0) {
     const inscripciones = await prisma.inscripcion.findMany({
-      where: { cursadaId: { in: [...cursadasIds] } },
+      where: {
+        OR: [
+          { cursadaId: { in: [...cursadasIds] } },
+          { cursadaIntensificacionId: { in: [...cursadasIds] } },
+        ],
+      },
       select: { estudianteDni: true },
     });
     for (const inscripcion of inscripciones) {
@@ -170,9 +190,53 @@ export function filtroCurso(alcance: Alcance) {
   return alcance.cursosIds === null ? {} : { cursoId: { in: alcance.cursosIds } };
 }
 
+/**
+ * Filtra las inscripciones: pertenecen a la cursada o, si es una intensificación,
+ * a la cursada donde se intensifica (el profesor de esa cursada también la ve).
+ */
+export function filtroInscripcionPorCursada(alcance: Alcance) {
+  return alcance.cursadasIds === null
+    ? {}
+    : {
+        OR: [
+          { cursadaId: { in: alcance.cursadasIds } },
+          { cursadaIntensificacionId: { in: alcance.cursadasIds } },
+        ],
+      };
+}
+
 /** Filtra las cargas, que llegan a la cursada a través de su Inscripcion. */
 export function filtroCargaPorCursada(alcance: Alcance) {
   return alcance.cursadasIds === null
     ? {}
-    : { inscripcion: { cursadaId: { in: alcance.cursadasIds } } };
+    : { inscripcion: filtroInscripcionPorCursada(alcance) };
+}
+
+// ─── Verificaciones de alcance en altas y ediciones ─────────────────────────
+// Los filtros de arriba cubren las lecturas; estas cubren las claves foráneas que
+// llegan en el body de un POST/PUT, para que nadie cree o mueva una fila hacia
+// algo que no puede ver. Responden 404, igual que las lecturas fuera de alcance.
+
+/** Corta con 404 si la inscripción no existe o queda fuera del alcance. */
+export async function asegurarInscripcionEnAlcance(
+  inscripcionId: number,
+  alcance: Alcance,
+): Promise<void> {
+  if (alcance.cursadasIds === null) return;
+
+  const enAlcance = await prisma.inscripcion.findFirst({
+    where: { id: inscripcionId, ...filtroInscripcionPorCursada(alcance) },
+    select: { id: true },
+  });
+
+  if (!enAlcance) {
+    throw new NoEncontradoError();
+  }
+}
+
+/** Corta con 404 si el estudiante queda fuera del alcance. */
+export function asegurarEstudianteEnAlcance(estudianteDni: number, alcance: Alcance): void {
+  if (alcance.estudiantesDni !== null && !alcance.estudiantesDni.includes(estudianteDni)) {
+    throw new NoEncontradoError();
+  }
 }

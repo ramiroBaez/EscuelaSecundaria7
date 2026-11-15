@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useApiFetch } from '../hooks/useApiFetch';
+import { useAuth } from '../hooks/useAuth';
+import { PERMISOS } from '../constants/permisos';
 import { useToast } from '../hooks/useToast';
 import { apiFetch, ApiError } from '../services/api';
 import type { Estudiante } from '../types/Estudiante';
@@ -15,7 +17,7 @@ import SeccionInfo from '../components/elements/SeccionInfo';
 import CampoDetalle from '../components/elements/CampoDetalle';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import EstadoCarga from '../components/elements/EstadoCarga';
-import { formatFecha } from '../constants/fechas';
+import { formatFecha, hoyISO } from '../constants/fechas';
 import { TOAST } from '../constants/toastMessages';
 
 // Detalle de un matriculado desde "Ver Matriculados" (Estructura Institucional): misma
@@ -30,9 +32,10 @@ function DetalleMatriculadoCurso() {
   const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/cursadas');
   const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/materias');
   const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/ciclos-lectivos');
+  const { tienePermiso } = useAuth();
   const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useApiFetch<Inscripcion[]>('/inscripciones');
   const { data: matriculasData, setData: setMatriculas, loading: loadingMatriculas, error: errorMatriculas } = useApiFetch<Matricula[]>('/matriculas');
-  const { mostrarToast } = useToast();
+  const { mostrarToast, mostrarError } = useToast();
 
   const curso = (cursosData ?? []).find(c => String(c.id) === cursoId);
   const estudiante = (estudiantesData ?? []).find(e => String(e.id) === id);
@@ -96,7 +99,7 @@ function DetalleMatriculadoCurso() {
             estudianteDni: estudiante.dni,
             cursoId: cursoMasAlto.id,
             cicloLectivoId: cicloActual.id,
-            fecha: new Date().toISOString().slice(0, 10),
+            fecha: hoyISO(),
           };
           const matriculaGuardada = matriculaActual
             ? await apiFetch<Matricula>(`/matriculas/${matriculaActual.id}`, { method: 'PUT', body: JSON.stringify(datosMatricula) })
@@ -111,7 +114,7 @@ function DetalleMatriculadoCurso() {
       setInscripcionAEliminar(null);
       mostrarToast(TOAST.INSCRIPCION_ELIMINADA);
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo desinscribir al estudiante.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo desinscribir al estudiante.');
       setInscripcionAEliminar(null);
     }
   };
@@ -220,6 +223,7 @@ function DetalleMatriculadoCurso() {
                   <EstadoBadge estado={inscripcion.estado} />
                 </div>
                 <div className="flex justify-start lg:justify-end">
+                  {tienePermiso(PERMISOS.INSCRIPCIONES.eliminar) && (
                   <button
                     onClick={() => setInscripcionAEliminar(inscripcion.id)}
                     className="cursor-pointer flex items-center gap-xs px-3 py-1.5 border border-outline-variant text-on-surface-variant font-label text-label-md rounded-lg hover:bg-error-container hover:text-error hover:border-error transition-colors duration-150"
@@ -227,6 +231,7 @@ function DetalleMatriculadoCurso() {
                     <span className="material-symbols-outlined text-[1.1rem]">person_remove</span>
                     Desinscribir
                   </button>
+                  )}
                 </div>
               </div>
             ))}
@@ -242,9 +247,10 @@ function DetalleMatriculadoCurso() {
             <>
               ¿Estás seguro de que querés desinscribir a <strong>{estudiante.apellido}, {estudiante.nombre}</strong> de{' '}
               <strong>{nombreMateria(inscripcionEnEliminacion.cursada.materiaId)}</strong>? Si esta era su última cursada
-              de {nombreCurso(curso)}, su matrícula pasará al curso más alto entre sus cursadas restantes.
+              de {nombreCurso(curso)}, su matrícula pasará al curso más alto entre sus cursadas restantes. Se eliminan también las notas cargadas en esa cursada.
             </>
           }
+          textoConfirmar="Desinscribir"
           onConfirmar={handleDesinscribir}
           onCancelar={() => setInscripcionAEliminar(null)}
         />

@@ -1,5 +1,4 @@
 import type { MenuItem } from "../../components/layout/sidebar";
-import type { TopbarProps } from "../../components/layout/topbar";
 import { ACCESO } from "../../constants/accesos";
 
 export const menuData: MenuItem[] = [
@@ -38,7 +37,7 @@ export const menuData: MenuItem[] = [
       { name: 'Mis Cursadas', href: '/seguimiento-evaluacion/cursadas', roles: ACCESO.SEGUIMIENTO_CURSADAS },
       { name: 'Mis Cursos', href: '/seguimiento-evaluacion/mis-cursos', roles: ACCESO.SEGUIMIENTO_MIS_CURSOS },
       { name: 'Períodos de Carga', href: '/seguimiento-evaluacion/periodos-carga', roles: ACCESO.SEGUIMIENTO_PERIODOS_CARGA },
-      { name: 'Intensificaciones', href: '/seguimiento-evaluacion/intensificaciones', roles: ACCESO.SEGUIMIENTO_CURSADAS }
+      { name: 'Intensificaciones', href: '/seguimiento-evaluacion/intensificaciones', roles: ACCESO.SEGUIMIENTO_INTENSIFICACIONES }
     ],
     href: '/seguimiento-evaluacion'
   },
@@ -52,7 +51,7 @@ export const menuData: MenuItem[] = [
     ],
     href: '/recursos-humanos'
   },
-  /*{
+  {
     id: 'reportes',
     label: 'Reportes y Estadísticas',
     icon: 'bar_chart',
@@ -63,7 +62,7 @@ export const menuData: MenuItem[] = [
       { name: 'Métricas', href: '/reportes-estadisticas/metricas' },
     ],
     href: '/reportes-estadisticas'
-  },*/
+  },
   {
     id: 'configuracion',
     label: 'Roles y Usuarios',
@@ -72,7 +71,3 @@ export const menuData: MenuItem[] = [
     href: '/roles-usuarios'
   },
 ];
-
-export const topbarProps: Omit<TopbarProps, 'onToggleMenu'> = {
-  nombreEscuela: "EES N°7 Che Guevara",
-};

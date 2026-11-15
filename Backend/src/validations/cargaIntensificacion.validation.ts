@@ -16,7 +16,8 @@ export const cargaIntensificacionCreateSchema = z.object({
   calificacionFinal: z
     .number("La calificación final debe ser un número")
     .int("La calificación final debe ser un número entero")
-    .nonnegative("No puede ser un número negativo"),
+    .nonnegative("No puede ser un número negativo")
+    .max(10, "La calificación final no puede ser mayor a 10"),
 });
 
 export const cargaIntensificacionUpdateSchema = cargaIntensificacionCreateSchema.partial();

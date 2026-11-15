@@ -41,3 +41,19 @@ export function validateParams(schema: ZodType) {
     return next();
   };
 }
+
+/**
+ * Valida la query string (req.query) contra un esquema de Zod. Solo valida: en Express 5
+ * `req.query` es de solo lectura, así que el controller vuelve a parsearla con el mismo esquema.
+ */
+export function validateQuery(schema: ZodType) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    const resultado = schema.safeParse(req.query);
+
+    if (!resultado.success) {
+      return next(resultado.error);
+    }
+
+    return next();
+  };
+}

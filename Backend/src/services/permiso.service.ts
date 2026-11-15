@@ -38,7 +38,10 @@ export async function create(datos: Omit<Permiso, "id">): Promise<Permiso> {
   return prisma.permiso.create({ data: datos });
 }
 
-export async function update(id: number, datos: Omit<Permiso, "id">): Promise<Permiso> {
+export async function update(
+  id: number,
+  datos: Partial<Omit<Permiso, "id" | "codigo">>,
+): Promise<Permiso> {
   return prisma.permiso.update({ where: { id }, data: datos });
 }
 

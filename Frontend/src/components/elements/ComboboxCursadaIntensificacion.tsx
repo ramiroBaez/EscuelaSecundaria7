@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { normalizarBusqueda as norm } from '../../constants/normalizarTexto';
-import type { CursadaOpcion } from '../modals/CargaIntensificacionModal';
+import type { CursadaOpcion } from '../../types/Cursada';
 
 interface ComboboxCursadaIntensificacionProps {
   opciones: CursadaOpcion[];

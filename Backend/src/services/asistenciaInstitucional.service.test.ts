@@ -30,6 +30,18 @@ describe("asistenciaInstitucional.service", () => {
     });
   });
 
+  it("create y update rechazan con 404 un estudiante fuera del alcance", async () => {
+    const fuera = { estudianteDni: 47000000, fecha: "2026-04-10", tipo: "FaltaCompleta" as const, justificada: false };
+
+    await expect(service.create(fuera, alcanceRestringido)).rejects.toThrow(NoEncontradoError);
+
+    // La asistencia 1 está en alcance, pero se la quiere mover a otro estudiante.
+    findFirst.mockResolvedValue({ id: 1 } as never);
+    await expect(service.update(1, { estudianteDni: 47000000 }, alcanceRestringido)).rejects.toThrow(NoEncontradoError);
+    expect(create).not.toHaveBeenCalled();
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it("getById, update y remove fuera de alcance lanzan NoEncontradoError (404)", async () => {
     await expect(service.getById(99, alcanceRestringido)).rejects.toThrow(NoEncontradoError);
     await expect(service.update(99, { tipo: "FaltaCompleta" }, alcanceRestringido)).rejects.toThrow(

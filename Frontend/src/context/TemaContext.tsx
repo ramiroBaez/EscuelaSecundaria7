@@ -66,6 +66,9 @@ export function TemaProvider({ children }: { children: ReactNode }) {
     el.classList.toggle('dark', !esOscuro);
     setEsOscuro(prev => !prev);
     setTimeout(() => el.classList.remove('theme-switching'), 300);
+    try {
+      localStorage.setItem('tema', esOscuro ? 'claro' : 'oscuro');
+    } catch { /* sin almacenamiento: la preferencia vale solo para esta sesión */ }
   };
 
   // El Provider pone el valor en el canal. Todos los componentes dentro de

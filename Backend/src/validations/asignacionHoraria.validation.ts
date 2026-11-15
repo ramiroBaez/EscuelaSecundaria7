@@ -75,5 +75,27 @@ export const asignacionHorariaCreateSchema = asignacionHorariaBaseSchema.superRe
 
 export const asignacionHorariaUpdateSchema = asignacionHorariaBaseSchema.partial().superRefine(fechasEnOrden);
 
+/**
+ * PUT /personal/:id/asignaciones: reemplaza TODAS las asignaciones del personal.
+ * Las que traen `id` se actualizan, las que no lo traen se crean y las que ya
+ * existían y no vienen en la lista se eliminan. Todo en una única transacción.
+ */
+export const asignacionesDePersonalSchema = z.object({
+  asignaciones: z.array(
+    asignacionHorariaBaseSchema
+      .omit({ personalId: true })
+      .extend({
+        id: z
+          .number("El id debe ser un número")
+          .int("El id debe ser un número entero")
+          .positive("Debe ser un número positivo")
+          .optional(),
+      })
+      .superRefine(fechasEnOrden),
+    "Las asignaciones deben ser una lista",
+  ),
+});
+
+export type AsignacionesDePersonal = z.infer<typeof asignacionesDePersonalSchema>;
 export type AsignacionHorariaCreate = z.infer<typeof asignacionHorariaCreateSchema>;
 export type AsignacionHorariaUpdate = z.infer<typeof asignacionHorariaUpdateSchema>;

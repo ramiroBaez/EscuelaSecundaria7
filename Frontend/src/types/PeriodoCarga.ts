@@ -5,6 +5,10 @@ import type { CargaValorativa } from './CargaValorativa';
 
 export type TipoCalificacion = 'Numerica' | 'Valorativa' | 'Intensificacion';
 
+/** Etiqueta con tilde del tipo de calificación (el valor guardado no la lleva). */
+export const tipoCalificacionLabel = (tipo: TipoCalificacion): string =>
+  tipo === 'Numerica' ? 'Numérica' : tipo === 'Intensificacion' ? 'Intensificación' : tipo;
+
 export interface PeriodoCarga {
   id: number;
   descripcion: string;

@@ -57,7 +57,7 @@ describe("registerSchema", () => {
     }
   });
 
-  it("acepta un alta válida y aplica trim a contraseña y roles", () => {
+  it("acepta un alta válida: aplica trim a los roles pero no a la contraseña", () => {
     const r = registerSchema.safeParse({
       ...base,
       contrasenia: "  Clave1234  ",
@@ -65,7 +65,7 @@ describe("registerSchema", () => {
     });
     expect(r.success).toBe(true);
     if (r.success) {
-      expect(r.data.contrasenia).toBe("Clave1234");
+      expect(r.data.contrasenia).toBe("  Clave1234  ");
       expect(r.data.roles).toEqual(["Docente"]);
     }
   });

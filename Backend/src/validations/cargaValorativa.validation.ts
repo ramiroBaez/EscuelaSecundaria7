@@ -14,11 +14,12 @@ export const cargaValorativaCreateSchema = z.object({
     .number("El periodoCargaId debe ser un número")
     .int("El periodoCargaId debe ser un número entero")
     .positive("Debe ser un número positivo"),
-  calificacion: z.enum(["TEA", "TEP", "TED"], "La calificación valorativa no es válida").optional(),
+  calificacion: z.enum(["TEA", "TEP", "TED"], "La calificación valorativa no es válida").nullable().optional(),
   inasistencias: z
     .number("Las inasistencias deben ser un número")
     .int("Las inasistencias deben ser un número entero")
     .nonnegative("No puede ser un número negativo")
+    .nullable()
     .optional(),
 });
 

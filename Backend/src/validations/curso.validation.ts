@@ -15,6 +15,7 @@ export const cursoCreateSchema = z.object({
     .number("El orientacionId debe ser un número")
     .int("El orientacionId debe ser un número entero")
     .positive("Debe ser un número positivo")
+    .nullable()
     .optional(),
 });
 

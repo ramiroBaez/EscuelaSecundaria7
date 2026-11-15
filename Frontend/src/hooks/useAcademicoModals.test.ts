@@ -1,7 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { ChangeEvent } from 'react';
-import { useCargaIntensificacionModal } from './useCargaIntensificacionModal';
 import { useCursadaModal } from './useCursadaModal';
 import { useInscripcionMesaModal } from './useInscripcionMesaModal';
 import { useMesaExamenModal } from './useMesaExamenModal';
@@ -127,31 +126,9 @@ describe('Hooks de modal Académicos y de Usuarios', () => {
 
     act(() => { ok = result.current.validarForm(); });
     expect(ok).toBe(false);
-    expect(result.current.errores.nota).toBe('La nota es obligatoria');
+    expect(result.current.errores.nota).toBe('La nota es obligatoria si asistió');
 
     act(() => result.current.handleChange(ev('nota', '8')));
-    act(() => { ok = result.current.validarForm(); });
-    expect(ok).toBe(true);
-  });
-
-  it('useCargaIntensificacionModal precarga nota existente y valida rango 1-10', () => {
-    const { result } = renderHook(() => useCargaIntensificacionModal());
-
-    act(() => result.current.abrirModal(12));
-    expect(result.current.inscripcionId).toBe(12);
-    let ok = true;
-    act(() => { ok = result.current.validarForm(); });
-    expect(ok).toBe(false);
-
-    act(() =>
-      result.current.abrirModal(12, {
-        id: 3,
-        inscripcionId: 12,
-        periodoCargaId: 4,
-        calificacionFinal: 7,
-      } as Parameters<typeof result.current.abrirModal>[1]),
-    );
-    expect(result.current.form.calificacionFinal).toBe('7');
     act(() => { ok = result.current.validarForm(); });
     expect(ok).toBe(true);
   });

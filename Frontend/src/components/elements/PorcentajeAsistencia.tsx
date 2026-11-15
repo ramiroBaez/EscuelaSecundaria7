@@ -15,6 +15,8 @@ function PorcentajeAsistencia({ porcentaje }: PorcentajeAsistenciaProps) {
     );
   }
 
+  // Siempre entre 0 y 100, sin importar qué llegue (una carga con más inasistencias que clases).
+  porcentaje = Math.min(100, Math.max(0, Math.round(porcentaje)));
   const esRegular = porcentaje >= UMBRAL_ASISTENCIA_REGULAR;
   return (
     <span

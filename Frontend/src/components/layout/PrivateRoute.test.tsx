@@ -19,6 +19,7 @@ function authDe(roles: RolSistema[] | null, sobrescribir: Partial<AuthContextVal
     cargando: false,
     estaAutenticado: roles !== null,
     tieneRol: (...pedidos) => roles !== null && pedidos.some((rol) => roles.includes(rol)),
+    tienePermiso: () => false,
     login: vi.fn(),
     logout: vi.fn(),
     ...sobrescribir,

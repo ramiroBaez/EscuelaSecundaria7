@@ -3,7 +3,7 @@ import { estudianteCreateSchema, estudianteUpdateSchema } from "./estudiante.val
 import { contactoEmergenciaCreateSchema } from "./contactoEmergencia.validation";
 import { domicilioCreateSchema } from "./domicilio.validation";
 import { personalCreateSchema } from "./personal.validation";
-import { usuarioCreateSchema } from "./usuario.validation";
+import { usuarioUpdateSchema } from "./usuario.validation";
 import { rolCreateSchema } from "./rol.validation";
 import { permisoCreateSchema } from "./permiso.validation";
 
@@ -126,17 +126,30 @@ describe("personalCreateSchema", () => {
   });
 });
 
-describe("usuarioCreateSchema", () => {
+describe("usuarioUpdateSchema", () => {
   it("exige contraseña de 8+ caracteres", () => {
-    const r = usuarioCreateSchema.safeParse({ personalId: 1, activo: true, contrasenia: "corta" });
+    const r = usuarioUpdateSchema.safeParse({ contrasenia: "corta" });
     expect(r.success).toBe(false);
     if (!r.success) {
       expect(r.error.issues[0].message).toBe("La contraseña debe tener al menos 8 caracteres");
     }
   });
 
-  it("acepta un usuario válido", () => {
-    expect(usuarioCreateSchema.safeParse({ personalId: 1, activo: true, contrasenia: "Clave1234" }).success).toBe(true);
+  it("no recorta la contraseña", () => {
+    const r = usuarioUpdateSchema.safeParse({ contrasenia: "  Clave1234  " });
+    expect(r.success && r.data.contrasenia).toBe("  Clave1234  ");
+  });
+
+  it("acepta activo, contraseña y rolIds", () => {
+    expect(usuarioUpdateSchema.safeParse({ activo: true, contrasenia: "Clave1234", rolIds: [1, 2] }).success).toBe(true);
+  });
+
+  it("rechaza rolIds vacío", () => {
+    expect(usuarioUpdateSchema.safeParse({ rolIds: [] }).success).toBe(false);
+  });
+
+  it("rechaza personalId: la relación Usuario-Personal no se cambia", () => {
+    expect(usuarioUpdateSchema.safeParse({ personalId: 3 }).success).toBe(false);
   });
 });
 

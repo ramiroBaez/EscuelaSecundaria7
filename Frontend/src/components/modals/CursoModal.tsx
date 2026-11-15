@@ -1,6 +1,6 @@
+import { useCerrarConEscape } from '../../hooks/useCerrarConEscape';
+import { useAccionUnica } from '../../hooks/useAccionUnica';
 import { useState, useRef, useEffect } from 'react';
-import { useToast } from '../../hooks/useToast';
-import { TOAST } from '../../constants/toastMessages';
 import type { FormCurso, ErroresCurso } from '../../types/formTypes/cursoFormTypes';
 import { NIVELES_OPCIONES, NIVELES_CON_ORIENTACION, TURNOS_OPCIONES } from '../../constants/cursoForm';
 
@@ -23,7 +23,7 @@ function CursoModal({
   onGuardar,
   onChange,
 }: CursoModalProps) {
-  const { mostrarToast } = useToast();
+  const { enCurso: guardando, ejecutar: ejecutarGuardar } = useAccionUnica(onGuardar);
   const [nivelOpen, setNivelOpen] = useState(false);
   const [turnoOpen, setTurnoOpen] = useState(false);
   const [orientacionOpen, setOrientacionOpen] = useState(false);
@@ -44,7 +44,6 @@ function CursoModal({
   }, []);
 
   const handleCancelar = () => {
-    mostrarToast(modoEdicion ? TOAST.CANCELANDO_EDICION : TOAST.CANCELANDO_CARGA);
     onClose();
   };
 
@@ -71,18 +70,25 @@ function CursoModal({
   const turnoLabelActual = TURNOS_OPCIONES.find(t => t.value === form.turno)?.label;
   const orientacionLabelActual = orientacionOpciones.find(e => String(e.id) === form.orientacionId)?.nombre;
 
+  useCerrarConEscape(handleCancelar);
+
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 cursor-not-allowed">
-      <div className="bg-background rounded-xl border border-outline-variant shadow-md w-full max-w-2xl max-h-[90vh] flex flex-col cursor-auto">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="titulo-CursoModal"
+        className="bg-background rounded-xl border border-outline-variant shadow-md w-full max-w-2xl max-h-[90vh] flex flex-col cursor-auto">
 
         {/* Header */}
         <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-outline-variant bg-surface-container rounded-t-xl gap-4">
-          <h2 className="font-headline text-headline-md font-bold text-on-surface">
+          <h2 id="titulo-CursoModal" className="font-headline text-headline-md font-bold text-on-surface">
             {modoEdicion ? 'Editar Curso' : 'Nuevo Curso'}
           </h2>
           <button
             onClick={handleCancelar}
             className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors duration-150 shrink-0"
+            aria-label="Cerrar"
           >
             <span className="material-symbols-outlined text-[1.5rem]">close</span>
           </button>
@@ -265,7 +271,9 @@ function CursoModal({
         {/* Footer */}
         <div className="shrink-0 flex justify-end px-6 py-4 border-t border-outline-variant bg-surface-container rounded-b-xl">
           <button
-            onClick={onGuardar}
+            onClick={ejecutarGuardar}
+            disabled={guardando}
+            aria-busy={guardando}
             className="cursor-pointer px-4 py-2.5 rounded-xl bg-primary text-background font-label text-label-md hover:opacity-90 transition-all duration-200 shadow-sm"
           >
             {modoEdicion ? 'Guardar cambios' : 'Agregar Curso'}

@@ -4,8 +4,8 @@ import { useApiFetch } from '../hooks/useApiFetch';
 import { useToast } from '../hooks/useToast';
 import { useBusqueda } from '../hooks/useBusqueda';
 import { useAuth } from '../hooks/useAuth';
+import { PERMISOS } from '../constants/permisos';
 import { apiFetch, ApiError } from '../services/api';
-import { GESTION } from '../constants/roles';
 import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
 import { nombreCurso, cursoEfectivoDe, type Curso } from '../types/Curso';
 import type { Cursada } from '../types/Cursada';
@@ -24,19 +24,21 @@ import { cicloLectivoActual, type CicloLectivo } from '../types/CicloLectivo';
 import { Buscador } from '../components/elements/Buscador';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import SeleccionEstudianteInscripcionModal from '../components/modals/SeleccionEstudianteInscripcionModal';
-import type { CursadaOpcion } from '../components/modals/CargaIntensificacionModal';
+import type { CursadaOpcion } from '../types/Cursada';
 import DetalleInscripcionModal from '../components/modals/DetalleInscripcionModal';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
-import { diasHasta } from '../constants/fechas';
+import { diasHasta, hoyISO } from '../constants/fechas';
 import { SOLO_NUMEROS } from '../constants/regexPatterns';
 import { abreviarPeriodo } from '../constants/periodoCargaForm';
 import { asignacionQueCubreCursada, asignacionPreceptorDeCurso } from '../constants/cursadasCobertura';
+import CicloEnVista from '../components/elements/CicloEnVista';
 
 function GestionInscripcionesCursada() {
   const { cursoId, cursadaId } = useParams<{ cursoId: string; cursadaId: string }>();
   const navigate = useNavigate();
 
+  const { tienePermiso } = useAuth();
   const { data: cursosData, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/cursos');
   const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/cursadas');
   const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/materias');
@@ -46,8 +48,8 @@ function GestionInscripcionesCursada() {
   const { data: bloquesData, loading: loadingBloques, error: errorBloques } = useApiFetch<BloqueHorario[]>('/bloques-horarios');
   const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/ciclos-lectivos');
   const { data: periodosData, loading: loadingPeriodos, error: errorPeriodos } = useApiFetch<PeriodoCarga[]>('/periodos-carga');
-  const { data: cargasValorativasData, loading: loadingCV, error: errorCV } = useApiFetch<CargaValorativa[]>('/cargas-valorativas');
-  const { data: cargasNumericasData, loading: loadingCN, error: errorCN } = useApiFetch<CargaNumerica[]>('/cargas-numericas');
+  const { data: cargasValorativasData, loading: loadingCV, error: errorCV } = useApiFetch<CargaValorativa[]>(tienePermiso(PERMISOS.CARGAS_VALORATIVAS.ver) ? '/cargas-valorativas' : null);
+  const { data: cargasNumericasData, loading: loadingCN, error: errorCN } = useApiFetch<CargaNumerica[]>(tienePermiso(PERMISOS.CARGAS_NUMERICAS.ver) ? '/cargas-numericas' : null);
   const { data: aulasData, loading: loadingAulas, error: errorAulas } = useApiFetch<Aula[]>('/aulas');
   const { data: horariosData, loading: loadingHorarios, error: errorHorarios } = useApiFetch<AsignacionHoraria[]>('/asignaciones-horarias');
   const { data: personalData, loading: loadingPersonal, error: errorPersonal } = useApiFetch<Personal[]>('/personal');
@@ -80,6 +82,7 @@ function GestionInscripcionesCursada() {
   const preceptorACargo = asignacionPreceptor ? personal.find(p => p.id === asignacionPreceptor.personalId) : undefined;
 
   const esCicloActualEfectivo = cursada !== undefined && cursada.cicloLectivoId === cicloLectivoActual(ciclos)?.id;
+  const cicloDeLaCursada = ciclos.find(c => c.id === cursada?.cicloLectivoId);
 
   const nombreMateria = (materiaId: number) => materias.find(m => m.id === materiaId)?.nombre ?? '—';
   const estudianteDe = (dni: number) => estudiantes.find(e => e.dni === dni);
@@ -149,8 +152,7 @@ function GestionInscripcionesCursada() {
   });
 
   const [seleccionAbierta, setSeleccionAbierta] = useState(false);
-  const { mostrarToast } = useToast();
-  const { tieneRol } = useAuth();
+  const { mostrarToast, mostrarError } = useToast();
 
   // ── Inscribir seleccionados ─────────────────────────────────────────────────
 
@@ -169,13 +171,30 @@ function GestionInscripcionesCursada() {
   const handleInscribirSeleccionados = async (seleccion: { id: number; tipo: TipoInscripcion; cursadaIntensificacionId?: number }[]) => {
     if (!cursada || seleccion.length === 0 || !esCicloActualEfectivo) return;
 
-    const hoy = new Date().toISOString().slice(0, 10);
+    const hoy = hoyISO();
+    const cicloActual = cicloLectivoActual(ciclos);
+    let matriculasActuales = matriculasData ?? [];
+    // Lo ya guardado se vuelca al estado SIEMPRE (también si una fila falla a mitad de camino).
+    const nuevasInscripciones: Inscripcion[] = [];
 
     try {
-      const nuevasInscripciones: Inscripcion[] = [];
       for (const { id, tipo, cursadaIntensificacionId } of seleccion) {
         const estudianteSel = estudiantes.find(e => e.id === id);
         if (!estudianteSel) continue;
+
+        // El back exige que el estudiante esté matriculado en el ciclo para inscribirlo: si
+        // todavía no lo está, se lo matricula en el curso de esta cursada (más abajo se ajusta
+        // al curso más alto entre sus inscripciones).
+        if (cicloActual && !matriculasActuales.some(m => m.estudianteDni === estudianteSel.dni && m.cicloLectivoId === cicloActual.id)) {
+          const curso = cursos.find(c => c.id === cursada.cursoId);
+          const matricula = await apiFetch<Matricula>('/matriculas', {
+            method: 'POST',
+            body: JSON.stringify({ estudianteDni: estudianteSel.dni, cursoId: cursada.cursoId, cicloLectivoId: cicloActual.id, fecha: hoy }),
+          });
+          if (curso) {
+            matriculasActuales = [...matriculasActuales, { ...matricula, estudiante: estudianteSel, curso, cicloLectivo: cicloActual }];
+          }
+        }
         const creada = await apiFetch<Inscripcion>('/inscripciones', {
           method: 'POST',
           body: JSON.stringify({
@@ -196,13 +215,9 @@ function GestionInscripcionesCursada() {
             : null,
         });
       }
-      setInscripciones(prev => [...(prev ?? []), ...nuevasInscripciones]);
-
       // La matriculación de cada estudiante se deriva del curso más alto entre las cursadas del
       // ciclo lectivo actual a las que quede inscripto (incluyendo esta nueva inscripción). Solo
       // se actualiza la fecha de matriculación si ese curso más alto cambia.
-      let matriculasActuales = matriculasData ?? [];
-      const cicloActual = cicloLectivoActual(ciclos);
       for (const nuevaInscripcion of nuevasInscripciones) {
         const inscripcionesDelEstudiante = [
           ...inscripciones.filter(i => i.estudianteDni === nuevaInscripcion.estudianteDni),
@@ -232,12 +247,14 @@ function GestionInscripcionesCursada() {
           ];
         }
       }
-      setMatriculas(matriculasActuales);
 
       setSeleccionAbierta(false);
       mostrarToast(TOAST.INSCRIPCION_CREADA);
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo crear la inscripción.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo crear la inscripción.');
+    } finally {
+      setInscripciones(prev => [...(prev ?? []), ...nuevasInscripciones]);
+      setMatriculas(matriculasActuales);
     }
   };
 
@@ -279,7 +296,7 @@ function GestionInscripcionesCursada() {
     // u omitir la clave): si se vacía el campo para borrar una nota ya cargada, no hay forma de
     // persistir esa limpieza vía API — se avisa y no se manda el PUT.
     if (notaFinalInput === '' && inscripcionEnDetalle.notaFinal !== null) {
-      mostrarToast('No se puede borrar una nota final ya cargada.');
+      mostrarError('No se puede borrar una nota final ya cargada.');
       return;
     }
     if (notaFinalInput === '') {
@@ -302,7 +319,7 @@ function GestionInscripcionesCursada() {
       mostrarToast(TOAST.NOTA_FINAL_GUARDADA);
       cerrarDetalle();
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo guardar la nota final.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo guardar la nota final.');
     }
   };
 
@@ -366,31 +383,26 @@ function GestionInscripcionesCursada() {
               Preceptor a cargo: {preceptorACargo ? `${preceptorACargo.apellido}, ${preceptorACargo.nombre}` : 'Sin asignar'}
             </p>
           </div>
-          {tieneRol(...GESTION) && (
-            <button
-              onClick={() => setSeleccionAbierta(true)}
-              disabled={!esCicloActualEfectivo}
-              title={esCicloActualEfectivo ? undefined : 'No se pueden agregar inscripciones: ciclo lectivo histórico'}
-              className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <span className="material-symbols-outlined text-[1.25rem]">person_add</span>
-              Agregar Inscripción
-            </button>
-          )}
+          <div className="flex flex-col items-start sm:items-end gap-3 shrink-0">
+            {cicloDeLaCursada && <CicloEnVista ciclo={cicloDeLaCursada} soloLectura={!esCicloActualEfectivo} />}
+            {tienePermiso(PERMISOS.INSCRIPCIONES.crear) && (
+              <button
+                onClick={() => setSeleccionAbierta(true)}
+                disabled={!esCicloActualEfectivo}
+                title={esCicloActualEfectivo ? undefined : 'No se pueden agregar inscripciones: ciclo lectivo histórico'}
+                className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <span className="material-symbols-outlined text-[1.25rem]">person_add</span>
+                Agregar Inscripción
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Aviso de ciclo histórico */}
-      {!esCicloActualEfectivo && (
-        <div className="flex items-start gap-2 px-4 py-3 rounded-xl border border-outline-variant bg-surface-container font-body text-body-sm text-on-surface-variant">
-          <span className="material-symbols-outlined text-[1.25rem] shrink-0">lock</span>
-          Estás viendo un ciclo lectivo histórico. No se pueden agregar inscripciones para preservar el historial.
-        </div>
-      )}
-
       {/* Buscador */}
       {inscripcionesDeCursada.length > 0 && (
-        <Buscador value={busquedaInscripciones} onChange={setBusquedaInscripciones} />
+        <Buscador value={busquedaInscripciones} onChange={setBusquedaInscripciones} placeholder="Buscar por nombre o apellido..." />
       )}
 
       {/* Contador */}
@@ -463,6 +475,7 @@ function GestionInscripcionesCursada() {
                         <button
                           onClick={() => abrirDetalle(inscripcion)}
                           title="Ver detalle"
+                          aria-label="Ver detalle"
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
@@ -505,6 +518,7 @@ function GestionInscripcionesCursada() {
                       <button
                         onClick={() => abrirDetalle(inscripcion)}
                         title="Ver detalle"
+                        aria-label="Ver detalle"
                         className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                       >
                         <span className="material-symbols-outlined text-[1.25rem]">visibility</span>

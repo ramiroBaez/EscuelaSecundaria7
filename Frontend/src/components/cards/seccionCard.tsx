@@ -1,4 +1,6 @@
 import {Link} from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth';
+import { puedeAccederARuta } from '../../constants/accesos';
 export interface Seccion {
     id: number;
     icono: string;
@@ -12,10 +14,12 @@ export interface SeccionCardProps {
 }
 
 function SeccionCard({ secciones }: SeccionCardProps) {
+    const { tieneRol } = useAuth();
+    const visibles = secciones.filter(seccion => puedeAccederARuta(seccion.url, tieneRol));
     return(
         
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-md">
-            {secciones.map( (seccion) => (
+            {visibles.map( (seccion) => (
                 <Link to={seccion.url} key={seccion.id} className="block h-full">
                     <div className="h-full group bg-surface-container-high p-6 rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-300 flex flex-col gap-4 cursor-pointer">
                         

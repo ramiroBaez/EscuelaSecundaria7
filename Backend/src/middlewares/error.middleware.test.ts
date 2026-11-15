@@ -140,17 +140,64 @@ describe("errorHandler", () => {
     expect(json).toHaveBeenCalledWith({ mensaje: "No encontrado" });
   });
 
-  it("traduce Prisma P2003 a 409", () => {
+  it("traduce Prisma P2003 al borrar (hay filas que dependen de esta) a 409", () => {
     const { req, res, next, status, json } = crearMocks();
     const err = new Prisma.PrismaClientKnownRequestError("FK constraint", {
       code: "P2003",
       clientVersion: "7.9.1",
+      meta: {
+        driverAdapterError: {
+          cause: { originalMessage: 'update or delete on table "Aula" violates foreign key constraint' },
+        },
+      },
     });
 
     errorHandler(err, req, res, next);
 
     expect(status).toHaveBeenCalledWith(409);
     expect(json).toHaveBeenCalledWith({ mensaje: "Hay registros relacionados" });
+  });
+
+  it("traduce Prisma P2003 al crear o editar con una referencia inexistente a 400", () => {
+    const { req, res, next, status, json } = crearMocks();
+    const err = new Prisma.PrismaClientKnownRequestError("FK constraint", {
+      code: "P2003",
+      clientVersion: "7.9.1",
+      meta: {
+        driverAdapterError: {
+          cause: { originalMessage: 'insert or update on table "Inscripcion" violates foreign key constraint' },
+        },
+      },
+    });
+
+    errorHandler(err, req, res, next);
+
+    expect(status).toHaveBeenCalledWith(400);
+    expect(json).toHaveBeenCalledWith({ mensaje: "Referencia inexistente" });
+  });
+
+  it("traduce Prisma P2002 indicando los campos de la restricción única", () => {
+    const { req, res, next, status, json } = crearMocks();
+    const err = new Prisma.PrismaClientKnownRequestError("Unique", {
+      code: "P2002",
+      clientVersion: "7.9.1",
+      meta: { driverAdapterError: { cause: { constraint: { fields: ['"estudianteDni"', '"cursadaId"'] } } } },
+    });
+
+    errorHandler(err, req, res, next);
+
+    expect(status).toHaveBeenCalledWith(409);
+    expect(json).toHaveBeenCalledWith({ mensaje: "Ya existe un registro con ese valor (estudianteDni, cursadaId)" });
+  });
+
+  it("responde 400 si el body no es un JSON válido", () => {
+    const { req, res, next, status, json } = crearMocks();
+    const err = Object.assign(new SyntaxError("Unexpected token"), { type: "entity.parse.failed" });
+
+    errorHandler(err, req, res, next);
+
+    expect(status).toHaveBeenCalledWith(400);
+    expect(json).toHaveBeenCalledWith({ mensaje: "El cuerpo de la petición no es un JSON válido" });
   });
 
   it("cae al 500 para códigos de Prisma no mapeados", () => {

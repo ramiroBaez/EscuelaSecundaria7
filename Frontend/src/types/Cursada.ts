@@ -26,3 +26,10 @@ export interface CursadaDetalle extends Cursada {
   inscripciones: Inscripcion[];
   inscripcionesIntensifica: Inscripcion[];
 }
+
+/** Cursada ofrecida como opción en un combo (p. ej. para elegir dónde intensificar). */
+export interface CursadaOpcion {
+  id: number;
+  materiaNombre: string;
+  cursoNombre: string;
+}

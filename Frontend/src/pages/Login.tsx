@@ -88,7 +88,7 @@ function Login() {
                             Iniciar Sesión
                         </h1>
                         <p className="font-body text-body-sm text-on-surface-variant">
-                            EES N°7 · Acceso institucional
+                            EES N°7 · Che Guevara
                         </p>
                     </div>
 
@@ -139,9 +139,11 @@ function Login() {
 
                         {/* Password */}
                         <div className="flex flex-col gap-1.5">
-                            <label htmlFor="password" className="font-label text-label-md text-on-surface">
-                                Contraseña
-                            </label>
+                            <div className="flex items-center justify-between">
+                                <label htmlFor="password" className="font-label text-label-md text-on-surface">
+                                    Contraseña
+                                </label>
+                            </div>
                             <div className="relative">
                                 <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[1.25rem] pointer-events-none">
                                     lock

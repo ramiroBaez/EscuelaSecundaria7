@@ -27,7 +27,9 @@ describe("cargaNumerica.service", () => {
     await service.getAll(alcanceProfesor);
 
     expect(findMany).toHaveBeenCalledWith({
-      where: { inscripcion: { cursadaId: { in: [10, 20] } } },
+      where: {
+        inscripcion: { OR: [{ cursadaId: { in: [10, 20] } }, { cursadaIntensificacionId: { in: [10, 20] } }] },
+      },
       include: { inscripcion: true, periodoCarga: true },
     });
   });
@@ -50,8 +52,49 @@ describe("cargaNumerica.service", () => {
     expect(remove).not.toHaveBeenCalled();
   });
 
+  it("create rechaza con 404 una carga sobre una inscripción fuera del alcance del profesor", async () => {
+    // La inscripción no es de ninguna de sus cursadas.
+    vi.mocked(prisma.inscripcion.findFirst).mockResolvedValue(null);
+
+    await expect(
+      service.create({ inscripcionId: 99, periodoCargaId: 2, calificacion: 9, inasistencias: 0 }, alcanceProfesor),
+    ).rejects.toThrow(NoEncontradoError);
+    expect(vi.mocked(prisma.inscripcion.findFirst)).toHaveBeenCalledWith({
+      where: {
+        id: 99,
+        OR: [{ cursadaId: { in: [10, 20] } }, { cursadaIntensificacionId: { in: [10, 20] } }],
+      },
+      select: { id: true },
+    });
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("update rechaza con 404 mover una carga propia a una inscripción fuera del alcance", async () => {
+    // La carga 5 está en alcance, pero la inscripción destino no.
+    findFirst.mockResolvedValue({ id: 5 } as never);
+    vi.mocked(prisma.inscripcion.findFirst).mockResolvedValue(null);
+
+    await expect(service.update(5, { inscripcionId: 99 }, alcanceProfesor)).rejects.toThrow(NoEncontradoError);
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it("create, update y remove operan sobre Prisma cuando está en alcance", async () => {
     findFirst.mockResolvedValue({ id: 5 } as never);
+
+    // Reglas de la carga: período del mismo tipo, del ciclo de la cursada y abierto hoy.
+    vi.mocked(prisma.periodoCarga.findUnique).mockResolvedValue({
+      id: 2,
+      descripcion: "Período de prueba",
+      tipo: "Numerica",
+      cicloLectivoId: 3,
+      fechaIni: "2000-01-01",
+      fechaFin: "2999-12-31",
+    } as never);
+    vi.mocked(prisma.inscripcion.findUnique).mockResolvedValue({
+      id: 1,
+      cursada: { id: 10, cicloLectivoId: 3 },
+      cursadaIntensificacion: null,
+    } as never);
 
     await service.create({
       inscripcionId: 1,

@@ -65,7 +65,8 @@ type AsignacionSeed = Omit<AsignacionHoraria, "id" | "personalId" | "titularId">
 // calle y número (hermanos) terminan apuntando al mismo Domicilio.
 type DomicilioSeed = Omit<Domicilio, "id"> & { estudianteDni: number };
 
-type EstudianteSeed = Omit<Estudiante, "id" | "domicilioId">;
+// La edad no se escribe a mano: se calcula de `fechaNacimiento` al insertar (ver `calcularEdad`).
+type EstudianteSeed = Omit<Estudiante, "id" | "domicilioId" | "edad">;
 
 // El ciclo lectivo de cada matrícula se deduce de su fecha (ver cicloDeFecha).
 type MatriculaSeed = Omit<Matricula, "id" | "cicloLectivoId">;
@@ -90,14 +91,14 @@ const bloquesHorarios: BloqueSeed[] = [
   { cursadaId: 13, dia: "Jueves", horaIni: "14:00", horaFin: "15:30" },
   { cursadaId: 3, dia: "Viernes", horaIni: "08:00", horaFin: "09:30" },
   { dia: "Lunes", horaIni: "08:00", horaFin: "14:00" },
-  { cursadaId: 4, dia: "Lunes", horaIni: "07:30", horaFin: "13:00" },
+  { dia: "Lunes", horaIni: "07:30", horaFin: "13:00" },
   { dia: "Martes", horaIni: "08:00", horaFin: "14:00" },
   { dia: "Miercoles", horaIni: "08:00", horaFin: "12:00" },
-  { cursadaId: 5, dia: "Jueves", horaIni: "07:30", horaFin: "13:00" },
+  { dia: "Jueves", horaIni: "07:30", horaFin: "13:00" },
   { cursadaId: 6, dia: "Viernes", horaIni: "08:00", horaFin: "12:00" },
   { dia: "Lunes", horaIni: "14:00", horaFin: "18:00" },
   { dia: "Martes", horaIni: "14:00", horaFin: "18:00" },
-  { cursadaId: 8, dia: "Viernes", horaIni: "13:00", horaFin: "18:00" },
+  { dia: "Viernes", horaIni: "13:00", horaFin: "18:00" },
   { cursadaId: 10, dia: "Miercoles", horaIni: "08:00", horaFin: "12:00" },
   { dia: "Martes", horaIni: "09:00", horaFin: "13:00" },
   { dia: "Miercoles", horaIni: "10:00", horaFin: "16:00" },
@@ -110,6 +111,22 @@ const bloquesHorarios: BloqueSeed[] = [
   { cursadaId: 26, dia: "Viernes", horaIni: "10:00", horaFin: "11:30" },
   { dia: "Lunes", horaIni: "08:00", horaFin: "12:00" },
   { dia: "Miercoles", horaIni: "08:00", horaFin: "12:00" },
+  // Horarios de las cursadas que no tenían bloques (ids 28 a 41), cada uno
+  // asignado a un profesor en `asignacionesHorarias`.
+  { cursadaId: 4, dia: "Lunes", horaIni: "14:00", horaFin: "15:30" },
+  { cursadaId: 5, dia: "Martes", horaIni: "14:00", horaFin: "15:30" },
+  { cursadaId: 8, dia: "Martes", horaIni: "08:00", horaFin: "09:30" },
+  { cursadaId: 11, dia: "Lunes", horaIni: "09:00", horaFin: "10:30" },
+  { cursadaId: 12, dia: "Martes", horaIni: "15:00", horaFin: "16:30" },
+  { cursadaId: 14, dia: "Miercoles", horaIni: "19:00", horaFin: "20:30" },
+  { cursadaId: 15, dia: "Jueves", horaIni: "08:00", horaFin: "09:30" },
+  { cursadaId: 16, dia: "Viernes", horaIni: "08:00", horaFin: "09:30" },
+  { cursadaId: 17, dia: "Lunes", horaIni: "10:00", horaFin: "11:30" },
+  { cursadaId: 18, dia: "Miercoles", horaIni: "08:00", horaFin: "09:30" },
+  { cursadaId: 19, dia: "Jueves", horaIni: "14:00", horaFin: "15:30" },
+  { cursadaId: 20, dia: "Viernes", horaIni: "09:30", horaFin: "11:00" },
+  { cursadaId: 21, dia: "Lunes", horaIni: "08:00", horaFin: "09:30" },
+  { cursadaId: 27, dia: "Jueves", horaIni: "10:00", horaFin: "11:30" },
 ];
 
 const ciclosLectivos: Omit<CicloLectivo, "id">[] = [
@@ -151,6 +168,8 @@ const materias: Omit<Materia, "id">[] = [
   { nombre: "Economía", nivel: 4, activo: true },
   { nombre: "Filosofía", nivel: 5, activo: true },
   { nombre: "Psicología", nivel: 6, activo: true },
+  // Extracurricular de nivel 1 (id 13): para las cursadas de taller de los cursos de 1.° año.
+  { nombre: "Taller de Lectura", nivel: 1, activo: true },
 ];
 
 const cursadas: Omit<Cursada, "id">[] = [
@@ -159,7 +178,7 @@ const cursadas: Omit<Cursada, "id">[] = [
   { cantidadClases: 30, tipo: "Curricular", cursoId: 1, materiaId: 3, aulaId: 4, cicloLectivoId: 3 },
   { cantidadClases: 32, tipo: "Curricular", cursoId: 2, materiaId: 1, aulaId: 2, cicloLectivoId: 2 },
   { cantidadClases: 32, tipo: "Curricular", cursoId: 2, materiaId: 2, aulaId: 2, cicloLectivoId: 3 },
-  { cantidadClases: 16, tipo: "Extracurricular", cursoId: 2, materiaId: 9, aulaId: 6, cicloLectivoId: 3 },
+  { cantidadClases: 16, tipo: "Extracurricular", cursoId: 2, materiaId: 13, aulaId: 6, cicloLectivoId: 3 },
   { cantidadClases: 32, tipo: "Curricular", cursoId: 3, materiaId: 4, aulaId: 3, cicloLectivoId: 3 },
   { cantidadClases: 32, tipo: "Curricular", cursoId: 3, materiaId: 5, aulaId: 3, cicloLectivoId: 3 },
   { cantidadClases: 32, tipo: "Curricular", cursoId: 4, materiaId: 6, aulaId: 4, cicloLectivoId: 3 },
@@ -172,7 +191,7 @@ const cursadas: Omit<Cursada, "id">[] = [
   { cantidadClases: 30, tipo: "Curricular", cursoId: 1, materiaId: 2, aulaId: 1, cicloLectivoId: 1 },
   { cantidadClases: 32, tipo: "Curricular", cursoId: 1, materiaId: 1, aulaId: 1, cicloLectivoId: 2 },
   { cantidadClases: 32, tipo: "Curricular", cursoId: 1, materiaId: 3, aulaId: 4, cicloLectivoId: 2 },
-  { cantidadClases: 16, tipo: "Extracurricular", cursoId: 2, materiaId: 9, aulaId: 6, cicloLectivoId: 2 },
+  { cantidadClases: 16, tipo: "Extracurricular", cursoId: 2, materiaId: 13, aulaId: 6, cicloLectivoId: 2 },
   { cantidadClases: 30, tipo: "Curricular", cursoId: 3, materiaId: 4, aulaId: 3, cicloLectivoId: 1 },
   { cantidadClases: 32, tipo: "Curricular", cursoId: 3, materiaId: 5, aulaId: 3, cicloLectivoId: 2 },
   { cantidadClases: 32, tipo: "Curricular", cursoId: 2, materiaId: 3, aulaId: 1, cicloLectivoId: 3 },
@@ -294,57 +313,57 @@ const contactosEmergencia: Omit<ContactoEmergencia, "id">[] = [
 ];
 
 const estudiantes: EstudianteSeed[] = [
-  { activo: true, apellido: "Ramos", cuil: "27-43935217-7", dni: 43935217, email: "carolina.ramos@gmail.com", nombre: "Carolina", telefono: "2210116013", folio: 154, libro: 11, estado: "Regular", fechaNacimiento: "2004-02-18", nacionalidad: "Argentina", edad: 21 },
-  { activo: true, apellido: "Vega", cuil: "20-45860344-4", dni: 45860344, email: "federico.vega@gmail.com", nombre: "Federico", telefono: "2210103586", folio: 340, libro: 3, estado: "Regular", fechaNacimiento: "2001-08-27", nacionalidad: "Uruguay", edad: 24 },
-  { activo: true, apellido: "Silva", cuil: "20-46236188-8", dni: 46236188, email: "martin.silva@gmail.com", nombre: "Martín", telefono: "2210197560", folio: 233, libro: 2, estado: "Regular", fechaNacimiento: "2001-08-22", nacionalidad: "Chile", edad: 24 },
-  { activo: true, apellido: "Delgado", cuil: "20-44731678-8", dni: 44731678, email: "lucia.delgado@gmail.com", nombre: "Lucía", telefono: "2210177390", folio: 63, libro: 19, estado: "Libre", fechaNacimiento: "2004-10-26", nacionalidad: "Chile", edad: 21 },
-  { activo: true, apellido: "Rodríguez", cuil: "20-45030580-0", dni: 45030580, email: "sofia.rodriguez@gmail.com", nombre: "Sofía", telefono: "2210165107", folio: 121, libro: 3, estado: "Regular", fechaNacimiento: "1996-06-06", nacionalidad: "Argentina", edad: 29 },
-  { activo: true, apellido: "Acosta", cuil: "20-42983610-0", dni: 42983610, email: "sebastian.acosta@gmail.com", nombre: "Sebastián", telefono: "2210167874", folio: 332, libro: 6, estado: "Regular", fechaNacimiento: "1995-05-28", nacionalidad: "Argentina", edad: 30 },
-  { activo: true, apellido: "Ruiz", cuil: "27-43764831-1", dni: 43764831, email: "tamara.ruiz@gmail.com", nombre: "Tamara", telefono: "2210130584", folio: 51, libro: 8, estado: "Regular", fechaNacimiento: "1999-11-25", nacionalidad: "Uruguay", edad: 26 },
-  { activo: true, apellido: "Molina", cuil: "27-43581585-5", dni: 43581585, email: "mariela.molina@gmail.com", nombre: "Mariela", telefono: "2210155541", folio: 200, libro: 8, estado: "Regular", fechaNacimiento: "2005-12-13", nacionalidad: "Bolivia", edad: 20 },
-  { activo: true, apellido: "Benítez", cuil: "27-45179999-9", dni: 45179999, email: "diego.benitez@gmail.com", nombre: "Diego", telefono: "2210125549", folio: 369, libro: 2, estado: "Libre", fechaNacimiento: "1997-12-15", nacionalidad: "Argentina", edad: 28 },
-  { activo: true, apellido: "Molina", cuil: "20-44158634-4", dni: 44158634, email: "tamara.molina@gmail.com", nombre: "Tamara", telefono: "2210152750", folio: 390, libro: 18, estado: "Regular", fechaNacimiento: "2000-07-08", nacionalidad: "Paraguay", edad: 25 },
-  { activo: true, apellido: "Silva", cuil: "27-39759209-9", dni: 39759209, email: "melina.silva@gmail.com", nombre: "Melina", telefono: "2210110477", folio: 247, libro: 11, estado: "Regular", fechaNacimiento: "2001-04-25", nacionalidad: "Argentina", edad: 24 },
-  { activo: true, apellido: "Núñez", cuil: "20-45381840-0", dni: 45381840, email: "santiago.nunez@gmail.com", nombre: "Santiago", telefono: "2210199137", folio: 184, libro: 10, estado: "Regular", fechaNacimiento: "1998-12-01", nacionalidad: "Argentina", edad: 27 },
-  { activo: true, apellido: "López", cuil: "20-38299384-4", dni: 38299384, email: "ignacio.lopez@gmail.com", nombre: "Ignacio", telefono: "2210160462", folio: 59, libro: 11, estado: "Regular", fechaNacimiento: "2000-07-03", nacionalidad: "Argentina", edad: 25 },
-  { activo: true, apellido: "Rodríguez", cuil: "20-44082976-6", dni: 44082976, email: "agustina.rodriguez@gmail.com", nombre: "Agustina", telefono: "2210153915", folio: 227, libro: 11, estado: "Libre", fechaNacimiento: "1998-05-02", nacionalidad: "Argentina", edad: 27 },
-  { activo: true, apellido: "Torres", cuil: "27-46628417-7", dni: 46628417, email: "natalia.torres@gmail.com", nombre: "Natalia", telefono: "2210166782", folio: 449, libro: 2, estado: "Regular", fechaNacimiento: "2004-12-19", nacionalidad: "Bolivia", edad: 21 },
-  { activo: true, apellido: "Vega", cuil: "20-44381044-4", dni: 44381044, email: "micaela.vega@gmail.com", nombre: "Micaela", telefono: "2210177454", folio: 163, libro: 2, estado: "Regular", fechaNacimiento: "1999-03-12", nacionalidad: "Argentina", edad: 26 },
-  { activo: true, apellido: "Vera", cuil: "20-41799828-8", dni: 41799828, email: "santiago.vera@gmail.com", nombre: "Santiago", telefono: "2210178239", folio: 493, libro: 7, estado: "Libre", fechaNacimiento: "2001-07-03", nacionalidad: "Bolivia", edad: 24 },
-  { activo: true, apellido: "Delgado", cuil: "20-38290548-8", dni: 38290548, email: "micaela.delgado@gmail.com", nombre: "Micaela", telefono: "2210107306", folio: 434, libro: 15, estado: "Libre", fechaNacimiento: "2000-08-13", nacionalidad: "Argentina", edad: 25 },
-  { activo: true, apellido: "Álvarez", cuil: "27-42453361-1", dni: 42453361, email: "veronica.alvarez@gmail.com", nombre: "Verónica", telefono: "2210149301", folio: 262, libro: 3, estado: "Libre", fechaNacimiento: "2004-04-11", nacionalidad: "Argentina", edad: 21 },
-  { activo: true, apellido: "Gómez", cuil: "20-45605170-0", dni: 45605170, email: "martin.gomez@gmail.com", nombre: "Martín", telefono: "2210181313", folio: 436, libro: 18, estado: "Regular", fechaNacimiento: "2007-10-19", nacionalidad: "Bolivia", edad: 18 },
-  { activo: true, apellido: "Paz", cuil: "20-38902962-2", dni: 38902962, email: "melina.paz@gmail.com", nombre: "Melina", telefono: "2210197169", folio: 267, libro: 14, estado: "Regular", fechaNacimiento: "2003-05-05", nacionalidad: "Bolivia", edad: 22 },
-  { activo: true, apellido: "Sánchez", cuil: "20-43143736-6", dni: 43143736, email: "nicolas.sanchez@gmail.com", nombre: "Nicolás", telefono: "2210159741", folio: 110, libro: 16, estado: "Regular", fechaNacimiento: "1995-11-10", nacionalidad: "Uruguay", edad: 30 },
-  { activo: true, apellido: "Paz", cuil: "27-39129173-3", dni: 39129173, email: "romina.paz@gmail.com", nombre: "Romina", telefono: "2210156565", folio: 335, libro: 3, estado: "Regular", fechaNacimiento: "1996-01-08", nacionalidad: "Perú", edad: 29 },
-  { activo: true, apellido: "Cabrera", cuil: "20-39513592-2", dni: 39513592, email: "tomas.cabrera@gmail.com", nombre: "Tomás", telefono: "2210185496", folio: 497, libro: 17, estado: "Regular", fechaNacimiento: "2007-05-19", nacionalidad: "Argentina", edad: 18 },
-  { activo: true, apellido: "Benítez", cuil: "20-41953972-2", dni: 41953972, email: "romina.benitez@gmail.com", nombre: "Romina", telefono: "2210138780", folio: 302, libro: 8, estado: "Libre", fechaNacimiento: "2001-11-20", nacionalidad: "Uruguay", edad: 24 },
-  { activo: true, apellido: "Benítez", cuil: "20-45300006-6", dni: 45300006, email: "ramiro.benitez@gmail.com", nombre: "Ramiro", telefono: "2210146939", folio: 12, libro: 17, estado: "Regular", fechaNacimiento: "2007-03-12", nacionalidad: "Chile", edad: 18 },
-  { activo: true, apellido: "Silva", cuil: "20-43447010-0", dni: 43447010, email: "lucia.silva@gmail.com", nombre: "Lucía", telefono: "2210187417", folio: 104, libro: 3, estado: "Libre", fechaNacimiento: "2007-11-01", nacionalidad: "Perú", edad: 18 },
-  { activo: true, apellido: "Torres", cuil: "20-45618692-2", dni: 45618692, email: "martin.torres@gmail.com", nombre: "Martín", telefono: "2210117153", folio: 410, libro: 15, estado: "Regular", fechaNacimiento: "2007-07-13", nacionalidad: "Argentina", edad: 18 },
-  { activo: true, apellido: "Vera", cuil: "27-40994343-3", dni: 40994343, email: "tamara.vera@gmail.com", nombre: "Tamara", telefono: "2210172053", folio: 465, libro: 15, estado: "Regular", fechaNacimiento: "2006-03-26", nacionalidad: "Argentina", edad: 19 },
-  { activo: true, apellido: "Reyes", cuil: "27-44108773-3", dni: 44108773, email: "daniela.reyes@gmail.com", nombre: "Daniela", telefono: "2210117856", folio: 341, libro: 8, estado: "Regular", fechaNacimiento: "2002-12-14", nacionalidad: "Argentina", edad: 23 },
-  { activo: true, apellido: "González", cuil: "27-45395463-3", dni: 45395463, email: "romina.gonzalez@gmail.com", nombre: "Romina", telefono: "2210176709", folio: 411, libro: 10, estado: "Regular", fechaNacimiento: "2002-12-06", nacionalidad: "Paraguay", edad: 23 },
-  { activo: true, apellido: "Benítez", cuil: "20-43908206-6", dni: 43908206, email: "luciano.benitez@gmail.com", nombre: "Luciano", telefono: "2210107604", folio: 31, libro: 12, estado: "Libre", fechaNacimiento: "1999-10-11", nacionalidad: "Argentina", edad: 26 },
-  { activo: true, apellido: "Reyes", cuil: "27-42918437-7", dni: 42918437, email: "ezequiel.reyes@gmail.com", nombre: "Ezequiel", telefono: "2210127780", folio: 352, libro: 3, estado: "Regular", fechaNacimiento: "1998-02-06", nacionalidad: "Argentina", edad: 27 },
-  { activo: true, apellido: "Gómez", cuil: "20-40030382-2", dni: 40030382, email: "facundo.gomez@gmail.com", nombre: "Facundo", telefono: "2210153506", folio: 464, libro: 16, estado: "Egresado", fechaNacimiento: "1998-06-13", nacionalidad: "Uruguay", edad: 27 },
-  { activo: true, apellido: "Torres", cuil: "20-39385568-8", dni: 39385568, email: "natalia.torres@gmail.com", nombre: "Natalia", telefono: "2210106772", folio: 69, libro: 15, estado: "Regular", fechaNacimiento: "2002-09-01", nacionalidad: "Perú", edad: 23 },
-  { activo: true, apellido: "Castro", cuil: "27-42460771-1", dni: 42460771, email: "melina.castro@gmail.com", nombre: "Melina", telefono: "2210197504", folio: 197, libro: 6, estado: "Egresado", fechaNacimiento: "2002-06-18", nacionalidad: "Paraguay", edad: 23 },
-  { activo: true, apellido: "Mendoza", cuil: "20-46588018-8", dni: 46588018, email: "ramiro.mendoza@gmail.com", nombre: "Ramiro", telefono: "2210115422", folio: 447, libro: 1, estado: "Libre", fechaNacimiento: "2006-09-03", nacionalidad: "Argentina", edad: 19 },
-  { activo: true, apellido: "González", cuil: "27-41298861-1", dni: 41298861, email: "tamara.gonzalez@gmail.com", nombre: "Tamara", telefono: "2210141335", folio: 346, libro: 8, estado: "Libre", fechaNacimiento: "1998-05-09", nacionalidad: "Argentina", edad: 27 },
-  { activo: true, apellido: "Ibáñez", cuil: "20-43311164-4", dni: 43311164, email: "veronica.ibanez@gmail.com", nombre: "Verónica", telefono: "2210103401", folio: 258, libro: 3, estado: "Libre", fechaNacimiento: "2002-08-18", nacionalidad: "Argentina", edad: 23 },
-  { activo: true, apellido: "López", cuil: "27-44278117-7", dni: 44278117, email: "nicolas.lopez@gmail.com", nombre: "Nicolás", telefono: "2210187436", folio: 68, libro: 17, estado: "Regular", fechaNacimiento: "2003-11-20", nacionalidad: "Perú", edad: 22 },
-  { activo: true, apellido: "Sánchez", cuil: "27-44378419-9", dni: 44378419, email: "aldana.sanchez@gmail.com", nombre: "Aldana", telefono: "2210158061", folio: 389, libro: 8, estado: "Libre", fechaNacimiento: "1995-08-26", nacionalidad: "Paraguay", edad: 30 },
-  { activo: true, apellido: "Flores", cuil: "20-45552644-4", dni: 45552644, email: "sofia.flores@gmail.com", nombre: "Sofía", telefono: "2210148333", folio: 241, libro: 17, estado: "Regular", fechaNacimiento: "2002-05-26", nacionalidad: "Argentina", edad: 23 },
-  { activo: true, apellido: "López", cuil: "20-42765346-6", dni: 42765346, email: "romina.lopez@gmail.com", nombre: "Romina", telefono: "2210166482", folio: 119, libro: 15, estado: "Egresado", fechaNacimiento: "1996-04-26", nacionalidad: "Argentina", edad: 29 },
-  { activo: true, apellido: "Morales", cuil: "20-44874616-6", dni: 44874616, email: "ezequiel.morales@gmail.com", nombre: "Ezequiel", telefono: "2210112221", folio: 178, libro: 2, estado: "Libre", fechaNacimiento: "1997-11-06", nacionalidad: "Argentina", edad: 28 },
-  { activo: true, apellido: "Giménez", cuil: "27-45217843-3", dni: 45217843, email: "aldana.gimenez@gmail.com", nombre: "Aldana", telefono: "2210143514", folio: 79, libro: 19, estado: "Libre", fechaNacimiento: "1996-07-01", nacionalidad: "Perú", edad: 29 },
-  { activo: true, apellido: "Silva", cuil: "20-45338138-8", dni: 45338138, email: "aldana.silva@gmail.com", nombre: "Aldana", telefono: "2210153921", folio: 417, libro: 5, estado: "Regular", fechaNacimiento: "1997-12-24", nacionalidad: "Argentina", edad: 28 },
-  { activo: true, apellido: "Reyes", cuil: "20-45629954-4", dni: 45629954, email: "matias.reyes@gmail.com", nombre: "Matías", telefono: "2210121829", folio: 46, libro: 19, estado: "Libre", fechaNacimiento: "1995-12-06", nacionalidad: "Argentina", edad: 30 },
-  { activo: true, apellido: "Pérez", cuil: "20-40794348-8", dni: 40794348, email: "ramiro.perez@gmail.com", nombre: "Ramiro", telefono: "2210102261", folio: 20, libro: 1, estado: "Regular", fechaNacimiento: "2001-06-21", nacionalidad: "Chile", edad: 24 },
-  { activo: true, apellido: "Flores", cuil: "27-41467449-9", dni: 41467449, email: "javier.flores@gmail.com", nombre: "Javier", telefono: "2210117755", folio: 147, libro: 6, estado: "Regular", fechaNacimiento: "1996-11-04", nacionalidad: "Bolivia", edad: 29 },
-  { activo: true, apellido: "Vargas", cuil: "27-42017165-5", dni: 42017165, email: "daniela.vargas@gmail.com", nombre: "Daniela", telefono: "2210161478", folio: 359, libro: 19, estado: "Regular", fechaNacimiento: "2002-06-15", nacionalidad: "Argentina", edad: 23 },
-  { activo: false, apellido: "Herrera", cuil: "20-44512345-5", dni: 44512345, email: "pablo.herrera@gmail.com", nombre: "Pablo", telefono: "2210134567", folio: 88, libro: 7, estado: "Desertor", fechaNacimiento: "2004-05-15", nacionalidad: "Argentina", edad: 22 },
+  { activo: true, apellido: "Ramos", cuil: "27-43935217-7", dni: 43935217, email: "carolina.ramos@gmail.com", nombre: "Carolina", telefono: "2210116013", folio: 154, libro: 11, estado: "Regular", fechaNacimiento: "2008-02-18", nacionalidad: "Argentina" },
+  { activo: true, apellido: "Vega", cuil: "20-45860344-4", dni: 45860344, email: "federico.vega@gmail.com", nombre: "Federico", telefono: "2210103586", folio: 340, libro: 3, estado: "Regular", fechaNacimiento: "2009-08-27", nacionalidad: "Uruguay" },
+  { activo: true, apellido: "Silva", cuil: "20-46236188-8", dni: 46236188, email: "martin.silva@gmail.com", nombre: "Martín", telefono: "2210197560", folio: 233, libro: 2, estado: "Regular", fechaNacimiento: "2010-08-22", nacionalidad: "Chile" },
+  { activo: true, apellido: "Delgado", cuil: "20-44731678-8", dni: 44731678, email: "lucia.delgado@gmail.com", nombre: "Lucía", telefono: "2210177390", folio: 63, libro: 19, estado: "Libre", fechaNacimiento: "2011-10-26", nacionalidad: "Chile" },
+  { activo: true, apellido: "Rodríguez", cuil: "20-45030580-0", dni: 45030580, email: "sofia.rodriguez@gmail.com", nombre: "Sofía", telefono: "2210165107", folio: 121, libro: 3, estado: "Regular", fechaNacimiento: "2012-06-06", nacionalidad: "Argentina" },
+  { activo: true, apellido: "Acosta", cuil: "20-42983610-0", dni: 42983610, email: "sebastian.acosta@gmail.com", nombre: "Sebastián", telefono: "2210167874", folio: 332, libro: 6, estado: "Regular", fechaNacimiento: "2013-05-28", nacionalidad: "Argentina" },
+  { activo: true, apellido: "Ruiz", cuil: "27-43764831-1", dni: 43764831, email: "tamara.ruiz@gmail.com", nombre: "Tamara", telefono: "2210130584", folio: 51, libro: 8, estado: "Regular", fechaNacimiento: "2008-11-25", nacionalidad: "Uruguay" },
+  { activo: true, apellido: "Molina", cuil: "27-43581585-5", dni: 43581585, email: "mariela.molina@gmail.com", nombre: "Mariela", telefono: "2210155541", folio: 200, libro: 8, estado: "Regular", fechaNacimiento: "2009-12-13", nacionalidad: "Bolivia" },
+  { activo: true, apellido: "Benítez", cuil: "27-45179999-9", dni: 45179999, email: "diego.benitez@gmail.com", nombre: "Diego", telefono: "2210125549", folio: 369, libro: 2, estado: "Libre", fechaNacimiento: "2010-12-15", nacionalidad: "Argentina" },
+  { activo: true, apellido: "Molina", cuil: "20-44158634-4", dni: 44158634, email: "tamara.molina@gmail.com", nombre: "Tamara", telefono: "2210152750", folio: 390, libro: 18, estado: "Regular", fechaNacimiento: "2011-07-08", nacionalidad: "Paraguay" },
+  { activo: true, apellido: "Silva", cuil: "27-39759209-9", dni: 39759209, email: "melina.silva@gmail.com", nombre: "Melina", telefono: "2210110477", folio: 247, libro: 11, estado: "Regular", fechaNacimiento: "2012-04-25", nacionalidad: "Argentina" },
+  { activo: true, apellido: "Núñez", cuil: "20-45381840-0", dni: 45381840, email: "santiago.nunez@gmail.com", nombre: "Santiago", telefono: "2210199137", folio: 184, libro: 10, estado: "Regular", fechaNacimiento: "2013-12-01", nacionalidad: "Argentina" },
+  { activo: true, apellido: "López", cuil: "20-38299384-4", dni: 38299384, email: "ignacio.lopez@gmail.com", nombre: "Ignacio", telefono: "2210160462", folio: 59, libro: 11, estado: "Regular", fechaNacimiento: "2008-07-03", nacionalidad: "Argentina" },
+  { activo: true, apellido: "Rodríguez", cuil: "20-44082976-6", dni: 44082976, email: "agustina.rodriguez@gmail.com", nombre: "Agustina", telefono: "2210153915", folio: 227, libro: 11, estado: "Libre", fechaNacimiento: "2009-05-02", nacionalidad: "Argentina" },
+  { activo: true, apellido: "Torres", cuil: "27-46628417-7", dni: 46628417, email: "natalia.torres@gmail.com", nombre: "Natalia", telefono: "2210166782", folio: 449, libro: 2, estado: "Regular", fechaNacimiento: "2010-12-19", nacionalidad: "Bolivia" },
+  { activo: true, apellido: "Vega", cuil: "20-44381044-4", dni: 44381044, email: "micaela.vega@gmail.com", nombre: "Micaela", telefono: "2210177454", folio: 163, libro: 2, estado: "Regular", fechaNacimiento: "2011-03-12", nacionalidad: "Argentina" },
+  { activo: true, apellido: "Vera", cuil: "20-41799828-8", dni: 41799828, email: "santiago.vera@gmail.com", nombre: "Santiago", telefono: "2210178239", folio: 493, libro: 7, estado: "Libre", fechaNacimiento: "2012-07-03", nacionalidad: "Bolivia" },
+  { activo: true, apellido: "Delgado", cuil: "20-38290548-8", dni: 38290548, email: "micaela.delgado@gmail.com", nombre: "Micaela", telefono: "2210107306", folio: 434, libro: 15, estado: "Libre", fechaNacimiento: "2013-08-13", nacionalidad: "Argentina" },
+  { activo: true, apellido: "Álvarez", cuil: "27-42453361-1", dni: 42453361, email: "veronica.alvarez@gmail.com", nombre: "Verónica", telefono: "2210149301", folio: 262, libro: 3, estado: "Libre", fechaNacimiento: "2008-04-11", nacionalidad: "Argentina" },
+  { activo: true, apellido: "Gómez", cuil: "20-45605170-0", dni: 45605170, email: "martin.gomez@gmail.com", nombre: "Martín", telefono: "2210181313", folio: 436, libro: 18, estado: "Regular", fechaNacimiento: "2009-10-19", nacionalidad: "Bolivia" },
+  { activo: true, apellido: "Paz", cuil: "20-38902962-2", dni: 38902962, email: "melina.paz@gmail.com", nombre: "Melina", telefono: "2210197169", folio: 267, libro: 14, estado: "Regular", fechaNacimiento: "2010-05-05", nacionalidad: "Bolivia" },
+  { activo: true, apellido: "Sánchez", cuil: "20-43143736-6", dni: 43143736, email: "nicolas.sanchez@gmail.com", nombre: "Nicolás", telefono: "2210159741", folio: 110, libro: 16, estado: "Regular", fechaNacimiento: "2011-11-10", nacionalidad: "Uruguay" },
+  { activo: true, apellido: "Paz", cuil: "27-39129173-3", dni: 39129173, email: "romina.paz@gmail.com", nombre: "Romina", telefono: "2210156565", folio: 335, libro: 3, estado: "Regular", fechaNacimiento: "2012-01-08", nacionalidad: "Perú" },
+  { activo: true, apellido: "Cabrera", cuil: "20-39513592-2", dni: 39513592, email: "tomas.cabrera@gmail.com", nombre: "Tomás", telefono: "2210185496", folio: 497, libro: 17, estado: "Regular", fechaNacimiento: "2013-05-19", nacionalidad: "Argentina" },
+  { activo: true, apellido: "Benítez", cuil: "20-41953972-2", dni: 41953972, email: "romina.benitez@gmail.com", nombre: "Romina", telefono: "2210138780", folio: 302, libro: 8, estado: "Libre", fechaNacimiento: "2008-11-20", nacionalidad: "Uruguay" },
+  { activo: true, apellido: "Benítez", cuil: "20-45300006-6", dni: 45300006, email: "ramiro.benitez@gmail.com", nombre: "Ramiro", telefono: "2210146939", folio: 12, libro: 17, estado: "Regular", fechaNacimiento: "2009-03-12", nacionalidad: "Chile" },
+  { activo: true, apellido: "Silva", cuil: "20-43447010-0", dni: 43447010, email: "lucia.silva@gmail.com", nombre: "Lucía", telefono: "2210187417", folio: 104, libro: 3, estado: "Libre", fechaNacimiento: "2010-11-01", nacionalidad: "Perú" },
+  { activo: true, apellido: "Torres", cuil: "20-45618692-2", dni: 45618692, email: "martin.torres@gmail.com", nombre: "Martín", telefono: "2210117153", folio: 410, libro: 15, estado: "Regular", fechaNacimiento: "2011-07-13", nacionalidad: "Argentina" },
+  { activo: true, apellido: "Vera", cuil: "27-40994343-3", dni: 40994343, email: "tamara.vera@gmail.com", nombre: "Tamara", telefono: "2210172053", folio: 465, libro: 15, estado: "Regular", fechaNacimiento: "2012-03-26", nacionalidad: "Argentina" },
+  { activo: true, apellido: "Reyes", cuil: "27-44108773-3", dni: 44108773, email: "daniela.reyes@gmail.com", nombre: "Daniela", telefono: "2210117856", folio: 341, libro: 8, estado: "Regular", fechaNacimiento: "2013-12-14", nacionalidad: "Argentina" },
+  { activo: true, apellido: "González", cuil: "27-45395463-3", dni: 45395463, email: "romina.gonzalez@gmail.com", nombre: "Romina", telefono: "2210176709", folio: 411, libro: 10, estado: "Regular", fechaNacimiento: "2008-12-06", nacionalidad: "Paraguay" },
+  { activo: true, apellido: "Benítez", cuil: "20-43908206-6", dni: 43908206, email: "luciano.benitez@gmail.com", nombre: "Luciano", telefono: "2210107604", folio: 31, libro: 12, estado: "Libre", fechaNacimiento: "2009-10-11", nacionalidad: "Argentina" },
+  { activo: true, apellido: "Reyes", cuil: "27-42918437-7", dni: 42918437, email: "ezequiel.reyes@gmail.com", nombre: "Ezequiel", telefono: "2210127780", folio: 352, libro: 3, estado: "Regular", fechaNacimiento: "2010-02-06", nacionalidad: "Argentina" },
+  { activo: true, apellido: "Gómez", cuil: "20-40030382-2", dni: 40030382, email: "facundo.gomez@gmail.com", nombre: "Facundo", telefono: "2210153506", folio: 464, libro: 16, estado: "Egresado", fechaNacimiento: "2011-06-13", nacionalidad: "Uruguay" },
+  { activo: true, apellido: "Torres", cuil: "20-39385568-8", dni: 39385568, email: "natalia.torres@gmail.com", nombre: "Natalia", telefono: "2210106772", folio: 69, libro: 15, estado: "Regular", fechaNacimiento: "2012-09-01", nacionalidad: "Perú" },
+  { activo: true, apellido: "Castro", cuil: "27-42460771-1", dni: 42460771, email: "melina.castro@gmail.com", nombre: "Melina", telefono: "2210197504", folio: 197, libro: 6, estado: "Egresado", fechaNacimiento: "2013-06-18", nacionalidad: "Paraguay" },
+  { activo: true, apellido: "Mendoza", cuil: "20-46588018-8", dni: 46588018, email: "ramiro.mendoza@gmail.com", nombre: "Ramiro", telefono: "2210115422", folio: 447, libro: 1, estado: "Libre", fechaNacimiento: "2008-09-03", nacionalidad: "Argentina" },
+  { activo: true, apellido: "González", cuil: "27-41298861-1", dni: 41298861, email: "tamara.gonzalez@gmail.com", nombre: "Tamara", telefono: "2210141335", folio: 346, libro: 8, estado: "Libre", fechaNacimiento: "2009-05-09", nacionalidad: "Argentina" },
+  { activo: true, apellido: "Ibáñez", cuil: "20-43311164-4", dni: 43311164, email: "veronica.ibanez@gmail.com", nombre: "Verónica", telefono: "2210103401", folio: 258, libro: 3, estado: "Libre", fechaNacimiento: "2010-08-18", nacionalidad: "Argentina" },
+  { activo: true, apellido: "López", cuil: "27-44278117-7", dni: 44278117, email: "nicolas.lopez@gmail.com", nombre: "Nicolás", telefono: "2210187436", folio: 68, libro: 17, estado: "Regular", fechaNacimiento: "2011-11-20", nacionalidad: "Perú" },
+  { activo: true, apellido: "Sánchez", cuil: "27-44378419-9", dni: 44378419, email: "aldana.sanchez@gmail.com", nombre: "Aldana", telefono: "2210158061", folio: 389, libro: 8, estado: "Libre", fechaNacimiento: "2012-08-26", nacionalidad: "Paraguay" },
+  { activo: true, apellido: "Flores", cuil: "20-45552644-4", dni: 45552644, email: "sofia.flores@gmail.com", nombre: "Sofía", telefono: "2210148333", folio: 241, libro: 17, estado: "Regular", fechaNacimiento: "2013-05-26", nacionalidad: "Argentina" },
+  { activo: true, apellido: "López", cuil: "20-42765346-6", dni: 42765346, email: "romina.lopez@gmail.com", nombre: "Romina", telefono: "2210166482", folio: 119, libro: 15, estado: "Egresado", fechaNacimiento: "2008-04-26", nacionalidad: "Argentina" },
+  { activo: true, apellido: "Morales", cuil: "20-44874616-6", dni: 44874616, email: "ezequiel.morales@gmail.com", nombre: "Ezequiel", telefono: "2210112221", folio: 178, libro: 2, estado: "Libre", fechaNacimiento: "2009-11-06", nacionalidad: "Argentina" },
+  { activo: true, apellido: "Giménez", cuil: "27-45217843-3", dni: 45217843, email: "aldana.gimenez@gmail.com", nombre: "Aldana", telefono: "2210143514", folio: 79, libro: 19, estado: "Libre", fechaNacimiento: "2010-07-01", nacionalidad: "Perú" },
+  { activo: true, apellido: "Silva", cuil: "20-45338138-8", dni: 45338138, email: "aldana.silva@gmail.com", nombre: "Aldana", telefono: "2210153921", folio: 417, libro: 5, estado: "Regular", fechaNacimiento: "2011-12-24", nacionalidad: "Argentina" },
+  { activo: true, apellido: "Reyes", cuil: "20-45629954-4", dni: 45629954, email: "matias.reyes@gmail.com", nombre: "Matías", telefono: "2210121829", folio: 46, libro: 19, estado: "Libre", fechaNacimiento: "2012-12-06", nacionalidad: "Argentina" },
+  { activo: true, apellido: "Pérez", cuil: "20-40794348-8", dni: 40794348, email: "ramiro.perez@gmail.com", nombre: "Ramiro", telefono: "2210102261", folio: 20, libro: 1, estado: "Regular", fechaNacimiento: "2013-06-21", nacionalidad: "Chile" },
+  { activo: true, apellido: "Flores", cuil: "27-41467449-9", dni: 41467449, email: "javier.flores@gmail.com", nombre: "Javier", telefono: "2210117755", folio: 147, libro: 6, estado: "Regular", fechaNacimiento: "2008-11-04", nacionalidad: "Bolivia" },
+  { activo: true, apellido: "Vargas", cuil: "27-42017165-5", dni: 42017165, email: "daniela.vargas@gmail.com", nombre: "Daniela", telefono: "2210161478", folio: 359, libro: 19, estado: "Regular", fechaNacimiento: "2009-06-15", nacionalidad: "Argentina" },
+  { activo: false, apellido: "Herrera", cuil: "20-44512345-5", dni: 44512345, email: "pablo.herrera@gmail.com", nombre: "Pablo", telefono: "2210134567", folio: 88, libro: 7, estado: "Desertor", fechaNacimiento: "2010-05-15", nacionalidad: "Argentina" },
 ];
 
 const personal: Omit<Personal, "id">[] = [
@@ -372,7 +391,7 @@ const personal: Omit<Personal, "id">[] = [
   { activo: true, apellido: "Ledesma", cuil: "20-31222333-4", dni: 31222333, email: "tledesma@ees7.edu.ar", nombre: "Tomás", telefono: "2213456720", fechaIngreso: "2026-03-01" },
 ];
 
-// Los 100 permisos (25 recursos x 4 acciones) salen de src/constants/permisos.ts,
+// Los permisos (cada recurso x 4 acciones) salen de src/constants/permisos.ts,
 // para que el seed y el authorize() de los routers compartan una unica fuente.
 const permisos: Omit<Permiso, "id">[] = CATALOGO_PERMISOS;
 
@@ -418,9 +437,9 @@ const usuarios: UsuarioSeed[] = [
 // Preceptor: cursoIds son los cursos que supervisa.
 // titularId => posición (1-based) en este mismo array (autorrelación de cobertura)
 const asignacionesHorarias: AsignacionSeed[] = [
-  { personalRef: "lfernandez@ees7.edu.ar", bloqueHorarioIds: [1], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2019-04-22", fechaFin: null },
-  { personalRef: "ralvarez@ees7.edu.ar", bloqueHorarioIds: [3], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2018-03-05", fechaFin: null },
-  { personalRef: "mtorres@ees7.edu.ar", bloqueHorarioIds: [4], tipoCargo: "Profesor", situacionRevista: "Provisional", fechaIni: "2020-08-10", fechaFin: null },
+  { personalRef: "lfernandez@ees7.edu.ar", bloqueHorarioIds: [1, 28, 29, 30], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2019-04-22", fechaFin: null },
+  { personalRef: "ralvarez@ees7.edu.ar", bloqueHorarioIds: [3, 31, 32], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2018-03-05", fechaFin: null },
+  { personalRef: "mtorres@ees7.edu.ar", bloqueHorarioIds: [4, 33, 34, 41], tipoCargo: "Profesor", situacionRevista: "Provisional", fechaIni: "2020-08-10", fechaFin: null },
   { personalRef: "spaz@ees7.edu.ar", bloqueHorarioIds: [5], tipoCargo: "Profesor", situacionRevista: "TitularInterino", fechaIni: "2021-09-01", fechaFin: null },
   { personalRef: "adiaz@ees7.edu.ar", bloqueHorarioIds: [7, 17, 18, 19, 20], tipoCargo: "Directivo", situacionRevista: "Titular", fechaIni: "2015-03-01", fechaFin: null },
   { personalRef: "cgomez@ees7.edu.ar", bloqueHorarioIds: [8], tipoCargo: "Preceptor", situacionRevista: "Titular", fechaIni: "2017-08-15", fechaFin: null, cursoIds: [1] },
@@ -433,12 +452,12 @@ const asignacionesHorarias: AsignacionSeed[] = [
   { personalRef: "spaz@ees7.edu.ar", bloqueHorarioIds: [15], tipoCargo: "Preceptor", situacionRevista: "Suplente", fechaIni: "2023-03-01", fechaFin: null, cursoIds: [2] },
   { personalRef: "fibanez@ees7.edu.ar", bloqueHorarioIds: [16], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2011-04-18", fechaFin: null },
   { personalRef: "drios@ees7.edu.ar", bloqueHorarioIds: [1], tipoCargo: "Profesor", situacionRevista: "Suplente", fechaIni: "2026-06-15", fechaFin: "2026-07-15", titularId: 1 },
-  { personalRef: "lacosta@ees7.edu.ar", bloqueHorarioIds: [21], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2026-03-02", fechaFin: null },
-  { personalRef: "gmolina@ees7.edu.ar", bloqueHorarioIds: [23], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2020-03-01", fechaFin: null },
+  { personalRef: "lacosta@ees7.edu.ar", bloqueHorarioIds: [21, 39], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2026-03-02", fechaFin: null },
+  { personalRef: "gmolina@ees7.edu.ar", bloqueHorarioIds: [23, 40], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2020-03-01", fechaFin: null },
   { personalRef: "cbenitez@ees7.edu.ar", bloqueHorarioIds: [23], tipoCargo: "Profesor", situacionRevista: "Suplente", fechaIni: "2026-06-20", fechaFin: "2026-08-20", titularId: 17 },
-  { personalRef: "hcastro@ees7.edu.ar", bloqueHorarioIds: [24], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2019-03-01", fechaFin: null },
+  { personalRef: "hcastro@ees7.edu.ar", bloqueHorarioIds: [24, 35, 36], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2019-03-01", fechaFin: null },
   { personalRef: "nvega@ees7.edu.ar", bloqueHorarioIds: [26, 27], tipoCargo: "Preceptor", situacionRevista: "Titular", fechaIni: "2024-02-01", fechaFin: null, cursoIds: [4, 6] },
-  { personalRef: "jherrera@ees7.edu.ar", bloqueHorarioIds: [25], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2022-03-01", fechaFin: null },
+  { personalRef: "jherrera@ees7.edu.ar", bloqueHorarioIds: [25, 37, 38], tipoCargo: "Profesor", situacionRevista: "Titular", fechaIni: "2022-03-01", fechaFin: null },
 ];
 
 const asistenciasInstitucionales: Omit<AsistenciaInstitucional, "id">[] = [
@@ -504,16 +523,19 @@ const asistenciasInstitucionales: Omit<AsistenciaInstitucional, "id">[] = [
   { estudianteDni: 42460771, fecha: "2024-08-22", tipo: "FaltaCompleta", justificada: true },
 ];
 
-const cargasIntensificacion: Omit<CargaIntensificacion, "id">[] = [];
+const cargasIntensificacion: Omit<CargaIntensificacion, "id">[] = [
+  { inscripcionId: 27, periodoCargaId: 5, calificacionFinal: 7 },
+  { inscripcionId: 28, periodoCargaId: 5, calificacionFinal: 4 },
+];
 
 const cargasNumericas: Omit<CargaNumerica, "id">[] = [
-  { inscripcionId: 20, periodoCargaId: 9, calificacion: 7.0, inasistencias: 2 },
-  { inscripcionId: 21, periodoCargaId: 9, calificacion: 3.0, inasistencias: 8 },
-  { inscripcionId: 24, periodoCargaId: 9, calificacion: 8.0, inasistencias: 0 },
-  { inscripcionId: 22, periodoCargaId: 5, calificacion: 0.0, inasistencias: 22 },
-  { inscripcionId: 23, periodoCargaId: 5, calificacion: 0.0, inasistencias: 18 },
-  { inscripcionId: 25, periodoCargaId: 5, calificacion: 6.0, inasistencias: 2 },
-  { inscripcionId: 26, periodoCargaId: 5, calificacion: 9.0, inasistencias: 0 },
+  { inscripcionId: 20, periodoCargaId: 10, calificacion: 7.0, inasistencias: 2 },
+  { inscripcionId: 21, periodoCargaId: 10, calificacion: 3.0, inasistencias: 8 },
+  { inscripcionId: 24, periodoCargaId: 10, calificacion: 8.0, inasistencias: 0 },
+  { inscripcionId: 22, periodoCargaId: 6, calificacion: 0.0, inasistencias: 22 },
+  { inscripcionId: 23, periodoCargaId: 6, calificacion: 0.0, inasistencias: 18 },
+  { inscripcionId: 25, periodoCargaId: 6, calificacion: 6.0, inasistencias: 2 },
+  { inscripcionId: 26, periodoCargaId: 6, calificacion: 9.0, inasistencias: 0 },
 ];
 
 const cargasValorativas: Omit<CargaValorativa, "id">[] = [
@@ -550,9 +572,9 @@ const cargasValorativas: Omit<CargaValorativa, "id">[] = [
   { inscripcionId: 20, periodoCargaId: 11, calificacion: "TEP", inasistencias: 2 },
   { inscripcionId: 21, periodoCargaId: 11, calificacion: "TED", inasistencias: 6 },
   { inscripcionId: 24, periodoCargaId: 11, calificacion: "TEA", inasistencias: 0 },
-  { inscripcionId: 20, periodoCargaId: 10, calificacion: "TEA", inasistencias: 1 },
-  { inscripcionId: 21, periodoCargaId: 10, calificacion: "TED", inasistencias: 8 },
-  { inscripcionId: 24, periodoCargaId: 10, calificacion: "TEA", inasistencias: 0 },
+  { inscripcionId: 20, periodoCargaId: 13, calificacion: "TEA", inasistencias: 1 },
+  { inscripcionId: 21, periodoCargaId: 13, calificacion: "TED", inasistencias: 8 },
+  { inscripcionId: 24, periodoCargaId: 13, calificacion: "TEA", inasistencias: 0 },
   { inscripcionId: 20, periodoCargaId: 12, calificacion: "TEP", inasistencias: 1 },
   { inscripcionId: 21, periodoCargaId: 12, calificacion: "TED", inasistencias: 10 },
   { inscripcionId: 24, periodoCargaId: 12, calificacion: "TEA", inasistencias: 0 },
@@ -560,10 +582,10 @@ const cargasValorativas: Omit<CargaValorativa, "id">[] = [
   { inscripcionId: 23, periodoCargaId: 7, calificacion: "TEP", inasistencias: 5 },
   { inscripcionId: 25, periodoCargaId: 7, calificacion: "TEP", inasistencias: 2 },
   { inscripcionId: 26, periodoCargaId: 7, calificacion: "TEA", inasistencias: 0 },
-  { inscripcionId: 22, periodoCargaId: 6, calificacion: "TED", inasistencias: 20 },
-  { inscripcionId: 23, periodoCargaId: 6, calificacion: "TED", inasistencias: 12 },
-  { inscripcionId: 25, periodoCargaId: 6, calificacion: "TEP", inasistencias: 3 },
-  { inscripcionId: 26, periodoCargaId: 6, calificacion: "TEA", inasistencias: 0 },
+  { inscripcionId: 22, periodoCargaId: 9, calificacion: "TED", inasistencias: 20 },
+  { inscripcionId: 23, periodoCargaId: 9, calificacion: "TED", inasistencias: 12 },
+  { inscripcionId: 25, periodoCargaId: 9, calificacion: "TEP", inasistencias: 3 },
+  { inscripcionId: 26, periodoCargaId: 9, calificacion: "TEA", inasistencias: 0 },
   { inscripcionId: 23, periodoCargaId: 8, calificacion: "TED", inasistencias: 18 },
   { inscripcionId: 25, periodoCargaId: 8, calificacion: "TEP", inasistencias: 1 },
   { inscripcionId: 26, periodoCargaId: 8, calificacion: "TEA", inasistencias: 0 },
@@ -596,8 +618,8 @@ const inscripciones: Omit<Inscripcion, "id">[] = [
   { estudianteDni: 43447010, cursadaId: 20, tipo: "Normal", cursadaIntensificacionId: null, estado: "Aprobada", fecha: "2024-11-25", notaFinal: 8 },
   { estudianteDni: 43908206, cursadaId: 21, tipo: "Recupera", cursadaIntensificacionId: null, estado: "Aprobada", fecha: "2025-11-10", notaFinal: 6 },
   { estudianteDni: 46588018, cursadaId: 4, tipo: "Normal", cursadaIntensificacionId: null, estado: "Aprobada", fecha: "2025-11-01", notaFinal: 9 },
-  { estudianteDni: 45860344, cursadaId: 1, tipo: "Intensifica", cursadaIntensificacionId: 1, estado: "Regular", fecha: "2026-08-10", notaFinal: null },
-  { estudianteDni: 41953972, cursadaId: 1, tipo: "Intensifica", cursadaIntensificacionId: 1, estado: "Regular", fecha: "2026-08-10", notaFinal: null },
+  { estudianteDni: 45860344, cursadaId: 17, tipo: "Intensifica", cursadaIntensificacionId: 1, estado: "Regular", fecha: "2026-08-10", notaFinal: null },
+  { estudianteDni: 41953972, cursadaId: 18, tipo: "Intensifica", cursadaIntensificacionId: 3, estado: "Regular", fecha: "2026-08-10", notaFinal: null },
 ];
 
 const inscripcionesMesa: Omit<InscripcionMesa, "id">[] = [
@@ -699,7 +721,7 @@ const periodosCarga: Omit<PeriodoCarga, "id">[] = [
   { descripcion: "2do Cuatrimestre", tipo: "Numerica", cicloLectivoId: 3, fechaIni: "2026-07-27", fechaFin: "2026-08-04" },
   { descripcion: "1er Bimestre", tipo: "Valorativa", cicloLectivoId: 3, fechaIni: "2026-03-02", fechaFin: "2026-04-30" },
   { descripcion: "2do Bimestre", tipo: "Valorativa", cicloLectivoId: 3, fechaIni: "2026-07-11", fechaFin: "2026-07-26" },
-  { descripcion: "Intensificación de Agosto", tipo: "Valorativa", cicloLectivoId: 3, fechaIni: "2026-08-10", fechaFin: "2026-09-10" },
+  { descripcion: "Intensificación de Agosto", tipo: "Intensificacion", cicloLectivoId: 3, fechaIni: "2026-08-10", fechaFin: "2026-09-10" },
   { descripcion: "2do Cuatrimestre", tipo: "Numerica", cicloLectivoId: 2, fechaIni: "2025-07-28", fechaFin: "2025-12-05" },
   { descripcion: "1er Cuatrimestre", tipo: "Valorativa", cicloLectivoId: 2, fechaIni: "2025-05-01", fechaFin: "2025-07-11" },
   { descripcion: "1er Bimestre", tipo: "Valorativa", cicloLectivoId: 2, fechaIni: "2025-03-01", fechaFin: "2025-04-30" },
@@ -714,6 +736,42 @@ const periodosCarga: Omit<PeriodoCarga, "id">[] = [
  * Posición (1-based = id) del ciclo lectivo que contiene la fecha; si ninguno
  * la contiene, el último que empezó antes. Las fechas son 'AAAA-MM-DD'.
  */
+/** Todas las tablas del schema, para vaciarlas antes de sembrar. */
+const TABLAS = [
+  "AsignacionHoraria",
+  "AsistenciaInstitucional",
+  "Aula",
+  "BloqueHorario",
+  "CargaIntensificacion",
+  "CargaNumerica",
+  "CargaValorativa",
+  "CicloLectivo",
+  "ContactoEmergencia",
+  "Cursada",
+  "Curso",
+  "Domicilio",
+  "Estudiante",
+  "Inscripcion",
+  "InscripcionMesa",
+  "Materia",
+  "Matricula",
+  "MesasDeExamen",
+  "Orientacion",
+  "PeriodoCarga",
+  "Permiso",
+  "Personal",
+  "Rol",
+  "Usuario",
+];
+
+/** Edad cumplida a la fecha de hoy, a partir de una fecha 'AAAA-MM-DD'. */
+function calcularEdad(fechaNacimiento: string): number {
+  const hoy = new Date();
+  const [anio, mes, dia] = fechaNacimiento.split("-").map(Number);
+  const cumplio = hoy.getMonth() + 1 > mes || (hoy.getMonth() + 1 === mes && hoy.getDate() >= dia);
+  return hoy.getFullYear() - anio - (cumplio ? 0 : 1);
+}
+
 function cicloDeFecha(fecha: string): number {
   const indice = ciclosLectivos.findIndex((c) => c.fechaIni <= fecha && fecha <= c.fechaFin);
   if (indice !== -1) return indice + 1;
@@ -727,6 +785,13 @@ function cicloDeFecha(fecha: string): number {
 // (hijos), para no violar las Foreign Keys (error P2003).
 // ─────────────────────────────────────────────────────────────────────────────
 async function main() {
+  // El seed se puede correr las veces que haga falta: vacía todas las tablas y
+  // reinicia los ids (el seed referencia varias filas por su id autoincremental).
+  // CASCADE alcanza también las tablas intermedias de las relaciones N:M.
+  await prisma.$executeRawUnsafe(
+    `TRUNCATE TABLE ${TABLAS.map((tabla) => `"${tabla}"`).join(", ")} RESTART IDENTITY CASCADE`,
+  );
+
   // ── Tablas independientes (padres) ─────────────────────────────────────
   await prisma.aula.createMany({ data: aulas });
   await prisma.cicloLectivo.createMany({ data: ciclosLectivos });
@@ -752,7 +817,7 @@ async function main() {
       if (domicilioId === undefined) {
         throw new Error(`El estudiante ${estudiante.dni} no tiene domicilio en el seed`);
       }
-      return { ...estudiante, domicilioId };
+      return { ...estudiante, edad: calcularEdad(estudiante.fechaNacimiento), domicilioId };
     }),
   });
   await prisma.personal.createMany({ data: personal });

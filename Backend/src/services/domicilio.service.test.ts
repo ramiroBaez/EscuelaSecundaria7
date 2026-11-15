@@ -41,26 +41,25 @@ describe("domicilio.service", () => {
     });
   });
 
-  it("getById, update y remove fuera de alcance lanzan NoEncontradoError (404)", async () => {
+  it("getById y update fuera de alcance lanzan NoEncontradoError (404)", async () => {
     findFirst.mockResolvedValue(null);
 
     await expect(service.getById(8, alcanceRestringido)).rejects.toThrow(NoEncontradoError);
     await expect(service.update(8, { calle: "Belgrano" }, alcanceRestringido)).rejects.toThrow(
       NoEncontradoError,
     );
-    await expect(service.remove(8, alcanceRestringido)).rejects.toThrow(NoEncontradoError);
     expect(update).not.toHaveBeenCalled();
-    expect(remove).not.toHaveBeenCalled();
   });
 
-  it("create, update y remove llaman a Prisma cuando está en alcance", async () => {
+  it("update llama a Prisma cuando está en alcance", async () => {
     findFirst.mockResolvedValue({ id: 8 } as never);
-    await service.create({ calle: "San Martín", numero: 100 });
     await service.update(8, { numero: 200 }, alcanceRestringido);
-    await service.remove(8, alcanceRestringido);
 
-    expect(create).toHaveBeenCalledTimes(1);
     expect(update).toHaveBeenCalledWith({ where: { id: 8 }, data: { numero: 200 } });
-    expect(remove).toHaveBeenCalledWith({ where: { id: 8 } });
+  });
+
+  it("no expone alta ni baja: el domicilio se crea y se borra junto con el estudiante", () => {
+    expect("create" in service).toBe(false);
+    expect("remove" in service).toBe(false);
   });
 });

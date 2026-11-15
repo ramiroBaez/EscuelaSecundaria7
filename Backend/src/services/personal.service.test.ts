@@ -22,7 +22,7 @@ beforeEach(() => {
 describe("personal.service", () => {
   it("getAll llama a findMany", async () => {
     await service.getAll();
-    expect(findMany).toHaveBeenCalledWith();
+    expect(findMany).toHaveBeenCalledWith({ include: { usuario: { select: { id: true, activo: true } } } });
   });
 
   it("getById inexistente lanza NoEncontradoError (404)", async () => {
@@ -40,6 +40,8 @@ describe("personal.service", () => {
       email: "jperez@ees7.edu.ar",
       activo: true,
     };
+    vi.mocked(prisma.personal.findUnique).mockResolvedValue({ id: 1, usuario: null } as never);
+
     await service.create(dato);
     await service.update(1, dato);
     await service.desactivar(1);

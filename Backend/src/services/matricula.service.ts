@@ -1,6 +1,6 @@
 import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
-import { ALCANCE_TOTAL, filtroCurso, type Alcance } from "./alcance.service";
+import { ALCANCE_TOTAL, filtroCurso, filtroEstudianteDni, type Alcance } from "./alcance.service";
 import { NoEncontradoError } from "../errors/app.error";
 import { Matricula } from "../types/matricula.types";
 
@@ -33,6 +33,16 @@ export type MatriculaDetalle = Prisma.MatriculaGetPayload<{
 }>;
 
 /**
+ * Una matrícula se ve si es de un curso del alcance, de un estudiante del alcance
+ * y del ciclo lectivo actual (el Preceptor no consulta matrículas históricas).
+ */
+function filtroMatricula(alcance: Alcance) {
+  return alcance.cursosIds === null
+    ? {}
+    : { ...filtroCurso(alcance), ...filtroEstudianteDni(alcance), cicloLectivo: { actual: true } };
+}
+
+/**
  * Corta con 404 si la fila no existe o queda fuera del alcance del usuario.
  *
  * Se responde 404 y no 403 a proposito: a alguien que no deberia ver la fila no
@@ -40,7 +50,7 @@ export type MatriculaDetalle = Prisma.MatriculaGetPayload<{
  */
 async function asegurarEnAlcance(id: number, alcance: Alcance): Promise<void> {
   const enAlcance = await prisma.matricula.findFirst({
-    where: { id, ...filtroCurso(alcance) },
+    where: { id, ...filtroMatricula(alcance) },
     select: { id: true },
   });
 
@@ -50,7 +60,7 @@ async function asegurarEnAlcance(id: number, alcance: Alcance): Promise<void> {
 }
 
 export async function getAll(alcance: Alcance = ALCANCE_TOTAL): Promise<MatriculaListado[]> {
-  return prisma.matricula.findMany({ where: filtroCurso(alcance), include: matriculaListadoInclude });
+  return prisma.matricula.findMany({ where: filtroMatricula(alcance), include: matriculaListadoInclude });
 }
 
 export async function getById(
@@ -58,7 +68,7 @@ export async function getById(
   alcance: Alcance = ALCANCE_TOTAL,
 ): Promise<MatriculaDetalle> {
   const dato = await prisma.matricula.findFirst({
-    where: { id, ...filtroCurso(alcance) },
+    where: { id, ...filtroMatricula(alcance) },
     include: matriculaDetalleInclude,
   });
 

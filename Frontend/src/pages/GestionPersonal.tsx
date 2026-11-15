@@ -7,9 +7,10 @@ import { useToast } from '../hooks/useToast';
 import { useAuth } from '../hooks/useAuth';
 import { apiFetch, ApiError } from '../services/api';
 import { sincronizarAsignaciones } from '../services/asignaciones';
-import { GESTION } from '../constants/roles';
+import { PERMISOS } from '../constants/permisos';
+import { hoyISO } from '../constants/fechas';
 import type { Personal } from '../types/Personal';
-import type { Usuario } from '../types/Usuario';
+import type { Rol } from '../types/Rol';
 import type { AsignacionHoraria } from '../types/AsignacionHoraria';
 import type { BloqueHorario } from '../types/BloqueHorario';
 import type { Cursada } from '../types/Cursada';
@@ -30,8 +31,7 @@ import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
 
 function GestionPersonal() {
   const navigate = useNavigate();
-  const { data: personalData, setData: setPersonal, loading: loadingPersonal, error: errorPersonal } = useApiFetch<Personal[]>('/personal');
-  const { data: usuariosData, setData: setUsuarios, loading: loadingUsuarios, error: errorUsuarios } = useApiFetch<Usuario[]>('/usuarios');
+  const { data: personalData, recargar: recargarPersonal, loading: loadingPersonal, error: errorPersonal } = useApiFetch<Personal[]>('/personal');
   const { data: horariosData, setData: setHorarios, loading: loadingHorarios, error: errorHorarios } = useApiFetch<AsignacionHoraria[]>('/asignaciones-horarias');
   const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/cursadas');
   const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/materias');
@@ -46,6 +46,7 @@ function GestionPersonal() {
   const ciclos = ciclosData ?? [];
   const cicloActualId = cicloLectivoActual(ciclos)?.id;
 
+  // El listado de AsignacionHoraria ya trae bloques horarios y cursos.
   const horarios = horariosData ?? [];
 
   const horariosDe = (personalId: number) => horarios.filter(h => h.personalId === personalId);
@@ -65,15 +66,22 @@ function GestionPersonal() {
     return `${materia} — ${curso ? nombreCurso(curso) : '—'}`;
   };
 
-  const usuarios = usuariosData ?? [];
   const [personalAEliminar, setPersonalAEliminar] = useState<number | null>(null);
   const {
     busquedaPersonal, setBusquedaPersonal,
     filtroDocencia, setFiltroDocencia,
     filtroEstadoPersonal, setFiltroEstadoPersonal,
   } = useBusqueda();
-  const { mostrarToast } = useToast();
-  const { tieneRol } = useAuth();
+  const { mostrarToast, mostrarError } = useToast();
+  const { tienePermiso } = useAuth();
+  // Crear la cuenta junto con el personal exige permiso de crear usuarios (solo el Administrador).
+  const puedeCrearUsuario = tienePermiso(PERMISOS.USUARIOS.crear);
+  const { data: rolesData } = useApiFetch<Rol[]>(puedeCrearUsuario ? '/roles' : null);
+  const [contraseniaInicial, setContraseniaInicial] = useState('');
+  const [errorContrasenia, setErrorContrasenia] = useState<string | undefined>(undefined);
+  const puedeCrear = tienePermiso(PERMISOS.PERSONAL.crear);
+  const puedeEditar = tienePermiso(PERMISOS.PERSONAL.editar);
+  const puedeEliminar = tienePermiso(PERMISOS.PERSONAL.editar);
 
   const personalFiltrado = personal.filter(p => {
     const coincideTexto = norm(`${p.apellido} ${p.nombre}`).includes(norm(busquedaPersonal));
@@ -127,47 +135,48 @@ function GestionPersonal() {
 
     const rolesAsignados = rolesDeCargos(form.horarios.map(h => h.tipoCargo as AsignacionHoraria['tipoCargo']));
 
+    // Alta con cuenta: solo si el usuario puede crearla y los cargos requieren algún rol
+    // (un Auxiliar, por ejemplo, no tiene usuario).
+    const conCuenta = !modoEdicion && puedeCrearUsuario && rolesAsignados.length > 0;
+    if (conCuenta && contraseniaInicial.length < 8) {
+      setErrorContrasenia('La contraseña debe tener al menos 8 caracteres');
+      return;
+    }
+    setErrorContrasenia(undefined);
+
+    const rolIds = (rolesData ?? []).filter(r => rolesAsignados.includes(r.nombre)).map(r => r.id);
+    if (conCuenta && rolIds.length !== rolesAsignados.length) {
+      mostrarError('No se pudieron resolver los roles de los cargos elegidos.');
+      return;
+    }
+
     try {
       const persona = modoEdicion && personalIdEditando
         ? await apiFetch<Personal>(`/personal/${personalIdEditando}`, { method: 'PUT', body: JSON.stringify(datosPersonal) })
         : await apiFetch<Personal>('/personal', {
             method: 'POST',
-            body: JSON.stringify({ ...datosPersonal, activo: true, fechaIngreso: new Date().toISOString().slice(0, 10) }),
+            body: JSON.stringify({
+              ...datosPersonal,
+              activo: true,
+              fechaIngreso: hoyISO(),
+              ...(conCuenta ? { usuario: { contrasenia: contraseniaInicial, rolIds } } : {}),
+            }),
           });
 
-      if (modoEdicion && personalIdEditando) {
-        setPersonal(prev => (prev ?? []).map(p => p.id === personalIdEditando ? persona : p));
-      } else {
-        setPersonal(prev => [...(prev ?? []), persona]);
-      }
-
-      // Asignaciones horarias: se sincronizan por id con el formulario (bloques y cursos a cargo incluidos).
+      // Asignaciones horarias: un único pedido transaccional (bloques y cursos a cargo incluidos).
       const nuevosHorarios = await sincronizarAsignaciones(
         persona.id,
-        horariosDe(persona.id),
         form.horarios,
         [...(bloquesData ?? [])],
       );
       setHorarios(prev => [...(prev ?? []).filter(h => h.personalId !== persona.id), ...nuevosHorarios]);
-
-      setUsuarios(prev => {
-        const lista = prev ?? [];
-        // Auxiliar no tiene usuario asociado: si los cargos ya no incluyen ninguno con rol, se elimina su usuario.
-        if (rolesAsignados.length === 0) return lista.filter(u => u.personalId !== persona.id);
-        if (lista.some(u => u.personalId === persona.id)) return lista;
-        // Antes solo tenía cargos sin rol (ej. Auxiliar) y los nuevos cargos sí requieren uno.
-        return [...lista, {
-          id: lista.length > 0 ? Math.max(...lista.map(u => u.id)) + 1 : 1,
-          personalId: persona.id,
-          personal: persona,
-          activo: true,
-        }];
-      });
+      recargarPersonal();
+      setContraseniaInicial('');
 
       cerrarModal();
       mostrarToast(modoEdicion ? TOAST.PERSONAL_MODIFICADO : TOAST.PERSONAL_CREADO);
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo guardar el personal.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo guardar el personal.');
     }
   };
 
@@ -176,18 +185,13 @@ function GestionPersonal() {
   const handleEliminar = async () => {
     if (!personalAEliminar) return;
     try {
-      const desactivado = await apiFetch<Personal>(`/personal/${personalAEliminar}`, { method: 'PATCH' });
-      setPersonal(prev => (prev ?? []).map(p => p.id === personalAEliminar ? desactivado : p));
-
-      const usuarioAsociado = usuarios.find(u => u.personalId === personalAEliminar);
-      if (usuarioAsociado) {
-        const usuarioDesactivado = await apiFetch<Usuario>(`/usuarios/${usuarioAsociado.id}`, { method: 'PATCH' });
-        setUsuarios(prev => (prev ?? []).map(u => u.id === usuarioAsociado.id ? usuarioDesactivado : u));
-      }
+      // El back desactiva también la cuenta del usuario, en la misma transacción.
+      await apiFetch<Personal>(`/personal/${personalAEliminar}`, { method: 'PATCH' });
+      recargarPersonal();
 
       mostrarToast(TOAST.PERSONAL_ELIMINADO);
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo eliminar al personal.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo eliminar al personal.');
     } finally {
       setPersonalAEliminar(null);
     }
@@ -195,9 +199,9 @@ function GestionPersonal() {
 
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  const loading = loadingPersonal || loadingUsuarios || loadingHorarios
+  const loading = loadingPersonal || loadingHorarios
     || loadingCursadas || loadingMaterias || loadingCursos || loadingCiclos || loadingBloques;
-  const error   = errorPersonal   || errorUsuarios   || errorHorarios
+  const error   = errorPersonal   || errorHorarios
     || errorCursadas   || errorMaterias   || errorCursos   || errorCiclos   || errorBloques;
   if (loading || error) return <EstadoCarga loading={loading} error={error} />;
 
@@ -213,10 +217,10 @@ function GestionPersonal() {
             Gestión de Personal
           </h1>
           <p className="font-body text-body-sm text-on-surface-variant mt-1">
-            Administra al personal institucional y los cargos que tiene asignados.
+            Administrá al personal institucional y los cargos que tiene asignados.
           </p>
         </div>
-        {tieneRol(...GESTION) && (
+        {puedeCrear && (
           <button
             onClick={abrirModalNuevo}
             className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
@@ -229,7 +233,7 @@ function GestionPersonal() {
 
       {/* Buscador */}
       <div className="flex flex-wrap items-center gap-4">
-        <Buscador value={busquedaPersonal} onChange={setBusquedaPersonal} />
+        <Buscador value={busquedaPersonal} onChange={setBusquedaPersonal} placeholder="Buscar por nombre o apellido..." />
 
         {/* Filtro Docentes / No Docentes */}
         <div className="flex items-center flex-wrap gap-1 p-1 rounded-xl bg-surface-container border border-outline-variant">
@@ -351,23 +355,30 @@ function GestionPersonal() {
                               onClick={() => navigate(`/recursos-humanos/personal/${p.id}`)}
                               className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                               title="Ver detalle"
+                              aria-label="Ver detalle"
                             >
                               <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                             </button>
+                            {puedeEditar && (
                             <button
                               onClick={() => abrirModalEdicion(p, horariosDePersonal)}
                               className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                               title="Editar"
+                              aria-label="Editar"
                             >
                               <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                             </button>
+                            )}
+                            {puedeEliminar && (
                             <button
                               onClick={() => setPersonalAEliminar(p.id)}
                               className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
                               title="Eliminar"
+                              aria-label="Eliminar"
                             >
                               <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                             </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -409,23 +420,30 @@ function GestionPersonal() {
                         onClick={() => navigate(`/recursos-humanos/personal/${p.id}`)}
                         className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                         title="Ver detalle"
+                        aria-label="Ver detalle"
                       >
                         <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                       </button>
+                      {puedeEditar && (
                       <button
                         onClick={() => abrirModalEdicion(p, horariosDePersonal)}
                         className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                         title="Editar"
+                        aria-label="Editar"
                       >
                         <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                       </button>
+                      )}
+                      {puedeEliminar && (
                       <button
                         onClick={() => setPersonalAEliminar(p.id)}
                         className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
                         title="Eliminar"
+                        aria-label="Eliminar"
                       >
                         <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                       </button>
+                      )}
                     </div>
                   </div>
 
@@ -481,6 +499,9 @@ function GestionPersonal() {
           onClose={cerrarModal}
           onGuardar={handleGuardar}
           onChange={handleChange}
+          contrasenia={puedeCrearUsuario ? contraseniaInicial : undefined}
+          onContrasenia={puedeCrearUsuario ? setContraseniaInicial : undefined}
+          errorContrasenia={errorContrasenia}
           onHorarioChange={handleHorarioChange}
           onAgregarHorario={agregarHorario}
           onEliminarHorario={eliminarHorario}
@@ -496,8 +517,9 @@ function GestionPersonal() {
       {/* Modal confirmación de eliminación */}
       {personalAEliminar !== null && (
         <ConfirmEliminar
-          titulo="Eliminar Personal"
-          mensaje="¿Estás seguro de que querés eliminar a esta persona? Esta acción no se puede deshacer."
+          titulo="Dar de baja Personal"
+          mensaje="¿Estás seguro de que querés dar de baja a esta persona? También se desactiva su usuario, y se conserva su historial."
+          textoConfirmar="Dar de baja"
           onConfirmar={handleEliminar}
           onCancelar={() => setPersonalAEliminar(null)}
         />

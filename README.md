@@ -68,6 +68,19 @@ Organizado por responsabilidad (`pages`, `components/{cards,elements,layout,moda
 ### Infraestructura / DevOps
 - **Docker Compose**: levanta el servicio `api` (Backend) y el servicio `db` (PostgreSQL), con healthcheck de la base y volumen persistente
 
+### Cómo levantarlo
+
+1. Copiar `Backend/.env.example` a `Backend/.env` y completar las credenciales y el `JWT_SECRET`.
+2. `docker compose up --build`. La API aplica sola las migraciones pendientes (`prisma migrate deploy`) y queda en `http://localhost:3000`.
+3. Cargar los datos de prueba (una vez, o cuando se quiera volver al estado inicial: el seed vacía la base antes de sembrar): `docker compose exec api npx prisma db seed`.
+4. Frontend: `cd Frontend && npm install && npm run dev` (Vite, `http://localhost:5173`).
+
+El código del Backend va dentro de la imagen: después de cambiarlo hay que volver a correr `docker compose up --build`. Para desarrollar con recarga automática, levantar solo la base (`docker compose up -d db`) y correr la API desde el host (`cd Backend && npm run dev`) con la `DATABASE_URL` apuntando a `localhost` (ver `.env.example`). La base solo escucha en `127.0.0.1`.
+
+Checks: `cd Backend && npm run typecheck` · `cd Frontend && npm run lint && npx tsc -p tsconfig.app.json`.
+
+Las credenciales del seed y ejemplos de todos los endpoints están en `Backend/api.http`.
+
 ## Testing
 
 Se usa **Vitest** en Backend y Frontend, **supertest** para la integración de la API y **Testing Library + jsdom** para los componentes. La pirámide del TP son unitarios + integración de los endpoints que importan; E2E queda como concepto y no se implementa.
@@ -92,7 +105,7 @@ En ambos lados, `npm run test:watch` deja Vitest en modo observador para desarro
 | Unitarios con mocks | `Backend/src/services/*.service.test.ts` | Reglas de negocio, baja lógica/física y alcance por fila de los 26 servicios del Backend con Prisma mockeado |
 | Integración (sin DB) | `Backend/src/routes/matrizPermisos.routes.test.ts` | La matriz de permisos (`Documentacion/06 - Matriz de Permisos`): un test por endpoint y rol (403 si no tiene permiso), más los 401 (sin token, vencido, adulterado) y el orden `authorize` antes de `validate` |
 | Integración (sin DB) | `Backend/src/routes/auth.routes.test.ts`, `auth.register.routes.test.ts`, `recursos.routes.test.ts`, `usuarios.routes.test.ts` | Login, registro, validaciones de `:id`, respuestas reales de controllers y alcance Preceptor/Docente por fila sin DB |
-| Integración (con DB) | `Backend/src/routes/auth.routes.db.test.ts`, `integracion.db.test.ts` | Login contra la base real con el seed, `GET /api/auth/yo`, CRUD completo de entidades base, alcance real por rol, conflictos `409` P2002/P2003, solapamiento de preceptores, registro y baja de usuarios |
+| Integración (con DB) | `Backend/src/routes/auth.routes.db.test.ts`, `integracion.db.test.ts`, `seguridad.db.test.ts` | Login contra la base real con el seed, `GET /api/auth/yo`, CRUD completo de entidades base, alcance real por rol, conflictos `409` P2002/P2003, solapamiento de preceptores, registro y baja de usuarios; que ninguna respuesta incluya la contraseña, contactos de emergencia solo con permiso y reportes por rol |
 | Unitarios | `Frontend/src/types/schemas/*.test.ts`, `Frontend/src/constants/*.test.ts` | Todos los schemas Zod de formularios, helpers puros (fechas, regex, estilos, jerarquía, cobertura) y coherencia de roles front↔back |
 | Servicios, hooks y contextos | `Frontend/src/services/*.test.ts`, `Frontend/src/hooks/*.test.ts`, `Frontend/src/context/contexts.test.tsx` | `apiFetch`/`ApiError`/sesión expirada, `auth`, `asignaciones`, `useApiFetch`, hooks de modales y Providers |
 | Componentes, modals y páginas | `Frontend/src/components/{cards,elements,layout,modals}/*.test.tsx`, `Frontend/src/pages/*.test.tsx`, `Frontend/src/App.test.tsx` | Ruteo protegido (`PrivateRoute`), `Sidebar`, `Topbar`, `Layout`, cards, elementos, modales, `Login` y páginas principales |

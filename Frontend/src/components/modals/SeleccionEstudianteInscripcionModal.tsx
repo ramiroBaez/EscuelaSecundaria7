@@ -1,3 +1,4 @@
+import { useCerrarConEscape } from '../../hooks/useCerrarConEscape';
 import { useState } from 'react';
 import type { Estudiante } from '../../types/Estudiante';
 import type { TipoInscripcion } from '../../types/Inscripcion';
@@ -5,7 +6,8 @@ import { normalizarBusqueda as norm } from '../../constants/normalizarTexto';
 import EstadoBadge from '../elements/EstadoBadge';
 import SelectTipoInscripcion from '../elements/SelectTipoInscripcion';
 import ComboboxCursadaIntensificacion from '../elements/ComboboxCursadaIntensificacion';
-import type { CursadaOpcion } from './CargaIntensificacionModal';
+import type { CursadaOpcion } from '../../types/Cursada';
+import { Buscador } from '../elements/Buscador';
 
 interface EstudianteConDisponibilidad {
   estudiante: Estudiante;
@@ -98,20 +100,27 @@ function SeleccionEstudianteInscripcionModal({
     );
   };
 
+  useCerrarConEscape(onClose);
+
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 cursor-not-allowed">
-      <div className="bg-background rounded-xl border border-outline-variant shadow-md w-full max-w-4xl h-[90vh] flex flex-col cursor-auto">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="titulo-SeleccionEstudianteInscripcionModal"
+        className="bg-background rounded-xl border border-outline-variant shadow-md w-full max-w-4xl h-[90vh] flex flex-col cursor-auto">
 
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-outline-variant bg-surface-container rounded-t-xl gap-4 shrink-0">
           <div>
-            <h2 className="font-headline text-headline-md font-bold text-on-surface">
+            <h2 id="titulo-SeleccionEstudianteInscripcionModal" className="font-headline text-headline-md font-bold text-on-surface">
               Seleccionar Estudiantes
             </h2>
           </div>
           <button
             onClick={onClose}
             className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors duration-150 shrink-0"
+            aria-label="Cerrar"
           >
             <span className="material-symbols-outlined text-[1.5rem]">close</span>
           </button>
@@ -128,46 +137,7 @@ function SeleccionEstudianteInscripcionModal({
 
         {/* Buscador + acción masiva */}
         <div className="px-6 pt-5 flex items-center justify-between gap-4 flex-wrap shrink-0">
-          <div style={{ position: 'relative', width: '100%', maxWidth: '360px' }}>
-            <span
-              className="material-symbols-outlined"
-              style={{
-                position: 'absolute',
-                left: '12px',
-                top: '50%',
-                transform: 'translateY(-50%)',
-                pointerEvents: 'none',
-                fontSize: '20px',
-                color: 'var(--on-surface-variant)',
-                lineHeight: 1,
-              }}
-              aria-hidden="true"
-            >
-              search
-            </span>
-            <input
-              type="text"
-              value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
-              placeholder="Buscar por nombre o apellido..."
-              style={{
-                display: 'block',
-                width: '100%',
-                boxSizing: 'border-box',
-                paddingTop: '8px',
-                paddingBottom: '8px',
-                paddingLeft: '44px',
-                paddingRight: '16px',
-                color: 'var(--on-surface)',
-                backgroundColor: 'var(--surface-container)',
-                border: '1px solid var(--outline-variant)',
-                borderRadius: '12px',
-                fontSize: '14px',
-                fontFamily: 'inherit',
-                outline: 'none',
-              }}
-            />
-          </div>
+          <Buscador value={busqueda} onChange={setBusqueda} placeholder="Buscar por nombre o apellido..." />
           <button
             onClick={handleInscribirSeleccionados}
             disabled={cantidadSeleccionados === 0 || hayIntensificacionIncompleta}
@@ -239,7 +209,7 @@ function SeleccionEstudianteInscripcionModal({
                               </div>
                             ) : activo === undefined ? (
                               <div className="flex justify-end">
-                                <button
+                                <button aria-label="Inscribir"
                                   onClick={() => activarInscripcion(est.id, soloOyente)}
                                   disabled={sinCupoParaNuevos}
                                   title={sinCupoParaNuevos ? 'No hay más cupo disponible en el aula' : 'Inscribir'}
@@ -261,6 +231,7 @@ function SeleccionEstudianteInscripcionModal({
                                     onClick={() => cancelarInscripcion(est.id)}
                                     className="cursor-pointer p-0.5 rounded text-on-surface-variant hover:text-error transition-colors duration-150"
                                     title="Cancelar inscripción"
+                                    aria-label="Cancelar inscripción"
                                   >
                                     <span className="material-symbols-outlined text-[0.9rem] leading-none">close</span>
                                   </button>
@@ -313,7 +284,7 @@ function SeleccionEstudianteInscripcionModal({
                           ))}
                         </div>
                         {!motivo && activo === undefined && (
-                          <button
+                          <button aria-label="Inscribir"
                             onClick={() => activarInscripcion(est.id, soloOyente)}
                             disabled={sinCupoParaNuevos}
                             title={sinCupoParaNuevos ? 'No hay más cupo disponible en el aula' : 'Inscribir'}
@@ -336,6 +307,7 @@ function SeleccionEstudianteInscripcionModal({
                               onClick={() => cancelarInscripcion(est.id)}
                               className="cursor-pointer p-0.5 rounded text-on-surface-variant hover:text-error transition-colors duration-150"
                               title="Cancelar inscripción"
+                              aria-label="Cancelar inscripción"
                             >
                               <span className="material-symbols-outlined text-[0.9rem] leading-none">close</span>
                             </button>

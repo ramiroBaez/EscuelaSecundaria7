@@ -17,5 +17,9 @@ export interface BloqueHorarioDetalle extends BloqueHorario {
   asignaciones: AsignacionHoraria[];
 }
 
+/** Etiqueta con tilde de cada día (el valor guardado no la lleva: `Miercoles`, `Sabado`). */
+export const diaLabel = (dia: DiaSemana): string =>
+  dia === 'Miercoles' ? 'Miércoles' : dia === 'Sabado' ? 'Sábado' : dia;
+
 export const nombreBloqueHorario = (bloque: Pick<BloqueHorario, 'dia' | 'horaIni' | 'horaFin'>): string =>
-  `${bloque.dia} ${bloque.horaIni}–${bloque.horaFin}`;
+  `${diaLabel(bloque.dia)} ${bloque.horaIni}–${bloque.horaFin}`;

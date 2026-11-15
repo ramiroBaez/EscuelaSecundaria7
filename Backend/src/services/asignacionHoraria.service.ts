@@ -3,6 +3,7 @@ import { prisma } from "../config/prisma";
 import { ConflictoError, NoEncontradoError, SolicitudInvalidaError } from "../errors/app.error";
 import { AsignacionHoraria } from "../types/asignacionHoraria.types";
 import {
+  AsignacionesDePersonal,
   AsignacionHorariaCreate,
   AsignacionHorariaUpdate,
 } from "../validations/asignacionHoraria.validation";
@@ -41,6 +42,7 @@ export type AsignacionHorariaDetalle = Prisma.AsignacionHorariaGetPayload<{
 /** Estado completo de una asignación sobre el que se validan las reglas del dominio. */
 type EstadoAsignacion = {
   id?: number;
+  personalId?: number;
   tipoCargo: AsignacionHoraria["tipoCargo"];
   fechaIni: string;
   fechaFin: string | null;
@@ -58,13 +60,36 @@ type EstadoAsignacion = {
  * - Cada curso tiene a lo sumo un Preceptor vigente (0..1). Un suplente que
  *   cubre al titular no cuenta como un segundo preceptor.
  */
-async function validarReglas(estado: EstadoAsignacion): Promise<void> {
+async function validarReglas(
+  estado: EstadoAsignacion,
+  db: Prisma.TransactionClient | typeof prisma = prisma,
+): Promise<void> {
   if (estado.fechaFin !== null && estado.fechaFin < estado.fechaIni) {
     throw new SolicitudInvalidaError("La fecha de fin no puede ser anterior a la fecha de inicio");
   }
 
   if (estado.id !== undefined && estado.titularId === estado.id) {
     throw new SolicitudInvalidaError("Una asignación no puede cubrirse a sí misma");
+  }
+
+  if (estado.titularId !== null) {
+    const titular = await db.asignacionHoraria.findUnique({ where: { id: estado.titularId } });
+
+    if (!titular) {
+      throw new SolicitudInvalidaError("La asignación del titular no existe");
+    }
+
+    if (titular.situacionRevista === "Suplente") {
+      throw new SolicitudInvalidaError("El titular no puede ser a su vez una suplencia");
+    }
+
+    const empiezaAntes = estado.fechaIni < titular.fechaIni;
+    const terminaDespues =
+      titular.fechaFin !== null && (estado.fechaFin === null || estado.fechaFin > titular.fechaFin);
+
+    if (empiezaAntes || terminaDespues) {
+      throw new SolicitudInvalidaError("Las fechas de la suplencia deben estar dentro de las del titular");
+    }
   }
 
   if (estado.tipoCargo === "Preceptor") {
@@ -76,7 +101,7 @@ async function validarReglas(estado: EstadoAsignacion): Promise<void> {
   }
 
   if (estado.tipoCargo === "Profesor" && estado.bloqueHorarioIds.length > 0) {
-    const bloquesSinCursada = await prisma.bloqueHorario.count({
+    const bloquesSinCursada = await db.bloqueHorario.count({
       where: { id: { in: estado.bloqueHorarioIds }, cursadaId: null },
     });
     if (bloquesSinCursada > 0) {
@@ -87,7 +112,7 @@ async function validarReglas(estado: EstadoAsignacion): Promise<void> {
   if (estado.tipoCargo === "Preceptor") {
     // Otra asignación de Preceptor sobre alguno de estos cursos cuyo período se
     // superpone con este (las fechas son 'AAAA-MM-DD', se comparan como texto).
-    const superpuesta = await prisma.asignacionHoraria.findFirst({
+    const superpuesta = await db.asignacionHoraria.findFirst({
       where: {
         tipoCargo: "Preceptor",
         cursos: { some: { id: { in: estado.cursoIds } } },
@@ -107,6 +132,22 @@ async function validarReglas(estado: EstadoAsignacion): Promise<void> {
 }
 
 const conectarIds = (ids: number[]) => ids.map((id) => ({ id }));
+
+/** Una asignación nueva solo puede ser de un personal que existe y está activo. */
+async function asegurarPersonalActivo(
+  personalId: number,
+  db: Prisma.TransactionClient | typeof prisma = prisma,
+): Promise<void> {
+  const personal = await db.personal.findUnique({ where: { id: personalId }, select: { activo: true } });
+
+  if (!personal) {
+    throw new SolicitudInvalidaError("El personal no existe");
+  }
+
+  if (!personal.activo) {
+    throw new ConflictoError("El personal está dado de baja: no se le pueden asignar cargos");
+  }
+}
 
 export async function getAll(): Promise<AsignacionHorariaListado[]> {
   return prisma.asignacionHoraria.findMany({ include: asignacionHorariaListadoInclude });
@@ -128,7 +169,9 @@ export async function getById(id: number): Promise<AsignacionHorariaDetalle> {
 export async function create(datos: AsignacionHorariaCreate): Promise<AsignacionHoraria> {
   const { bloqueHorarioIds = [], cursoIds = [], ...campos } = datos;
 
+  await asegurarPersonalActivo(campos.personalId);
   await validarReglas({
+    personalId: campos.personalId,
     tipoCargo: campos.tipoCargo,
     fechaIni: campos.fechaIni,
     fechaFin: campos.fechaFin ?? null,
@@ -176,6 +219,116 @@ export async function update(id: number, datos: AsignacionHorariaUpdate): Promis
       ...(bloqueHorarioIds ? { bloquesHorarios: { set: conectarIds(bloqueHorarioIds) } } : {}),
       ...(cursoIds ? { cursos: { set: conectarIds(cursoIds) } } : {}),
     },
+    include: asignacionHorariaListadoInclude,
+  });
+}
+
+/**
+ * Reemplaza todas las asignaciones de un personal (ver `asignacionesDePersonalSchema`).
+ * Es transaccional: si una falla, no se aplica ninguna. Primero se borran las que
+ * sobran, así las reglas (p. ej. un solo preceptor por curso) se validan contra el
+ * estado final y no contra las asignaciones que se están por eliminar.
+ */
+export async function reemplazarDePersonal(
+  personalId: number,
+  datos: AsignacionesDePersonal,
+): Promise<AsignacionHorariaListado[]> {
+  const personal = await prisma.personal.findUnique({
+    where: { id: personalId },
+    select: { id: true, activo: true },
+  });
+
+  if (!personal) {
+    throw new NoEncontradoError();
+  }
+
+  const existentes = await prisma.asignacionHoraria.findMany({
+    where: { personalId },
+    select: { id: true },
+  });
+  const idsExistentes = new Set(existentes.map((asignacion) => asignacion.id));
+  const idsRecibidos = datos.asignaciones.flatMap((asignacion) =>
+    asignacion.id !== undefined ? [asignacion.id] : [],
+  );
+
+  if (idsRecibidos.some((id) => !idsExistentes.has(id))) {
+    throw new SolicitudInvalidaError("Alguna asignación no pertenece a este personal");
+  }
+
+  if (new Set(idsRecibidos).size !== idsRecibidos.length) {
+    throw new SolicitudInvalidaError("Hay asignaciones repetidas en la lista");
+  }
+
+  await prisma.$transaction(async (tx) => {
+    const aEliminar = [...idsExistentes].filter((id) => !idsRecibidos.includes(id));
+
+    if (aEliminar.length > 0) {
+      await tx.asignacionHoraria.deleteMany({ where: { id: { in: aEliminar } } });
+    }
+
+    const resultado: AsignacionHoraria[] = [];
+
+    for (const { id, bloqueHorarioIds, cursoIds, ...campos } of datos.asignaciones) {
+      if (id !== undefined) {
+        const actual = await tx.asignacionHoraria.findUniqueOrThrow({
+          where: { id },
+          include: { bloquesHorarios: { select: { id: true } }, cursos: { select: { id: true } } },
+        });
+        const estado = {
+          id,
+          tipoCargo: campos.tipoCargo,
+          fechaIni: campos.fechaIni,
+          fechaFin: campos.fechaFin ?? null,
+          titularId: campos.titularId !== undefined ? campos.titularId : actual.titularId,
+          bloqueHorarioIds: bloqueHorarioIds ?? actual.bloquesHorarios.map((bloque) => bloque.id),
+          cursoIds: cursoIds ?? actual.cursos.map((curso) => curso.id),
+        };
+        await validarReglas(estado, tx);
+        resultado.push(
+          await tx.asignacionHoraria.update({
+            where: { id },
+            data: {
+              ...campos,
+              fechaFin: campos.fechaFin ?? null,
+              // La cobertura no se toca si el body no la menciona.
+              ...(campos.titularId !== undefined ? { titularId: campos.titularId } : {}),
+              bloquesHorarios: { set: conectarIds(estado.bloqueHorarioIds) },
+              cursos: { set: conectarIds(estado.cursoIds) },
+            },
+          }),
+        );
+      } else {
+        const estado = {
+          tipoCargo: campos.tipoCargo,
+          fechaIni: campos.fechaIni,
+          fechaFin: campos.fechaFin ?? null,
+          titularId: campos.titularId ?? null,
+          bloqueHorarioIds: bloqueHorarioIds ?? [],
+          cursoIds: cursoIds ?? [],
+        };
+        await asegurarPersonalActivo(personalId, tx);
+        await validarReglas(estado, tx);
+        resultado.push(
+          await tx.asignacionHoraria.create({
+            data: {
+              ...campos,
+              personalId,
+              fechaFin: campos.fechaFin ?? null,
+              titularId: campos.titularId ?? null,
+              bloquesHorarios: { connect: conectarIds(estado.bloqueHorarioIds) },
+              cursos: { connect: conectarIds(estado.cursoIds) },
+            },
+          }),
+        );
+      }
+    }
+
+    return resultado;
+  });
+
+  // Se devuelven con bloques y cursos (como el listado), así el front no tiene que volver a pedirlas.
+  return prisma.asignacionHoraria.findMany({
+    where: { personalId },
     include: asignacionHorariaListadoInclude,
   });
 }

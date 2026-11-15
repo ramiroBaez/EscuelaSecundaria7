@@ -6,7 +6,7 @@ import { useToast } from '../hooks/useToast';
 import { useApiFetch } from '../hooks/useApiFetch';
 import { useAuth } from '../hooks/useAuth';
 import { apiFetch, ApiError } from '../services/api';
-import { GESTION } from '../constants/roles';
+import { PERMISOS } from '../constants/permisos';
 import type { Estudiante, EstudianteDetalle } from '../types/Estudiante';
 import { Buscador } from '../components/elements/Buscador';
 import EstadoBadge from '../components/elements/EstadoBadge';
@@ -31,8 +31,11 @@ function GestionEstudiantes() {
   const [estudianteAEliminar, setEstudianteAEliminar] = useState<number | null>(null);
 
   const { busqueda, setBusqueda } = useBusqueda();
-  const { mostrarToast } = useToast();
-  const { tieneRol } = useAuth();
+  const { mostrarToast, mostrarError } = useToast();
+  const { tienePermiso } = useAuth();
+  const puedeCrear = tienePermiso(PERMISOS.ESTUDIANTES.crear);
+  const puedeEditar = tienePermiso(PERMISOS.ESTUDIANTES.editar);
+  const puedeEliminar = tienePermiso(PERMISOS.ESTUDIANTES.editar);
 
   // El filtro por estado es una acción puntual disparada por navegación (p.ej.
   // "Revisar" desde Alertas de Regularidad), no una búsqueda persistente como
@@ -123,7 +126,7 @@ function GestionEstudiantes() {
       cerrarModal();
       mostrarToast(modoEdicion ? TOAST.ESTUDIANTE_MODIFICADO : TOAST.ESTUDIANTE_CREADO);
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo guardar el estudiante.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo guardar el estudiante.');
     }
   };
 
@@ -136,7 +139,7 @@ function GestionEstudiantes() {
       setEstudiantes(prev => (prev ?? []).map(e => e.id === estudianteAEliminar ? desactivado : e));
       mostrarToast(TOAST.ESTUDIANTE_ELIMINADO);
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo eliminar al estudiante.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo eliminar al estudiante.');
     } finally {
       setEstudianteAEliminar(null);
     }
@@ -158,10 +161,10 @@ function GestionEstudiantes() {
             Gestión de Estudiantes
           </h1>
           <p className="font-body text-body-sm text-on-surface-variant mt-1">
-            Administra el listado de estudiantes del sistema.
+            Administrá el listado de estudiantes del sistema.
           </p>
         </div>
-        {tieneRol(...GESTION) && (
+        {puedeCrear && (
           <button
             onClick={abrirModalNuevo}
             className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
@@ -173,7 +176,7 @@ function GestionEstudiantes() {
       </div>
 
       {/* Buscador */}
-      <Buscador value={busqueda} onChange={setBusqueda} />
+      <Buscador value={busqueda} onChange={setBusqueda} placeholder="Buscar por nombre o apellido..." />
 
       {/* Chip de filtro activo */}
       {filtroEstado && (
@@ -184,6 +187,7 @@ function GestionEstudiantes() {
               onClick={() => setFiltroEstado('')}
               className="ml-1 hover:opacity-70 cursor-pointer flex items-center"
               title="Quitar filtro"
+              aria-label="Quitar filtro"
             >
               <span className="material-symbols-outlined text-[1rem]">close</span>
             </button>
@@ -235,23 +239,30 @@ function GestionEstudiantes() {
                           onClick={() => navigate(`/trayectorias-estudiantiles/estudiantes/${est.id}`)}
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                           title="Ver detalle"
+                          aria-label="Ver detalle"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                         </button>
+                        {puedeEditar && (
                         <button
                           onClick={() => handleAbrirEdicion(est.id)}
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                           title="Editar"
+                          aria-label="Editar"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                         </button>
+                        )}
+                        {puedeEliminar && (
                         <button
                           onClick={() => setEstudianteAEliminar(est.id)}
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
                           title="Eliminar"
+                          aria-label="Eliminar"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                         </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -285,23 +296,30 @@ function GestionEstudiantes() {
                       onClick={() => navigate(`/trayectorias-estudiantiles/estudiantes/${est.id}`)}
                       className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                       title="Ver detalle"
+                      aria-label="Ver detalle"
                     >
                       <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                     </button>
+                    {puedeEditar && (
                     <button
                       onClick={() => handleAbrirEdicion(est.id)}
                       className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                       title="Editar"
+                      aria-label="Editar"
                     >
                       <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                     </button>
+                    )}
+                    {puedeEliminar && (
                     <button
                       onClick={() => setEstudianteAEliminar(est.id)}
                       className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
                       title="Eliminar"
+                      aria-label="Eliminar"
                     >
                       <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                     </button>
+                    )}
                   </div>
                 </div>
                 <div className="border-t border-outline-variant pt-3">
@@ -332,6 +350,9 @@ function GestionEstudiantes() {
       {/* Modal confirmación de eliminación */}
       {estudianteAEliminar !== null && (
         <ConfirmEliminar
+          titulo="Dar de baja Estudiante"
+          mensaje="¿Estás seguro de que querés dar de baja a este estudiante? Dejará de aparecer en los listados, pero se conserva su historial."
+          textoConfirmar="Dar de baja"
           onConfirmar={handleEliminar}
           onCancelar={() => setEstudianteAEliminar(null)}
         />

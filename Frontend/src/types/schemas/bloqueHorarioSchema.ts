@@ -8,11 +8,11 @@ const diaSemanaSchema = z.enum(
 export const bloqueHorarioSchema = z
   .object({
     dia: diaSemanaSchema,
-    horaIni: z.string().min(1, 'La hora de inicio es obligatoria'),
-    horaFin: z.string().min(1, 'La hora de fin es obligatoria'),
+    horaIni: z.string().trim().min(1, 'La hora de inicio es obligatoria'),
+    horaFin: z.string().trim().min(1, 'La hora de fin es obligatoria'),
   })
   .refine(data => data.horaFin > data.horaIni, {
-    message: 'La hora de fin debe ser posterior a la hora de inicio',
+    error: 'La hora de fin debe ser posterior a la hora de inicio',
     path: ['horaFin'],
   });
 
@@ -21,11 +21,11 @@ export const bloqueHorarioSchema = z
 export const bloqueLibreSchema = z
   .object({
     dias: z.array(diaSemanaSchema).min(1, 'Seleccioná al menos un día'),
-    horaIni: z.string().min(1, 'La hora de inicio es obligatoria'),
-    horaFin: z.string().min(1, 'La hora de fin es obligatoria'),
+    horaIni: z.string().trim().min(1, 'La hora de inicio es obligatoria'),
+    horaFin: z.string().trim().min(1, 'La hora de fin es obligatoria'),
   })
   .refine(data => data.horaFin > data.horaIni, {
-    message: 'La hora de fin debe ser posterior a la hora de inicio',
+    error: 'La hora de fin debe ser posterior a la hora de inicio',
     path: ['horaFin'],
   });
 

@@ -2,9 +2,10 @@ import { Fragment, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useApiFetch } from '../hooks/useApiFetch';
 import { useToast } from '../hooks/useToast';
+import { useMatriculadosDeCurso } from '../hooks/useMatriculadosDeCurso';
+import { useAccionUnica } from '../hooks/useAccionUnica';
 import { apiFetch, ApiError } from '../services/api';
-import { nombreCurso, cursoEfectivoDe, type Curso } from '../types/Curso';
-import type { Matricula } from '../types/Matricula';
+import { nombreCurso, type Curso } from '../types/Curso';
 import type { Estudiante } from '../types/Estudiante';
 import { tipoAsistenciaLabel, type AsistenciaInstitucional, type TipoAsistencia } from '../types/AsistenciaInstitucional';
 import type { Inscripcion } from '../types/Inscripcion';
@@ -12,7 +13,6 @@ import type { Cursada } from '../types/Cursada';
 import type { BloqueHorario } from '../types/BloqueHorario';
 import type { Aula } from '../types/Aula';
 import type { Materia } from '../types/Materia';
-import { cicloLectivoActual, type CicloLectivo } from '../types/CicloLectivo';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { formatFecha, hoyISO } from '../constants/fechas';
 import { DIAS_SEMANA_OPCIONES } from '../constants/bloqueHorarioForm';
@@ -31,40 +31,29 @@ const horaActual = (): string => {
 function PasarListaCurso() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { mostrarToast } = useToast();
+  const { mostrarToast, mostrarError } = useToast();
 
   const { data: cursosData, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/cursos');
-  const { data: matriculasData, loading: loadingMatriculas, error: errorMatriculas } = useApiFetch<Matricula[]>('/matriculas');
-  const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useApiFetch<Estudiante[]>('/estudiantes');
   const { data: asistenciasData, setData: setAsistencias, loading: loadingAsistencias, error: errorAsistencias } = useApiFetch<AsistenciaInstitucional[]>('/asistencias-institucionales');
   const { data: inscripcionesData, loading: loadingInscripciones, error: errorInscripciones } = useApiFetch<Inscripcion[]>('/inscripciones');
   const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/cursadas');
   const { data: bloquesData, loading: loadingBloques, error: errorBloques } = useApiFetch<BloqueHorario[]>('/bloques-horarios');
   const { data: aulasData, loading: loadingAulas, error: errorAulas } = useApiFetch<Aula[]>('/aulas');
   const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/materias');
-  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/ciclos-lectivos');
 
   const curso = (cursosData ?? []).find(c => String(c.id) === id);
-  const estudiantes = estudiantesData ?? [];
   const inscripciones = inscripcionesData ?? [];
   const cursadas = cursadasData ?? [];
   const bloques = bloquesData ?? [];
   const aulas = aulasData ?? [];
   const materias = materiasData ?? [];
-  const cursos = cursosData ?? [];
-  const cicloActual = cicloLectivoActual(ciclosData ?? []);
   const hoy = hoyISO();
 
-  // Un estudiante está matriculado al curso de la cursada de curso más alto a la que está
-  // inscripto (ver cursoEfectivoDe): se recalcula a partir de sus inscripciones vigentes,
-  // no del cursoId guardado en Matricula, para no arrastrar una matrícula de un ciclo
-  // lectivo ya cerrado.
-  const matriculados = (matriculasData ?? [])
-    .filter(m => m.cicloLectivoId === cicloActual?.id)
-    .filter(m => curso !== undefined && cursoEfectivoDe(m.estudianteDni, inscripciones, cursadas, cursos, cicloActual?.id)?.id === curso.id)
-    .map(m => estudiantes.find(e => e.dni === m.estudianteDni))
-    .filter((e): e is Estudiante => e !== undefined)
-    .sort((a, b) => a.apellido.localeCompare(b.apellido));
+  // Fuente única: matrículas del ciclo actual con este curso, sin inactivos, Desertores ni
+  // Egresados (ver useMatriculadosDeCurso).
+  const { matriculados: matriculadosDelCurso, loading: loadingMatriculados, error: errorMatriculados } =
+    useMatriculadosDeCurso(curso?.id ?? null);
+  const matriculados = matriculadosDelCurso.map(m => m.estudiante);
 
   interface UbicacionActual {
     aula: string;
@@ -128,26 +117,45 @@ function PasarListaCurso() {
     });
   };
 
-  // Presente por defecto para todos; si ya se pasó lista hoy para este estudiante,
-  // se respeta lo cargado (permite retomar la lista sin perder lo ya marcado).
+  // Segunda apertura del día para un estudiante: ya hay un registro suyo de hoy Y ahora está en
+  // una cursada extracurricular. Si ya hay registro pero ahora NO está en una, quien abre la
+  // lista está corrigiendo la primera apertura.
+  const esSegundaApertura = (dni: number, asistencias: AsistenciaInstitucional[]): boolean =>
+    asistencias.some(a => a.estudianteDni === dni && a.fecha === hoy) && estaCursandoExtracurricularAhora(dni);
+
+  // Presente por defecto para todos; si ya se pasó lista hoy para este estudiante, se respeta lo
+  // cargado (permite retomar la lista sin perder lo ya marcado). Las marcas se arman recién
+  // cuando TODO terminó de cargar (matriculados, inscripciones, cursadas, bloques y asistencias):
+  // antes, los matriculados todavía no estaban y la lista quedaba vacía o a medias.
   const [presentes, setPresentes] = useState<Record<number, boolean>>({});
   const [sincronizado, setSincronizado] = useState(false);
 
-  if (!sincronizado && cursosData && matriculasData && estudiantesData && asistenciasData) {
+  const cargando = loadingCursos || loadingMatriculados || loadingAsistencias
+    || loadingInscripciones || loadingCursadas || loadingBloques || loadingAulas || loadingMaterias;
+  const conError = errorCursos || errorMatriculados || errorAsistencias
+    || errorInscripciones || errorCursadas || errorBloques || errorAulas || errorMaterias;
+
+  if (!sincronizado && !cargando && !conError && curso && asistenciasData) {
     setSincronizado(true);
     const mapa: Record<number, boolean> = {};
     matriculados.forEach(est => {
       const registroHoy = asistenciasData.find(a => a.estudianteDni === est.dni && a.fecha === hoy);
-      mapa[est.id] = !registroHoy || registroHoy.tipo !== 'FaltaCompleta';
+      // Falta completa: ausente. Media falta: faltó a UNA apertura; si esta es la apertura
+      // extracurricular (segunda) arranca presente, si es la curricular (primera) arranca ausente.
+      const ausente = registroHoy !== undefined && (
+        registroHoy.tipo === 'FaltaCompleta' ||
+        (registroHoy.tipo === 'MediaFalta' && !esSegundaApertura(est.dni, asistenciasData))
+      );
+      mapa[est.id] = !ausente;
     });
     setPresentes(mapa);
   }
 
   const toggleAsistencia = (id: number) => {
-    setPresentes(prev => ({ ...prev, [id]: !prev[id] }));
+    setPresentes(prev => ({ ...prev, [id]: !(prev[id] ?? true) }));
   };
 
-  const cantidadAusentes = matriculados.filter(est => presentes[est.id] === false).length;
+  const cantidadAusentes = matriculados.filter(est => (presentes[est.id] ?? true) === false).length;
 
   // Ya se pasó lista hoy si al menos uno de los matriculados tiene un registro de hoy:
   // se puede seguir editando (guardar vuelve a reemplazar el registro de hoy de cada uno).
@@ -157,9 +165,11 @@ function PasarListaCurso() {
 
   // En la primera apertura del día está habilitado todo el mundo; de la segunda en más,
   // solo quienes ahora mismo estén cursando una materia extracurricular.
-  const estaAccesible = (dni: number): boolean => !yaPasoListaHoy || estaCursandoExtracurricularAhora(dni);
+  // Todos quedan habilitados siempre: así "Editar lista de hoy" también permite corregir la
+  // primera apertura (ver `esSegundaApertura` para cómo se combinan las dos).
+  const estaAccesible = (): boolean => true;
 
-  const matriculadosAccesibles = matriculados.filter(est => estaAccesible(est.dni));
+  const matriculadosAccesibles = matriculados.filter(() => estaAccesible());
 
   // Registro de asistencia de hoy ya guardado (de una apertura anterior), para mostrarlo
   // en los inaccesibles en vez de inferirlo del checkbox de esta apertura.
@@ -172,13 +182,15 @@ function PasarListaCurso() {
   // estudiante no tiene materias extracurriculares hoy (una sola apertura define todo el día),
   // el resultado es directo.
   const tipoParaHoy = (est: Estudiante, registroExistente: AsistenciaInstitucional | undefined): TipoAsistencia => {
-    const faltoEstaApertura = !presentes[est.id];
+    const faltoEstaApertura = !(presentes[est.id] ?? true);
 
     if (!tieneExtracurricularHoy(est.dni)) {
       return faltoEstaApertura ? 'FaltaCompleta' : 'AsistenciaCompleta';
     }
 
-    const faltoLaOtraApertura = yaPasoListaHoy && registroExistente
+    // La "otra apertura" solo existe si esta es la segunda: si no, el registro existente es el de
+    // la propia primera apertura y se está corrigiendo, no hay que combinarlo con nada.
+    const faltoLaOtraApertura = registroExistente && esSegundaApertura(est.dni, asistenciasData ?? [])
       ? registroExistente.tipo !== 'AsistenciaCompleta'
       : false;
 
@@ -189,7 +201,7 @@ function PasarListaCurso() {
 
   // ── Guardar ───────────────────────────────────────────────────────────────
 
-  const handleGuardar = async () => {
+  const guardarAsistencia = async () => {
     // Solo se guarda el registro de hoy de los matriculados accesibles en esta apertura: los
     // inaccesibles ya tienen su asistencia de hoy tomada en otra apertura y no se toca.
     const actuales = asistenciasData ?? [];
@@ -225,16 +237,14 @@ function PasarListaCurso() {
       mostrarToast(TOAST.ASISTENCIA_GUARDADA);
       navigate(-1);
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo guardar la asistencia.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo guardar la asistencia.');
     }
   };
 
+  const { enCurso: guardando, ejecutar: handleGuardar } = useAccionUnica(guardarAsistencia);
+
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  const cargando = loadingCursos || loadingMatriculas || loadingEstudiantes || loadingAsistencias
-    || loadingInscripciones || loadingCursadas || loadingBloques || loadingAulas || loadingMaterias || loadingCiclos;
-  const conError = errorCursos || errorMatriculas || errorEstudiantes || errorAsistencias
-    || errorInscripciones || errorCursadas || errorBloques || errorAulas || errorMaterias || errorCiclos;
   if (cargando || conError) return <EstadoCarga loading={cargando} error={conError} />;
 
   if (!curso) {
@@ -319,7 +329,7 @@ function PasarListaCurso() {
                 {matriculados.map(est => {
                   const presente = presentes[est.id] ?? true;
                   const ubicacion = ubicacionActualDe(est.dni);
-                  const accesible = estaAccesible(est.dni);
+                  const accesible = estaAccesible();
                   const tipoGuardado = accesible ? undefined : registroDeHoy(est.dni)?.tipo;
                   const esPresenteFinal = accesible ? presente : tipoGuardado === 'AsistenciaCompleta';
                   return (
@@ -342,6 +352,8 @@ function PasarListaCurso() {
                           <label onClick={(e) => e.stopPropagation()} className="switch-lg">
                             <input
                               type="checkbox"
+                              role="switch"
+                              aria-label={`Presente: ${est.apellido}, ${est.nombre}`}
                               checked={presente}
                               disabled={!accesible}
                               onChange={() => toggleAsistencia(est.id)}
@@ -383,7 +395,7 @@ function PasarListaCurso() {
             {matriculados.map(est => {
               const presente = presentes[est.id] ?? true;
               const ubicacion = ubicacionActualDe(est.dni);
-              const accesible = estaAccesible(est.dni);
+              const accesible = estaAccesible();
               const tipoGuardado = accesible ? undefined : registroDeHoy(est.dni)?.tipo;
               const esPresenteFinal = accesible ? presente : tipoGuardado === 'AsistenciaCompleta';
               return (
@@ -401,6 +413,8 @@ function PasarListaCurso() {
                     <span className="switch-lg">
                       <input
                         type="checkbox"
+                        role="switch"
+                        aria-label={`Presente: ${est.apellido}, ${est.nombre}`}
                         checked={presente}
                         disabled={!accesible}
                         onChange={() => toggleAsistencia(est.id)}
@@ -428,7 +442,7 @@ function PasarListaCurso() {
           {/* Guardar */}
           <button
             onClick={handleGuardar}
-            disabled={matriculadosAccesibles.length === 0}
+            disabled={matriculadosAccesibles.length === 0 || guardando}
             className="cursor-pointer self-end px-4 py-2.5 rounded-xl bg-primary text-background font-label text-label-md hover:opacity-90 transition-all duration-200 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:opacity-50"
           >
             {yaPasoListaHoy ? 'Guardar Cambios' : 'Guardar Asistencia'}

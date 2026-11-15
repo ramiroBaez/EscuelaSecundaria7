@@ -1,6 +1,6 @@
 import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
-import { NoEncontradoError } from "../errors/app.error";
+import { ConflictoError, NoEncontradoError } from "../errors/app.error";
 import { CicloLectivo } from "../types/cicloLectivo.types";
 
 /**
@@ -10,10 +10,10 @@ export type CicloLectivoListado = CicloLectivo;
 
 /**
  * Relaciones cargadas en el DETALLE (getById):
- * listas de hijos (1:N).
+ * períodos de carga y mesas de examen. NO se incluyen las cursadas: el Docente y
+ * el Preceptor tienen `ver` de ciclos lectivos y las verían todas.
  */
 const cicloLectivoDetalleInclude = {
-  cursadas: true,
   periodosCarga: true,
   mesasDeExamen: true,
 } satisfies Prisma.CicloLectivoInclude;
@@ -67,5 +67,15 @@ export async function desactivar(id: number): Promise<CicloLectivo> {
 }
 
 export async function remove(id: number): Promise<CicloLectivo> {
+  const ciclo = await prisma.cicloLectivo.findUnique({ where: { id } });
+
+  if (!ciclo) {
+    throw new NoEncontradoError();
+  }
+
+  if (ciclo.actual) {
+    throw new ConflictoError("No se puede eliminar el ciclo lectivo actual");
+  }
+
   return prisma.cicloLectivo.delete({ where: { id } });
 }

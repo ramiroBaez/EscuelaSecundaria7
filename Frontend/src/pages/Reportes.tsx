@@ -10,7 +10,7 @@ function Reportes() {
                     Reportes del Sistema de Gestión Institucional - EES 7
                 </h1>
                 <p className="font-body text-body-sm text-on-surface-variant mt-1">
-                    Accede a los reportes disponibles para obtener información detallada sobre el rendimiento académico, asistencia y otros aspectos clave de la institución.
+                    Accedé a los reportes disponibles para obtener información detallada sobre el rendimiento académico, asistencia y otros aspectos clave de la institución.
                 </p>
             </div>
 

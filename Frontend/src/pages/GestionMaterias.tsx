@@ -4,7 +4,7 @@ import { useMateriaModal } from '../hooks/useMateriaModal';
 import { useToast } from '../hooks/useToast';
 import { useAuth } from '../hooks/useAuth';
 import { apiFetch, ApiError } from '../services/api';
-import { GESTION } from '../constants/roles';
+import { PERMISOS } from '../constants/permisos';
 import type { Materia } from '../types/Materia';
 import { NIVELES_OPCIONES } from '../constants/materiaForm';
 import MateriaModal from '../components/modals/MateriaModal';
@@ -20,8 +20,11 @@ function GestionMaterias() {
   const [filtroNivel, setFiltroNivel] = useState<number | ''>('');
   const [filtroNivelOpen, setFiltroNivelOpen] = useState(false);
   const filtroNivelRef = useRef<HTMLDivElement>(null);
-  const { mostrarToast } = useToast();
-  const { tieneRol } = useAuth();
+  const { mostrarToast, mostrarError } = useToast();
+  const { tienePermiso } = useAuth();
+  const puedeCrear = tienePermiso(PERMISOS.MATERIAS.crear);
+  const puedeEditar = tienePermiso(PERMISOS.MATERIAS.editar);
+  const puedeEliminar = tienePermiso(PERMISOS.MATERIAS.editar);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -71,7 +74,7 @@ function GestionMaterias() {
         mostrarToast(TOAST.MATERIA_CREADA);
       }
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo guardar la materia.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo guardar la materia.');
     }
   };
 
@@ -84,7 +87,7 @@ function GestionMaterias() {
       setMaterias(prev => (prev ?? []).map(mat => mat.id === materiaAEliminar ? desactivada : mat));
       mostrarToast(TOAST.MATERIA_ELIMINADA);
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo eliminar la materia.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo eliminar la materia.');
     } finally {
       setMateriaAEliminar(null);
     }
@@ -106,10 +109,10 @@ function GestionMaterias() {
             Gestión de Materias
           </h1>
           <p className="font-body text-body-sm text-on-surface-variant mt-1">
-            Administra las materias disponibles en el sistema.
+            Administrá las materias disponibles en el sistema.
           </p>
         </div>
-        {tieneRol(...GESTION) && (
+        {puedeCrear && (
           <button
             onClick={abrirModalNuevo}
             className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
@@ -214,20 +217,26 @@ function GestionMaterias() {
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface">{mat.nombre}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-xs">
+                        {puedeEditar && (
                         <button
                           onClick={() => abrirModalEdicion(mat)}
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                           title="Editar"
+                          aria-label="Editar"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                         </button>
+                        )}
+                        {puedeEliminar && (
                         <button
                           onClick={() => setMateriaAEliminar(mat.id)}
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
                           title="Eliminar"
+                          aria-label="Eliminar"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                         </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -256,20 +265,26 @@ function GestionMaterias() {
                   <p className="font-body text-body-sm text-on-surface font-medium">{mat.nombre}</p>
                 </div>
                 <div className="flex items-center gap-xs flex-wrap shrink-0">
+                  {puedeEditar && (
                   <button
                     onClick={() => abrirModalEdicion(mat)}
                     className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                     title="Editar"
+                    aria-label="Editar"
                   >
                     <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                   </button>
+                  )}
+                  {puedeEliminar && (
                   <button
                     onClick={() => setMateriaAEliminar(mat.id)}
                     className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
                     title="Eliminar"
+                    aria-label="Eliminar"
                   >
                     <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                   </button>
+                  )}
                 </div>
               </div>
             ))}
@@ -292,8 +307,9 @@ function GestionMaterias() {
       {/* Modal confirmación de eliminación */}
       {materiaAEliminar !== null && (
         <ConfirmEliminar
-          titulo="Eliminar Materia"
-          mensaje="¿Estás seguro de que querés eliminar esta materia? Esta acción no se puede deshacer."
+          titulo="Dar de baja Materia"
+          mensaje="¿Estás seguro de que querés dar de baja esta materia? Dejará de aparecer en los listados, pero se conserva su historial."
+          textoConfirmar="Dar de baja"
           onConfirmar={handleEliminar}
           onCancelar={() => setMateriaAEliminar(null)}
         />

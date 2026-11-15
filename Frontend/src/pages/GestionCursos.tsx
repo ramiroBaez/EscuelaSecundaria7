@@ -4,8 +4,8 @@ import { useApiFetch } from '../hooks/useApiFetch';
 import { useCursoModal } from '../hooks/useCursoModal';
 import { useToast } from '../hooks/useToast';
 import { useAuth } from '../hooks/useAuth';
+import { PERMISOS } from '../constants/permisos';
 import { apiFetch, ApiError } from '../services/api';
-import { SOLO_ADMIN } from '../constants/roles';
 import { nombreCurso, type Curso, type Turno } from '../types/Curso';
 import type { Orientacion } from '../types/Orientacion';
 import { NIVELES_OPCIONES, turnoLabel } from '../constants/cursoForm';
@@ -28,8 +28,11 @@ function GestionCursos() {
   const [filtroOrientacion, setFiltroOrientacion] = useState<number | ''>('');
   const [filtroOrientacionOpen, setFiltroOrientacionOpen] = useState(false);
   const filtroOrientacionRef = useRef<HTMLDivElement>(null);
-  const { mostrarToast } = useToast();
-  const { tieneRol } = useAuth();
+  const { mostrarToast, mostrarError } = useToast();
+  const { tienePermiso } = useAuth();
+  const puedeCrear = tienePermiso(PERMISOS.CURSOS.crear);
+  const puedeEditar = tienePermiso(PERMISOS.CURSOS.editar);
+  const puedeEliminar = tienePermiso(PERMISOS.CURSOS.editar);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -51,7 +54,7 @@ function GestionCursos() {
   };
 
   const nombreOrientacion = (orientacionId?: number): string | undefined =>
-    orientacionId !== undefined ? orientaciones.find(e => e.id === orientacionId)?.nombre : undefined;
+    orientacionId != null ? orientaciones.find(e => e.id === orientacionId)?.nombre : undefined;
 
   const {
     modalAbierto, modoEdicion, idEditando,
@@ -77,11 +80,11 @@ function GestionCursos() {
       ? Number(form.orientacionId)
       : null;
     const orientacionElegida = orientacionId !== null ? orientaciones.find(o => o.id === orientacionId) ?? null : null;
-    // orientacionId es opcional en el schema del backend (no acepta null explícito): se omite
-    // la clave por completo cuando el curso no lleva orientación.
+    // Se manda `orientacionId: null` explícito cuando no lleva orientación: así, al bajar un
+    // curso de nivel (de 4.° a 3.°, por ejemplo), la orientación que tenía se borra en el back.
     const datosCurso = {
       nivel, nombre: form.nombre, turno: form.turno as Turno,
-      ...(orientacionId !== null ? { orientacionId } : {}),
+      orientacionId,
     };
 
     // POST/PUT no devuelven la orientación anidada (solo el listado y el detalle la incluyen):
@@ -105,7 +108,7 @@ function GestionCursos() {
         mostrarToast(TOAST.CURSO_CREADO);
       }
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo guardar el curso.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo guardar el curso.');
     }
   };
 
@@ -121,7 +124,7 @@ function GestionCursos() {
       ));
       mostrarToast(TOAST.CURSO_ELIMINADO);
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo eliminar el curso.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo eliminar el curso.');
     } finally {
       setCursoAEliminar(null);
     }
@@ -145,10 +148,10 @@ function GestionCursos() {
             Gestión de Cursos
           </h1>
           <p className="font-body text-body-sm text-on-surface-variant mt-1">
-            Administra los cursos disponibles en el sistema.
+            Administrá los cursos disponibles en el sistema.
           </p>
         </div>
-        {tieneRol(...SOLO_ADMIN) && (
+        {puedeCrear && (
           <button
             onClick={abrirModalNuevo}
             className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
@@ -324,6 +327,7 @@ function GestionCursos() {
                         <button
                           onClick={() => navigate(`/estructura-institucional/cursos/${curso.id}/cursadas`)}
                           title="Ver detalle"
+                          aria-label="Ver detalle"
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
@@ -331,6 +335,7 @@ function GestionCursos() {
                         <button
                           onClick={() => navigate(`/estructura-institucional/cursos/${curso.id}/matriculados`)}
                           title="Ver matriculados"
+                          aria-label="Ver matriculados"
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">groups</span>
@@ -338,24 +343,31 @@ function GestionCursos() {
                         <button
                           onClick={() => navigate(`/estructura-institucional/cursos/${curso.id}/totalizadora`)}
                           title="Totalizadora"
+                          aria-label="Totalizadora"
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">title</span>
                         </button>
+                        {puedeEditar && (
                         <button
                           onClick={() => abrirModalEdicion(curso)}
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                           title="Editar"
+                          aria-label="Editar"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                         </button>
+                        )}
+                        {puedeEliminar && (
                         <button
                           onClick={() => setCursoAEliminar(curso.id)}
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
                           title="Eliminar"
+                          aria-label="Eliminar"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                         </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -390,6 +402,7 @@ function GestionCursos() {
                   <button
                     onClick={() => navigate(`/estructura-institucional/cursos/${curso.id}/cursadas`)}
                     title="Ver detalle"
+                    aria-label="Ver detalle"
                     className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                   >
                     <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
@@ -397,6 +410,7 @@ function GestionCursos() {
                   <button
                     onClick={() => navigate(`/estructura-institucional/cursos/${curso.id}/matriculados`)}
                     title="Ver matriculados"
+                    aria-label="Ver matriculados"
                     className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                   >
                     <span className="material-symbols-outlined text-[1.25rem]">groups</span>
@@ -404,24 +418,31 @@ function GestionCursos() {
                   <button
                     onClick={() => navigate(`/estructura-institucional/cursos/${curso.id}/totalizadora`)}
                     title="Totalizadora"
+                    aria-label="Totalizadora"
                     className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                   >
                     <span className="material-symbols-outlined text-[1.25rem]">title</span>
                   </button>
+                  {puedeEditar && (
                   <button
                     onClick={() => abrirModalEdicion(curso)}
                     className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                     title="Editar"
+                    aria-label="Editar"
                   >
                     <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                   </button>
+                  )}
+                  {puedeEliminar && (
                   <button
                     onClick={() => setCursoAEliminar(curso.id)}
                     className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
                     title="Eliminar"
+                    aria-label="Eliminar"
                   >
                     <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                   </button>
+                  )}
                 </div>
               </div>
             ))}
@@ -435,7 +456,8 @@ function GestionCursos() {
           modoEdicion={modoEdicion}
           form={form}
           errores={errores}
-          orientacionOpciones={orientaciones}
+          // Solo orientaciones activas (más la que el curso ya tiene, para no perderla al editar).
+          orientacionOpciones={orientaciones.filter(o => o.activo || String(o.id) === form.orientacionId)}
           onClose={cerrarModal}
           onGuardar={handleGuardar}
           onChange={handleChange}
@@ -445,8 +467,9 @@ function GestionCursos() {
       {/* Modal confirmación de eliminación */}
       {cursoAEliminar !== null && (
         <ConfirmEliminar
-          titulo="Eliminar Curso"
-          mensaje="¿Estás seguro de que querés eliminar este curso? Esta acción no se puede deshacer."
+          titulo="Dar de baja Curso"
+          mensaje="¿Estás seguro de que querés dar de baja este curso? Dejará de aparecer en los listados, pero se conserva su historial."
+          textoConfirmar="Dar de baja"
           onConfirmar={handleEliminar}
           onCancelar={() => setCursoAEliminar(null)}
         />

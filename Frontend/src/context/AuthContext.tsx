@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
+import { useBusqueda } from '../hooks/useBusqueda';
 import { guardarToken, borrarToken, obtenerToken, EVENTO_SESION_EXPIRADA } from '../services/api';
 import { iniciarSesion, obtenerIdentidad } from '../services/auth';
 import type { Credenciales, UsuarioAutenticado } from '../types/Auth';
@@ -8,6 +10,8 @@ import type { RolSistema } from '../constants/roles';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { mostrarToast } = useToast();
+  const { reiniciarBusquedas } = useBusqueda();
+  const navigate = useNavigate();
   const [usuarioActual, setUsuarioActual] = useState<UsuarioAutenticado | null>(null);
   // Mientras haya un token guardado de una sesión anterior y todavía no se confirmó que sea
   // válido, no se sabe si hay que mostrar el login o la app: bloquea el render de las rutas
@@ -20,6 +24,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const tieneRol = (...roles: RolSistema[]) =>
     usuarioActual !== null && roles.some(rol => usuarioActual.roles.includes(rol));
 
+  const tienePermiso = (codigo: string) =>
+    usuarioActual !== null && usuarioActual.permisos.includes(codigo);
+
   const login = async (credenciales: Credenciales) => {
     const { token, usuario } = await iniciarSesion(credenciales);
     guardarToken(token);
@@ -28,7 +35,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = () => {
     borrarToken();
+    // Nada de la sesión anterior (ciclo elegido, búsquedas) tiene que quedar para el próximo usuario.
+    sessionStorage.clear();
+    reiniciarBusquedas();
     setUsuarioActual(null);
+    // Sin `state`: así el login no "vuelve" a la pantalla de la que se salió.
+    navigate('/login', { replace: true, state: null });
   };
 
   // `apiFetch` ya borró el token y avisó con este evento (ver services/api.ts) ante
@@ -66,6 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         cargando,
         estaAutenticado,
         tieneRol,
+        tienePermiso,
         login,
         logout,
       }}

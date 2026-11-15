@@ -1,46 +1,24 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { useApiFetch } from '../hooks/useApiFetch';
+import { useMatriculadosDeCurso } from '../hooks/useMatriculadosDeCurso';
 import { useBusqueda } from '../hooks/useBusqueda';
-import { nombreCurso, cursoEfectivoDe, type Curso } from '../types/Curso';
-import type { Matricula } from '../types/Matricula';
-import type { Estudiante } from '../types/Estudiante';
-import type { Inscripcion } from '../types/Inscripcion';
-import type { Cursada } from '../types/Cursada';
-import { cicloLectivoActual, type CicloLectivo } from '../types/CicloLectivo';
-import { Buscador } from '../components/elements/Buscador';
+import { nombreCurso, type Curso } from '../types/Curso';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { formatFecha } from '../constants/fechas';
 import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
+import { Buscador } from '../components/elements/Buscador';
 
 function MatriculadosCurso() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
   const { data: cursosData, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/cursos');
-  const { data: matriculasData, loading: loadingMatriculas, error: errorMatriculas } = useApiFetch<Matricula[]>('/matriculas');
-  const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useApiFetch<Estudiante[]>('/estudiantes');
-  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/cursadas');
-  const { data: inscripcionesData, loading: loadingInscripciones, error: errorInscripciones } = useApiFetch<Inscripcion[]>('/inscripciones');
-  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/ciclos-lectivos');
 
   const curso = (cursosData ?? []).find(c => String(c.id) === id);
-  const estudiantes = estudiantesData ?? [];
-  const cursadas = cursadasData ?? [];
-  const inscripciones = inscripcionesData ?? [];
-  const cursos = cursosData ?? [];
-  const cicloActual = cicloLectivoActual(ciclosData ?? []);
 
-  // Un estudiante está matriculado al curso de la cursada de curso más alto a la que está
-  // inscripto (ver cursoEfectivoDe): se recalcula a partir de sus inscripciones vigentes,
-  // no del cursoId guardado en Matricula, para no arrastrar una matrícula de un ciclo
-  // lectivo ya cerrado.
-  const matriculados = (matriculasData ?? [])
-    .filter(m => m.cicloLectivoId === cicloActual?.id)
-    .filter(m => curso !== undefined && cursoEfectivoDe(m.estudianteDni, inscripciones, cursadas, cursos, cicloActual?.id)?.id === curso.id)
-    .map(m => ({ matricula: m, estudiante: estudiantes.find(e => e.dni === m.estudianteDni) }))
-    .filter((x): x is { matricula: Matricula; estudiante: Estudiante } => x.estudiante !== undefined)
-    .sort((a, b) => a.estudiante.apellido.localeCompare(b.estudiante.apellido));
+  // Fuente única: matrículas del ciclo actual con este curso (ver useMatriculadosDeCurso).
+  const { matriculados, loading: loadingMatriculados, error: errorMatriculados } = useMatriculadosDeCurso(curso?.id ?? null);
 
   const { busquedaMatriculados, setBusquedaMatriculados } = useBusqueda();
   const matriculadosFiltrados = matriculados.filter(({ estudiante }) =>
@@ -49,10 +27,8 @@ function MatriculadosCurso() {
 
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  const cargando = loadingCursos || loadingMatriculas || loadingEstudiantes
-    || loadingCursadas || loadingInscripciones || loadingCiclos;
-  const conError = errorCursos || errorMatriculas || errorEstudiantes
-    || errorCursadas || errorInscripciones || errorCiclos;
+  const cargando = loadingCursos || loadingMatriculados;
+  const conError = errorCursos || errorMatriculados;
   if (cargando || conError) return <EstadoCarga loading={cargando} error={conError} />;
 
   if (!curso) {
@@ -102,7 +78,7 @@ function MatriculadosCurso() {
 
       {/* Buscador */}
       {matriculados.length > 0 && (
-        <Buscador value={busquedaMatriculados} onChange={setBusquedaMatriculados} />
+        <Buscador value={busquedaMatriculados} onChange={setBusquedaMatriculados} placeholder="Buscar por nombre o apellido..." />
       )}
 
       {/* Contador */}
@@ -149,6 +125,7 @@ function MatriculadosCurso() {
                       <button
                         onClick={() => navigate(`/estructura-institucional/cursos/${curso.id}/matriculados/${estudiante.id}`)}
                         title="Ver detalle"
+                        aria-label="Ver detalle"
                         className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                       >
                         <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
@@ -184,6 +161,7 @@ function MatriculadosCurso() {
                     <button
                       onClick={() => navigate(`/estructura-institucional/cursos/${curso.id}/matriculados/${estudiante.id}`)}
                       title="Ver detalle"
+                      aria-label="Ver detalle"
                       className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                     >
                       <span className="material-symbols-outlined text-[1.25rem]">visibility</span>

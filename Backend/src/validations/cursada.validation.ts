@@ -30,5 +30,8 @@ export const cursadaCreateSchema = z.object({
 
 export const cursadaUpdateSchema = cursadaCreateSchema.partial();
 
+/** PATCH /:id/cantidad-clases: lo único de la cursada que puede tocar un Docente. */
+export const cantidadClasesSchema = cursadaCreateSchema.pick({ cantidadClases: true });
+
 export type CursadaCreate = z.infer<typeof cursadaCreateSchema>;
 export type CursadaUpdate = z.infer<typeof cursadaUpdateSchema>;

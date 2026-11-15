@@ -1,10 +1,11 @@
+import { useCerrarConEscape } from '../../hooks/useCerrarConEscape';
+import { useAccionUnica } from '../../hooks/useAccionUnica';
 import { useState, useRef, useEffect } from 'react';
-import { useToast } from '../../hooks/useToast';
-import { TOAST } from '../../constants/toastMessages';
 import type { BloqueCursadaForm, ErroresBloqueCursada, ErroresCursada, FormCursada } from '../../types/formTypes/cursadaFormTypes';
 import type { OpcionConLabel } from '../../types/OpcionConLabel';
 import { TIPOS_CURSADA_OPCIONES } from '../../constants/cursadaForm';
 import { DIAS_SEMANA_OPCIONES } from '../../constants/bloqueHorarioForm';
+import { diaLabel, type DiaSemana } from '../../types/BloqueHorario';
 
 interface CursadaModalProps {
   modoEdicion: boolean;
@@ -128,7 +129,7 @@ function DropdownDia({ valor, error, onSelect }: DropdownDiaProps) {
           }`}
         >
           <span style={{ color: valor ? 'var(--on-surface)' : 'var(--on-surface-variant)' }}>
-            {valor || 'Seleccioná un día'}
+            {valor ? diaLabel(valor as DiaSemana) : 'Seleccioná un día'}
           </span>
           <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none transition-transform duration-200 ${open ? 'rotate-180' : ''}`}>
             expand_more
@@ -150,7 +151,7 @@ function DropdownDia({ valor, error, onSelect }: DropdownDiaProps) {
                     valor === d ? 'bg-secondary-container text-on-secondary-container font-semibold' : 'text-on-surface hover:bg-surface-container-high'
                   }`}
                 >
-                  {d}
+                  {diaLabel(d)}
                 </button>
               </li>
             ))}
@@ -177,7 +178,7 @@ function CursadaModal({
   onAgregarBloque,
   onEliminarBloque,
 }: CursadaModalProps) {
-  const { mostrarToast } = useToast();
+  const { enCurso: guardando, ejecutar: ejecutarGuardar } = useAccionUnica(onGuardar);
   const [tipoOpen, setTipoOpen] = useState(false);
   const [bloqueAConfirmar, setBloqueAConfirmar] = useState<number | null>(null);
   const tipoRef = useRef<HTMLDivElement>(null);
@@ -191,7 +192,6 @@ function CursadaModal({
   }, []);
 
   const handleCancelar = () => {
-    mostrarToast(modoEdicion ? TOAST.CANCELANDO_EDICION : TOAST.CANCELANDO_CARGA);
     onClose();
   };
 
@@ -204,18 +204,25 @@ function CursadaModal({
     setTipoOpen(false);
   };
 
+  useCerrarConEscape(handleCancelar);
+
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 cursor-not-allowed">
-      <div className="bg-background rounded-xl border border-outline-variant shadow-md w-full max-w-2xl max-h-[90vh] flex flex-col cursor-auto">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="titulo-CursadaModal"
+        className="bg-background rounded-xl border border-outline-variant shadow-md w-full max-w-2xl max-h-[90vh] flex flex-col cursor-auto">
 
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-outline-variant bg-surface-container rounded-t-xl gap-4 shrink-0">
-          <h2 className="font-headline text-headline-md font-bold text-on-surface">
+          <h2 id="titulo-CursadaModal" className="font-headline text-headline-md font-bold text-on-surface">
             {modoEdicion ? 'Editar Cursada' : 'Nueva Cursada'}
           </h2>
           <button
             onClick={handleCancelar}
             className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors duration-150 shrink-0"
+            aria-label="Cerrar"
           >
             <span className="material-symbols-outlined text-[1.5rem]">close</span>
           </button>
@@ -346,6 +353,7 @@ function CursadaModal({
                             onClick={() => setBloqueAConfirmar(idx)}
                             className="cursor-pointer p-1 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
                             title="Eliminar bloque horario"
+                            aria-label="Eliminar bloque horario"
                           >
                             <span className="material-symbols-outlined text-[1.1rem] leading-none">delete</span>
                           </button>
@@ -422,7 +430,9 @@ function CursadaModal({
         {/* Footer */}
         <div className="flex justify-end px-6 py-4 border-t border-outline-variant bg-surface-container rounded-b-xl shrink-0">
           <button
-            onClick={onGuardar}
+            onClick={ejecutarGuardar}
+            disabled={guardando}
+            aria-busy={guardando}
             className="cursor-pointer px-4 py-2.5 rounded-xl bg-primary text-background font-label text-label-md hover:opacity-90 transition-all duration-200 shadow-sm"
           >
             {modoEdicion ? 'Guardar cambios' : 'Agregar Cursada'}

@@ -1,15 +1,14 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useApiFetch } from '../hooks/useApiFetch';
 import { useBusqueda } from '../hooks/useBusqueda';
-import { nombreCurso, cursoEfectivoDe, type Curso } from '../types/Curso';
-import type { Matricula } from '../types/Matricula';
-import type { Estudiante } from '../types/Estudiante';
+import { useMatriculadosDeCurso } from '../hooks/useMatriculadosDeCurso';
+import { nombreCurso, type Curso } from '../types/Curso';
+import { nombreCicloLectivo } from '../types/CicloLectivo';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
 import type { Inscripcion } from '../types/Inscripcion';
 import type { PeriodoCarga } from '../types/PeriodoCarga';
 import type { CargaIntensificacion } from '../types/CargaIntensificacion';
-import { cicloLectivoActual, nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { Buscador } from '../components/elements/Buscador';
 import { diasHasta } from '../constants/fechas';
@@ -22,25 +21,21 @@ import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
 // "Intensificacion" (no Numerica/Valorativa).
 function Intensificaciones() {
   const { data: cursosData, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/cursos');
-  const { data: matriculasData, loading: loadingMatriculas, error: errorMatriculas } = useApiFetch<Matricula[]>('/matriculas');
-  const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useApiFetch<Estudiante[]>('/estudiantes');
   const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/cursadas');
   const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/materias');
   const { data: inscripcionesData, loading: loadingInscripciones, error: errorInscripciones } = useApiFetch<Inscripcion[]>('/inscripciones');
   const { data: periodosData, loading: loadingPeriodos, error: errorPeriodos } = useApiFetch<PeriodoCarga[]>('/periodos-carga');
   const { data: cargasIntensificacionData, loading: loadingCI, error: errorCI } = useApiFetch<CargaIntensificacion[]>('/cargas-intensificacion');
-  const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/ciclos-lectivos');
 
   const cursos = cursosData ?? [];
-  const estudiantes = estudiantesData ?? [];
   const cursadas = cursadasData ?? [];
   const materias = materiasData ?? [];
   const inscripciones = inscripcionesData ?? [];
   const periodos = periodosData ?? [];
   const cargasIntensificacion = cargasIntensificacionData ?? [];
-  const ciclos = ciclosData ?? [];
 
-  const cicloActual = cicloLectivoActual(ciclos);
+  // Fuente única de matriculados (ciclo actual, sin inactivos ni Desertores/Egresados).
+  const { matriculados: todosLosMatriculados, cicloActual, loading: loadingMatriculados, error: errorMatriculados } = useMatriculadosDeCurso();
   const nombreMateria = (materiaId: number) => materias.find(m => m.id === materiaId)?.nombre ?? '—';
 
   // ── Filtro por curso — dropdown estilo GestionCursos ─────────────────────────
@@ -82,8 +77,10 @@ function Intensificaciones() {
     inscripciones
       .filter(i => {
         if (i.estudianteDni !== dni || i.tipo !== 'Intensifica') return false;
-        const cursadaDeInscripcion = cursadas.find(c => c.id === i.cursadaId);
-        return cursadaDeInscripcion?.cicloLectivoId === cicloActual?.id;
+        // Cuenta si la intensificación se cursa en el ciclo actual (cursada de intensificación);
+        // la cursada original es del ciclo anterior. Sin cursada de intensificación, la original.
+        const cursadaDondeIntensifica = cursadas.find(c => c.id === (i.cursadaIntensificacionId ?? i.cursadaId));
+        return cursadaDondeIntensifica?.cicloLectivoId === cicloActual?.id;
       })
       .map(inscripcion => {
         const cursadaIntensificacion = inscripcion.cursadaIntensificacionId
@@ -92,21 +89,14 @@ function Intensificaciones() {
         return { inscripcion, cursadaIntensificacion };
       });
 
-  // Un estudiante está matriculado al curso de la cursada de curso más alto a la que está
-  // inscripto (ver cursoEfectivoDe): se recalcula siempre a partir de sus inscripciones
-  // vigentes, no del cursoId guardado en Matricula (mismo criterio que en Totalizadora de Cursadas).
   // Por default se muestran los matriculados de todos los cursos (mismo criterio que en Mis
   // Cursadas); el filtro por curso solo acota el listado cuando se elige uno puntual.
-  const matriculados = (matriculasData ?? [])
-    .filter(m => m.cicloLectivoId === cicloActual?.id)
-    .map(m => ({ matricula: m, curso: cursoEfectivoDe(m.estudianteDni, inscripciones, cursadas, cursos, cicloActual?.id) }))
-    .filter((x): x is { matricula: Matricula; curso: Curso } => x.curso !== undefined)
+  const matriculados = todosLosMatriculados
+    .map(({ matricula, estudiante }) => ({ matricula, estudiante, curso: cursos.find(c => c.id === matricula.cursoId) }))
+    .filter((x): x is { matricula: typeof x.matricula; estudiante: typeof x.estudiante; curso: Curso } => x.curso !== undefined)
     .filter(({ curso }) => filtroCurso === '' || curso.id === filtroCurso)
-    .map(({ matricula, curso }) => ({ matricula, curso, estudiante: estudiantes.find(e => e.dni === matricula.estudianteDni) }))
-    .filter((x): x is { matricula: Matricula; curso: Curso; estudiante: Estudiante } => x.estudiante !== undefined)
     // Solo interesan a esta pantalla los matriculados con al menos una inscripción de intensificación.
-    .filter(({ estudiante }) => intensificacionesDelEstudiante(estudiante.dni).length > 0)
-    .sort((a, b) => a.estudiante.apellido.localeCompare(b.estudiante.apellido));
+    .filter(({ estudiante }) => intensificacionesDelEstudiante(estudiante.dni).length > 0);
 
   const { busquedaMatriculados, setBusquedaMatriculados } = useBusqueda();
   const matriculadosFiltrados = matriculados.filter(({ estudiante }) =>
@@ -117,10 +107,10 @@ function Intensificaciones() {
 
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  const cargando = loadingCursos || loadingMatriculas || loadingEstudiantes || loadingCursadas || loadingMaterias
-    || loadingInscripciones || loadingPeriodos || loadingCI || loadingCiclos;
-  const conError = errorCursos || errorMatriculas || errorEstudiantes || errorCursadas || errorMaterias
-    || errorInscripciones || errorPeriodos || errorCI || errorCiclos;
+  const cargando = loadingCursos || loadingMatriculados || loadingCursadas || loadingMaterias
+    || loadingInscripciones || loadingPeriodos || loadingCI;
+  const conError = errorCursos || errorMatriculados || errorCursadas || errorMaterias
+    || errorInscripciones || errorPeriodos || errorCI;
   if (cargando || conError) return <EstadoCarga loading={cargando} error={conError} />;
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -200,8 +190,8 @@ function Intensificaciones() {
 
       {/* Buscador */}
       {matriculados.length > 0 && (
-        <Buscador value={busquedaMatriculados} onChange={setBusquedaMatriculados} />
-      )}
+            <Buscador value={busquedaMatriculados} onChange={setBusquedaMatriculados} placeholder="Buscar por nombre o apellido..." />
+          )}
 
           {/* Contador */}
           <p className="font-body text-body-sm text-on-surface-variant -mt-4">
@@ -255,13 +245,15 @@ function Intensificaciones() {
                           <td colSpan={cantColumnasNotas}></td>
                         </tr>
                         {intensificacionesDelEstudiante(estudiante.dni).map(({ inscripcion, cursadaIntensificacion }) => {
-                          const cursoIntensificacion = cursadaIntensificacion
-                            ? cursos.find(c => c.id === cursadaIntensificacion.cursoId)
+                          // Sin cursada de intensificación se muestra la materia original.
+                          const cursadaMostrada = cursadaIntensificacion ?? cursadas.find(c => c.id === inscripcion.cursadaId);
+                          const cursoIntensificacion = cursadaMostrada
+                            ? cursos.find(c => c.id === cursadaMostrada.cursoId)
                             : undefined;
                           return (
                             <tr key={inscripcion.id} className="hover:bg-surface-container-high transition-colors duration-150">
                               <td className="px-4 py-3 pl-8 font-body text-body-sm text-on-surface whitespace-nowrap">
-                                {cursadaIntensificacion ? nombreMateria(cursadaIntensificacion.materiaId) : '—'}
+                                {cursadaMostrada ? nombreMateria(cursadaMostrada.materiaId) : '—'}
                                 {cursoIntensificacion && (
                                   <span className="text-on-surface-variant"> · {nombreCurso(cursoIntensificacion)}</span>
                                 )}

@@ -5,8 +5,8 @@ import { useToast } from '../hooks/useToast';
 import { useCicloLectivo } from '../hooks/useCicloLectivo';
 import { useAuth } from '../hooks/useAuth';
 import { apiFetch, ApiError } from '../services/api';
-import { GESTION } from '../constants/roles';
-import type { PeriodoCarga } from '../types/PeriodoCarga';
+import { PERMISOS } from '../constants/permisos';
+import { tipoCalificacionLabel, type PeriodoCarga } from '../types/PeriodoCarga';
 import { cicloLectivoActual, nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
 import PeriodoCargaModal from '../components/modals/PeriodoCargaModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
@@ -14,6 +14,7 @@ import EstadoBadge from '../components/elements/EstadoBadge';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
 import { formatFecha, estaVigente } from '../constants/fechas';
+import CicloEnVista from '../components/elements/CicloEnVista';
 
 function GestionPeriodosCarga() {
   const { data: periodosData, setData: setPeriodos, loading: loadingPeriodos, error: errorPeriodos } = useApiFetch<PeriodoCarga[]>('/periodos-carga');
@@ -39,8 +40,11 @@ function GestionPeriodosCarga() {
   const hayPeriodoVigente = periodos.some(p => estaVigente(p.fechaIni, p.fechaFin));
 
   const [periodoAEliminar, setPeriodoAEliminar] = useState<number | null>(null);
-  const { mostrarToast } = useToast();
-  const { tieneRol } = useAuth();
+  const { mostrarToast, mostrarError } = useToast();
+  const { tienePermiso } = useAuth();
+  const puedeCrear = tienePermiso(PERMISOS.PERIODOS_CARGA.crear);
+  const puedeEditar = tienePermiso(PERMISOS.PERIODOS_CARGA.editar);
+  const puedeEliminar = tienePermiso(PERMISOS.PERIODOS_CARGA.eliminar);
 
   const {
     modalAbierto, modoEdicion, idEditando,
@@ -52,7 +56,7 @@ function GestionPeriodosCarga() {
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = async () => {
-    if (!validarForm(periodos) || !cicloActivo || !esCicloActualEfectivo) return;
+    if (!validarForm(periodos, cicloActivo) || !cicloActivo || !esCicloActualEfectivo) return;
 
     const datos = {
       descripcion: form.descripcion,
@@ -80,7 +84,7 @@ function GestionPeriodosCarga() {
         mostrarToast(TOAST.PERIODO_CARGA_CREADO);
       }
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo guardar el período de carga.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo guardar el período de carga.');
     }
   };
 
@@ -93,7 +97,7 @@ function GestionPeriodosCarga() {
       setPeriodos(prev => (prev ?? []).filter(p => p.id !== periodoAEliminar));
       mostrarToast(TOAST.PERIODO_CARGA_ELIMINADO);
     } catch (e) {
-      mostrarToast(e instanceof ApiError ? e.message : 'No se pudo eliminar el período de carga.');
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo eliminar el período de carga.');
     } finally {
       setPeriodoAEliminar(null);
     }
@@ -119,35 +123,30 @@ function GestionPeriodosCarga() {
           <p className="font-body text-body-sm text-on-surface-variant mt-1">
             {cicloActivo
               ? `Períodos de carga de calificaciones y asistencia del ciclo lectivo ${nombreCicloLectivo(cicloActivo)}.`
-              : 'Administra los períodos bimestrales y cuatrimestrales de carga de calificaciones y asistencia.'}
+              : 'Administrá los períodos bimestrales y cuatrimestrales de carga de calificaciones y asistencia.'}
           </p>
         </div>
-        {tieneRol(...GESTION) && (
-          <button
-            onClick={abrirModalNuevo}
-            disabled={!cicloActivo || !esCicloActualEfectivo}
-            title={
-              !cicloActivo
-                ? 'Marcá un ciclo lectivo como activo para crear períodos de carga'
-                : !esCicloActualEfectivo
-                ? 'No se pueden crear períodos de carga en un ciclo lectivo que no es el actual'
-                : undefined
-            }
-            className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:opacity-50"
-          >
-            <span className="material-symbols-outlined text-[1.25rem]">add</span>
-            Nuevo Período de Carga
-          </button>
-        )}
-      </div>
-
-      {/* Aviso de ciclo histórico */}
-      {cicloActivo && !esCicloActualEfectivo && (
-        <div className="flex items-start gap-2 -mt-4 px-4 py-3 rounded-xl border border-outline-variant bg-surface-container font-body text-body-sm text-on-surface-variant">
-          <span className="material-symbols-outlined text-[1.25rem] shrink-0">lock</span>
-          Estás viendo un ciclo lectivo histórico. No se pueden crear, editar ni eliminar períodos de carga para preservar el historial.
+        <div className="flex flex-col items-start sm:items-end gap-3 shrink-0">
+          {cicloActivo && <CicloEnVista ciclo={cicloActivo} soloLectura={!esCicloActualEfectivo} />}
+          {puedeCrear && (
+            <button
+              onClick={abrirModalNuevo}
+              disabled={!cicloActivo || !esCicloActualEfectivo}
+              title={
+                !cicloActivo
+                  ? 'Marcá un ciclo lectivo como activo para crear períodos de carga'
+                  : !esCicloActualEfectivo
+                  ? 'No se pueden crear períodos de carga en un ciclo lectivo que no es el actual'
+                  : undefined
+              }
+              className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:opacity-50"
+            >
+              <span className="material-symbols-outlined text-[1.25rem]">add</span>
+              Nuevo Período de Carga
+            </button>
+          )}
         </div>
-      )}
+      </div>
 
       {/* Contador */}
       <p className="font-body text-body-sm text-on-surface-variant -mt-4">
@@ -188,7 +187,7 @@ function GestionPeriodosCarga() {
                       <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{periodo.descripcion}</td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container text-on-secondary-container">
-                          {periodo.tipo}
+                          {tipoCalificacionLabel(periodo.tipo)}
                         </span>
                       </td>
                       <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{formatFecha(periodo.fechaIni)}</td>
@@ -198,7 +197,8 @@ function GestionPeriodosCarga() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-xs">
-                          <button
+                          {puedeEditar && (
+                          <button aria-label="Editar"
                             onClick={() => abrirModalEdicion(periodo)}
                             disabled={!esCicloActualEfectivo}
                             title={esCicloActualEfectivo ? 'Editar' : 'No se puede editar: ciclo lectivo histórico'}
@@ -206,7 +206,9 @@ function GestionPeriodosCarga() {
                           >
                             <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                           </button>
-                          <button
+                          )}
+                          {puedeEliminar && (
+                          <button aria-label="Eliminar"
                             onClick={() => setPeriodoAEliminar(periodo.id)}
                             disabled={!esCicloActualEfectivo}
                             title={esCicloActualEfectivo ? 'Eliminar' : 'No se puede eliminar: ciclo lectivo histórico'}
@@ -214,6 +216,7 @@ function GestionPeriodosCarga() {
                           >
                             <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                           </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -243,12 +246,13 @@ function GestionPeriodosCarga() {
                   <div className="flex items-center gap-2 flex-wrap">
                     <p className="font-body text-body-sm text-on-surface font-medium">{periodo.descripcion}</p>
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container text-on-secondary-container">
-                      {periodo.tipo}
+                      {tipoCalificacionLabel(periodo.tipo)}
                     </span>
                     {vigente && <EstadoBadge estado="Vigente" />}
                   </div>
                   <div className="flex items-center gap-xs flex-wrap shrink-0">
-                    <button
+                    {puedeEditar && (
+                    <button aria-label="Editar"
                       onClick={() => abrirModalEdicion(periodo)}
                       disabled={!esCicloActualEfectivo}
                       title={esCicloActualEfectivo ? 'Editar' : 'No se puede editar: ciclo lectivo histórico'}
@@ -256,7 +260,9 @@ function GestionPeriodosCarga() {
                     >
                       <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                     </button>
-                    <button
+                    )}
+                    {puedeEliminar && (
+                    <button aria-label="Eliminar"
                       onClick={() => setPeriodoAEliminar(periodo.id)}
                       disabled={!esCicloActualEfectivo}
                       title={esCicloActualEfectivo ? 'Eliminar' : 'No se puede eliminar: ciclo lectivo histórico'}
@@ -264,6 +270,7 @@ function GestionPeriodosCarga() {
                     >
                       <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                     </button>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-center justify-between gap-3 flex-wrap border-t border-outline-variant pt-3 font-body text-xs text-on-surface-variant">

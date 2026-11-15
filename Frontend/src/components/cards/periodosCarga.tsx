@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth';
+import { puedeAccederARuta } from '../../constants/accesos';
 import type { PeriodoCarga } from '../../types/PeriodoCarga';
 import { diasHasta, textoCantidadDias } from '../../constants/fechas';
+import { tipoCalificacionLabel } from '../../types/PeriodoCarga';
 
 export interface PeriodosCargaProps {
   periodos: PeriodoCarga[];
@@ -10,6 +13,8 @@ export interface PeriodosCargaProps {
 
 function PeriodosCarga({ periodos, titulo = "Períodos de Carga Activos" }: PeriodosCargaProps) {
   const [expandido, setExpandido] = useState(true)
+  const { tieneRol } = useAuth();
+  const puedeGestionar = puedeAccederARuta('/seguimiento-evaluacion/periodos-carga', tieneRol);
 
   return (
     <div className="bg-background rounded-xl border border-outline-variant shadow-sm overflow-hidden flex flex-col">
@@ -28,6 +33,7 @@ function PeriodosCarga({ periodos, titulo = "Períodos de Carga Activos" }: Peri
           onClick={() => setExpandido(prev => !prev)}
           className="text-on-secondary-container hover:opacity-70 transition-opacity cursor-pointer flex items-center"
           aria-expanded={expandido}
+          aria-label={expandido ? "Contraer panel" : "Expandir panel"}
         >
           <span className={`material-symbols-outlined text-[1.5rem] transition-transform duration-300 ease-in-out ${expandido ? 'rotate-180' : ''}`}>
             expand_more
@@ -58,7 +64,7 @@ function PeriodosCarga({ periodos, titulo = "Períodos de Carga Activos" }: Peri
                     {periodo.descripcion}
                   </p>
                   <p className="font-body text-body-sm text-on-surface-variant">
-                    Calificación {periodo.tipo}
+                    Calificación {tipoCalificacionLabel(periodo.tipo)}
                   </p>
                 </div>
 
@@ -77,6 +83,7 @@ function PeriodosCarga({ periodos, titulo = "Períodos de Carga Activos" }: Peri
         </ul>
       </div>
 
+      {puedeGestionar && (
       <div className="px-md py-sm bg-surface-container border-t border-outline-variant flex justify-center">
         <Link
           to="/seguimiento-evaluacion/periodos-carga"
@@ -85,6 +92,7 @@ function PeriodosCarga({ periodos, titulo = "Períodos de Carga Activos" }: Peri
           Gestionar períodos
         </Link>
       </div>
+      )}
 
     </div>
   )

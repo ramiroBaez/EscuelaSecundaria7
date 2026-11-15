@@ -10,7 +10,7 @@ function Trayectorias(){
                     Trayectorias Estudiantiles del Sistema de Gestión Institucional - EES 7
                 </h1>
                 <p className="font-body text-body-sm text-on-surface-variant mt-1">
-                    Accede a la gestión de la trayectoria estudiantil para inscribir registrar y/o inscribir a los estudiantes así como para acceder a funcionalidades propias de los egresados.
+                    Accedé a la gestión de la trayectoria estudiantil para registrar e inscribir a los estudiantes, y a las funcionalidades propias de los egresados.
                 </p>
             </div>
 

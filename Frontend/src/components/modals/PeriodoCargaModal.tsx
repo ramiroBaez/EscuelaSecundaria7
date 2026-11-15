@@ -1,8 +1,9 @@
+import { useCerrarConEscape } from '../../hooks/useCerrarConEscape';
+import { useAccionUnica } from '../../hooks/useAccionUnica';
 import { useState, useRef, useEffect } from 'react';
-import { useToast } from '../../hooks/useToast';
-import { TOAST } from '../../constants/toastMessages';
 import type { FormPeriodoCarga, ErroresPeriodoCarga } from '../../types/formTypes/periodoCargaFormTypes';
 import { TIPOS_PERIODO_CARGA_OPCIONES } from '../../constants/periodoCargaForm';
+import { tipoCalificacionLabel, type TipoCalificacion } from '../../types/PeriodoCarga';
 
 interface PeriodoCargaModalProps {
   modoEdicion: boolean;
@@ -21,7 +22,7 @@ function PeriodoCargaModal({
   onGuardar,
   onChange,
 }: PeriodoCargaModalProps) {
-  const { mostrarToast } = useToast();
+  const { enCurso: guardando, ejecutar: ejecutarGuardar } = useAccionUnica(onGuardar);
   const [tipoOpen, setTipoOpen] = useState(false);
   const tipoRef = useRef<HTMLDivElement>(null);
 
@@ -34,7 +35,6 @@ function PeriodoCargaModal({
   }, []);
 
   const handleCancelar = () => {
-    mostrarToast(modoEdicion ? TOAST.CANCELANDO_EDICION : TOAST.CANCELANDO_CARGA);
     onClose();
   };
 
@@ -43,18 +43,25 @@ function PeriodoCargaModal({
     setTipoOpen(false);
   };
 
+  useCerrarConEscape(handleCancelar);
+
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 cursor-not-allowed">
-      <div className="bg-background rounded-xl border border-outline-variant shadow-md w-full max-w-2xl max-h-[90vh] flex flex-col cursor-auto">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="titulo-PeriodoCargaModal"
+        className="bg-background rounded-xl border border-outline-variant shadow-md w-full max-w-2xl max-h-[90vh] flex flex-col cursor-auto">
 
         {/* Header */}
         <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-outline-variant bg-surface-container rounded-t-xl gap-4">
-          <h2 className="font-headline text-headline-md font-bold text-on-surface">
+          <h2 id="titulo-PeriodoCargaModal" className="font-headline text-headline-md font-bold text-on-surface">
             {modoEdicion ? 'Editar Período de Carga' : 'Nuevo Período de Carga'}
           </h2>
           <button
             onClick={handleCancelar}
             className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors duration-150 shrink-0"
+            aria-label="Cerrar"
           >
             <span className="material-symbols-outlined text-[1.5rem]">close</span>
           </button>
@@ -98,7 +105,7 @@ function PeriodoCargaModal({
                 }`}
               >
                 <span style={{ color: form.tipo ? 'var(--on-surface)' : 'var(--on-surface-variant)' }}>
-                  {form.tipo || 'Seleccioná un tipo de calificación'}
+                  {form.tipo ? tipoCalificacionLabel(form.tipo as TipoCalificacion) : 'Seleccioná un tipo de calificación'}
                 </span>
                 <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none transition-transform duration-200 ${tipoOpen ? 'rotate-180' : ''}`}>
                   expand_more
@@ -122,7 +129,7 @@ function PeriodoCargaModal({
                             : 'text-on-surface hover:bg-surface-container-high'
                         }`}
                       >
-                        {t}
+                        {tipoCalificacionLabel(t)}
                       </button>
                     </li>
                   ))}
@@ -191,7 +198,9 @@ function PeriodoCargaModal({
         {/* Footer */}
         <div className="shrink-0 flex justify-end px-6 py-4 border-t border-outline-variant bg-surface-container rounded-b-xl">
           <button
-            onClick={onGuardar}
+            onClick={ejecutarGuardar}
+            disabled={guardando}
+            aria-busy={guardando}
             className="cursor-pointer px-4 py-2.5 rounded-xl bg-primary text-background font-label text-label-md hover:opacity-90 transition-all duration-200 shadow-sm"
           >
             {modoEdicion ? 'Guardar cambios' : 'Agregar Período de Carga'}

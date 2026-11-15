@@ -29,8 +29,16 @@ describe("rol.service", () => {
     await expect(service.getById(99)).rejects.toThrow(NoEncontradoError);
   });
 
+  it("update y remove rechazan renombrar o borrar un rol del sistema (409)", async () => {
+    vi.mocked(prisma.rol.findUnique).mockResolvedValue({ id: 1, nombre: "Administrador" } as never);
+
+    await expect(service.update(1, { nombre: "Admin" })).rejects.toThrow("no se puede renombrar");
+    await expect(service.remove(1)).rejects.toThrow("no se puede eliminar");
+  });
+
   it("create, update y remove delegan en Prisma", async () => {
     const dato = { nombre: "Auxiliar" };
+    vi.mocked(prisma.rol.findUnique).mockResolvedValue({ id: 1, nombre: "Auxiliar" } as never);
     await service.create(dato);
     await service.update(1, dato);
     await service.remove(1);

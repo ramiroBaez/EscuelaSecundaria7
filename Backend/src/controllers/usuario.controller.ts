@@ -12,11 +12,6 @@ export async function getById(req: Request, res: Response) {
   return res.status(200).json(dato);
 }
 
-export async function create(req: Request, res: Response) {
-  const creado = await usuarioService.create(req.body);
-  return res.status(201).json(creado);
-}
-
 export async function update(req: Request, res: Response) {
   const id = Number(req.params.id);
   const actualizado = await usuarioService.update(id, req.body);

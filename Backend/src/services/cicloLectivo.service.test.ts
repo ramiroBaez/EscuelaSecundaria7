@@ -54,7 +54,16 @@ describe("cicloLectivo.service", () => {
     expect(update).toHaveBeenCalledWith({ where: { id: 3 }, data: { actual: true } });
   });
 
+  it("remove rechaza borrar el ciclo lectivo actual (409)", async () => {
+    vi.mocked(prisma.cicloLectivo.findUnique).mockResolvedValue({ id: 3, actual: true } as never);
+
+    await expect(service.remove(3)).rejects.toThrow("No se puede eliminar el ciclo lectivo actual");
+    expect(remove).not.toHaveBeenCalled();
+  });
+
   it("desactivar marca actual: false y remove borra por id", async () => {
+    vi.mocked(prisma.cicloLectivo.findUnique).mockResolvedValue({ id: 3, actual: false } as never);
+
     await service.desactivar(3);
     await service.remove(3);
 

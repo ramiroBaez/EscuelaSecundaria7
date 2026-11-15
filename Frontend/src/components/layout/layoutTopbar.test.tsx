@@ -26,10 +26,10 @@ describe('components/layout Topbar y Layout', () => {
     mockMatchMedia();
   });
 
-  it('Topbar renderiza nombreEscuela, controles de tema/tamaño de letra y menú de usuario', () => {
+  it('Topbar renderiza controles de tema/tamaño de letra y menú de usuario', () => {
     const { authValue } = renderConAuth(
       <Routes>
-        <Route path="/" element={<Topbar nombreEscuela="EES N°7" />} />
+        <Route path="/" element={<Topbar />} />
         <Route path="/mi-perfil" element={<div>Página Perfil</div>} />
       </Routes>,
       { roles: ['Administrador'] },

@@ -1,6 +1,6 @@
+import { useCerrarConEscape } from '../../hooks/useCerrarConEscape';
+import { useAccionUnica } from '../../hooks/useAccionUnica';
 import { useState, useRef, useEffect } from 'react';
-import { useToast } from '../../hooks/useToast';
-import { TOAST } from '../../constants/toastMessages';
 import type { ErroresBloqueLibre, FormPersonal, ErroresPrincipalesPersonal, ErroresHorario, HorarioForm } from '../../types/formTypes/personalFormTypes';
 import type { OpcionConLabel } from '../../types/OpcionConLabel';
 import { TIPO_CARGO_OPCIONES } from '../../constants/cargoJerarquia';
@@ -8,6 +8,7 @@ import { SITUACION_REVISTA_OPCIONES } from '../../constants/personalForm';
 import { situacionRevistaLabel, type SituacionRevista } from '../../types/AsignacionHoraria';
 import { DIAS_SEMANA_OPCIONES } from '../../constants/bloqueHorarioForm';
 import { normalizarBusqueda as norm } from '../../constants/normalizarTexto';
+import { diaLabel, type DiaSemana } from '../../types/BloqueHorario';
 
 type CamposEscalaresHorario = 'tipoCargo' | 'situacionRevista' | 'fechaIni' | 'fechaFin';
 
@@ -31,6 +32,10 @@ interface PersonalModalProps {
   onDiasBloqueLibreChange: (horarioIdx: number, bloqueIdx: number, dias: string[]) => void;
   onAgregarBloqueLibre: (horarioIdx: number) => void;
   onEliminarBloqueLibre: (horarioIdx: number, bloqueIdx: number) => void;
+  /** Alta con cuenta de usuario: si se pasa, se muestra el campo de contraseña inicial. */
+  contrasenia?: string;
+  onContrasenia?: (valor: string) => void;
+  errorContrasenia?: string;
 }
 
 interface DropdownCampoProps {
@@ -247,6 +252,7 @@ function ComboBoxMultiple({ label, valores, opciones, placeholder, sinResultados
                 onClick={() => onToggle(Number(o.id))}
                 className="cursor-pointer p-1 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
                 title="Quitar"
+                aria-label="Quitar"
               >
                 <span className="material-symbols-outlined text-[1.1rem] leading-none">close</span>
               </button>
@@ -331,7 +337,7 @@ function SelectorDias({ valores, error, onChange }: SelectorDiasProps) {
                 : 'border-outline-variant text-on-surface-variant hover:bg-surface-container-high'
             }`}
           >
-            {dia}
+            {diaLabel(dia as DiaSemana)}
           </button>
         ))}
         <button
@@ -368,29 +374,38 @@ function PersonalModal({
   onDiasBloqueLibreChange,
   onAgregarBloqueLibre,
   onEliminarBloqueLibre,
+  contrasenia,
+  onContrasenia,
+  errorContrasenia,
 }: PersonalModalProps) {
+  const { enCurso: guardando, ejecutar: ejecutarGuardar } = useAccionUnica(onGuardar);
   const [horarioAConfirmar, setHorarioAConfirmar] = useState<number | null>(null);
   const [bloqueAConfirmar, setBloqueAConfirmar] = useState<string | null>(null);
-  const { mostrarToast } = useToast();
 
   const handleCancelar = () => {
-    mostrarToast(modoEdicion ? TOAST.CANCELANDO_EDICION : TOAST.CANCELANDO_CARGA);
     onClose();
   };
+
+  useCerrarConEscape(handleCancelar);
 
   return (
     <div className="fixed inset-0 bg-black/50 z-[9999] flex items-center justify-center p-4 cursor-not-allowed">
 
-      <div className="bg-background border border-outline-variant w-full max-w-2xl rounded-xl shadow-md cursor-auto max-h-[90vh] flex flex-col">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="titulo-PersonalModal"
+        className="bg-background border border-outline-variant w-full max-w-2xl rounded-xl shadow-md cursor-auto max-h-[90vh] flex flex-col">
 
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-outline-variant bg-surface-container rounded-t-xl gap-4 shrink-0">
-          <h3 className="font-headline text-headline-md font-bold text-on-surface">
+          <h3 id="titulo-PersonalModal" className="font-headline text-headline-md font-bold text-on-surface">
             {modoEdicion ? 'Editar personal' : 'Nuevo personal'}
           </h3>
           <button
             onClick={handleCancelar}
             className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors duration-150 shrink-0"
+            aria-label="Cerrar"
           >
             <span className="material-symbols-outlined text-[1.5rem]">close</span>
           </button>
@@ -472,6 +487,22 @@ function PersonalModal({
               </div>
             </div>
 
+            {onContrasenia && !modoEdicion && (
+              <div className="flex flex-col gap-1.5">
+                <label className="font-label text-label-md text-on-surface-variant">Contraseña inicial</label>
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  value={contrasenia ?? ''}
+                  onChange={e => onContrasenia(e.target.value)}
+                  placeholder="Mínimo 8 caracteres"
+                  style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
+                  className={`w-full px-3 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${errorContrasenia ? 'border-error' : 'border-outline-variant'}`}
+                />
+                {errorContrasenia && <p className="font-body text-xs text-error">{errorContrasenia}</p>}
+              </div>
+            )}
+
             <div className="flex flex-col gap-1.5">
               <label className="font-label text-label-md text-on-surface-variant">CUIL</label>
               <input
@@ -532,6 +563,7 @@ function PersonalModal({
                           onClick={() => setHorarioAConfirmar(idx)}
                           className="cursor-pointer p-1 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
                           title="Eliminar asignación"
+                          aria-label="Eliminar asignación"
                         >
                           <span className="material-symbols-outlined text-[1.1rem] leading-none">delete</span>
                         </button>
@@ -681,6 +713,7 @@ function PersonalModal({
                                     onClick={() => setBloqueAConfirmar(claveConfirmar)}
                                     className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
                                     title="Eliminar bloque horario"
+                                    aria-label="Eliminar bloque horario"
                                   >
                                     <span className="material-symbols-outlined text-[1.1rem] leading-none">delete</span>
                                   </button>
@@ -735,7 +768,9 @@ function PersonalModal({
         {/* Footer */}
         <div className="flex justify-end px-6 py-4 border-t border-outline-variant bg-surface-container rounded-b-xl shrink-0">
           <button
-            onClick={onGuardar}
+            onClick={ejecutarGuardar}
+            disabled={guardando}
+            aria-busy={guardando}
             className="cursor-pointer px-4 py-2.5 rounded-xl bg-primary text-background font-label text-label-md hover:opacity-90 transition-all duration-200 shadow-sm"
           >
             {modoEdicion ? 'Guardar cambios' : 'Crear personal'}

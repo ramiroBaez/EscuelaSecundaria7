@@ -10,7 +10,9 @@ export const idParamSchema = z.object({
   id: z.coerce
     .number()
     .int("El id debe ser un número entero")
-    .positive("El id debe ser un número positivo"),
+    .positive("El id debe ser un número positivo")
+    // Int de Postgres (32 bits): un id mayor haría fallar la consulta con un 500.
+    .max(2147483647, "El id es demasiado grande"),
 });
 
 export type IdParam = z.infer<typeof idParamSchema>;
@@ -25,7 +27,8 @@ export const fechaSchema = (campo: string) =>
 export const horaSchema = (campo: string) =>
   z.iso.time({ precision: -1, error: `${campo} debe tener el formato HH:mm` });
 
-export const emailSchema = z.email("El email no tiene un formato válido");
+/** Email normalizado a minúsculas: así "Ana@x.com" y "ana@x.com" son la misma cuenta. */
+export const emailSchema = z.email("El email no tiene un formato válido").toLowerCase();
 
 /** Nivel (año) de un curso o una materia: de 1 a 6. */
 export const nivelSchema = z

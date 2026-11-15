@@ -41,17 +41,12 @@ describe("usuario.service", () => {
     });
   });
 
-  it("create hashea la contraseña y omite contrasenia en la respuesta", async () => {
-    await service.create({ personalId: 2, contrasenia: "Clave1234", activo: true });
-
-    const arg = create.mock.calls[0][0];
-    expect(arg.omit).toEqual({ contrasenia: true });
-    expect(arg.include).toEqual({ personal: true });
-    expect(arg.data.contrasenia).not.toBe("Clave1234");
-    expect(await bcrypt.compare("Clave1234", arg.data.contrasenia)).toBe(true);
+  it("no expone alta: un usuario sin roles viola la multiplicidad 1..* (el alta va por auth/register)", () => {
+    expect("create" in service).toBe(false);
   });
 
   it("update con contraseña nueva la re-hashea; sin contraseña no la toca", async () => {
+    findUnique.mockResolvedValue({ id: 5, activo: true, roles: [{ nombre: "Docente" }] } as never);
     await service.update(5, { activo: true });
     expect(update.mock.calls[0][0].data).toEqual({ activo: true });
 
@@ -62,7 +57,22 @@ describe("usuario.service", () => {
     expect(await bcrypt.compare("NuevaClave1", dataConPass.contrasenia as string)).toBe(true);
   });
 
+  it("desactivar rechaza dar de baja al último Administrador activo (409)", async () => {
+    findUnique.mockResolvedValue({ id: 7, activo: true, roles: [{ nombre: "Administrador" }] } as never);
+    vi.mocked(prisma.usuario.count).mockResolvedValue(0);
+
+    await expect(service.desactivar(7)).rejects.toThrow("sin un Administrador activo");
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("update con rolIds inexistentes responde 400", async () => {
+    vi.mocked(prisma.rol.findMany).mockResolvedValue([{ id: 1, nombre: "Docente" }] as never);
+
+    await expect(service.update(5, { rolIds: [1, 99] })).rejects.toThrow("Uno o más roles no existen");
+  });
+
   it("desactivar realiza baja lógica (activo: false) sin borrar", async () => {
+    findUnique.mockResolvedValue({ id: 7, activo: true, roles: [{ nombre: "Docente" }] } as never);
     await service.desactivar(7);
 
     expect(update).toHaveBeenCalledWith({
@@ -75,6 +85,7 @@ describe("usuario.service", () => {
   });
 
   it("remove realiza borrado físico omitiendo contrasenia", async () => {
+    findUnique.mockResolvedValue({ id: 7, activo: true, roles: [{ nombre: "Docente" }] } as never);
     await service.remove(7);
 
     expect(remove).toHaveBeenCalledWith({

@@ -9,7 +9,7 @@ function Seguimiento() {
                     Seguimiento y Evaluación - EES 7
                 </h1>
                 <p className="font-body text-body-sm text-on-surface-variant mt-1">
-                    Accede a las herramientas de monitoreo para gestionar el rendimiento académico, instancias de evaluación y los estados de regularidad de los estudiantes.
+                    Accedé a las herramientas de monitoreo para gestionar el rendimiento académico, instancias de evaluación y los estados de regularidad de los estudiantes.
                 </p>
             </div>
 

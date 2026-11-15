@@ -119,7 +119,8 @@ Son cosas del sistema, no del dominio. Por eso no aparecen en el diagrama.
 - La regla `1..*` de **ContactoEmergencia** se aplica sobre los contactos **activos**: el alta de estudiante exige al menos uno, y no se puede dar de baja ni borrar el último.
 
 ### Atributos y valores
-- `/edad` es derivado, pero se **guarda** y la API lo exige. Siempre se calcula a partir de `fechaNacimiento` (`calcularEdad` en `Frontend/src/constants/fechas.ts`) y nunca se le pide al usuario.
+- `/edad` es derivado, pero se **guarda**. La API no lo recibe: el backend lo calcula siempre a partir de `fechaNacimiento` al dar de alta o editar (`calcularEdad` en `Backend/src/utils/fechas.ts`), y el front lo vuelve a calcular al mostrarlo.
+- Las notas y cargas son **anulables**: `CargaNumerica.calificacion` e `inasistencias`, `CargaValorativa.calificacion` e `inasistencias`, `Inscripcion.notaFinal` e `InscripcionMesa.nota` pueden ser `null` (todavía sin cargar). Las numéricas van de 0 a 10; la calificación numérica admite decimales (es `float`).
 - `AsignacionHoraria.fechaFin` es opcional en la base: `null` significa que la asignación sigue vigente.
 - Los enums con espacios usan `@map` en Prisma (por ejemplo, `TitularInterino @map("Titular Interino")`). `@map` solo cambia el valor guardado en la columna: **la API y el front trabajan con la clave sin espacios** (`TitularInterino`, `AsistenciaCompleta`, …) y el front la muestra con etiquetas legibles (`situacionRevistaLabel`, `tipoAsistenciaLabel`).
 - `Nivel` se guarda como `Int` del 1 al 6.
@@ -130,9 +131,18 @@ Son cosas del sistema, no del dominio. Por eso no aparecen en el diagrama.
 
 ### Asignaciones horarias
 - **Profesor**: no tiene materia ni cursos propios. Lo que dicta (curso y materia) sale de la cursada de sus bloques horarios, que son opcionales; si tiene bloques, todos tienen que ser de cursadas. `alcance.service.ts` acota sus datos por esas cursadas.
-- Al editar un personal, sus asignaciones se sincronizan por id (`sincronizarAsignaciones` en `Frontend/src/services/asignaciones.ts`): se actualizan en el lugar en vez de borrarse y recrearse, así no se pierden las coberturas.
+- Al editar un personal, sus asignaciones se reemplazan en **un solo pedido transaccional** (`PUT /api/personal/:id/asignaciones`): las que traen id se actualizan en el lugar (así no se pierden las coberturas), las nuevas se crean y las que ya no están se borran.
+- Una suplencia (`titularId`) tiene que cubrir a una asignación que no sea a su vez suplente, y sus fechas tienen que caer dentro de las del titular. Solo se asignan cargos a personal activo.
 - **Preceptor**: los cursos a cargo se guardan en una tabla intermedia (`cursos` en la asignación, `preceptores` en el curso) para conservar el historial. El service garantiza que en cada curso haya **a lo sumo un preceptor vigente** a la vez; un suplente que cubre al titular no cuenta como un segundo preceptor.
 - Cobertura: `titularId` / `titular` / `suplentes`, los mismos nombres que los roles del diagrama.
+
+### Restricciones únicas y reglas validadas por el backend
+- Únicas en la base (migración `restricciones_unicas`): `Inscripcion(estudianteDni, cursadaId)`, las tres cargas `(inscripcionId, periodoCargaId)`, `AsistenciaInstitucional(estudianteDni, fecha)`, `InscripcionMesa(mesaId, estudianteDni)`, `Cursada(cursoId, materiaId, cicloLectivoId)`, `Personal.dni` y un índice parcial que garantiza **un único ciclo `actual`**.
+- **Cargas**: el período tiene que ser del mismo tipo que la carga y del ciclo de la cursada (en una intensificación, el de la cursada donde se intensifica); al crearla, hoy tiene que estar dentro de las fechas del período.
+- **Inscripción**: el estudiante tiene que estar activo, no ser Egresado ni Desertor y estar matriculado en el ciclo. `Intensifica` si y solo si tiene `cursadaIntensificacionId`, distinta de `cursadaId`.
+- **Inscripción a mesa**: respeta el cupo, la fecha de inscripción no supera la de la mesa y la nota solo se carga si asistió.
+- **Cursada**: materia del mismo nivel que el curso, curso y materia activos y aula habilitada.
+- El ciclo lectivo actual no se puede borrar.
 
 ### Fuera del dominio: autorización
 - **Permiso** y la relación **Rol — Permiso** son restricciones de rutas y de lo que se muestra en pantalla, no conceptos del dominio. Están en `Backend/src/constants/permisos.ts` y `roles.ts` y en la tabla `Permiso`. Ver `Documentacion/06 - Matriz de Permisos`.

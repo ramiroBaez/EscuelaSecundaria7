@@ -9,6 +9,11 @@ import MetricaCard from './metricaCard';
 import type { Permiso } from '../../types/Permiso';
 import type { RolDetalle } from '../../types/Rol';
 import type { PeriodoCarga } from '../../types/PeriodoCarga';
+import { AuthContext } from '../../hooks/useAuth';
+import { crearAuthFalso } from '../../test/helpers';
+
+// "Gestionar períodos" y "Revisar" se muestran solo a quien puede entrar a esas pantallas.
+const authAdministrador = crearAuthFalso(['Administrador']);
 
 function MostrarUbicacion() {
   const loc = useLocation();
@@ -73,9 +78,9 @@ describe('components/cards', () => {
 
   it('PeriodosCarga muestra estado vacío, días restantes ("Hoy" o cantidad) y alterna expandido', () => {
     const { rerender } = render(
-      <MemoryRouter>
+      <AuthContext.Provider value={authAdministrador}><MemoryRouter>
         <PeriodosCarga periodos={[]} />
-      </MemoryRouter>,
+      </MemoryRouter></AuthContext.Provider>,
     );
 
     expect(screen.getByText('No hay períodos de carga activos actualmente.')).toBeInTheDocument();
@@ -103,14 +108,14 @@ describe('components/cards', () => {
     ];
 
     rerender(
-      <MemoryRouter>
+      <AuthContext.Provider value={authAdministrador}><MemoryRouter>
         <PeriodosCarga periodos={periodos} titulo="Mis Períodos" />
-      </MemoryRouter>,
+      </MemoryRouter></AuthContext.Provider>,
     );
 
     expect(screen.getByText('Mis Períodos')).toBeInTheDocument();
     expect(screen.getByText('1er Cuatrimestre')).toBeInTheDocument();
-    expect(screen.getByText('Calificación Numerica')).toBeInTheDocument();
+    expect(screen.getByText('Calificación Numérica')).toBeInTheDocument();
     expect(screen.getByText('Hoy')).toBeInTheDocument();
     expect(screen.getByText('Cierre Anual')).toBeInTheDocument();
     expect(screen.getByText('5 días')).toBeInTheDocument();
@@ -127,33 +132,33 @@ describe('components/cards', () => {
 
   it('AlertasRegularidad formatea singular/plural/cero y navega con filtroEstado Libre', () => {
     const { rerender } = render(
-      <MemoryRouter initialEntries={['/']}>
+      <AuthContext.Provider value={authAdministrador}><MemoryRouter initialEntries={['/']}>
         <Routes>
           <Route path="/" element={<AlertasRegularidad casosLibres={0} />} />
           <Route path="/trayectorias-estudiantiles/estudiantes" element={<MostrarUbicacion />} />
         </Routes>
-      </MemoryRouter>,
+      </MemoryRouter></AuthContext.Provider>,
     );
 
     expect(screen.getByText('Sin Casos')).toBeInTheDocument();
 
     rerender(
-      <MemoryRouter initialEntries={['/']}>
+      <AuthContext.Provider value={authAdministrador}><MemoryRouter initialEntries={['/']}>
         <Routes>
           <Route path="/" element={<AlertasRegularidad casosLibres={1} />} />
           <Route path="/trayectorias-estudiantiles/estudiantes" element={<MostrarUbicacion />} />
         </Routes>
-      </MemoryRouter>,
+      </MemoryRouter></AuthContext.Provider>,
     );
     expect(screen.getByText('1 Caso')).toBeInTheDocument();
 
     rerender(
-      <MemoryRouter initialEntries={['/']}>
+      <AuthContext.Provider value={authAdministrador}><MemoryRouter initialEntries={['/']}>
         <Routes>
           <Route path="/" element={<AlertasRegularidad casosLibres={3} />} />
           <Route path="/trayectorias-estudiantiles/estudiantes" element={<MostrarUbicacion />} />
         </Routes>
-      </MemoryRouter>,
+      </MemoryRouter></AuthContext.Provider>,
     );
     expect(screen.getByText('3 Casos')).toBeInTheDocument();
 

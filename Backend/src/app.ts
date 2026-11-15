@@ -22,6 +22,7 @@ import orientacionRoutes from "./routes/orientacion.routes";
 import periodoCargaRoutes from "./routes/periodoCarga.routes";
 import permisoRoutes from "./routes/permiso.routes";
 import personalRoutes from "./routes/personal.routes";
+import reportesRoutes from "./routes/reportes.routes";
 import rolRoutes from "./routes/rol.routes";
 import usuarioRoutes from "./routes/usuario.routes";
 import authRoutes from "./routes/auth.routes";
@@ -76,6 +77,7 @@ app.use("/api/orientaciones", orientacionRoutes);
 app.use("/api/periodos-carga", periodoCargaRoutes);
 app.use("/api/permisos", permisoRoutes);
 app.use("/api/personal", personalRoutes);
+app.use("/api/reportes", reportesRoutes);
 app.use("/api/roles", rolRoutes);
 app.use("/api/usuarios", usuarioRoutes);
 

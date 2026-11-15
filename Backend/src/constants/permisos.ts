@@ -41,6 +41,7 @@ export const PERMISOS = {
   PERIODOS_CARGA:              { ver: "p77", crear: "p78", editar: "p79", eliminar: "p80"  },
   PERMISOS:                    { ver: "p81", crear: "p82", editar: "p83", eliminar: "p84"  },
   PERSONAL:                    { ver: "p89", crear: "p90", editar: "p91", eliminar: "p92"  },
+  REPORTES:                    { ver: "p101", crear: "p102", editar: "p103", eliminar: "p104" },
   ROLES:                       { ver: "p93", crear: "p94", editar: "p95", eliminar: "p96"  },
   USUARIOS:                    { ver: "p97", crear: "p98", editar: "p99", eliminar: "p100" },
 } as const;
@@ -75,6 +76,7 @@ const ENTIDADES: Record<ClaveRecurso, string> = {
   PERIODOS_CARGA: "Períodos de Carga",
   PERMISOS: "Permisos",
   PERSONAL: "Personal",
+  REPORTES: "Reportes",
   ROLES: "Roles",
   USUARIOS: "Usuarios",
 };

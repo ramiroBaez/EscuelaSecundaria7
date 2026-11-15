@@ -13,12 +13,13 @@ const cursoListadoInclude = {
 
 /**
  * Relaciones cargadas en el DETALLE (getById):
- * padre + listas de hijos (1:N y N:M).
+ * padre + cursadas y preceptores. NO se incluyen matrículas: el Docente y el
+ * Preceptor tienen `ver` de cursos y verían las de cualquier curso. Se consultan
+ * por `/matriculas`, que sí aplica el alcance.
  */
 const cursoDetalleInclude = {
   orientacion: true,
   cursadas: true,
-  matriculas: true,
   preceptores: true,
 } satisfies Prisma.CursoInclude;
 

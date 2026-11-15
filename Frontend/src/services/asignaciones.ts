@@ -38,31 +38,23 @@ async function resolverBloques(horario: HorarioForm, bloques: BloqueHorario[]): 
 }
 
 /**
- * Sincroniza las asignaciones horarias de una persona con las del formulario, por id:
- * - las existentes que ya no están en el formulario se borran;
- * - las que siguen (traen `id`) se actualizan en el lugar, así conservan su id y con él las
- *   coberturas (`titular` / `suplentes`) que las referencian;
- * - las filas nuevas (sin `id`) se crean.
+ * Reemplaza las asignaciones horarias de una persona con las del formulario en UN solo
+ * pedido transaccional (`PUT /personal/:id/asignaciones`): las que traen `id` se actualizan
+ * (conservan las coberturas que las referencian), las nuevas se crean y las que ya no están
+ * se eliminan. Si algo falla, el back no aplica nada.
  * Devuelve las asignaciones resultantes de la persona.
  */
 export async function sincronizarAsignaciones(
   personalId: number,
-  existentes: AsignacionHoraria[],
   horarios: HorarioForm[],
   bloques: BloqueHorario[],
 ): Promise<AsignacionHoraria[]> {
-  // Primero los borrados, para liberar los cursos de un preceptor que se reasignan en el formulario.
-  const idsEnFormulario = new Set(horarios.map(h => h.id).filter(id => id !== undefined));
-  for (const asignacion of existentes.filter(a => !idsEnFormulario.has(a.id))) {
-    await apiFetch(`/asignaciones-horarias/${asignacion.id}`, { method: 'DELETE' });
-  }
-
-  const resultantes: AsignacionHoraria[] = [];
+  const asignaciones = [];
   for (const horario of horarios) {
     const bloqueHorarioIds = await resolverBloques(horario, bloques);
     // No se manda `titularId`: la cobertura no se edita desde este formulario y se conserva.
-    const cuerpo = JSON.stringify({
-      personalId,
+    asignaciones.push({
+      ...(horario.id !== undefined ? { id: horario.id } : {}),
       tipoCargo: horario.tipoCargo,
       situacionRevista: horario.situacionRevista,
       fechaIni: horario.fechaIni,
@@ -70,10 +62,9 @@ export async function sincronizarAsignaciones(
       bloqueHorarioIds,
       cursoIds: horario.tipoCargo === 'Preceptor' ? horario.cursoIds : [],
     });
-    const guardada = horario.id !== undefined
-      ? await apiFetch<AsignacionHoraria>(`/asignaciones-horarias/${horario.id}`, { method: 'PUT', body: cuerpo })
-      : await apiFetch<AsignacionHoraria>('/asignaciones-horarias', { method: 'POST', body: cuerpo });
-    resultantes.push(guardada);
   }
-  return resultantes;
+  return apiFetch<AsignacionHoraria[]>(`/personal/${personalId}/asignaciones`, {
+    method: 'PUT',
+    body: JSON.stringify({ asignaciones }),
+  });
 }

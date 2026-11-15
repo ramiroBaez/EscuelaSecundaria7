@@ -27,7 +27,7 @@ describe("cargaIntensificacion.service", () => {
     await service.getAll(alcanceProfesor);
 
     expect(findMany).toHaveBeenCalledWith({
-      where: { inscripcion: { cursadaId: { in: [10] } } },
+      where: { inscripcion: { OR: [{ cursadaId: { in: [10] } }, { cursadaIntensificacionId: { in: [10] } }] } },
       include: { inscripcion: true, periodoCarga: true },
     });
   });
@@ -52,6 +52,21 @@ describe("cargaIntensificacion.service", () => {
 
   it("create, update y remove operan sobre Prisma cuando está en alcance", async () => {
     findFirst.mockResolvedValue({ id: 5 } as never);
+
+    // Reglas de la carga: período del mismo tipo, del ciclo de la cursada y abierto hoy.
+    vi.mocked(prisma.periodoCarga.findUnique).mockResolvedValue({
+      id: 2,
+      descripcion: "Período de prueba",
+      tipo: "Intensificacion",
+      cicloLectivoId: 3,
+      fechaIni: "2000-01-01",
+      fechaFin: "2999-12-31",
+    } as never);
+    vi.mocked(prisma.inscripcion.findUnique).mockResolvedValue({
+      id: 1,
+      cursada: { id: 10, cicloLectivoId: 3 },
+      cursadaIntensificacion: { id: 30, cicloLectivoId: 3 },
+    } as never);
 
     await service.create({
       inscripcionId: 1,

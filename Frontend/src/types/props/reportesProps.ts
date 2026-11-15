@@ -5,7 +5,7 @@ export const modulesData: Module[] = [
         id: 1,
         icono: "assignment",
         titulo: "Boletines",
-        descripcion: "Reporte de boletines",
+        descripcion: "Boletín de notas de un estudiante por ciclo lectivo",
         url: "/reportes-estadisticas/boletines"
 
     },
@@ -13,14 +13,14 @@ export const modulesData: Module[] = [
         id: 2,
         icono: "file_export",
         titulo: "Certificados",
-        descripcion: "Reporte de certificados",
+        descripcion: "Certificado de alumno regular y constancia de analítico en trámite",
         url: "/reportes-estadisticas/certificados"
     },
     {
         id: 3,
         icono: "query_stats",
-        titulo: "Metricas",
-        descripcion: "Reporte de metricas",
+        titulo: "Métricas",
+        descripcion: "Matrícula, aprobación por materia, libres e inasistencias",
         url: "/reportes-estadisticas/metricas"
     }
 ];
