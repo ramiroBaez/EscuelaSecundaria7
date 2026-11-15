@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useApiFetch } from '../hooks/useApiFetch';
 import type { Estudiante } from '../types/Estudiante';
 import { nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
+import { imprimirConTitulo } from '../services/imprimir';
 import type { Boletin } from '../types/Reportes';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import Imprimible from '../components/elements/Imprimible';
@@ -64,7 +65,9 @@ function ReporteBoletines() {
           </div>
           <div>
             <button
-              onClick={() => window.print()}
+              onClick={() => imprimirConTitulo(
+                `Boletín ${nombreCicloLectivo(boletin.cicloLectivo)} - ${boletin.estudiante.apellido} ${boletin.estudiante.nombre} - DNI ${boletin.estudiante.dni}`
+              )}
               className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shadow-sm"
             >
               <span className="material-symbols-outlined text-[1.25rem]">print</span>

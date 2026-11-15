@@ -5,6 +5,7 @@ import { nombreCicloLectivo } from '../../types/CicloLectivo';
 import type { DatosCertificado } from '../../types/Reportes';
 import { formatFecha } from '../../constants/fechas';
 import Imprimible from '../elements/Imprimible';
+import { imprimirConTitulo } from '../../services/imprimir';
 
 export type TipoCertificado = 'regular' | 'analitico';
 
@@ -138,7 +139,9 @@ function CertificadoModal({ tipo, estudiante, onClose }: CertificadoModalProps) 
             Cerrar
           </button>
           <button
-            onClick={() => window.print()}
+            onClick={() => imprimirConTitulo(
+              `${TITULOS[tipo]} - ${estudiante.apellido} ${estudiante.nombre} - DNI ${estudiante.dni}`
+            )}
             disabled={!puedeImprimir}
             className="cursor-pointer flex items-center gap-xs px-4 py-2.5 rounded-xl bg-primary text-background font-label text-label-md hover:opacity-90 transition-all duration-200 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
