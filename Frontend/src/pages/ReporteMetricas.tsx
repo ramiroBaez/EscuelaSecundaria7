@@ -1,7 +1,7 @@
-import { useState } from 'react';
 import { useApiFetch } from '../hooks/useApiFetch';
+import { useCicloLectivo } from '../hooks/useCicloLectivo';
 import { nombreCurso } from '../types/Curso';
-import { nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
+import { nombreCicloLectivo } from '../types/CicloLectivo';
 import type { Metricas } from '../types/Reportes';
 import EstadoCarga from '../components/elements/EstadoCarga';
 
@@ -31,16 +31,14 @@ function Indicador({ titulo, valor, detalle }: { titulo: string; valor: string |
   );
 }
 
-// Métricas del ciclo lectivo: matrícula por curso, % de aprobación por materia, libres e
-// inasistencias promedio. Datos de `GET /api/reportes/metricas`.
+// Métricas del ciclo lectivo ACTIVO de la sesión: matrícula por curso, % de aprobación por
+// materia, libres e inasistencias promedio. Datos de `GET /api/reportes/metricas`. El ciclo no se
+// cambia desde acá: se elige en Estructura institucional > Ciclos lectivos.
 function ReporteMetricas() {
-  const [cicloId, setCicloId] = useState('');
-  const { data: ciclosData } = useApiFetch<CicloLectivo[]>('/ciclos-lectivos');
+  const { cicloLectivoActivoId } = useCicloLectivo();
   const { data: metricas, loading, error } = useApiFetch<Metricas>(
-    `/reportes/metricas${cicloId ? `?cicloLectivoId=${cicloId}` : ''}`
+    `/reportes/metricas${cicloLectivoActivoId !== null ? `?cicloLectivoId=${cicloLectivoActivoId}` : ''}`
   );
-
-  const ciclos = [...(ciclosData ?? [])].sort((a, b) => b.fechaIni.localeCompare(a.fechaIni));
 
   if ((loading && !metricas) || error || !metricas) return <EstadoCarga loading={loading} error={error} />;
 
@@ -52,24 +50,19 @@ function ReporteMetricas() {
         <div>
           <h1 className="font-headline text-headline-md font-bold text-on-surface">Métricas</h1>
           <p className="font-body text-body-sm text-on-surface-variant mt-1">
-            Indicadores del ciclo lectivo {nombreCicloLectivo(metricas.cicloLectivo)}.
+            Indicadores del ciclo lectivo en vista.
           </p>
         </div>
-        <label className="flex flex-col gap-1">
-          <span className="font-label text-label-md text-on-surface-variant">Ciclo lectivo</span>
-          <select
-            value={cicloId}
-            onChange={e => setCicloId(e.target.value)}
-            className="px-3 py-2 rounded-lg border border-outline-variant bg-background text-on-surface font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container"
-          >
-            <option value="">Actual</option>
-            {ciclos.map(ciclo => (
-              <option key={ciclo.id} value={ciclo.id}>
-                {nombreCicloLectivo(ciclo)}{ciclo.actual ? ' (actual)' : ''}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="flex flex-col gap-1 items-start sm:items-end">
+          <span className="font-label text-label-md text-on-surface-variant">Ciclo lectivo en vista</span>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label text-label-md font-bold bg-secondary-container text-on-secondary-container">
+            <span className="material-symbols-outlined text-[1.1rem]" aria-hidden="true">event</span>
+            {nombreCicloLectivo(metricas.cicloLectivo)}{metricas.cicloLectivo.actual ? ' (actual)' : ''}
+          </span>
+          <span className="font-body text-xs text-on-surface-variant">
+            Se cambia en Estructura institucional › Ciclos lectivos.
+          </span>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
