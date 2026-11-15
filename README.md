@@ -87,12 +87,15 @@ En ambos lados, `npm run test:watch` deja Vitest en modo observador para desarro
 | Tipo | Dónde | Qué prueba |
 |---|---|---|
 | Unitarios | `Backend/src/validations/*.test.ts` | Los schemas Zod de las 24 entidades: límites, enums, formatos y campos opcionales |
+| Unitarios | `Backend/src/middlewares/error.middleware.test.ts` | Mapeo central de `errorHandler`: `AppError`, `ZodError`, Prisma (`P2002`, `P2025`, `P2003`) y errores genéricos |
 | Unitarios con mocks | `Backend/src/middlewares/auth.middleware.test.ts` | `authorize` con `vi.fn()` y `authenticate` con tokens JWT reales y Prisma mockeado |
+| Unitarios con mocks | `Backend/src/services/*.service.test.ts` | Reglas de negocio, baja lógica/física y alcance por fila de los 26 servicios del Backend con Prisma mockeado |
 | Integración (sin DB) | `Backend/src/routes/matrizPermisos.routes.test.ts` | La matriz de permisos (`Documentacion/06 - Matriz de Permisos`): un test por endpoint y rol (403 si no tiene permiso), más los 401 (sin token, vencido, adulterado) y el orden `authorize` antes de `validate` |
-| Integración (sin DB) | `Backend/src/routes/auth.routes.test.ts` | Login: la contraseña incorrecta devuelve 401 con el mismo mensaje que un email inexistente |
+| Integración (sin DB) | `Backend/src/routes/auth.routes.test.ts`, `auth.register.routes.test.ts`, `recursos.routes.test.ts`, `usuarios.routes.test.ts` | Login, registro, validaciones de `:id`, respuestas reales de controllers y alcance Preceptor/Docente por fila sin DB |
 | Integración (con DB) | `Backend/src/routes/auth.routes.db.test.ts` | El mismo login contra la base real con el seed, `GET /api/auth/yo` y alta/lectura de un curso |
-| Unitarios | `Frontend/src/types/schemas/loginSchema.test.ts`, `Frontend/src/constants/normalizarTexto.test.ts` | Validación del login y normalización de búsquedas |
-| Componentes | `Frontend/src/components/layout/PrivateRoute.test.tsx`, `sidebar.test.tsx` | Redirecciones según sesión y rol, y el menú del Sidebar filtrado por rol |
+| Unitarios | `Frontend/src/types/schemas/*.test.ts`, `Frontend/src/constants/*.test.ts` | Todos los schemas Zod de formularios, helpers puros (fechas, regex, estilos, jerarquía, cobertura) y coherencia de roles front↔back |
+| Servicios, hooks y contextos | `Frontend/src/services/*.test.ts`, `Frontend/src/hooks/*.test.ts`, `Frontend/src/context/contexts.test.tsx` | `apiFetch`/`ApiError`/sesión expirada, `auth`, `asignaciones`, `useApiFetch`, hooks de modales y Providers |
+| Componentes, modals y páginas | `Frontend/src/components/{cards,elements,layout,modals}/*.test.tsx`, `Frontend/src/pages/*.test.tsx`, `Frontend/src/App.test.tsx` | Ruteo protegido (`PrivateRoute`), `Sidebar`, `Topbar`, `Layout`, cards, elementos, modales, `Login` y páginas principales |
 
 El test del grupo (Dado/Cuando/Entonces): dado un usuario existente, cuando hace login con una contraseña incorrecta, entonces recibe 401 con `Email o contraseña incorrectos`. Está en `auth.routes.test.ts` (sin DB) y en `auth.routes.db.test.ts` (con DB).
 
