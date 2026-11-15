@@ -39,3 +39,59 @@ export interface Totalizadora {
   periodos: { id: number; descripcion: string; tipo: TipoCalificacion; fechaIni: string; fechaFin: string }[];
   estudiantes: EstudianteTotalizadora[];
 }
+
+export interface EstudianteReporte {
+  id: number;
+  dni: number;
+  apellido: string;
+  nombre: string;
+  folio: number;
+  libro: number;
+  estado: string;
+  activo: boolean;
+  fechaNacimiento: string;
+  nacionalidad: string;
+}
+
+export interface MateriaBoletin {
+  inscripcionId: number;
+  materia: string;
+  tipo: string;
+  intensificacion: boolean;
+  estado: string;
+  notaFinal: number | null;
+  inasistencias: number;
+  notas: Record<number, NotaDePeriodo>;
+}
+
+/** Respuesta de `GET /api/reportes/boletin/:dni`. */
+export interface Boletin {
+  estudiante: EstudianteReporte;
+  cicloLectivo: CicloLectivo;
+  curso: { id: number; nivel: Nivel; nombre: string } | null;
+  periodos: Totalizadora['periodos'];
+  materias: MateriaBoletin[];
+  asistencia: { faltasCompletas: number; mediasFaltas: number; justificadas: number };
+}
+
+/** Respuesta de `GET /api/reportes/certificado/:dni`. */
+export interface DatosCertificado {
+  estudiante: EstudianteReporte;
+  cicloActual: CicloLectivo | null;
+  curso: { id: number; nivel: Nivel; nombre: string } | null;
+  esRegular: boolean;
+  materiasAprobadas: { materia: string; nivel: number; cicloLectivo: string; notaFinal: number | null }[];
+  materiasPendientes: number;
+  fechaEmision: string;
+}
+
+/** Respuesta de `GET /api/reportes/metricas`. */
+export interface Metricas {
+  cicloLectivo: CicloLectivo;
+  matriculaPorCurso: { cursoId: number; nivel: number; nombre: string; matriculados: number }[];
+  totalMatriculados: number;
+  aprobacionPorMateria: { materiaId: number; materia: string; inscriptos: number; aprobados: number; porcentaje: number }[];
+  libres: number;
+  inscripciones: number;
+  inasistenciasPromedio: number;
+}

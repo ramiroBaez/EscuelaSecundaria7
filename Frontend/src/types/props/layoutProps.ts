@@ -52,7 +52,7 @@ export const menuData: MenuItem[] = [
     ],
     href: '/recursos-humanos'
   },
-  /*{
+  {
     id: 'reportes',
     label: 'Reportes y Estadísticas',
     icon: 'bar_chart',
@@ -63,7 +63,7 @@ export const menuData: MenuItem[] = [
       { name: 'Métricas', href: '/reportes-estadisticas/metricas' },
     ],
     href: '/reportes-estadisticas'
-  },*/
+  },
   {
     id: 'configuracion',
     label: 'Roles y Usuarios',

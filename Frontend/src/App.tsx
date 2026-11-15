@@ -4,6 +4,9 @@ import Layout from './components/layout/layout.tsx';
 import PrivateRoute, { RutaPublica } from './components/layout/PrivateRoute.tsx';
 import Home from './pages/Home.tsx';
 import Reportes from './pages/Reportes.tsx';
+import ReporteBoletines from './pages/ReporteBoletines.tsx';
+import ReporteCertificados from './pages/ReporteCertificados.tsx';
+import ReporteMetricas from './pages/ReporteMetricas.tsx';
 import Seguimiento from './pages/Seguimiento.tsx';
 import Trayectorias from './pages/Trayectorias.tsx';
 import RolesYUsuarios from './pages/RolesYUsuarios';
@@ -60,6 +63,9 @@ function AppRoutes() {
 
           <Route element={<PrivateRoute roles={ACCESO.REPORTES} />}>
             <Route path="/reportes-estadisticas" element={<Reportes />} />
+            <Route path="/reportes-estadisticas/boletines" element={<ReporteBoletines />} />
+            <Route path="/reportes-estadisticas/certificados" element={<ReporteCertificados />} />
+            <Route path="/reportes-estadisticas/metricas" element={<ReporteMetricas />} />
           </Route>
 
           <Route element={<PrivateRoute roles={ACCESO.SEGUIMIENTO} />}>

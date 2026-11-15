@@ -58,6 +58,13 @@ export const seccionesData: Seccion[] = [
     ,url: "/recursos-humanos"
   },
   {
+    id: 5,
+    titulo: "Reportes y Estadísticas",
+    descripcion: "Boletines, certificados y métricas del ciclo lectivo.",
+    icono: "bar_chart",
+    url: "/reportes-estadisticas"
+  },
+  {
     id: 6,
     titulo: "Roles y Usuarios",
     descripcion: "Gestión de usuarios y asignación de roles.",

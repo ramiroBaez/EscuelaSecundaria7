@@ -617,7 +617,8 @@ function DetalleEstudiante() {
         )}
       </SeccionInfo>
 
-      {/* Certificados y constancias */}
+      {/* Certificados y constancias (los emite el back en /reportes: exige REPORTES.ver) */}
+      {tienePermiso(PERMISOS.REPORTES.ver) && (
       <div className="flex flex-col gap-3 border-t border-outline-variant pt-6">
         <h2 className="font-label text-label-md font-bold text-on-surface flex items-center gap-sm">
           <span className="material-symbols-outlined text-primary text-[1.25rem]">description</span>
@@ -640,6 +641,7 @@ function DetalleEstudiante() {
           </button>
         </div>
       </div>
+      )}
 
       {/* Modal de edición */}
       {modalAbierto && (

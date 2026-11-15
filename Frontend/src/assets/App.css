@@ -279,3 +279,47 @@ input:disabled + .switch-lg-track {
     justify-content: center;
     overflow: hidden;
 }
+
+/* ── Impresión (boletines y certificados) ──────────────────────────────────
+   `<Imprimible>` monta el documento en el `body`, fuera de `#root`. En pantalla
+   está oculto; al imprimir, `#root` (menú, barra superior, pantalla) se oculta y
+   queda solo el documento, siempre en blanco y negro sobre fondo blanco aunque
+   el tema sea oscuro. */
+.solo-impresion {
+    display: none;
+}
+
+@media print {
+    #root {
+        display: none !important;
+    }
+
+    html,
+    body {
+        background: #fff !important;
+        height: auto !important;
+        overflow: visible !important;
+    }
+
+    .solo-impresion {
+        display: block !important;
+        padding: 0;
+    }
+
+    .solo-impresion,
+    .solo-impresion * {
+        color: #000 !important;
+        background: transparent !important;
+        border-color: #999 !important;
+        box-shadow: none !important;
+    }
+
+    .solo-impresion table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .solo-impresion tr {
+        break-inside: avoid;
+    }
+}
