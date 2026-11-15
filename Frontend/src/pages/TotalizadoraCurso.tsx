@@ -1,11 +1,12 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useApiFetch } from '../hooks/useApiFetch';
 import { useBusqueda } from '../hooks/useBusqueda';
+import { useCicloLectivo } from '../hooks/useCicloLectivo';
 import { nombreCurso } from '../types/Curso';
-import { nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
 import type { Totalizadora } from '../types/Reportes';
 import EstadoCarga from '../components/elements/EstadoCarga';
+import CicloEnVista from '../components/elements/CicloEnVista';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import Buscador from '../components/elements/Buscador';
 import { abreviarPeriodo } from '../constants/periodoCargaForm';
@@ -20,14 +21,21 @@ function TotalizadoraCurso() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  // '' = ciclo actual (lo resuelve el back).
-  const [cicloId, setCicloId] = useState<string>('');
-  const { data: ciclosData } = useApiFetch<CicloLectivo[]>('/ciclos-lectivos');
-  const ciclos = [...(ciclosData ?? [])].sort((a, b) => b.fechaIni.localeCompare(a.fechaIni));
+  // Ciclo activo de la sesión (se cambia en Estructura institucional › Ciclos lectivos).
+  const { cicloLectivoActivoId } = useCicloLectivo();
 
-  const { data: reporte, loading, error } = useApiFetch<Totalizadora>(
-    id ? `/reportes/totalizadora/${id}${cicloId ? `?cicloLectivoId=${cicloId}` : ''}` : null
+  const { data: reporte, loading, error, recargar } = useApiFetch<Totalizadora>(
+    id ? `/reportes/totalizadora/${id}${cicloLectivoActivoId !== null ? `?cicloLectivoId=${cicloLectivoActivoId}` : ''}` : null
   );
+
+  // La totalizadora se arma en el back con los períodos de carga que existan al pedirla. Para
+  // que un período, una nota o una asistencia cargados mientras esta pantalla quedó abierta se
+  // vean, se vuelve a pedir al volver a la pestaña y con el botón "Actualizar".
+  useEffect(() => {
+    const alVolver = () => { if (document.visibilityState === 'visible') recargar(); };
+    document.addEventListener('visibilitychange', alVolver);
+    return () => document.removeEventListener('visibilitychange', alVolver);
+  }, [recargar]);
 
   const { busquedaMatriculados, setBusquedaMatriculados } = useBusqueda();
 
@@ -60,26 +68,21 @@ function TotalizadoraCurso() {
               Totalizadora — {nombreCurso(curso)}
             </h1>
             <p className="font-body text-body-sm text-on-surface-variant mt-1">
-              Notas por período de carga de cada cursada, ciclo lectivo {nombreCicloLectivo(cicloLectivo)}
-              {cicloLectivo.actual ? ' (actual)' : ''}.
+              Notas por período de carga de cada cursada. Las columnas son todos los períodos de carga del ciclo: si se agrega uno, aparece acá.
             </p>
           </div>
 
-          <label className="flex flex-col gap-1">
-            <span className="font-label text-label-md text-on-surface-variant">Ciclo lectivo</span>
-            <select
-              value={cicloId}
-              onChange={e => setCicloId(e.target.value)}
-              className="px-3 py-2 rounded-lg border border-outline-variant bg-background text-on-surface font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container"
+          <div className="flex items-end gap-4 flex-wrap">
+            <button
+              onClick={recargar}
+              disabled={loading}
+              className="cursor-pointer flex items-center gap-xs px-3 py-2 border border-outline-variant text-on-surface-variant font-label text-label-md rounded-lg hover:bg-surface-container-high transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <option value="">Actual</option>
-              {ciclos.map(ciclo => (
-                <option key={ciclo.id} value={ciclo.id}>
-                  {nombreCicloLectivo(ciclo)}{ciclo.actual ? ' (actual)' : ''}
-                </option>
-              ))}
-            </select>
-          </label>
+              <span className="material-symbols-outlined text-[1.25rem]">refresh</span>
+              Actualizar
+            </button>
+            <CicloEnVista ciclo={cicloLectivo} />
+          </div>
         </div>
       </div>
 

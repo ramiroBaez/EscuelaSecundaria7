@@ -1,37 +1,37 @@
 import { useState } from 'react';
+import { useCicloLectivo } from '../hooks/useCicloLectivo';
 import { useApiFetch } from '../hooks/useApiFetch';
 import type { Estudiante } from '../types/Estudiante';
-import { nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
+import { nombreCicloLectivo } from '../types/CicloLectivo';
 import { imprimirConTitulo } from '../services/imprimir';
 import type { Boletin } from '../types/Reportes';
 import EstadoCarga from '../components/elements/EstadoCarga';
+import CicloEnVista from '../components/elements/CicloEnVista';
 import Imprimible from '../components/elements/Imprimible';
 import SelectorEstudiante from '../components/elements/SelectorEstudiante';
 import BoletinDocumento from '../components/reportes/BoletinDocumento';
 
-// Boletín de un estudiante: se elige el estudiante y el ciclo lectivo (por defecto, el actual) y
+// Boletín de un estudiante: se elige el estudiante y el ciclo lectivo activo y
 // se puede imprimir. Los datos salen de `GET /api/reportes/boletin/:dni`.
 function ReporteBoletines() {
   const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useApiFetch<Estudiante[]>('/estudiantes');
-  const { data: ciclosData } = useApiFetch<CicloLectivo[]>('/ciclos-lectivos');
+  // Ciclo activo de la sesión (se cambia en Estructura institucional › Ciclos lectivos).
+  const { cicloLectivoActivoId } = useCicloLectivo();
 
   const [estudiante, setEstudiante] = useState<Estudiante | undefined>(undefined);
-  const [cicloId, setCicloId] = useState('');
 
   const { data: boletin, loading, error } = useApiFetch<Boletin>(
-    estudiante ? `/reportes/boletin/${estudiante.dni}${cicloId ? `?cicloLectivoId=${cicloId}` : ''}` : null
+    estudiante ? `/reportes/boletin/${estudiante.dni}${cicloLectivoActivoId !== null ? `?cicloLectivoId=${cicloLectivoActivoId}` : ''}` : null
   );
 
   if (loadingEstudiantes || errorEstudiantes) return <EstadoCarga loading={loadingEstudiantes} error={errorEstudiantes} />;
-
-  const ciclos = [...(ciclosData ?? [])].sort((a, b) => b.fechaIni.localeCompare(a.fechaIni));
 
   return (
     <div className="flex flex-col gap-8">
       <div>
         <h1 className="font-headline text-headline-md font-bold text-on-surface">Boletines</h1>
         <p className="font-body text-body-sm text-on-surface-variant mt-1">
-          Elegí un estudiante para ver y imprimir su boletín del ciclo lectivo.
+          Elegí un estudiante para ver y imprimir su boletín del ciclo lectivo en vista.
         </p>
       </div>
 
@@ -39,21 +39,7 @@ function ReporteBoletines() {
         <div className="flex-1 min-w-64">
           <SelectorEstudiante estudiantes={estudiantesData ?? []} seleccionado={estudiante} onSeleccionar={setEstudiante} />
         </div>
-        <label className="flex flex-col gap-1">
-          <span className="font-label text-label-md text-on-surface-variant">Ciclo lectivo</span>
-          <select
-            value={cicloId}
-            onChange={e => setCicloId(e.target.value)}
-            className="px-3 py-2 rounded-lg border border-outline-variant bg-background text-on-surface font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container"
-          >
-            <option value="">Actual</option>
-            {ciclos.map(ciclo => (
-              <option key={ciclo.id} value={ciclo.id}>
-                {nombreCicloLectivo(ciclo)}{ciclo.actual ? ' (actual)' : ''}
-              </option>
-            ))}
-          </select>
-        </label>
+        {boletin && <CicloEnVista ciclo={boletin.cicloLectivo} />}
       </div>
 
       {estudiante && (loading || error) && <EstadoCarga loading={loading} error={error} />}

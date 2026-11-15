@@ -1,9 +1,9 @@
 import { useApiFetch } from '../hooks/useApiFetch';
 import { useCicloLectivo } from '../hooks/useCicloLectivo';
 import { nombreCurso } from '../types/Curso';
-import { nombreCicloLectivo } from '../types/CicloLectivo';
 import type { Metricas } from '../types/Reportes';
 import EstadoCarga from '../components/elements/EstadoCarga';
+import CicloEnVista from '../components/elements/CicloEnVista';
 
 /** Barra horizontal simple: sin librerías de gráficos, alcanza con un ancho en porcentaje. */
 function Barra({ porcentaje, etiqueta }: { porcentaje: number; etiqueta: string }) {
@@ -53,16 +53,7 @@ function ReporteMetricas() {
             Indicadores del ciclo lectivo en vista.
           </p>
         </div>
-        <div className="flex flex-col gap-1 items-start sm:items-end">
-          <span className="font-label text-label-md text-on-surface-variant">Ciclo lectivo en vista</span>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label text-label-md font-bold bg-secondary-container text-on-secondary-container">
-            <span className="material-symbols-outlined text-[1.1rem]" aria-hidden="true">event</span>
-            {nombreCicloLectivo(metricas.cicloLectivo)}{metricas.cicloLectivo.actual ? ' (actual)' : ''}
-          </span>
-          <span className="font-body text-xs text-on-surface-variant">
-            Se cambia en Estructura institucional › Ciclos lectivos.
-          </span>
-        </div>
+        <CicloEnVista ciclo={metricas.cicloLectivo} />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
