@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useApiFetch } from '../hooks/useApiFetch';
-import { useApiFetchMany } from '../hooks/useApiFetchMany';
 import { useToast } from '../hooks/useToast';
 import { useBusqueda } from '../hooks/useBusqueda';
 import { useAuth } from '../hooks/useAuth';
@@ -18,10 +17,11 @@ import type { BloqueHorario } from '../types/BloqueHorario';
 import type { PeriodoCarga } from '../types/PeriodoCarga';
 import type { CargaValorativa } from '../types/CargaValorativa';
 import type { CargaNumerica } from '../types/CargaNumerica';
-import type { AsignacionHoraria, AsignacionHorariaDetalle } from '../types/AsignacionHoraria';
+import type { AsignacionHoraria } from '../types/AsignacionHoraria';
 import type { Personal } from '../types/Personal';
 import type { Aula } from '../types/Aula';
 import { cicloLectivoActual, type CicloLectivo } from '../types/CicloLectivo';
+import { Buscador } from '../components/elements/Buscador';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import SeleccionEstudianteInscripcionModal from '../components/modals/SeleccionEstudianteInscripcionModal';
 import type { CursadaOpcion } from '../components/modals/CargaIntensificacionModal';
@@ -41,7 +41,6 @@ function GestionInscripcionesCursada() {
   const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/cursadas');
   const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/materias');
   const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useApiFetch<Estudiante[]>('/estudiantes');
-  const { data: estudiantesCompletosData, loading: loadingEstudiantesCompletos, error: errorEstudiantesCompletos } = useApiFetch<Estudiante[]>('/estudiantes');
   const { data: matriculasData, setData: setMatriculas, loading: loadingMatriculas, error: errorMatriculas } = useApiFetch<Matricula[]>('/matriculas');
   const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useApiFetch<Inscripcion[]>('/inscripciones');
   const { data: bloquesData, loading: loadingBloques, error: errorBloques } = useApiFetch<BloqueHorario[]>('/bloques-horarios');
@@ -52,16 +51,11 @@ function GestionInscripcionesCursada() {
   const { data: aulasData, loading: loadingAulas, error: errorAulas } = useApiFetch<Aula[]>('/aulas');
   const { data: horariosData, loading: loadingHorarios, error: errorHorarios } = useApiFetch<AsignacionHoraria[]>('/asignaciones-horarias');
   const { data: personalData, loading: loadingPersonal, error: errorPersonal } = useApiFetch<Personal[]>('/personal');
-  // El listado de AsignacionHoraria no trae bloquesHorarios/cursos: hace falta el detalle de
-  // cada una para saber qué cursada o curso cubre.
-  const { data: horariosDetalleData } =
-    useApiFetchMany<AsignacionHorariaDetalle>('/asignaciones-horarias', (horariosData ?? []).map(h => h.id));
 
   const cursos = cursosData ?? [];
   const cursadas = cursadasData ?? [];
   const materias = materiasData ?? [];
   const estudiantes = estudiantesData ?? [];
-  const estudiantesCompletos = estudiantesCompletosData ?? [];
   const inscripciones = inscripcionesData ?? [];
   const bloques = bloquesData ?? [];
   const ciclos = ciclosData ?? [];
@@ -69,7 +63,7 @@ function GestionInscripcionesCursada() {
   const cargasValorativas = cargasValorativasData ?? [];
   const cargasNumericas = cargasNumericasData ?? [];
   const aulas = aulasData ?? [];
-  const horariosDetalle = horariosDetalleData ?? [];
+  const horarios = horariosData ?? [];
   const personal = personalData ?? [];
 
   const curso = cursos.find(c => String(c.id) === cursoId);
@@ -77,19 +71,18 @@ function GestionInscripcionesCursada() {
 
   // Profesor a cargo: la asignación horaria de tipo Profesor, vigente, cuyos bloques cubren
   // esta cursada (mismo criterio que se usa para no permitir cursadas duplicadas al asignar).
-  const asignacionProfesor = cursada ? asignacionQueCubreCursada(cursada.id, horariosDetalle) : undefined;
+  const asignacionProfesor = cursada ? asignacionQueCubreCursada(cursada.id, horarios) : undefined;
   const profesorACargo = asignacionProfesor ? personal.find(p => p.id === asignacionProfesor.personalId) : undefined;
 
   // Preceptor a cargo del curso de esta cursada (a diferencia del profesor, está a cargo de
   // uno o más cursos enteros, no de una cursada puntual).
-  const asignacionPreceptor = curso ? asignacionPreceptorDeCurso(curso.id, horariosDetalle) : undefined;
+  const asignacionPreceptor = curso ? asignacionPreceptorDeCurso(curso.id, horarios) : undefined;
   const preceptorACargo = asignacionPreceptor ? personal.find(p => p.id === asignacionPreceptor.personalId) : undefined;
 
   const esCicloActualEfectivo = cursada !== undefined && cursada.cicloLectivoId === cicloLectivoActual(ciclos)?.id;
 
   const nombreMateria = (materiaId: number) => materias.find(m => m.id === materiaId)?.nombre ?? '—';
   const estudianteDe = (dni: number) => estudiantes.find(e => e.dni === dni);
-  const estudianteCompletoDe = (dni: number) => estudiantesCompletos.find(e => e.dni === dni);
 
   const inscripcionesDeCursada = cursada ? inscripciones.filter(i => i.cursadaId === cursada.id) : [];
 
@@ -255,7 +248,7 @@ function GestionInscripcionesCursada() {
   const [errorNotaFinal, setErrorNotaFinal] = useState<string | undefined>(undefined);
 
   const inscripcionEnDetalle = inscripcionesDeCursada.find(i => i.id === detalleAbierto);
-  const estudianteEnDetalle = inscripcionEnDetalle ? estudianteCompletoDe(inscripcionEnDetalle.estudianteDni) : undefined;
+  const estudianteEnDetalle = inscripcionEnDetalle ? estudianteDe(inscripcionEnDetalle.estudianteDni) : undefined;
 
   const abrirDetalle = (inscripcion: Inscripcion) => {
     setDetalleAbierto(inscripcion.id);
@@ -315,10 +308,10 @@ function GestionInscripcionesCursada() {
 
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  const cargando = loadingCursos || loadingCursadas || loadingMaterias || loadingEstudiantes || loadingEstudiantesCompletos
+  const cargando = loadingCursos || loadingCursadas || loadingMaterias || loadingEstudiantes
     || loadingMatriculas || loadingInscripciones || loadingBloques || loadingCiclos || loadingPeriodos || loadingCV || loadingCN || loadingAulas
     || loadingHorarios || loadingPersonal;
-  const conError = errorCursos || errorCursadas || errorMaterias || errorEstudiantes || errorEstudiantesCompletos
+  const conError = errorCursos || errorCursadas || errorMaterias || errorEstudiantes
     || errorMatriculas || errorInscripciones || errorBloques || errorCiclos || errorPeriodos || errorCV || errorCN || errorAulas
     || errorHorarios || errorPersonal;
   if (cargando || conError) return <EstadoCarga loading={cargando} error={conError} />;
@@ -397,46 +390,7 @@ function GestionInscripcionesCursada() {
 
       {/* Buscador */}
       {inscripcionesDeCursada.length > 0 && (
-        <div style={{ position: 'relative', width: '100%', maxWidth: '480px' }}>
-          <span
-            className="material-symbols-outlined"
-            style={{
-              position: 'absolute',
-              left: '12px',
-              top: '50%',
-              transform: 'translateY(-50%)',
-              pointerEvents: 'none',
-              fontSize: '20px',
-              color: 'var(--on-surface-variant)',
-              lineHeight: 1,
-            }}
-            aria-hidden="true"
-          >
-            search
-          </span>
-          <input
-            type="text"
-            value={busquedaInscripciones}
-            onChange={(e) => setBusquedaInscripciones(e.target.value)}
-            placeholder="Buscar por nombre o apellido..."
-            style={{
-              display: 'block',
-              width: '100%',
-              boxSizing: 'border-box',
-              paddingTop: '8px',
-              paddingBottom: '8px',
-              paddingLeft: '44px',
-              paddingRight: '16px',
-              color: 'var(--on-surface)',
-              backgroundColor: 'var(--surface-container)',
-              border: '1px solid var(--outline-variant)',
-              borderRadius: '12px',
-              fontSize: '14px',
-              fontFamily: 'inherit',
-              outline: 'none',
-            }}
-          />
-        </div>
+        <Buscador value={busquedaInscripciones} onChange={setBusquedaInscripciones} />
       )}
 
       {/* Contador */}

@@ -2,7 +2,6 @@ import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useApiFetch } from '../hooks/useApiFetch';
-import { useApiFetchMany } from '../hooks/useApiFetchMany';
 import { useToast } from '../hooks/useToast';
 import { apiFetch, ApiError } from '../services/api';
 import { nombreCurso, type Curso } from '../types/Curso';
@@ -15,7 +14,7 @@ import type { CargaValorativa, NotaValorativa } from '../types/CargaValorativa';
 import type { CargaNumerica } from '../types/CargaNumerica';
 import type { CargaIntensificacion } from '../types/CargaIntensificacion';
 import type { BloqueHorario } from '../types/BloqueHorario';
-import type { AsignacionHoraria, AsignacionHorariaDetalle } from '../types/AsignacionHoraria';
+import type { AsignacionHoraria } from '../types/AsignacionHoraria';
 import type { Personal } from '../types/Personal';
 import type { ErroresCarga } from '../types/formTypes/cargaFormTypes';
 import { crearCargaSchema } from '../types/schemas/cargaSchema';
@@ -49,10 +48,6 @@ function InscriptosCursada() {
   const { loading: loadingBloques, error: errorBloques } = useApiFetch<BloqueHorario[]>('/bloques-horarios');
   const { data: horariosData, loading: loadingHorarios, error: errorHorarios } = useApiFetch<AsignacionHoraria[]>('/asignaciones-horarias');
   const { data: personalData, loading: loadingPersonal, error: errorPersonal } = useApiFetch<Personal[]>('/personal');
-  // El listado de AsignacionHoraria no trae bloquesHorarios/cursos: hace falta el detalle de
-  // cada una para saber qué cursada o curso cubre.
-  const { data: horariosDetalleData } =
-    useApiFetchMany<AsignacionHorariaDetalle>('/asignaciones-horarias', (horariosData ?? []).map(h => h.id));
 
   const cursos = cursosData ?? [];
   const cursadas = cursadasData ?? [];
@@ -63,7 +58,7 @@ function InscriptosCursada() {
   const cargasValorativas = cargasValorativasData ?? [];
   const cargasNumericas = cargasNumericasData ?? [];
   const cargasIntensificacion = cargasIntensificacionData ?? [];
-  const horariosDetalle = horariosDetalleData ?? [];
+  const horarios = horariosData ?? [];
   const personal = personalData ?? [];
 
   const cursada = cursadas.find(c => String(c.id) === cursadaId);
@@ -71,12 +66,12 @@ function InscriptosCursada() {
 
   // Profesor a cargo: la asignación horaria de tipo Profesor, vigente, cuyos bloques cubren
   // esta cursada (mismo criterio que se usa para no permitir cursadas duplicadas al asignar).
-  const asignacionProfesor = cursada ? asignacionQueCubreCursada(cursada.id, horariosDetalle) : undefined;
+  const asignacionProfesor = cursada ? asignacionQueCubreCursada(cursada.id, horarios) : undefined;
   const profesorACargo = asignacionProfesor ? personal.find(p => p.id === asignacionProfesor.personalId) : undefined;
 
   // Preceptor a cargo del curso de esta cursada (a diferencia del profesor, está a cargo de
   // uno o más cursos enteros, no de una cursada puntual).
-  const asignacionPreceptor = curso ? asignacionPreceptorDeCurso(curso.id, horariosDetalle) : undefined;
+  const asignacionPreceptor = curso ? asignacionPreceptorDeCurso(curso.id, horarios) : undefined;
   const preceptorACargo = asignacionPreceptor ? personal.find(p => p.id === asignacionPreceptor.personalId) : undefined;
 
   // El período de carga vigente es el que, para el ciclo lectivo de esta cursada,

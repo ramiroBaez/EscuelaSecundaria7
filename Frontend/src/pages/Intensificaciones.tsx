@@ -11,6 +11,7 @@ import type { PeriodoCarga } from '../types/PeriodoCarga';
 import type { CargaIntensificacion } from '../types/CargaIntensificacion';
 import { cicloLectivoActual, nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
 import EstadoCarga from '../components/elements/EstadoCarga';
+import { Buscador } from '../components/elements/Buscador';
 import { diasHasta } from '../constants/fechas';
 import { abreviarPeriodo } from '../constants/periodoCargaForm';
 import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
@@ -199,47 +200,8 @@ function Intensificaciones() {
 
       {/* Buscador */}
       {matriculados.length > 0 && (
-            <div style={{ position: 'relative', width: '100%', maxWidth: '480px' }}>
-              <span
-                className="material-symbols-outlined"
-                style={{
-                  position: 'absolute',
-                  left: '12px',
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  pointerEvents: 'none',
-                  fontSize: '20px',
-                  color: 'var(--on-surface-variant)',
-                  lineHeight: 1,
-                }}
-                aria-hidden="true"
-              >
-                search
-              </span>
-              <input
-                type="text"
-                value={busquedaMatriculados}
-                onChange={(e) => setBusquedaMatriculados(e.target.value)}
-                placeholder="Buscar por nombre o apellido..."
-                style={{
-                  display: 'block',
-                  width: '100%',
-                  boxSizing: 'border-box',
-                  paddingTop: '8px',
-                  paddingBottom: '8px',
-                  paddingLeft: '44px',
-                  paddingRight: '16px',
-                  color: 'var(--on-surface)',
-                  backgroundColor: 'var(--surface-container)',
-                  border: '1px solid var(--outline-variant)',
-                  borderRadius: '12px',
-                  fontSize: '14px',
-                  fontFamily: 'inherit',
-                  outline: 'none',
-                }}
-              />
-            </div>
-          )}
+        <Buscador value={busquedaMatriculados} onChange={setBusquedaMatriculados} />
+      )}
 
           {/* Contador */}
           <p className="font-body text-body-sm text-on-surface-variant -mt-4">

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Personal } from '../types/Personal';
-import type { AsignacionHorariaDetalle } from '../types/AsignacionHoraria';
+import type { AsignacionHoraria } from '../types/AsignacionHoraria';
 import { personalSchema, horarioSchema } from '../types/schemas/personalSchema';
 import { bloqueLibreSchema } from '../types/schemas/bloqueHorarioSchema';
 import type {
@@ -40,7 +40,7 @@ export function usePersonalModal() {
   // Preceptor) -> los bloques propios tal cual (con su id, para reutilizarlos).
   const abrirModalEdicion = (
     personal: Personal,
-    horariosExistentes: AsignacionHorariaDetalle[] = []
+    horariosExistentes: AsignacionHoraria[] = []
   ) => {
     const horarios: HorarioForm[] = horariosExistentes.length > 0
       ? horariosExistentes.map(h => {

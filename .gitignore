@@ -6,6 +6,10 @@ CLAUDE.md
 skills-lock.json
 .worktreeinclude
 
+# Antigravity
+.agents/
+.agents*
+
 # Dependencies
 node_modules/
 
