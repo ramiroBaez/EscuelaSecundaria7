@@ -4,16 +4,26 @@ import { SOLO_NUMEROS } from '../../constants/regexPatterns';
 export const inscripcionMesaSchema = z.object({
   estudianteDni: z
     .string()
+    .trim()
     .min(1, 'Seleccioná un egresado'),
 });
 
-export const notaMesaSchema = z.object({
-  nota: z
-    .string()
-    .min(1, 'La nota es obligatoria')
-    .regex(SOLO_NUMEROS, 'Solo se permiten números')
-    .refine(val => Number(val) >= 1 && Number(val) <= 10, 'La nota debe ser entre 1 y 10'),
-});
+// La nota se exige solo si el estudiante asistió: si no asistió no hay nota que cargar.
+export const notaMesaSchema = z
+  .object({
+    nota: z.string().trim(),
+    asistio: z.boolean(),
+  })
+  .superRefine((data, ctx) => {
+    if (!data.asistio) return;
+    if (data.nota === '') {
+      ctx.addIssue({ code: 'custom', path: ['nota'], error: 'La nota es obligatoria si asistió' });
+    } else if (!SOLO_NUMEROS.test(data.nota)) {
+      ctx.addIssue({ code: 'custom', path: ['nota'], error: 'Solo se permiten números' });
+    } else if (Number(data.nota) < 1 || Number(data.nota) > 10) {
+      ctx.addIssue({ code: 'custom', path: ['nota'], error: 'La nota debe ser entre 1 y 10' });
+    }
+  });
 
 export type InscripcionMesaFormData = z.infer<typeof inscripcionMesaSchema>;
 export type NotaMesaFormData = z.infer<typeof notaMesaSchema>;

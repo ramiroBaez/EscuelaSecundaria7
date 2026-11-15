@@ -47,7 +47,10 @@ export function usePeriodoCargaModal() {
   };
 
   // Dos períodos de carga del mismo ciclo lectivo no pueden coexistir en el tiempo.
-  const validarForm = (periodosExistentes: PeriodoCarga[] = []): boolean => {
+  const validarForm = (
+    periodosExistentes: PeriodoCarga[] = [],
+    ciclo?: { fechaIni: string; fechaFin: string },
+  ): boolean => {
     const resultado = periodoCargaSchema.safeParse(form);
     if (!resultado.success) {
       const errs: ErroresPeriodoCarga = {};
@@ -56,6 +59,12 @@ export function usePeriodoCargaModal() {
         if (!errs[f]) errs[f] = issue.message;
       });
       setErrores(errs);
+      return false;
+    }
+
+    // El período tiene que caer dentro del ciclo lectivo al que pertenece.
+    if (ciclo && (form.fechaIni < ciclo.fechaIni || form.fechaFin > ciclo.fechaFin)) {
+      setErrores({ fechaIni: `Las fechas deben estar dentro del ciclo lectivo (${ciclo.fechaIni} a ${ciclo.fechaFin})` });
       return false;
     }
 

@@ -82,7 +82,7 @@ function GestionMesasExamen() {
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = async () => {
-    if (!validarForm(esDocenteDisponible) || !cicloActivo || !esCicloActualEfectivo) return;
+    if (!validarForm(esDocenteDisponible, cicloActivo) || !cicloActivo || !esCicloActualEfectivo) return;
 
     const materiaElegida = materias.find(m => m.id === Number(form.materiaId))!;
     const personalElegido = personal.find(p => p.id === Number(form.personalId))!;

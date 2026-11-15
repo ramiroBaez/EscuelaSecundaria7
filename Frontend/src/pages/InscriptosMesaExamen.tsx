@@ -16,7 +16,7 @@ import InscripcionMesaModal from '../components/modals/InscripcionMesaModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
-import { formatFecha } from '../constants/fechas';
+import { formatFecha, hoyISO } from '../constants/fechas';
 
 function InscriptosMesaExamen() {
   const { id } = useParams<{ id: string }>();
@@ -79,7 +79,8 @@ function InscriptosMesaExamen() {
       if (modoEdicion && idEditando !== null) {
         const actualizada = await apiFetch<InscripcionMesa>(`/inscripciones-mesa/${idEditando}`, {
           method: 'PUT',
-          body: JSON.stringify({ nota: Number(form.nota), asistio: form.asistio }),
+          // Sin asistencia no hay nota: se manda null (el back rechaza una nota si no asistió).
+          body: JSON.stringify({ nota: form.asistio && form.nota !== '' ? Number(form.nota) : null, asistio: form.asistio }),
         });
         setInscripciones(prev => (prev ?? []).map(i => i.id === idEditando
           ? { ...actualizada, mesa: i.mesa, estudiante: i.estudiante }
@@ -94,7 +95,7 @@ function InscriptosMesaExamen() {
           body: JSON.stringify({
             mesaId: mesa.id,
             estudianteDni: Number(form.estudianteDni),
-            fechaInscripcion: new Date().toISOString().slice(0, 10),
+            fechaInscripcion: hoyISO(),
             asistio: false,
           }),
         });

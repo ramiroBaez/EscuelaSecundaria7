@@ -101,7 +101,6 @@ function DetalleEstudiante() {
       folio: Number(form.folio),
       libro: Number(form.libro),
       nacionalidad: form.nacionalidad,
-      edad: calcularEdad(form.fechaNacimiento),
       // Si ya existe un domicilio con la misma calle y número (p. ej. un hermano), el backend lo reutiliza.
       domicilio: { calle: form.calle, numero: Number(form.numero) },
       // Reemplazan a los contactos activos (al menos uno, lo exige el dominio).
@@ -160,7 +159,7 @@ function DetalleEstudiante() {
 
         let porcentajeAsistencia: number | null = null;
         if (cursada && cursada.cantidadClases > 0) {
-          const hoy = new Date().toISOString().slice(0, 10);
+          const hoy = hoyISO();
           const periodosDelCiclo = periodos.filter(
             p => p.cicloLectivoId === cursada.cicloLectivoId && p.fechaIni <= hoy
           );
@@ -172,7 +171,8 @@ function DetalleEstudiante() {
             const cargaVal = cargasVal.find(c => c.inscripcionId === inscripcion.id && c.periodoCargaId === ultimoPeriodo.id);
             const inasistencias = cargaNum?.inasistencias ?? cargaVal?.inasistencias ?? null;
             if (inasistencias !== null) {
-              porcentajeAsistencia = Math.round((inasistencias / cursada.cantidadClases) * 100);
+              // Porcentaje de ASISTENCIA: 100 menos el de inasistencias, acotado a 0-100.
+              porcentajeAsistencia = Math.min(100, Math.max(0, 100 - Math.round((inasistencias / cursada.cantidadClases) * 100)));
             }
           }
         }
@@ -427,7 +427,7 @@ function DetalleEstudiante() {
           <CampoDetalle label="Teléfono"            value={estudiante.telefono} />
           <CampoDetalle label="Fecha de Nacimiento" value={formatFecha(estudiante.fechaNacimiento)} />
           <CampoDetalle label="Nacionalidad"        value={estudiante.nacionalidad} />
-          <CampoDetalle label="Edad"                value={`${estudiante.edad} años`} />
+          <CampoDetalle label="Edad"                value={`${calcularEdad(estudiante.fechaNacimiento)} años`} />
           <div className="flex flex-col gap-1">
             <span className="font-label text-label-md text-on-surface-variant">Estado</span>
             <EstadoBadge estado={estudiante.estado} />

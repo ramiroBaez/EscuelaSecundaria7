@@ -83,10 +83,14 @@ function InscriptosCursada() {
   const preceptorACargo = asignacionPreceptor ? personal.find(p => p.id === asignacionPreceptor.personalId) : undefined;
 
   // El período de carga vigente es el que, para el ciclo lectivo de esta cursada,
-  // tiene hoy dentro de su rango de fechas. Solo puede haber uno a la vez.
-  const periodoActivo = cursada
-    ? periodos.find(p => p.cicloLectivoId === cursada.cicloLectivoId && estaVigente(p.fechaIni, p.fechaFin))
-    : undefined;
+  // tiene hoy dentro de su rango de fechas.
+  // Puede haber más de uno a la vez (p. ej. una Intensificación abierta durante un bimestre): se
+  // prioriza el de calificación Numérica/Valorativa, que alcanza a todos los inscriptos, y solo
+  // si no hay ninguno se usa el de Intensificación.
+  const periodosVigentes = cursada
+    ? periodos.filter(p => p.cicloLectivoId === cursada.cicloLectivoId && estaVigente(p.fechaIni, p.fechaFin))
+    : [];
+  const periodoActivo = periodosVigentes.find(p => p.tipo !== 'Intensificacion') ?? periodosVigentes[0];
 
   // La carga de intensificación solo habilita cargar nota a los inscriptos para intensificar
   // (a diferencia de la numérica/valorativa, que habilita a cualquier inscripto de la cursada).
@@ -307,7 +311,7 @@ function InscriptosCursada() {
         const inscripcion = inscripcionesDeCursada.find(i => i.id === inscripcionId)!;
 
         if (periodoActivo.tipo === 'Numerica') {
-          const calificacion = calificacionInput === '' ? null : Number(calificacionInput);
+          const calificacion = calificacionInput === '' ? null : Number(calificacionInput.replace(',', '.'));
           const existente = listaNumerica.find(c => c.inscripcionId === inscripcionId && c.periodoCargaId === periodoActivo.id);
           const body = { inscripcionId, periodoCargaId: periodoActivo.id, ...(calificacion !== null ? { calificacion } : {}), ...(inasistencias !== null ? { inasistencias } : {}) };
           const guardada = existente

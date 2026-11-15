@@ -155,6 +155,7 @@ export const MATRIZ: ReadonlyArray<readonly [string, string]> = [
   ["PATCH /api/personal/:id", "✅✅✅✅✅❌❌❌"],
   ["PUT /api/personal/:id/asignaciones", "✅✅✅✅✅❌❌❌"],
   ["DELETE /api/personal/:id", "✅❌❌❌❌❌❌❌"],
+  ["GET /api/reportes/totalizadora/:cursoId", "✅✅✅✅✅❌❌✅"],
   ["GET /api/roles", "✅❌❌❌❌❌❌✅"],
   ["GET /api/roles/:id", "✅❌❌❌❌❌❌✅"],
   ["POST /api/roles", "✅❌❌❌❌❌❌❌"],

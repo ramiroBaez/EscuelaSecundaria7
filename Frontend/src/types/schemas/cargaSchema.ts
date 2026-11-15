@@ -5,14 +5,24 @@ import type { TipoCalificacion } from '../PeriodoCarga';
 
 // Ni la calificación ni las inasistencias son obligatorias: un campo vacío significa que
 // esa carga queda en null para ese estudiante. Si se completan, se valida su formato.
-// La calificación de un período de Intensificación se carga igual que la Numérica (1 a 10).
+// La calificación Numérica admite decimales (en la base es un float: 7,5); la de Intensificación
+// es la calificación final y es un entero (1 a 10).
+// Acepta coma o punto como separador decimal.
+const NUMERO_DECIMAL = /^\d+([.,]\d+)?$/;
+const aNumero = (valor: string) => Number(valor.replace(',', '.'));
+
 export const crearCargaSchema = (tipo: TipoCalificacion, cantidadClases: number) =>
   z.object({
     calificacion:
-      tipo === 'Numerica' || tipo === 'Intensificacion'
+      tipo === 'Numerica'
         ? z
             .string()
-            .refine(val => val === '' || SOLO_NUMEROS.test(val), 'Solo se permiten números')
+            .refine(val => val === '' || NUMERO_DECIMAL.test(val), 'Ingresá un número (podés usar decimales)')
+            .refine(val => val === '' || (aNumero(val) >= 1 && aNumero(val) <= 10), 'La calificación debe ser entre 1 y 10')
+        : tipo === 'Intensificacion'
+        ? z
+            .string()
+            .refine(val => val === '' || SOLO_NUMEROS.test(val), 'Solo se permiten números enteros')
             .refine(val => val === '' || (Number(val) >= 1 && Number(val) <= 10), 'La calificación debe ser entre 1 y 10')
         : z
             .string()

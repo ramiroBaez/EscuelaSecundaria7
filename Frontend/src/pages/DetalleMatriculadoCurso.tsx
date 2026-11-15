@@ -17,7 +17,7 @@ import SeccionInfo from '../components/elements/SeccionInfo';
 import CampoDetalle from '../components/elements/CampoDetalle';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import EstadoCarga from '../components/elements/EstadoCarga';
-import { formatFecha } from '../constants/fechas';
+import { formatFecha, hoyISO } from '../constants/fechas';
 import { TOAST } from '../constants/toastMessages';
 
 // Detalle de un matriculado desde "Ver Matriculados" (Estructura Institucional): misma
@@ -99,7 +99,7 @@ function DetalleMatriculadoCurso() {
             estudianteDni: estudiante.dni,
             cursoId: cursoMasAlto.id,
             cicloLectivoId: cicloActual.id,
-            fecha: new Date().toISOString().slice(0, 10),
+            fecha: hoyISO(),
           };
           const matriculaGuardada = matriculaActual
             ? await apiFetch<Matricula>(`/matriculas/${matriculaActual.id}`, { method: 'PUT', body: JSON.stringify(datosMatricula) })

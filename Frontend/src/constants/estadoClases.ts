@@ -12,8 +12,9 @@ const ESTADO_CLASES: Record<string, string> = {
   Desaprobado: 'bg-error-container text-error',
   Discontinuo: 'bg-surface-variant text-on-surface-variant',
   'Asistencia Completa': 'bg-primary text-background',
-  'Falta Completa': 'bg-secondary-container text-on-secondary-container',
-  'Media Falta': 'bg-error-container text-error',
+  // La falta completa es la más grave (error); la media falta, un aviso intermedio.
+  'Falta Completa': 'bg-error-container text-error',
+  'Media Falta': 'bg-secondary-container text-on-secondary-container',
   Justificada: 'bg-primary text-background',
 };
 

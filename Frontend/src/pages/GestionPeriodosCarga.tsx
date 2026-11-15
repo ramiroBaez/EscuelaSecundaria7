@@ -55,7 +55,7 @@ function GestionPeriodosCarga() {
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = async () => {
-    if (!validarForm(periodos) || !cicloActivo || !esCicloActualEfectivo) return;
+    if (!validarForm(periodos, cicloActivo) || !cicloActivo || !esCicloActualEfectivo) return;
 
     const datos = {
       descripcion: form.descripcion,
