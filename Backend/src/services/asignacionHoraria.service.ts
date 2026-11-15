@@ -232,7 +232,7 @@ export async function update(id: number, datos: AsignacionHorariaUpdate): Promis
 export async function reemplazarDePersonal(
   personalId: number,
   datos: AsignacionesDePersonal,
-): Promise<AsignacionHoraria[]> {
+): Promise<AsignacionHorariaListado[]> {
   const personal = await prisma.personal.findUnique({
     where: { id: personalId },
     select: { id: true, activo: true },
@@ -259,7 +259,7 @@ export async function reemplazarDePersonal(
     throw new SolicitudInvalidaError("Hay asignaciones repetidas en la lista");
   }
 
-  return prisma.$transaction(async (tx) => {
+  await prisma.$transaction(async (tx) => {
     const aEliminar = [...idsExistentes].filter((id) => !idsRecibidos.includes(id));
 
     if (aEliminar.length > 0) {
@@ -324,6 +324,12 @@ export async function reemplazarDePersonal(
     }
 
     return resultado;
+  });
+
+  // Se devuelven con bloques y cursos (como el listado), así el front no tiene que volver a pedirlas.
+  return prisma.asignacionHoraria.findMany({
+    where: { personalId },
+    include: asignacionHorariaListadoInclude,
   });
 }
 

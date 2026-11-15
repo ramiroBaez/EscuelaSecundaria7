@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
 import { AuthProvider } from './AuthContext';
 import { BusquedaProvider } from './BusquedaContext';
 import { CicloLectivoProvider } from './CicloLectivoContext';
@@ -45,11 +46,17 @@ describe('Contextos del Frontend', () => {
 
     const renderConAuthReal = () =>
       render(
-        <ToastProvider>
-          <AuthProvider>
-            <AuthConsumer />
-          </AuthProvider>
-        </ToastProvider>,
+        // AuthProvider navega a /login al cerrar sesión y limpia las búsquedas: necesita el
+        // router y el BusquedaProvider por encima, igual que en la app.
+        <MemoryRouter>
+          <ToastProvider>
+            <BusquedaProvider>
+              <AuthProvider>
+                <AuthConsumer />
+              </AuthProvider>
+            </BusquedaProvider>
+          </ToastProvider>
+        </MemoryRouter>,
       );
 
     it('sin token deja usuarioActual null y no llama obtenerIdentidad', () => {
@@ -265,9 +272,10 @@ describe('Contextos del Frontend', () => {
       expect(screen.getByTestId('ciclo').textContent).toBe('1');
       expect(sessionStorage.getItem('cicloLectivoActivoId')).toBe('1');
 
+      // Reiniciar descarta la elección de la sesión: vuelve al ciclo actual y no queda nada guardado.
       act(() => { screen.getByText('reiniciar').click(); });
       expect(screen.getByTestId('ciclo').textContent).toBe('3');
-      expect(sessionStorage.getItem('cicloLectivoActivoId')).toBe('3');
+      expect(sessionStorage.getItem('cicloLectivoActivoId')).toBeNull();
     });
   });
 });

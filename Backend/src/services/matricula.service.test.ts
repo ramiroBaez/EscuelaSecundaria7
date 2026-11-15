@@ -25,7 +25,11 @@ describe("matricula.service", () => {
   it("getAll aplica filtroCurso según alcance", async () => {
     await service.getAll(alcanceRestringido);
     expect(findMany).toHaveBeenCalledWith({
-      where: { cursoId: { in: [4, 5] } },
+      where: {
+        cursoId: { in: [4, 5] },
+        estudianteDni: { in: [45000001] },
+        cicloLectivo: { actual: true },
+      },
       include: { estudiante: true, curso: true, cicloLectivo: true },
     });
   });

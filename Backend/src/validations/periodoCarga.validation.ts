@@ -24,7 +24,7 @@ const fechasEnOrden = (datos: { fechaIni?: string; fechaFin?: string }, ctx: z.R
     ctx.addIssue({
       code: "custom",
       path: ["fechaFin"],
-      error: "La fecha de fin no puede ser anterior a la fecha de inicio",
+      message: "La fecha de fin no puede ser anterior a la fecha de inicio",
     });
   }
 };

@@ -53,10 +53,6 @@ function GestionInscripcionesCursada() {
   const { data: aulasData, loading: loadingAulas, error: errorAulas } = useApiFetch<Aula[]>('/aulas');
   const { data: horariosData, loading: loadingHorarios, error: errorHorarios } = useApiFetch<AsignacionHoraria[]>('/asignaciones-horarias');
   const { data: personalData, loading: loadingPersonal, error: errorPersonal } = useApiFetch<Personal[]>('/personal');
-  // El listado de AsignacionHoraria no trae bloquesHorarios/cursos: hace falta el detalle de
-  // cada una para saber qué cursada o curso cubre.
-  const { data: horariosDetalleData, loading: loadingDetalle, error: errorDetalle } =
-    useApiFetchMany<AsignacionHorariaDetalle>('/asignaciones-horarias', (horariosData ?? []).map(h => h.id));
 
   const cursos = cursosData ?? [];
   const cursadas = cursadasData ?? [];
@@ -329,10 +325,10 @@ function GestionInscripcionesCursada() {
 
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  const cargando = loadingCursos || (loadingDetalle && horariosDetalleData === null) || loadingCursadas || loadingMaterias || loadingEstudiantes || loadingEstudiantesCompletos
+  const cargando = loadingCursos || loadingCursadas || loadingMaterias || loadingEstudiantes
     || loadingMatriculas || loadingInscripciones || loadingBloques || loadingCiclos || loadingPeriodos || loadingCV || loadingCN || loadingAulas
     || loadingHorarios || loadingPersonal;
-  const conError = errorCursos || errorDetalle || errorCursadas || errorMaterias || errorEstudiantes || errorEstudiantesCompletos
+  const conError = errorCursos || errorCursadas || errorMaterias || errorEstudiantes
     || errorMatriculas || errorInscripciones || errorBloques || errorCiclos || errorPeriodos || errorCV || errorCN || errorAulas
     || errorHorarios || errorPersonal;
   if (cargando || conError) return <EstadoCarga loading={cargando} error={conError} />;

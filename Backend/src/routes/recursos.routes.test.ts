@@ -18,7 +18,26 @@ type RecursoConfig = {
   payloadUpdate?: Record<string, unknown>;
   tienePatch?: boolean;
   usaFindFirstEnGetById?: boolean;
+  /** Prepara los datos que exigen las reglas de negocio del service (antes de POST/PUT/DELETE). */
+  preparar?: () => void;
+  /** El recurso no tiene alta propia (POST). */
+  sinPost?: boolean;
+  /** El recurso no tiene borrado físico propio (DELETE). */
+  sinDelete?: boolean;
 };
+
+const m = (modelo: string, metodo: string) =>
+  (prisma as unknown as Record<string, Record<string, ReturnType<typeof vi.fn>>>)[modelo][metodo];
+
+/** Período abierto (todo el rango) del ciclo 1, del tipo pedido. */
+const periodoAbierto = (tipo: string) => ({
+  id: 1,
+  descripcion: "Período de prueba",
+  tipo,
+  cicloLectivoId: 1,
+  fechaIni: "2000-01-01",
+  fechaFin: "2999-12-31",
+});
 
 const RECURSOS: RecursoConfig[] = [
   {
@@ -30,6 +49,7 @@ const RECURSOS: RecursoConfig[] = [
       situacionRevista: "Titular",
       fechaIni: "2026-03-01",
     },
+    preparar: () => m("personal", "findUnique").mockResolvedValue({ id: 1, activo: true, usuario: null }),
   },
   {
     ruta: "/api/asistencias-institucionales",
@@ -58,24 +78,37 @@ const RECURSOS: RecursoConfig[] = [
     modelo: "cargaIntensificacion",
     payloadValido: { inscripcionId: 1, periodoCargaId: 1, calificacionFinal: 7 },
     usaFindFirstEnGetById: true,
+    preparar: () => {
+      m("periodoCarga", "findUnique").mockResolvedValue(periodoAbierto("Intensificacion"));
+      m("inscripcion", "findUnique").mockResolvedValue({ id: 1, cursada: { id: 1, cicloLectivoId: 1 }, cursadaIntensificacion: { id: 2, cicloLectivoId: 1 } });
+    },
   },
   {
     ruta: "/api/cargas-numericas",
     modelo: "cargaNumerica",
     payloadValido: { inscripcionId: 1, periodoCargaId: 1, calificacion: 8, inasistencias: 1 },
     usaFindFirstEnGetById: true,
+    preparar: () => {
+      m("periodoCarga", "findUnique").mockResolvedValue(periodoAbierto("Numerica"));
+      m("inscripcion", "findUnique").mockResolvedValue({ id: 1, cursada: { id: 1, cicloLectivoId: 1 }, cursadaIntensificacion: null });
+    },
   },
   {
     ruta: "/api/cargas-valorativas",
     modelo: "cargaValorativa",
     payloadValido: { inscripcionId: 1, periodoCargaId: 1, calificacion: "TEA", inasistencias: 0 },
     usaFindFirstEnGetById: true,
+    preparar: () => {
+      m("periodoCarga", "findUnique").mockResolvedValue(periodoAbierto("Valorativa"));
+      m("inscripcion", "findUnique").mockResolvedValue({ id: 1, cursada: { id: 1, cicloLectivoId: 1 }, cursadaIntensificacion: null });
+    },
   },
   {
     ruta: "/api/ciclos-lectivos",
     modelo: "cicloLectivo",
     payloadValido: { fechaIni: "2026-03-01", fechaFin: "2026-12-18", actual: false },
     tienePatch: true,
+    preparar: () => m("cicloLectivo", "findUnique").mockResolvedValue({ id: 1, actual: false }),
   },
   {
     ruta: "/api/contactos-emergencia",
@@ -104,6 +137,12 @@ const RECURSOS: RecursoConfig[] = [
       aulaId: 1,
       cicloLectivoId: 1,
     },
+    preparar: () => {
+      m("curso", "findUnique").mockResolvedValue({ id: 1, nivel: 1, activo: true });
+      m("materia", "findUnique").mockResolvedValue({ id: 1, nivel: 1, activo: true });
+      m("aula", "findUnique").mockResolvedValue({ id: 1, habilitada: true });
+      m("cursada", "findUnique").mockResolvedValue({ id: 1, cursoId: 1, materiaId: 1, aulaId: 1, cicloLectivoId: 1 });
+    },
   },
   {
     ruta: "/api/cursos",
@@ -116,6 +155,8 @@ const RECURSOS: RecursoConfig[] = [
     modelo: "domicilio",
     payloadValido: { calle: "Mitre", numero: 123 },
     usaFindFirstEnGetById: true,
+    sinPost: true,
+    sinDelete: true,
   },
   {
     ruta: "/api/estudiantes",
@@ -133,7 +174,6 @@ const RECURSOS: RecursoConfig[] = [
       estado: "Regular",
       fechaNacimiento: "2010-05-20",
       nacionalidad: "Argentina",
-      edad: 15,
       domicilio: { calle: "San Martín", numero: 100 },
       contactosEmergencia: [
         {
@@ -161,6 +201,11 @@ const RECURSOS: RecursoConfig[] = [
       fecha: "2026-03-10",
     },
     usaFindFirstEnGetById: true,
+    preparar: () => {
+      m("estudiante", "findUnique").mockResolvedValue({ dni: 45678901, activo: true, estado: "Regular" });
+      m("cursada", "findUnique").mockResolvedValue({ id: 1, cicloLectivoId: 1 });
+      m("matricula", "findFirst").mockResolvedValue({ id: 1 });
+    },
   },
   {
     ruta: "/api/inscripciones-mesa",
@@ -170,6 +215,18 @@ const RECURSOS: RecursoConfig[] = [
       estudianteDni: 45678901,
       fechaInscripcion: "2026-11-20",
       asistio: false,
+    },
+    preparar: () => {
+      m("mesasDeExamen", "findUnique").mockResolvedValue({ id: 1, fecha: "2026-12-10", cupo: 20 });
+      m("inscripcionMesa", "count").mockResolvedValue(0);
+      m("inscripcionMesa", "findUnique").mockResolvedValue({
+        id: 1,
+        mesaId: 1,
+        estudianteDni: 45678901,
+        fechaInscripcion: "2026-11-20",
+        nota: null,
+        asistio: false,
+      });
     },
   },
   {
@@ -222,6 +279,7 @@ const RECURSOS: RecursoConfig[] = [
     ruta: "/api/permisos",
     modelo: "permiso",
     payloadValido: { codigo: "p1", descripcion: "Ver cursos" },
+    payloadUpdate: { descripcion: "Ver cursos (editado)" },
   },
   {
     ruta: "/api/personal",
@@ -237,11 +295,13 @@ const RECURSOS: RecursoConfig[] = [
       fechaIngreso: "2020-03-01",
     },
     tienePatch: true,
+    preparar: () => m("personal", "findUnique").mockResolvedValue({ id: 1, activo: true, usuario: null }),
   },
   {
     ruta: "/api/roles",
     modelo: "rol",
     payloadValido: { nombre: "Auxiliar" },
+    preparar: () => m("rol", "findUnique").mockResolvedValue({ id: 1, nombre: "Auxiliar" }),
   },
   {
     ruta: "/api/usuarios",
@@ -249,6 +309,8 @@ const RECURSOS: RecursoConfig[] = [
     payloadValido: { personalId: 1, activo: true, contrasenia: "Clave1234" },
     payloadUpdate: { activo: false },
     tienePatch: true,
+    sinPost: true,
+    preparar: () => m("usuario", "count").mockResolvedValue(1),
   },
 ];
 
@@ -262,7 +324,7 @@ beforeEach(() => {
 });
 
 describe("Rutas permitidas y controllers (integración sin DB)", () => {
-  describe.each(RECURSOS)("$ruta", ({ ruta, modelo, payloadValido, payloadUpdate, tienePatch, usaFindFirstEnGetById }) => {
+  describe.each(RECURSOS)("$ruta", ({ ruta, modelo, payloadValido, payloadUpdate, tienePatch, usaFindFirstEnGetById, preparar, sinPost, sinDelete }) => {
     const mockModelo = prisma[modelo] as unknown as Record<string, ReturnType<typeof vi.fn>>;
 
     it("GET lista devuelve 200 y un arreglo", async () => {
@@ -303,10 +365,11 @@ describe("Rutas permitidas y controllers (integración sin DB)", () => {
       );
     });
 
-    it("POST válido devuelve 201 y POST inválido devuelve 400 con detalles", async () => {
+    it.skipIf(!!sinPost)("POST válido devuelve 201 y POST inválido devuelve 400 con detalles", async () => {
+      preparar?.();
       mockModelo.create.mockResolvedValueOnce({ id: 10 });
       if (modelo === "estudiante") {
-        vi.mocked(prisma.domicilio.findFirst).mockResolvedValueOnce({ id: 5 } as never);
+        vi.mocked(prisma.domicilio.findMany).mockResolvedValueOnce([{ id: 5, calle: "San Martín" }] as never);
       }
 
       const ok = await request(app).post(ruta).set(authComo("Administrador")).send(payloadValido);
@@ -319,7 +382,13 @@ describe("Rutas permitidas y controllers (integración sin DB)", () => {
       expect(Array.isArray(invalido.body.detalles)).toBe(true);
     });
 
+    it.runIf(!!sinPost)("POST no existe: responde 404", async () => {
+      const res = await request(app).post(ruta).set(authComo("Administrador")).send(payloadValido);
+      expect(res.status).toBe(404);
+    });
+
     it("PUT, PATCH (si aplica) y DELETE válidos devuelven 200", async () => {
+      preparar?.();
       if (usaFindFirstEnGetById) {
         mockModelo.findFirst.mockResolvedValue({ id: 1 } as never);
       }
@@ -356,7 +425,8 @@ describe("Rutas permitidas y controllers (integración sin DB)", () => {
       const delRes = await request(app)
         .delete(`${ruta}/1`)
         .set(authComo("Administrador"));
-      expect(delRes.status).toBe(200);
+      // Sin borrado físico propio, el DELETE no existe.
+      expect(delRes.status).toBe(sinDelete ? 404 : 200);
     });
   });
 
@@ -373,7 +443,15 @@ describe("Rutas permitidas y controllers (integración sin DB)", () => {
     expect(resP2002.body).toEqual({ mensaje: "Ya existe un registro con ese valor" });
 
     vi.mocked(prisma.curso.delete).mockRejectedValueOnce(
-      new Prisma.PrismaClientKnownRequestError("FK", { code: "P2003", clientVersion: "7.9.1" }),
+      new Prisma.PrismaClientKnownRequestError("FK", {
+        code: "P2003",
+        clientVersion: "7.9.1",
+        meta: {
+          driverAdapterError: {
+            cause: { originalMessage: 'update or delete on table "Curso" violates foreign key constraint' },
+          },
+        },
+      }),
     );
     const resP2003 = await request(app).delete("/api/cursos/1").set(authComo("Administrador"));
 
@@ -412,7 +490,7 @@ describe("Rutas permitidas y controllers (integración sin DB)", () => {
     expect(res.status).toBe(200);
     expect(prisma.cargaNumerica.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { inscripcion: { cursadaId: { in: [77] } } },
+        where: { inscripcion: { OR: [{ cursadaId: { in: [77] } }, { cursadaIntensificacionId: { in: [77] } }] } },
       }),
     );
   });

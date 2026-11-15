@@ -86,13 +86,26 @@ async function borrarDomicilioSiQuedoVacio(tx: Transaccion, domicilioId: number)
   }
 }
 
-export async function getAll(alcance: Alcance = ALCANCE_TOTAL): Promise<EstudianteListado[]> {
-  return prisma.estudiante.findMany({ where: filtroEstudiante(alcance), include: estudianteListadoInclude });
+/**
+ * Los contactos de emergencia son datos personales de terceros: solo los recibe quien tiene
+ * permiso de verlos (CONTACTOS_EMERGENCIA.ver). Al resto se le devuelven vacíos.
+ */
+function ocultarContactos<T extends { contactosEmergencia: unknown[] }>(estudiante: T, verContactos: boolean): T {
+  return verContactos ? estudiante : { ...estudiante, contactosEmergencia: [] };
+}
+
+export async function getAll(
+  alcance: Alcance = ALCANCE_TOTAL,
+  verContactos = true,
+): Promise<EstudianteListado[]> {
+  const datos = await prisma.estudiante.findMany({ where: filtroEstudiante(alcance), include: estudianteListadoInclude });
+  return datos.map((estudiante) => ocultarContactos(estudiante, verContactos));
 }
 
 export async function getById(
   id: number,
   alcance: Alcance = ALCANCE_TOTAL,
+  verContactos = true,
 ): Promise<EstudianteDetalle> {
   const dato = await prisma.estudiante.findFirst({
     where: { id, ...filtroEstudiante(alcance) },
@@ -103,7 +116,7 @@ export async function getById(
     throw new NoEncontradoError();
   }
 
-  return dato;
+  return ocultarContactos(dato, verContactos);
 }
 
 /** Alta del estudiante junto con su domicilio y sus contactos de emergencia (al menos uno). */

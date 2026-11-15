@@ -1,22 +1,27 @@
 import { Request, Response } from "express";
 import * as estudianteService from "../services/estudiante.service";
 import { alcanceDe } from "../services/alcance.service";
+import { PERMISOS } from "../constants/permisos";
 
 // Este recurso esta ACOTADO POR FILA: ademas del permiso que verifica
 // `authorize` en el router, el service filtra por el alcance del usuario
 // (los cursos del Preceptor, las cursadas del Profesor). Para los roles sin
 // restriccion `alcanceDe` devuelve ALCANCE_TOTAL y no se agrega ningun filtro.
 
+/** Los contactos de emergencia solo van a quien tiene permiso de verlos. */
+const puedeVerContactos = (req: Request) =>
+  req.usuario?.permisos.includes(PERMISOS.CONTACTOS_EMERGENCIA.ver) ?? false;
+
 export async function getAll(req: Request, res: Response) {
   const alcance = await alcanceDe(req.usuario);
-  const datos = await estudianteService.getAll(alcance);
+  const datos = await estudianteService.getAll(alcance, puedeVerContactos(req));
   return res.status(200).json(datos);
 }
 
 export async function getById(req: Request, res: Response) {
   const id = Number(req.params.id);
   const alcance = await alcanceDe(req.usuario);
-  const dato = await estudianteService.getById(id, alcance);
+  const dato = await estudianteService.getById(id, alcance, puedeVerContactos(req));
   return res.status(200).json(dato);
 }
 

@@ -11,7 +11,7 @@ import { PERMISOS } from '../constants/permisos';
 import { hoyISO } from '../constants/fechas';
 import type { Personal } from '../types/Personal';
 import type { Rol } from '../types/Rol';
-import type { AsignacionHoraria, AsignacionHorariaDetalle } from '../types/AsignacionHoraria';
+import type { AsignacionHoraria } from '../types/AsignacionHoraria';
 import type { BloqueHorario } from '../types/BloqueHorario';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
@@ -46,11 +46,8 @@ function GestionPersonal() {
   const ciclos = ciclosData ?? [];
   const cicloActualId = cicloLectivoActual(ciclos)?.id;
 
-  // El listado de AsignacionHoraria no trae bloquesHorarios/cursos: hace falta el detalle de
-  // cada una para poder editar/mostrar coberturas.
-  const { data: horariosDetalleData, loading: loadingDetalle, error: errorDetalle, recargar: recargarHorariosDetalle } =
-    useApiFetchMany<AsignacionHorariaDetalle>('/asignaciones-horarias', (horariosData ?? []).map(h => h.id));
-  const horarios = horariosDetalleData ?? [];
+  // El listado de AsignacionHoraria ya trae bloques horarios y cursos.
+  const horarios = horariosData ?? [];
 
   const horariosDe = (personalId: number) => horarios.filter(h => h.personalId === personalId);
   const esDocente = (personalId: number) => horariosDe(personalId).some(h => h.tipoCargo === 'Profesor');
@@ -173,7 +170,6 @@ function GestionPersonal() {
         [...(bloquesData ?? [])],
       );
       setHorarios(prev => [...(prev ?? []).filter(h => h.personalId !== persona.id), ...nuevosHorarios]);
-      recargarHorariosDetalle();
       recargarPersonal();
       setContraseniaInicial('');
 
@@ -203,9 +199,9 @@ function GestionPersonal() {
 
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  const loading = loadingPersonal || loadingHorarios || (loadingDetalle && horariosDetalleData === null)
+  const loading = loadingPersonal || loadingHorarios
     || loadingCursadas || loadingMaterias || loadingCursos || loadingCiclos || loadingBloques;
-  const error   = errorPersonal   || errorHorarios || errorDetalle
+  const error   = errorPersonal   || errorHorarios
     || errorCursadas   || errorMaterias   || errorCursos   || errorCiclos   || errorBloques;
   if (loading || error) return <EstadoCarga loading={loading} error={error} />;
 

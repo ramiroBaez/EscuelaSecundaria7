@@ -40,6 +40,8 @@ beforeEach(() => {
   update.mockReset().mockResolvedValue({ id: 1 } as never);
   remove.mockReset().mockResolvedValue({ id: 1 } as never);
   bloqueCount.mockReset().mockResolvedValue(0);
+  // Una asignación nueva exige un personal existente y activo.
+  vi.mocked(prisma.personal.findUnique).mockReset().mockResolvedValue({ activo: true } as never);
 });
 
 describe("asignacionHoraria.service", () => {
@@ -70,6 +72,27 @@ describe("asignacionHoraria.service", () => {
         fechaFin: "2026-05-01",
       }),
     ).rejects.toThrow(SolicitudInvalidaError);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("create rechaza asignar un cargo a un personal dado de baja (409)", async () => {
+    vi.mocked(prisma.personal.findUnique).mockResolvedValue({ activo: false } as never);
+
+    await expect(service.create(basePreceptor)).rejects.toThrow(ConflictoError);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("create rechaza una suplencia con fechas fuera de las del titular (400)", async () => {
+    findUnique.mockResolvedValue({
+      id: 9,
+      situacionRevista: "Titular",
+      fechaIni: "2026-04-01",
+      fechaFin: "2026-06-30",
+    } as never);
+
+    await expect(
+      service.create({ ...baseProfesor, situacionRevista: "Suplente", titularId: 9 }),
+    ).rejects.toThrow("Las fechas de la suplencia deben estar dentro de las del titular");
     expect(create).not.toHaveBeenCalled();
   });
 

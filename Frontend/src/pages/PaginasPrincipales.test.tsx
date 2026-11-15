@@ -182,7 +182,7 @@ describe('Páginas principales', () => {
     expect(toastValue.mostrarToast).toHaveBeenCalledWith(TOAST.AULA_MODIFICADA);
 
     fireEvent.click(screen.getAllByTitle('Eliminar')[0]);
-    fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Dar de baja' }));
 
     await waitFor(() => {
       expect(toastValue.mostrarToast).toHaveBeenCalledWith(TOAST.AULA_ELIMINADA);
@@ -268,21 +268,25 @@ describe('Páginas principales', () => {
         if (url.endsWith('/cursos')) {
           return Promise.resolve(jsonResponse([cursoFixture]));
         }
-        if (url.endsWith('/asignaciones-horarias')) {
+        if (url.endsWith('/auth/yo/perfil')) {
+          // Mis Cursos muestra solo los cursos de las asignaciones vigentes del usuario.
           return Promise.resolve(
-            jsonResponse([
-              {
-                id: 50,
-                personalId: 99,
-                cursoId: 10,
-                cicloLectivoId: 1,
-                rol: 'Preceptor',
-                vigente: true,
-                fechaIni: '2026-03-01',
-                fechaFin: null,
-                bloques: [],
-              },
-            ]),
+            jsonResponse({
+              id: 99,
+              usuario: { id: 1, activo: true, roles: [] },
+              asignaciones: [
+                {
+                  id: 50,
+                  personalId: 99,
+                  tipoCargo: 'Preceptor',
+                  fechaIni: '2026-03-01',
+                  fechaFin: null,
+                  cursos: [{ id: 10 }],
+                  bloquesHorarios: [],
+                  suplentes: [],
+                },
+              ],
+            }),
           );
         }
         return Promise.resolve(jsonResponse([]));
@@ -299,13 +303,13 @@ describe('Páginas principales', () => {
     });
   });
 
-  it('MiPerfil permite editar email y teléfono del personal autenticado con PUT /personal/:id', async () => {
+  it('MiPerfil permite editar email y teléfono del personal autenticado con PUT /auth/yo/perfil', async () => {
     const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       const method = init?.method ?? 'GET';
-      if (url.endsWith('/personal') && method === 'GET') {
+      if (url.endsWith('/auth/yo/perfil') && method === 'GET') {
         return Promise.resolve(
-          jsonResponse([
+          jsonResponse(
             {
               id: 7,
               nombre: 'Marta',
@@ -319,11 +323,13 @@ describe('Páginas principales', () => {
               fechaIngreso: '2020-03-01',
               estado: 'Activo',
               activo: true,
+              usuario: { id: 1, activo: true, roles: [] },
+              asignaciones: [],
             },
-          ]),
+          ),
         );
       }
-      if (url.endsWith('/personal/7') && method === 'PUT') {
+      if (url.endsWith('/auth/yo/perfil') && method === 'PUT') {
         return Promise.resolve(
           jsonResponse({
             id: 7,
@@ -357,7 +363,8 @@ describe('Páginas principales', () => {
       expect(screen.getByText('marta@ees7.edu.ar')).toBeInTheDocument();
     });
 
-    const btnEditar = screen.queryByRole('button', { name: /Editar/i });
+    // El primero de los dos lápices (email y teléfono) es el del email.
+    const btnEditar = screen.queryAllByRole('button', { name: /Editar/i })[0];
     if (btnEditar) {
       fireEvent.click(btnEditar);
       const emailInput = screen.getByDisplayValue('marta@ees7.edu.ar');
@@ -472,7 +479,7 @@ describe('Páginas principales', () => {
     expect(screen.getAllByText(/Benitez, Sofía/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Actualmente en el salón Laboratorio 1/i).length).toBeGreaterThan(0);
 
-    const checkboxes = screen.getAllByRole('checkbox') as HTMLInputElement[];
+    const checkboxes = screen.getAllByRole('switch') as HTMLInputElement[];
     expect(checkboxes.every(c => c.checked)).toBe(true);
     fireEvent.click(checkboxes[0]);
     expect(checkboxes[0].checked).toBe(false);

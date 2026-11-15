@@ -4,7 +4,6 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useApiFetch } from '../hooks/useApiFetch';
 import { useAuth } from '../hooks/useAuth';
 import { PERMISOS } from '../constants/permisos';
-import { useApiFetchMany } from '../hooks/useApiFetchMany';
 import { useToast } from '../hooks/useToast';
 import { apiFetch, ApiError } from '../services/api';
 import { nombreCurso, type Curso } from '../types/Curso';
@@ -16,7 +15,7 @@ import type { PeriodoCarga } from '../types/PeriodoCarga';
 import type { CargaValorativa, NotaValorativa } from '../types/CargaValorativa';
 import type { CargaNumerica } from '../types/CargaNumerica';
 import type { CargaIntensificacion } from '../types/CargaIntensificacion';
-import type { AsignacionHoraria, AsignacionHorariaDetalle } from '../types/AsignacionHoraria';
+import type { AsignacionHoraria } from '../types/AsignacionHoraria';
 import type { Personal } from '../types/Personal';
 import type { ErroresCarga } from '../types/formTypes/cargaFormTypes';
 import { crearCargaSchema } from '../types/schemas/cargaSchema';
@@ -50,10 +49,6 @@ function InscriptosCursada() {
   const { data: cargasIntensificacionData, setData: setCargasIntensificacion, loading: loadingCI, error: errorCI } = useApiFetch<CargaIntensificacion[]>(tienePermiso(PERMISOS.CARGAS_INTENSIFICACION.ver) ? '/cargas-intensificacion' : null);
   const { data: horariosData, loading: loadingHorarios, error: errorHorarios } = useApiFetch<AsignacionHoraria[]>('/asignaciones-horarias');
   const { data: personalData, loading: loadingPersonal, error: errorPersonal } = useApiFetch<Personal[]>('/personal');
-  // El listado de AsignacionHoraria no trae bloquesHorarios/cursos: hace falta el detalle de
-  // cada una para saber qué cursada o curso cubre.
-  const { data: horariosDetalleData, loading: loadingDetalle, error: errorDetalle } =
-    useApiFetchMany<AsignacionHorariaDetalle>('/asignaciones-horarias', (horariosData ?? []).map(h => h.id));
 
   const cursos = cursosData ?? [];
   const cursadas = cursadasData ?? [];
@@ -448,9 +443,9 @@ function InscriptosCursada() {
 
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  const loading = loadingCursos || (loadingDetalle && horariosDetalleData === null) || loadingCursadas || loadingMaterias || loadingEstudiantes || loadingInscripciones
+  const loading = loadingCursos || loadingCursadas || loadingMaterias || loadingEstudiantes || loadingInscripciones
     || loadingPeriodos || loadingCV || loadingCN || loadingCI || loadingHorarios || loadingPersonal;
-  const error   = errorCursos || errorDetalle   || errorCursadas   || errorMaterias   || errorEstudiantes   || errorInscripciones
+  const error   = errorCursos   || errorCursadas   || errorMaterias   || errorEstudiantes   || errorInscripciones
     || errorPeriodos   || errorCV   || errorCN   || errorCI     || errorHorarios   || errorPersonal;
   if (loading || error) return <EstadoCarga loading={loading} error={error} />;
 

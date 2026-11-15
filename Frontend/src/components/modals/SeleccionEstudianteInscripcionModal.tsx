@@ -7,7 +7,7 @@ import EstadoBadge from '../elements/EstadoBadge';
 import SelectTipoInscripcion from '../elements/SelectTipoInscripcion';
 import ComboboxCursadaIntensificacion from '../elements/ComboboxCursadaIntensificacion';
 import type { CursadaOpcion } from '../../types/Cursada';
-import Buscador from '../elements/Buscador';
+import { Buscador } from '../elements/Buscador';
 
 interface EstudianteConDisponibilidad {
   estudiante: Estudiante;
@@ -137,7 +137,7 @@ function SeleccionEstudianteInscripcionModal({
 
         {/* Buscador + acción masiva */}
         <div className="px-6 pt-5 flex items-center justify-between gap-4 flex-wrap shrink-0">
-          <Buscador valor={busqueda} onChange={setBusqueda} placeholder="Buscar por nombre o apellido..." />
+          <Buscador value={busqueda} onChange={setBusqueda} placeholder="Buscar por nombre o apellido..." />
           <button
             onClick={handleInscribirSeleccionados}
             disabled={cantidadSeleccionados === 0 || hayIntensificacionIncompleta}

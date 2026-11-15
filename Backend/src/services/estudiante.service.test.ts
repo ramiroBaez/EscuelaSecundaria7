@@ -13,7 +13,7 @@ const estudianteCreate = vi.mocked(prisma.estudiante.create);
 const estudianteUpdate = vi.mocked(prisma.estudiante.update);
 const estudianteDelete = vi.mocked(prisma.estudiante.delete);
 const estudianteCount = vi.mocked(prisma.estudiante.count);
-const domicilioFindFirst = vi.mocked(prisma.domicilio.findFirst);
+const domicilioFindMany = vi.mocked(prisma.domicilio.findMany);
 const domicilioCreate = vi.mocked(prisma.domicilio.create);
 const domicilioDelete = vi.mocked(prisma.domicilio.delete);
 const contactoUpdateMany = vi.mocked(prisma.contactoEmergencia.updateMany);
@@ -56,7 +56,7 @@ beforeEach(() => {
   estudianteUpdate.mockReset().mockResolvedValue({ id: 1, dni: 45000001 } as never);
   estudianteDelete.mockReset().mockResolvedValue({ id: 1, domicilioId: 10 } as never);
   estudianteCount.mockReset().mockResolvedValue(0);
-  domicilioFindFirst.mockReset().mockResolvedValue(null);
+  domicilioFindMany.mockReset().mockResolvedValue([]);
   domicilioCreate.mockReset().mockResolvedValue({ id: 20 } as never);
   domicilioDelete.mockReset().mockResolvedValue({ id: 10 } as never);
   contactoUpdateMany.mockReset().mockResolvedValue({ count: 1 });
@@ -79,13 +79,14 @@ describe("estudiante.service", () => {
   });
 
   it("create reutiliza un Domicilio existente con la misma calle y número", async () => {
-    domicilioFindFirst.mockResolvedValue({ id: 10 } as never);
+    // "MITRE " y "Mitre" son la misma calle.
+    domicilioFindMany.mockResolvedValue([{ id: 10, calle: "MITRE " }] as never);
 
     await service.create(payloadAlta);
 
-    expect(domicilioFindFirst).toHaveBeenCalledWith({
-      where: { calle: "Mitre", numero: 123 },
-      select: { id: true },
+    expect(domicilioFindMany).toHaveBeenCalledWith({
+      where: { numero: 123 },
+      select: { id: true, calle: true },
     });
     expect(domicilioCreate).not.toHaveBeenCalled();
     expect(estudianteCreate).toHaveBeenCalledWith(
@@ -101,7 +102,7 @@ describe("estudiante.service", () => {
   });
 
   it("create crea un Domicilio nuevo cuando no existe coincidencia", async () => {
-    domicilioFindFirst.mockResolvedValue(null);
+    domicilioFindMany.mockResolvedValue([]);
     domicilioCreate.mockResolvedValue({ id: 33 } as never);
 
     await service.create(payloadAlta);

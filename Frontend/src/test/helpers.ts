@@ -9,7 +9,45 @@ import { TamanioTextoContext, type TamanioTextoContextType } from '../hooks/useT
 import { BusquedaContext, type BusquedaContextType } from '../hooks/useBusqueda';
 import { CicloLectivoContext, type CicloLectivoContextType } from '../hooks/useCicloLectivo';
 import type { RolSistema } from '../constants/roles';
+import { PERMISOS, type ClaveRecurso } from '../constants/permisos';
 import type { UsuarioAutenticado } from '../types/Auth';
+
+type Accion = 'ver' | 'crear' | 'editar' | 'eliminar';
+const codigos = (clave: ClaveRecurso, acciones: Accion[]) => acciones.map(a => PERMISOS[clave][a]);
+const TODAS: Accion[] = ['ver', 'crear', 'editar', 'eliminar'];
+const GESTION: Accion[] = ['ver', 'crear', 'editar'];
+const claves = Object.keys(PERMISOS) as ClaveRecurso[];
+
+const CONDUCCION = [
+  ...(['PERSONAL', 'ASIGNACIONES_HORARIAS', 'ESTUDIANTES', 'DOMICILIOS', 'CONTACTOS_EMERGENCIA', 'PERIODOS_CARGA',
+    'CICLOS_LECTIVOS', 'INSCRIPCIONES', 'INSCRIPCIONES_MESA', 'MATRICULAS', 'MESAS_EXAMEN'] as ClaveRecurso[])
+    .flatMap(c => codigos(c, GESTION)),
+  ...(['CURSOS', 'CURSADAS', 'REPORTES'] as ClaveRecurso[]).flatMap(c => codigos(c, ['ver'])),
+  ...(['AULAS', 'BLOQUES_HORARIOS', 'MATERIAS', 'ORIENTACIONES'] as ClaveRecurso[]).flatMap(c => codigos(c, TODAS)),
+];
+
+/** Copia de `PERMISOS_POR_ROL` del back: los tests deciden la UI por permiso, igual que la app. */
+export const PERMISOS_POR_ROL_PRUEBA: Record<RolSistema, string[]> = {
+  Administrador: claves.flatMap(c => codigos(c, TODAS)),
+  Directivo: CONDUCCION,
+  Vicedirectivo: CONDUCCION,
+  Secretario: CONDUCCION,
+  Prosecretario: CONDUCCION,
+  Preceptor: [
+    ...codigos('ASISTENCIAS_INSTITUCIONALES', GESTION),
+    ...(['ESTUDIANTES', 'MATRICULAS', 'INSCRIPCIONES', 'DOMICILIOS', 'CONTACTOS_EMERGENCIA', 'CURSOS', 'CURSADAS',
+      'MATERIAS', 'AULAS', 'CICLOS_LECTIVOS', 'BLOQUES_HORARIOS'] as ClaveRecurso[]).flatMap(c => codigos(c, ['ver'])),
+  ],
+  Docente: [
+    ...(['CARGAS_NUMERICAS', 'CARGAS_VALORATIVAS', 'CARGAS_INTENSIFICACION', 'ASISTENCIAS_INSTITUCIONALES'] as ClaveRecurso[])
+      .flatMap(c => codigos(c, GESTION)),
+    ...(['PERIODOS_CARGA', 'ESTUDIANTES', 'INSCRIPCIONES', 'CURSOS', 'CURSADAS', 'MATERIAS', 'AULAS', 'CICLOS_LECTIVOS',
+      'MATRICULAS', 'BLOQUES_HORARIOS', 'ASIGNACIONES_HORARIAS', 'PERSONAL'] as ClaveRecurso[]).flatMap(c => codigos(c, ['ver'])),
+  ],
+  EMATP: claves.flatMap(c => codigos(c, ['ver'])),
+};
+
+const permisosDe = (roles: RolSistema[]) => [...new Set(roles.flatMap(rol => PERMISOS_POR_ROL_PRUEBA[rol] ?? []))];
 
 export function crearUsuarioPrueba(
   roles: RolSistema[],
@@ -22,7 +60,7 @@ export function crearUsuarioPrueba(
     nombre: 'Ana',
     apellido: 'Díaz',
     roles,
-    permisos: [],
+    permisos: permisosDe(roles),
     ...sobrescribir,
   };
 }
@@ -37,6 +75,7 @@ export function crearAuthFalso(
     cargando: false,
     estaAutenticado: roles !== null,
     tieneRol: (...pedidos) => roles !== null && pedidos.some((rol) => roles.includes(rol)),
+    tienePermiso: (codigo) => roles !== null && permisosDe(roles).includes(codigo),
     login: vi.fn().mockResolvedValue(undefined),
     logout: vi.fn(),
     ...sobrescribir,
@@ -61,6 +100,7 @@ export function crearBusquedaFalsa(
     setBusquedaInscripciones: vi.fn(),
     busquedaMatriculados: '',
     setBusquedaMatriculados: vi.fn(),
+    reiniciarBusquedas: vi.fn(),
     ...sobrescribir,
   };
 }
@@ -99,6 +139,7 @@ export function renderConAuth(
   const authValue = crearAuthFalso(roles, authOverrides);
   const toastValue: ToastContextType = {
     mostrarToast: vi.fn(),
+    mostrarError: vi.fn(),
     ...toastOverrides,
   };
   const temaValue: TemaContextType = {
@@ -117,6 +158,7 @@ export function renderConAuth(
     cicloLectivoActivoId: 1,
     seleccionarCicloLectivoActivo: vi.fn(),
     reiniciarCicloLectivoActivo: vi.fn(),
+    recargarCiclosLectivos: vi.fn(),
     ...cicloOverrides,
   };
 

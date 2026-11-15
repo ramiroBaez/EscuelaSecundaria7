@@ -17,11 +17,11 @@ export const notaMesaSchema = z
   .superRefine((data, ctx) => {
     if (!data.asistio) return;
     if (data.nota === '') {
-      ctx.addIssue({ code: 'custom', path: ['nota'], error: 'La nota es obligatoria si asistió' });
+      ctx.addIssue({ code: 'custom', path: ['nota'], message: 'La nota es obligatoria si asistió' });
     } else if (!SOLO_NUMEROS.test(data.nota)) {
-      ctx.addIssue({ code: 'custom', path: ['nota'], error: 'Solo se permiten números' });
+      ctx.addIssue({ code: 'custom', path: ['nota'], message: 'Solo se permiten números' });
     } else if (Number(data.nota) < 1 || Number(data.nota) > 10) {
-      ctx.addIssue({ code: 'custom', path: ['nota'], error: 'La nota debe ser entre 1 y 10' });
+      ctx.addIssue({ code: 'custom', path: ['nota'], message: 'La nota debe ser entre 1 y 10' });
     }
   });
 

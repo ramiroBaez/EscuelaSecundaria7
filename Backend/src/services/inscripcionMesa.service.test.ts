@@ -29,6 +29,16 @@ describe("inscripcionMesa.service", () => {
     await expect(service.getById(99)).rejects.toThrow(NoEncontradoError);
   });
 
+  it("create rechaza si la mesa no tiene cupo (409) o si hay nota sin asistencia (400)", async () => {
+    vi.mocked(prisma.mesasDeExamen.findUnique).mockResolvedValue({ id: 1, fecha: "2026-12-10", cupo: 2 } as never);
+    vi.mocked(prisma.inscripcionMesa.count).mockResolvedValue(2);
+    const dato = { mesaId: 1, estudianteDni: 45000001, fechaInscripcion: "2026-12-01", nota: null, asistio: false };
+
+    await expect(service.create(dato)).rejects.toThrow("no tiene cupo disponible");
+    await expect(service.create({ ...dato, nota: 8 })).rejects.toThrow("si el estudiante no asistió");
+    expect(create).not.toHaveBeenCalled();
+  });
+
   it("create, update y remove delegan en Prisma", async () => {
     const dato = {
       mesaId: 1,
@@ -37,6 +47,10 @@ describe("inscripcionMesa.service", () => {
       nota: null,
       asistio: false,
     };
+    vi.mocked(prisma.mesasDeExamen.findUnique).mockResolvedValue({ id: 1, fecha: "2026-12-10", cupo: 10 } as never);
+    vi.mocked(prisma.inscripcionMesa.count).mockResolvedValue(0);
+    vi.mocked(prisma.inscripcionMesa.findUnique).mockResolvedValue({ id: 1, ...dato } as never);
+
     await service.create(dato);
     await service.update(1, dato);
     await service.remove(1);

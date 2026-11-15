@@ -26,7 +26,7 @@ const horasEnOrden = (datos: { horaIni?: string; horaFin?: string }, ctx: z.Refi
     ctx.addIssue({
       code: "custom",
       path: ["horaFin"],
-      error: "La hora de fin debe ser posterior a la hora de inicio",
+      message: "La hora de fin debe ser posterior a la hora de inicio",
     });
   }
 };

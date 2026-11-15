@@ -22,7 +22,6 @@ function GestionEstudiantes() {
   const location = useLocation();
 
   const { data: estudiantesData, setData: setEstudiantes, loading, error } = useApiFetch<Estudiante[]>('/estudiantes');
-  const { data: contactosData, setData: setContactos, loading: loadingContactos, error: errorContactos } = useApiFetch<ContactoEmergencia[]>('/contactos-emergencia');
 
   // El listado y el detalle de Estudiante tienen la misma forma en la API real (a diferencia
   // de los mocks, que los separaba en dos archivos distintos) — una sola fuente alcanza.
@@ -148,9 +147,7 @@ function GestionEstudiantes() {
 
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  const cargando = loading || loadingContactos;
-  const conError = error || errorContactos;
-  if (cargando || conError) return <EstadoCarga loading={cargando} error={conError} />;
+  if (loading || error) return <EstadoCarga loading={loading} error={error} />;
 
   // ── Render ────────────────────────────────────────────────────────────────
 

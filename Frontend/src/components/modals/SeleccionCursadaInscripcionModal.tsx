@@ -5,7 +5,7 @@ import { normalizarBusqueda as norm } from '../../constants/normalizarTexto';
 import SelectTipoInscripcion from '../elements/SelectTipoInscripcion';
 import SeleccionCursadaIntensificacionModal from './SeleccionCursadaIntensificacionModal';
 import type { CursadaOpcion } from '../../types/Cursada';
-import Buscador from '../elements/Buscador';
+import { Buscador } from '../elements/Buscador';
 
 export interface CursadaSugerida {
   id: number;
@@ -184,7 +184,7 @@ function SeleccionCursadaInscripcionModal({
 
         {/* Buscador */}
         <div className="px-6 pt-5 shrink-0">
-          <Buscador valor={busqueda} onChange={setBusqueda} placeholder="Buscar por materia o curso..." />
+          <Buscador value={busqueda} onChange={setBusqueda} placeholder="Buscar por materia o curso..." />
         </div>
 
         {/* Body */}

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Estudiante } from '../../types/Estudiante';
 import { normalizarBusqueda as norm } from '../../constants/normalizarTexto';
-import Buscador from './Buscador';
+import { Buscador } from './Buscador';
 
 interface SelectorEstudianteProps {
   estudiantes: Estudiante[];
@@ -40,7 +40,7 @@ function SelectorEstudiante({ estudiantes, seleccionado, onSeleccionar }: Select
 
   return (
     <div className="flex flex-col gap-2">
-      <Buscador valor={busqueda} onChange={setBusqueda} placeholder="Buscar estudiante por apellido, nombre o DNI..." />
+      <Buscador value={busqueda} onChange={setBusqueda} placeholder="Buscar estudiante por apellido, nombre o DNI..." />
       {texto !== '' && (
         resultados.length === 0 ? (
           <p className="font-body text-body-sm text-on-surface-variant">No se encontraron estudiantes.</p>

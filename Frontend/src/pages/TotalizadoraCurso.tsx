@@ -8,7 +8,7 @@ import type { Totalizadora } from '../types/Reportes';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import CicloEnVista from '../components/elements/CicloEnVista';
 import EstadoBadge from '../components/elements/EstadoBadge';
-import { Buscador } from '';
+import { Buscador } from '../components/elements/Buscador';
 import { abreviarPeriodo } from '../constants/periodoCargaForm';
 import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
 

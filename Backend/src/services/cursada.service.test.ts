@@ -31,6 +31,17 @@ describe("cursada.service", () => {
     await expect(service.getById(99)).rejects.toThrow(NoEncontradoError);
   });
 
+  it("create rechaza una materia de otro nivel que el curso (400)", async () => {
+    vi.mocked(prisma.curso.findUnique).mockResolvedValue({ id: 1, nivel: 1, activo: true } as never);
+    vi.mocked(prisma.materia.findUnique).mockResolvedValue({ id: 2, nivel: 3, activo: true } as never);
+    vi.mocked(prisma.aula.findUnique).mockResolvedValue({ id: 3, habilitada: true } as never);
+
+    await expect(
+      service.create({ cantidadClases: 0, tipo: "Curricular", cursoId: 1, materiaId: 2, aulaId: 3, cicloLectivoId: 4 }),
+    ).rejects.toThrow("tienen que coincidir");
+    expect(create).not.toHaveBeenCalled();
+  });
+
   it("create, update y remove delegan en Prisma", async () => {
     const dato = {
       cantidadClases: 40,
@@ -40,6 +51,11 @@ describe("cursada.service", () => {
       aulaId: 3,
       cicloLectivoId: 4,
     };
+    vi.mocked(prisma.curso.findUnique).mockResolvedValue({ id: 1, nivel: 2, activo: true } as never);
+    vi.mocked(prisma.materia.findUnique).mockResolvedValue({ id: 2, nivel: 2, activo: true } as never);
+    vi.mocked(prisma.aula.findUnique).mockResolvedValue({ id: 3, habilitada: true } as never);
+    vi.mocked(prisma.cursada.findUnique).mockResolvedValue({ id: 1, ...dato } as never);
+
     await service.create(dato);
     await service.update(1, dato);
     await service.remove(1);

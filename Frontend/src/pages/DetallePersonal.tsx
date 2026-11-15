@@ -9,7 +9,7 @@ import { apiFetch, ApiError } from '../services/api';
 import { sincronizarAsignaciones } from '../services/asignaciones';
 import type { Personal } from '../types/Personal';
 import type { PersonalDetalle } from '../types/Personal';
-import { situacionRevistaLabel, type AsignacionHoraria, type AsignacionHorariaDetalle } from '../types/AsignacionHoraria';
+import { situacionRevistaLabel, type AsignacionHoraria } from '../types/AsignacionHoraria';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
 import { nombreCurso, type Curso } from '../types/Curso';
@@ -67,11 +67,6 @@ function DetallePersonal() {
   const ciclos = ciclosData ?? [];
   const todosLosHorarios = horariosData ?? [];
   const cicloActualId = cicloLectivoActual(ciclos)?.id;
-  // El listado de AsignacionHoraria no trae bloquesHorarios/cursos: hace falta el detalle de
-  // cada una (de todo el personal, para saber qué cursadas/cursos ya están cubiertos).
-  const { data: todosLosHorariosDetalleData, loading: loadingDetalle, error: errorDetalle, recargar: recargarHorariosDetalle } =
-    useApiFetchMany<AsignacionHorariaDetalle>('/asignaciones-horarias', todosLosHorarios.map(h => h.id));
-  const todosLosHorariosDetalle = todosLosHorariosDetalleData ?? [];
   // Vigentes primero (sin fecha de fin) y, dentro de cada grupo, de la más reciente a la más antigua.
   const horarios = todosLosHorarios.filter(h => h.personalId === Number(id)).sort((a, b) => {
     const aVigente = a.fechaFin === null;
@@ -156,8 +151,8 @@ function DetallePersonal() {
 
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  const cargando = loadingPersonal || loadingHorarios || (loadingDetalle && todosLosHorariosDetalleData === null) || loadingCursadas || loadingMaterias || loadingCursos || loadingCiclos || loadingBloques;
-  const conError = errorPersonal   || errorHorarios || errorDetalle   || errorCursadas   || errorMaterias   || errorCursos   || errorCiclos   || errorBloques;
+  const cargando = loadingPersonal || loadingHorarios || loadingCursadas || loadingMaterias || loadingCursos || loadingCiclos || loadingBloques;
+  const conError = errorPersonal   || errorHorarios   || errorCursadas   || errorMaterias   || errorCursos   || errorCiclos   || errorBloques;
   if (cargando || conError) return <EstadoCarga loading={cargando} error={conError} />;
 
   if (!personal) {

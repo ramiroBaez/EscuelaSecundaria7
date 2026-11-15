@@ -7,7 +7,7 @@ import EstadoBadge from '../components/elements/EstadoBadge';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { formatFecha } from '../constants/fechas';
 import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
-import { Buscador } from '';
+import { Buscador } from '../components/elements/Buscador';
 
 function MatriculadosCurso() {
   const { id } = useParams<{ id: string }>();

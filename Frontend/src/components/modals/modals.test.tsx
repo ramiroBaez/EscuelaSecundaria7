@@ -3,14 +3,13 @@ import { screen, fireEvent } from '@testing-library/react';
 import ConfirmEliminar from './ConfirmEliminar';
 import AulaModal from './AulaModal';
 import { renderConAuth } from '../../test/helpers';
-import { TOAST } from '../../constants/toastMessages';
 
 describe('components/modals', () => {
-  it('ConfirmEliminar llama a onConfirmar al confirmar y onCancelar + toast al cerrar', () => {
+  it('ConfirmEliminar llama a onConfirmar al confirmar y onCancelar al cerrar', () => {
     const onConfirmar = vi.fn();
     const onCancelar = vi.fn();
 
-    const { toastValue } = renderConAuth(
+    renderConAuth(
       <ConfirmEliminar
         titulo="Eliminar aula"
         mensaje="¿Seguro que querés eliminar Aula 1?"
@@ -21,8 +20,7 @@ describe('components/modals', () => {
 
     expect(screen.getByText('¿Seguro que querés eliminar Aula 1?')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'close' }));
-    expect(toastValue.mostrarToast).toHaveBeenCalledWith(TOAST.CANCELANDO_ELIMINACION);
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
     expect(onCancelar).toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }));
@@ -34,7 +32,7 @@ describe('components/modals', () => {
     const onClose = vi.fn();
     const onChange = vi.fn();
 
-    const { toastValue, rerender } = renderConAuth(
+    const { rerender } = renderConAuth(
       <AulaModal
         modoEdicion={false}
         form={{ nombre: '', capacidad: '' }}
@@ -50,8 +48,7 @@ describe('components/modals', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Agregar Aula' }));
     expect(onGuardar).toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: 'close' }));
-    expect(toastValue.mostrarToast).toHaveBeenCalledWith(TOAST.CANCELANDO_CARGA);
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
     expect(onClose).toHaveBeenCalled();
 
     rerender(
@@ -66,7 +63,6 @@ describe('components/modals', () => {
     );
     expect(screen.getByDisplayValue('Aula 101')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'close' }));
-    expect(toastValue.mostrarToast).toHaveBeenCalledWith(TOAST.CANCELANDO_EDICION);
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
   });
 });

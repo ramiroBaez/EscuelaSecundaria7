@@ -62,11 +62,16 @@ describe("resolverAlcance", () => {
 
     expect(asignacionFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { personalId: 5, tipoCargo: { in: ["Preceptor"] } },
+        where: expect.objectContaining({
+          personalId: 5,
+          tipoCargo: { in: ["Preceptor"] },
+          OR: [{ fechaFin: null }, { fechaFin: { gte: expect.any(String) } }],
+        }),
       }),
     );
+    // Solo las cursadas del ciclo lectivo actual de sus cursos.
     expect(cursadaFindMany).toHaveBeenCalledWith({
-      where: { cursoId: { in: [10, 20] } },
+      where: { cursoId: { in: [10, 20] }, cicloLectivo: { actual: true } },
       select: { id: true },
     });
     expect(matriculaFindMany).toHaveBeenCalledWith({
@@ -97,13 +102,18 @@ describe("resolverAlcance", () => {
 
     expect(asignacionFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { personalId: 8, tipoCargo: { in: ["Profesor"] } },
+        where: expect.objectContaining({
+          personalId: 8,
+          tipoCargo: { in: ["Profesor"] },
+          OR: [{ fechaFin: null }, { fechaFin: { gte: expect.any(String) } }],
+        }),
       }),
     );
     expect(cursadaFindMany).not.toHaveBeenCalled();
     expect(matriculaFindMany).not.toHaveBeenCalled();
+    // También los que intensifican en sus cursadas.
     expect(inscripcionFindMany).toHaveBeenCalledWith({
-      where: { cursadaId: { in: [200] } },
+      where: { OR: [{ cursadaId: { in: [200] } }, { cursadaIntensificacionId: { in: [200] } }] },
       select: { estudianteDni: true },
     });
     expect(alcance).toEqual({
@@ -136,7 +146,11 @@ describe("resolverAlcance", () => {
 
     expect(asignacionFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { personalId: 9, tipoCargo: { in: ["Preceptor", "Profesor"] } },
+        where: expect.objectContaining({
+          personalId: 9,
+          tipoCargo: { in: ["Preceptor", "Profesor"] },
+          OR: [{ fechaFin: null }, { fechaFin: { gte: expect.any(String) } }],
+        }),
       }),
     );
     expect(alcance.cursosIds).toEqual(expect.arrayContaining([10, 30]));
@@ -145,6 +159,12 @@ describe("resolverAlcance", () => {
     expect(alcance.cursadasIds).toHaveLength(3);
     expect(alcance.estudiantesDni).toEqual(expect.arrayContaining([111, 222]));
     expect(alcance.estudiantesDni).toHaveLength(2);
+  });
+
+  it("un rol que no está en la lista blanca (p. ej. creado a mano) queda restringido, no con ALCANCE_TOTAL", async () => {
+    const alcance = await resolverAlcance(usuarioAutenticado("Docente", { roles: ["Auditor"] }));
+
+    expect(alcance).toEqual({ cursosIds: [], cursadasIds: [], estudiantesDni: [] });
   });
 
   it("Preceptor sin asignaciones devuelve listas vacías (no null)", async () => {
@@ -196,7 +216,9 @@ describe("constructores de filtros", () => {
     expect(filtroEstudiante(alcance)).toEqual({ dni: { in: [40123456] } });
     expect(filtroCursada(alcance)).toEqual({ cursadaId: { in: [10] } });
     expect(filtroCurso(alcance)).toEqual({ cursoId: { in: [1, 2] } });
-    expect(filtroCargaPorCursada(alcance)).toEqual({ inscripcion: { cursadaId: { in: [10] } } });
+    expect(filtroCargaPorCursada(alcance)).toEqual({
+      inscripcion: { OR: [{ cursadaId: { in: [10] } }, { cursadaIntensificacionId: { in: [10] } }] },
+    });
   });
 
   it("con listas vacías restringe con { in: [] } para no exponer filas", () => {
@@ -206,6 +228,8 @@ describe("constructores de filtros", () => {
     expect(filtroEstudiante(vacio)).toEqual({ dni: { in: [] } });
     expect(filtroCursada(vacio)).toEqual({ cursadaId: { in: [] } });
     expect(filtroCurso(vacio)).toEqual({ cursoId: { in: [] } });
-    expect(filtroCargaPorCursada(vacio)).toEqual({ inscripcion: { cursadaId: { in: [] } } });
+    expect(filtroCargaPorCursada(vacio)).toEqual({
+      inscripcion: { OR: [{ cursadaId: { in: [] } }, { cursadaIntensificacionId: { in: [] } }] },
+    });
   });
 });
