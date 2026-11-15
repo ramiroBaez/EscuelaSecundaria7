@@ -10,6 +10,7 @@ import {
 } from '../../hooks/useTamanioTexto'
 import { GESTION, ROLES, SOLO_ADMIN, type RolSistema } from '../../constants/roles'
 import type { UsuarioAutenticado } from '../../types/Auth'
+import { menuData } from '../../types/props/layoutProps'
 
 const MENU: MenuItem[] = [
   { id: 'inicio', label: 'Inicio', icon: 'home', href: '/' },
@@ -45,7 +46,7 @@ const disminuirTamanio = vi.fn()
 
 function renderSidebar(
   roles: RolSistema[] | null,
-  opciones: { isOpen?: boolean; onClose?: () => void; tamanio?: TamanioTextoContextType['tamanio']; esOscuro?: boolean } = {},
+  opciones: { isOpen?: boolean; onClose?: () => void; tamanio?: TamanioTextoContextType['tamanio']; esOscuro?: boolean; menu?: MenuItem[] } = {},
 ) {
   const auth: AuthContextValue = {
     usuarioActual: roles ? usuarioConRoles(roles) : null,
@@ -69,7 +70,7 @@ function renderSidebar(
       <AuthContext.Provider value={auth}>
         <TemaContext.Provider value={tema}>
           <TamanioTextoContext.Provider value={texto}>
-            <Sidebar menu={MENU} isOpen={opciones.isOpen ?? true} onClose={opciones.onClose ?? vi.fn()} />
+            <Sidebar menu={opciones.menu ?? MENU} isOpen={opciones.isOpen ?? true} onClose={opciones.onClose ?? vi.fn()} />
           </TamanioTextoContext.Provider>
         </TemaContext.Provider>
       </AuthContext.Provider>
@@ -238,5 +239,30 @@ describe('Sidebar: tema y tamaño de letra', () => {
     fireEvent.click(interruptor)
 
     expect(cambiarTema).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('Sidebar: menú real de la app (accesos de la entrega final)', () => {
+  it('la conducción ve Reportes y Estadísticas pero no Intensificaciones', () => {
+    renderSidebar([ROLES.DIRECTIVO], { menu: menuData })
+
+    expect(screen.getByText('Reportes y Estadísticas')).toBeInTheDocument()
+    expect(screen.queryByText('Intensificaciones')).not.toBeInTheDocument()
+    expect(screen.queryByText('Roles y Usuarios')).not.toBeInTheDocument()
+  })
+
+  it('el Docente ve Intensificaciones y Mis Cursos, pero no Reportes', () => {
+    renderSidebar([ROLES.DOCENTE], { menu: menuData })
+
+    expect(screen.getByText('Intensificaciones')).toBeInTheDocument()
+    expect(screen.getByText('Mis Cursos')).toBeInTheDocument()
+    expect(screen.queryByText('Reportes y Estadísticas')).not.toBeInTheDocument()
+  })
+
+  it('el EMATP ve Reportes y Estadísticas e Intensificaciones (consulta total)', () => {
+    renderSidebar([ROLES.EMATP], { menu: menuData })
+
+    expect(screen.getByText('Reportes y Estadísticas')).toBeInTheDocument()
+    expect(screen.getByText('Intensificaciones')).toBeInTheDocument()
   })
 })

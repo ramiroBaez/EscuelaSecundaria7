@@ -1,7 +1,8 @@
 ###############################################################################
 # api.http — Pruebas de endpoints
 #
-# Entidades cubiertas: Personal, Curso, Estudiante (+ seguridad transversal)
+# Cubre: autenticación y perfil propio, permisos y alcance, Personal, Curso,
+# Estudiante, reglas de negocio, reportes y un GET de cada módulo restante.
 #
 # AUTENTICACIÓN: todas las rutas bajo /api requieren el encabezado
 #   Authorization: Bearer <token>
@@ -19,12 +20,14 @@
 # errorHandler global que mapea:
 #   AppError  -> 401 / 403 / 404 / 409 / 400 (autenticación y autorización)
 #   ZodError  -> 400 "Datos inválidos"
-#   P2002     -> 409 "Ya existe un registro con ese valor"
+#   P2002     -> 409 "Ya existe un registro con ese valor (campos)"
 #   P2025     -> 404 "No encontrado"
-#   P2003     -> 409 "Hay registros relacionados"
+#   P2003     -> 409 "Hay registros relacionados" (al borrar)
+#             -> 400 "Referencia inexistente"     (al crear/editar)
+#   JSON mal formado -> 400; body demasiado grande -> 413
 #
 # Requisitos:
-#   1. Levantar la API:   cd Backend && npm run dev   (o docker compose up)
+#   1. Levantar la API:   docker compose up --build   (o cd Backend && npm run dev)
 #   2. Base con el seed:  cd Backend && npx prisma db seed
 #
 # Valores "existentes" del seed:
@@ -46,7 +49,7 @@
 #  con "# @name", y de ahí salen las variables de token usadas más abajo.
 ###############################################################################
 
-### [EXITO] Login — Administrador (200). Recibe los 100 permisos.
+### [EXITO] Login — Administrador (200). Recibe todos los permisos del catálogo.
 # @name loginAdmin
 POST {{baseURL}}/api/auth/login
 Content-Type: application/json
@@ -60,7 +63,7 @@ Content-Type: application/json
 
 @tokenAdmin = {{loginAdmin.response.body.token}}
 
-### [EXITO] Login — Directivo (200). Equipo de conducción: 54 permisos.
+### [EXITO] Login — Directivo (200). Equipo de conducción (incluye Ver Reportes).
 # @name loginDirectivo
 POST {{baseURL}}/api/auth/login
 Content-Type: application/json
@@ -74,7 +77,7 @@ Content-Type: application/json
 
 @tokenDirectivo = {{loginDirectivo.response.body.token}}
 
-### [EXITO] Login — Preceptor (200). 8 permisos, acotado a sus cursos.
+### [EXITO] Login — Preceptor (200). Acotado a sus cursos (con Ver del catálogo).
 # @name loginPreceptor
 POST {{baseURL}}/api/auth/login
 Content-Type: application/json
@@ -88,7 +91,7 @@ Content-Type: application/json
 
 @tokenPreceptor = {{loginPreceptor.response.body.token}}
 
-### [EXITO] Login — Docente / Profesor (200). 15 permisos, acotado a sus cursadas.
+### [EXITO] Login — Docente / Profesor (200). Acotado a sus cursadas.
 # @name loginDocente
 POST {{baseURL}}/api/auth/login
 Content-Type: application/json
@@ -102,7 +105,7 @@ Content-Type: application/json
 
 @tokenDocente = {{loginDocente.response.body.token}}
 
-### [EXITO] Login — EMATP (200). "Consulta total": los 25 permisos de Ver.
+### [EXITO] Login — EMATP (200). "Consulta total": el permiso Ver de cada recurso.
 # @name loginEmatp
 POST {{baseURL}}/api/auth/login
 Content-Type: application/json
@@ -284,7 +287,7 @@ Content-Type: application/json
 {
   "nombre": "Aula EMATP",
   "capacidad": 30,
-  "activo": true
+  "habilitada": true
 }
 
 ### [ERROR 403] El Preceptor intenta editar personal
@@ -658,7 +661,8 @@ GET {{baseURL}}/api/estudiantes/1
 Authorization: Bearer {{tokenAdmin}}
 
 ### [EXITO] POST — alta con datos estructuralmente correctos (201)
-# dni NUEVO (no choca con el seed). Si se corre dos veces, la 2da vez dará
+# Exige domicilio y al menos un contacto de emergencia (multiplicidad 1..*). La edad
+# no se manda: el back la calcula de fechaNacimiento. dni NUEVO (no choca con el seed). Si se corre dos veces, la 2da vez dará
 # 409 P2002 porque dni es @unique.
 POST {{baseURL}}/api/estudiantes
 Authorization: Bearer {{tokenAdmin}}
@@ -675,9 +679,19 @@ Content-Type: application/json
   "folio": 999,
   "libro": 1,
   "estado": "Regular",
-  "fechaNacimiento": "2006-01-15",
+  "fechaNacimiento": "2011-01-15",
   "nacionalidad": "Argentina",
-  "edad": 19
+  "domicilio": { "calle": "Calle 1", "numero": 100 },
+  "contactosEmergencia": [
+    {
+      "nombre": "Madre",
+      "apellido": "QA",
+      "dni": 30000002,
+      "cuil": "27-30000002-1",
+      "email": "madre.qa@test.com",
+      "telefono": "2210000009"
+    }
+  ]
 }
 
 ### [EXITO] PUT — actualización parcial de un estudiante existente (200)
@@ -692,7 +706,7 @@ Content-Type: application/json
 }
 
 ### [ERROR 400 — body mal formado] Fuerza la validación de Zod
-# edad con tipo incorrecto (string), estado fuera del enum, email sin formato.
+# estado fuera del enum, email sin formato y sin domicilio ni contactos.
 # Esperado: 400 "Datos inválidos"
 POST {{baseURL}}/api/estudiantes
 Authorization: Bearer {{tokenAdmin}}
@@ -710,8 +724,7 @@ Content-Type: application/json
   "libro": 1,
   "estado": "SuperRegular",
   "fechaNacimiento": "2000-01-01",
-  "nacionalidad": "AR",
-  "edad": "veinte"
+  "nacionalidad": "AR"
 }
 
 ### [ERROR 400 — ID inválido] Texto en la URL en lugar de número
@@ -748,13 +761,417 @@ Content-Type: application/json
   "folio": 1,
   "libro": 1,
   "estado": "Regular",
-  "fechaNacimiento": "2005-05-05",
+  "fechaNacimiento": "2011-05-05",
   "nacionalidad": "Argentina",
-  "edad": 20
+  "domicilio": { "calle": "Calle 1", "numero": 100 },
+  "contactosEmergencia": [
+    { "nombre": "Padre", "apellido": "Duplicado", "dni": 30000003, "cuil": "20-30000003-1", "email": "padre.dup@test.com", "telefono": "2210000010" }
+  ]
 }
 
 ### [ERROR 409 — FK / P2003] DELETE de un padre con hijos (onDelete: Restrict)
 # Estudiante id 1 (dni 43935217) tiene Inscripcion y AsistenciaInstitucional (Restrict).
 # Esperado: 409 { "mensaje": "Hay registros relacionados" }
 DELETE {{baseURL}}/api/estudiantes/1
+Authorization: Bearer {{tokenAdmin}}
+
+
+###############################################################################
+#                       PERFIL PROPIO (cualquier usuario)
+###############################################################################
+
+### [EXITO] Mi perfil: Personal, estado de la cuenta, roles y asignaciones (200)
+GET {{baseURL}}/api/auth/yo/perfil
+Authorization: Bearer {{tokenPreceptor}}
+
+### [EXITO] Editar mi contacto: solo email y teléfono (200)
+PUT {{baseURL}}/api/auth/yo/perfil
+Authorization: Bearer {{tokenPreceptor}}
+Content-Type: application/json
+
+{
+  "telefono": "2213456702"
+}
+
+### [ERROR 400] Campos que no son de contacto se rechazan (schema estricto)
+PUT {{baseURL}}/api/auth/yo/perfil
+Authorization: Bearer {{tokenPreceptor}}
+Content-Type: application/json
+
+{
+  "dni": 1
+}
+
+### [ERROR 400] Cambiar contraseña con la actual incorrecta
+PUT {{baseURL}}/api/auth/yo/contrasenia
+Authorization: Bearer {{tokenPreceptor}}
+Content-Type: application/json
+
+{
+  "contraseniaActual": "incorrecta",
+  "contraseniaNueva": "NuevaClave2026"
+}
+
+
+###############################################################################
+#                  ENDPOINTS ACOTADOS DEL DOCENTE (y del Administrador)
+###############################################################################
+
+### [EXITO] Cantidad de clases de una cursada que dicta (200)
+# lfernandez dicta la cursada 1 (Matemática 1° A).
+PATCH {{baseURL}}/api/cursadas/1/cantidad-clases
+Authorization: Bearer {{tokenDocente}}
+Content-Type: application/json
+
+{
+  "cantidadClases": 33
+}
+
+### [ERROR 404 — fuera de alcance] Cursada que NO dicta
+PATCH {{baseURL}}/api/cursadas/13/cantidad-clases
+Authorization: Bearer {{tokenDocente}}
+Content-Type: application/json
+
+{
+  "cantidadClases": 10
+}
+
+### [ERROR 403] El Directivo no carga cantidad de clases (no tiene permiso)
+PATCH {{baseURL}}/api/cursadas/1/cantidad-clases
+Authorization: Bearer {{tokenDirectivo}}
+Content-Type: application/json
+
+{
+  "cantidadClases": 10
+}
+
+### [EXITO] Nota final (y estado) de una inscripción de su cursada (200)
+PATCH {{baseURL}}/api/inscripciones/1/nota-final
+Authorization: Bearer {{tokenDocente}}
+Content-Type: application/json
+
+{
+  "notaFinal": 8,
+  "estado": "Aprobada"
+}
+
+### [ERROR 400] Nota final fuera de rango
+PATCH {{baseURL}}/api/inscripciones/1/nota-final
+Authorization: Bearer {{tokenDocente}}
+Content-Type: application/json
+
+{
+  "notaFinal": 11
+}
+
+
+###############################################################################
+#                     PERSONAL: CUENTA Y ASIGNACIONES
+###############################################################################
+
+### [EXITO] Alta de personal CON cuenta en un solo pedido (201, solo Administrador)
+# rolIds: ver GET /api/roles. dni y email nuevos.
+POST {{baseURL}}/api/personal
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "activo": true,
+  "apellido": "Nuevo",
+  "cuil": "20-39999999-1",
+  "dni": 39999999,
+  "email": "pnuevo@ees7.edu.ar",
+  "nombre": "Pablo",
+  "telefono": "2210000099",
+  "fechaIngreso": "2026-11-01",
+  "usuario": { "contrasenia": "pnuevo2026", "rolIds": [7] }
+}
+
+### [ERROR 403] El Directivo da de alta personal pero no puede crearle la cuenta
+POST {{baseURL}}/api/personal
+Authorization: Bearer {{tokenDirectivo}}
+Content-Type: application/json
+
+{
+  "activo": true,
+  "apellido": "SinCuenta",
+  "cuil": "20-39999998-1",
+  "dni": 39999998,
+  "email": "sincuenta@ees7.edu.ar",
+  "nombre": "Sin",
+  "telefono": "2210000098",
+  "fechaIngreso": "2026-11-01",
+  "usuario": { "contrasenia": "sincuenta2026", "rolIds": [7] }
+}
+
+### [EXITO] Reemplazar todas las asignaciones de un personal (200, transaccional)
+# Las que traen id se actualizan, las nuevas se crean y las que no vienen se borran.
+# Personal 4 = lfernandez (Profesor). Ver sus ids con GET /api/personal/4.
+PUT {{baseURL}}/api/personal/4/asignaciones
+Authorization: Bearer {{tokenDirectivo}}
+Content-Type: application/json
+
+{
+  "asignaciones": [
+    {
+      "id": 1,
+      "tipoCargo": "Profesor",
+      "situacionRevista": "Titular",
+      "fechaIni": "2019-04-22",
+      "fechaFin": null,
+      "bloqueHorarioIds": [1, 28, 29, 30],
+      "cursoIds": []
+    }
+  ]
+}
+
+### [EXITO] Baja de personal: también desactiva su cuenta (200)
+PATCH {{baseURL}}/api/personal/8
+Authorization: Bearer {{tokenDirectivo}}
+
+
+###############################################################################
+#                       USUARIOS, ROLES Y PERMISOS
+###############################################################################
+
+### [ERROR 404] Ya no existe POST /api/usuarios (el alta exige roles: ver auth/register)
+POST {{baseURL}}/api/usuarios
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "personalId": 20,
+  "activo": true,
+  "contrasenia": "Clave2026"
+}
+
+### [EXITO] Cambiar los roles de un usuario (200)
+PUT {{baseURL}}/api/usuarios/4
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "rolIds": [7]
+}
+
+### [ERROR 400] personalId no se puede cambiar (schema estricto)
+PUT {{baseURL}}/api/usuarios/4
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "personalId": 2
+}
+
+### [ERROR 409] No se puede dar de baja al último Administrador activo
+PATCH {{baseURL}}/api/usuarios/1
+Authorization: Bearer {{tokenAdmin}}
+
+### [ERROR 409] Los roles del sistema no se renombran ni se borran
+DELETE {{baseURL}}/api/roles/1
+Authorization: Bearer {{tokenAdmin}}
+
+### [ERROR 400] El código de un permiso no se edita
+PUT {{baseURL}}/api/permisos/1
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "codigo": "p999"
+}
+
+
+###############################################################################
+#                         REGLAS DE NEGOCIO (409 / 400)
+###############################################################################
+
+### [ERROR 409 — @unique] Inscribir dos veces al mismo estudiante en la misma cursada
+POST {{baseURL}}/api/inscripciones
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "estudianteDni": 43935217,
+  "cursadaId": 1,
+  "tipo": "Normal",
+  "estado": "Regular",
+  "fecha": "2026-03-10"
+}
+
+### [ERROR 400] Intensifica con la misma cursada de intensificación
+POST {{baseURL}}/api/inscripciones
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "estudianteDni": 43935217,
+  "cursadaId": 2,
+  "tipo": "Intensifica",
+  "cursadaIntensificacionId": 2,
+  "estado": "Regular",
+  "fecha": "2026-03-10"
+}
+
+### [ERROR 400] Carga numérica en un período Valorativo
+POST {{baseURL}}/api/cargas-numericas
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "inscripcionId": 1,
+  "periodoCargaId": 3,
+  "calificacion": 8
+}
+
+### [ERROR 400] Cursada con materia de otro nivel que el curso
+POST {{baseURL}}/api/cursadas
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "cantidadClases": 0,
+  "tipo": "Curricular",
+  "cursoId": 1,
+  "materiaId": 12,
+  "aulaId": 1,
+  "cicloLectivoId": 3
+}
+
+### [ERROR 409] No se puede borrar el ciclo lectivo actual
+DELETE {{baseURL}}/api/ciclos-lectivos/3
+Authorization: Bearer {{tokenAdmin}}
+
+### [ERROR 400] Nota de mesa sin asistencia
+PUT {{baseURL}}/api/inscripciones-mesa/2
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "asistio": false,
+  "nota": 7
+}
+
+### [ERROR 400] JSON mal formado (antes devolvía 500)
+POST {{baseURL}}/api/aulas
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{ "nombre": "Aula rota",
+
+
+###############################################################################
+#                REPORTES (Administrador, conducción y EMATP)
+###############################################################################
+
+### [EXITO] Totalizadora de un curso (ciclo actual) (200)
+GET {{baseURL}}/api/reportes/totalizadora/1
+Authorization: Bearer {{tokenDirectivo}}
+
+### [EXITO] Totalizadora de un ciclo anterior (200)
+GET {{baseURL}}/api/reportes/totalizadora/1?cicloLectivoId=2
+Authorization: Bearer {{tokenEmatp}}
+
+### [EXITO] Boletín de un estudiante (200)
+GET {{baseURL}}/api/reportes/boletin/43935217
+Authorization: Bearer {{tokenDirectivo}}
+
+### [EXITO] Datos del certificado de un estudiante (200)
+GET {{baseURL}}/api/reportes/certificado/43935217
+Authorization: Bearer {{tokenAdmin}}
+
+### [EXITO] Métricas del ciclo actual (200)
+GET {{baseURL}}/api/reportes/metricas
+Authorization: Bearer {{tokenEmatp}}
+
+### [ERROR 403] El Docente no ve reportes
+GET {{baseURL}}/api/reportes/metricas
+Authorization: Bearer {{tokenDocente}}
+
+
+###############################################################################
+#                   UN GET DE CADA MÓDULO RESTANTE (Administrador)
+###############################################################################
+
+### Asignaciones horarias (con bloques y cursos)
+GET {{baseURL}}/api/asignaciones-horarias
+Authorization: Bearer {{tokenAdmin}}
+
+### Asistencias institucionales
+GET {{baseURL}}/api/asistencias-institucionales
+Authorization: Bearer {{tokenAdmin}}
+
+### Aulas
+GET {{baseURL}}/api/aulas
+Authorization: Bearer {{tokenAdmin}}
+
+### Bloques horarios
+GET {{baseURL}}/api/bloques-horarios
+Authorization: Bearer {{tokenAdmin}}
+
+### Cargas de intensificación
+GET {{baseURL}}/api/cargas-intensificacion
+Authorization: Bearer {{tokenAdmin}}
+
+### Cargas numéricas
+GET {{baseURL}}/api/cargas-numericas
+Authorization: Bearer {{tokenAdmin}}
+
+### Cargas valorativas
+GET {{baseURL}}/api/cargas-valorativas
+Authorization: Bearer {{tokenAdmin}}
+
+### Ciclos lectivos
+GET {{baseURL}}/api/ciclos-lectivos
+Authorization: Bearer {{tokenAdmin}}
+
+### Contactos de emergencia
+GET {{baseURL}}/api/contactos-emergencia
+Authorization: Bearer {{tokenAdmin}}
+
+### Cursadas
+GET {{baseURL}}/api/cursadas
+Authorization: Bearer {{tokenAdmin}}
+
+### Domicilios (solo GET y PUT: se crean y borran con el estudiante)
+GET {{baseURL}}/api/domicilios
+Authorization: Bearer {{tokenAdmin}}
+
+### Inscripciones
+GET {{baseURL}}/api/inscripciones
+Authorization: Bearer {{tokenAdmin}}
+
+### Inscripciones a mesa
+GET {{baseURL}}/api/inscripciones-mesa
+Authorization: Bearer {{tokenAdmin}}
+
+### Materias
+GET {{baseURL}}/api/materias
+Authorization: Bearer {{tokenAdmin}}
+
+### Matrículas
+GET {{baseURL}}/api/matriculas
+Authorization: Bearer {{tokenAdmin}}
+
+### Mesas de examen
+GET {{baseURL}}/api/mesas-examen
+Authorization: Bearer {{tokenAdmin}}
+
+### Orientaciones
+GET {{baseURL}}/api/orientaciones
+Authorization: Bearer {{tokenAdmin}}
+
+### Períodos de carga
+GET {{baseURL}}/api/periodos-carga
+Authorization: Bearer {{tokenAdmin}}
+
+### Permisos
+GET {{baseURL}}/api/permisos
+Authorization: Bearer {{tokenAdmin}}
+
+### Roles
+GET {{baseURL}}/api/roles
+Authorization: Bearer {{tokenAdmin}}
+
+### Usuarios (sin contraseña)
+GET {{baseURL}}/api/usuarios
 Authorization: Bearer {{tokenAdmin}}

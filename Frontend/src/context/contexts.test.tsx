@@ -30,12 +30,14 @@ describe('Contextos del Frontend', () => {
 
   describe('AuthProvider', () => {
     function AuthConsumer() {
-      const { usuarioActual, cargando, tieneRol, login, logout } = useAuth();
+      const { usuarioActual, cargando, tieneRol, tienePermiso, login, logout } = useAuth();
       if (cargando) return <span>cargando</span>;
       return (
         <div>
           <span data-testid="email">{usuarioActual?.email ?? 'anonimo'}</span>
           <span data-testid="rol-admin">{String(tieneRol('Administrador'))}</span>
+          <span data-testid="permiso-p1">{String(tienePermiso('p1'))}</span>
+          <span data-testid="permiso-p2">{String(tienePermiso('p2'))}</span>
           <button onClick={() => void login({ email: 'adiaz@ees7.edu.ar', password: '123' })}>
             login
           </button>
@@ -66,6 +68,7 @@ describe('Contextos del Frontend', () => {
       expect(spy).not.toHaveBeenCalled();
       expect(screen.getByTestId('email').textContent).toBe('anonimo');
       expect(screen.getByTestId('rol-admin').textContent).toBe('false');
+      expect(screen.getByTestId('permiso-p1').textContent).toBe('false');
     });
 
     it('con token guardado hidrata identidad, permite logout y responde a sesion-expirada', async () => {
@@ -79,6 +82,9 @@ describe('Contextos del Frontend', () => {
         expect(screen.getByTestId('email').textContent).toBe(usuario.email);
       });
       expect(screen.getByTestId('rol-admin').textContent).toBe('true');
+      // tienePermiso decide por los códigos de permiso del usuario, no por su rol.
+      expect(screen.getByTestId('permiso-p1').textContent).toBe('true');
+      expect(screen.getByTestId('permiso-p2').textContent).toBe('false');
 
       act(() => {
         window.dispatchEvent(new Event(EVENTO_SESION_EXPIRADA));

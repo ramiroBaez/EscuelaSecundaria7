@@ -42,8 +42,8 @@ export const ACCESO = {
   // Seguimiento > Mis Cursos: Preceptor y Docente sobre sus propios cursos/cursadas.
   SEGUIMIENTO_MIS_CURSOS: [ROLES.PRECEPTOR, ROLES.DOCENTE, ROLES.ADMINISTRADOR],
 
-  // Índice de la sección Seguimiento: unión de sus sub-secciones.
-  SEGUIMIENTO: [...GESTION, ROLES.DOCENTE, ROLES.PRECEPTOR],
+  // Índice de la sección Seguimiento: unión de sus sub-secciones (EMATP entra por Intensificaciones).
+  SEGUIMIENTO: [...GESTION, ROLES.DOCENTE, ROLES.PRECEPTOR, ROLES.EMATP],
 
   // Reportes y estadísticas: mismo alcance de consulta que estructura institucional.
   REPORTES: [...GESTION, ROLES.EMATP],

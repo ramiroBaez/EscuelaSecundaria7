@@ -1,21 +1,21 @@
 services:
   api:
     build: ./Backend
+    # Al arrancar aplica las migraciones pendientes (`prisma migrate deploy`) y levanta la API.
+    # El código va dentro de la imagen (no hay volúmenes): después de cambiar el Backend,
+    # `docker compose up --build`. Para desarrollar con recarga, correr la API desde el host.
     ports:
-      ["3000:3000", "5555:5555"]
-    volumes:
-      - ./Backend/src:/app/src
-      - ./Backend/prisma:/app/prisma
-      - ./Backend/prisma.config.ts:/app/prisma.config.ts
+      - "3000:3000"
     depends_on:
       db: { condition: service_healthy }
     env_file:
       - Backend/.env
-      
-  db: 
+
+  db:
     image: postgres:16-alpine
+    # Solo accesible desde esta máquina (127.0.0.1): lo usan los tests con DB y Prisma desde el host.
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     env_file:
       - Backend/.env
     volumes:
@@ -24,7 +24,6 @@ services:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
       retries: 10
-
 
 volumes:
   pgdata:

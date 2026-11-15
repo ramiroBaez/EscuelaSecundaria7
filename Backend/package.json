@@ -4,6 +4,9 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
+    "docker:start": "prisma migrate deploy && tsx src/index.ts",
+    "postinstall": "prisma generate",
+    "typecheck": "prisma generate && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:db": "vitest run --config vitest.config.db.mts"
