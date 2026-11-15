@@ -6,7 +6,7 @@
 export function imprimirConTitulo(titulo: string): void {
   const tituloOriginal = document.title;
   // Sin caracteres que los sistemas de archivos no admiten en un nombre.
-  document.title = titulo.replace(/[\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim();
+  document.title = titulo.replace(/[\:*?\"<>|/]/g, '').replace(/\s+/g, ' ').trim();
 
   const restaurar = () => {
     document.title = tituloOriginal;
