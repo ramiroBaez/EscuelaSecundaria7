@@ -30,7 +30,7 @@ function TotalizadoraCurso() {
 
   // La totalizadora se arma en el back con los períodos de carga que existan al pedirla. Para
   // que un período, una nota o una asistencia cargados mientras esta pantalla quedó abierta se
-  // vean, se vuelve a pedir al volver a la pestaña y con el botón "Actualizar".
+  // vean, se vuelve a pedir al volver a la pestaña.
   useEffect(() => {
     const alVolver = () => { if (document.visibilityState === 'visible') recargar(); };
     document.addEventListener('visibilitychange', alVolver);
@@ -72,17 +72,7 @@ function TotalizadoraCurso() {
             </p>
           </div>
 
-          <div className="flex items-end gap-4 flex-wrap">
-            <button
-              onClick={recargar}
-              disabled={loading}
-              className="cursor-pointer flex items-center gap-xs px-3 py-2 border border-outline-variant text-on-surface-variant font-label text-label-md rounded-lg hover:bg-surface-container-high transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <span className="material-symbols-outlined text-[1.25rem]">refresh</span>
-              Actualizar
-            </button>
-            <CicloEnVista ciclo={cicloLectivo} />
-          </div>
+          <CicloEnVista ciclo={cicloLectivo} />
         </div>
       </div>
 
