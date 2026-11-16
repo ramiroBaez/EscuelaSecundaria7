@@ -4,6 +4,16 @@
 
 El proyecto tiene como objetivo el desarrollo de un sistema de información destinado a centralizar la gestión de las trayectorias educativas de los estudiantes de la Escuela de Educación Secundaria N°7 de Berazategui, en el marco del régimen académico vigente a partir del año 2025.
 
+## Usuarios de prueba
+
+| Rol | Email | Contraseña |
+| :--- | :--- | :--- |
+| Administrador | `adiaz@ees7.edu.ar` | `adiaz2026` |
+| Preceptor | `cgomez@ees7.edu.ar` | `cgomez2026` |
+| Secretario + Vicedirectivo | `mrodriguez@ees7.edu.ar` | `mrodriguez2026` |
+| Docente | `lfernandez@ees7.edu.ar` | `lfernandez2026` |
+| Docente + Preceptor | `spaz@ees7.edu.ar` | `spaz2026` |
+
 ## Arquitectura de software
 
 El sistema se organiza como una **SPA (Single Page Application)** que consume una **API REST**, con una base de datos relacional propia. Es un monorepo con dos proyectos independientes (`Frontend/` y `Backend/`), orquestables en conjunto con Docker Compose.
