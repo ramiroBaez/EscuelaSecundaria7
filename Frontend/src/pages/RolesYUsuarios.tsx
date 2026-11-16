@@ -17,6 +17,7 @@ import { TOAST } from '../constants/toastMessages';
 import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
 import { useAuth } from '../hooks/useAuth';
 
+import TarjetaMobile from '../components/elements/TarjetaMobile';
 function RolesYUsuarios() {
   const { data: rolesData,    loading: loadingRoles,    error: errorRoles    } = useApiFetch<Rol[]>('/roles');
   const { data: permisosData, loading: loadingPermisos, error: errorPermisos } = useApiFetch<Permiso[]>('/permisos');
@@ -214,17 +215,17 @@ function RolesYUsuarios() {
                 {/* Vista mobile/tablet: cards */}
                 <div className="lg:hidden flex flex-col gap-3 p-4">
                   {usuariosFiltrados.map(user => (
-                    <div
-                      key={user.id}
-                      className="bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex flex-col gap-3"
-                    >
-                      <div className="flex items-start justify-between gap-3 flex-wrap">
-                        <div>
+                    <TarjetaMobile
+                key={user.id}
+                info={
+                  <div>
                           <p className="font-body text-body-sm text-on-surface font-medium">{user.personal.apellido}, {user.personal.nombre}</p>
                           <p className="font-body text-xs text-on-surface-variant mt-0.5">{user.personal.email}</p>
                         </div>
-                        <div className="flex items-center gap-xs flex-wrap shrink-0">
-                          <button
+                }
+                acciones={
+                  <>
+                    <button
                             onClick={() => abrirModalEdicion(user, user.personal)}
                             className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                             title="Editar usuario"
@@ -242,9 +243,9 @@ function RolesYUsuarios() {
                             <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                           </button>
                           )}
-                        </div>
-                      </div>
-                    </div>
+                  </>
+                }
+              />
                   ))}
                 </div>
               </>

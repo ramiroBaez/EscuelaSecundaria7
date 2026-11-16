@@ -31,7 +31,7 @@ function UsuarioModal({ form, errores, onClose, onGuardar, onChange }: UsuarioMo
         role="dialog"
         aria-modal="true"
         aria-labelledby="titulo-UsuarioModal"
-        className="bg-background border border-outline-variant w-full max-w-md rounded-xl shadow-md cursor-auto flex flex-col">
+        className="bg-background border border-outline-variant w-full max-w-md max-h-[90vh] rounded-xl shadow-md cursor-auto flex flex-col">
 
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-outline-variant bg-surface-container rounded-t-xl gap-4 shrink-0">
@@ -48,7 +48,7 @@ function UsuarioModal({ form, errores, onClose, onGuardar, onChange }: UsuarioMo
         </div>
 
         {/* Body */}
-        <div className="p-6 flex flex-col gap-4">
+        <div className="overflow-y-auto scrollbar-custom p-6 flex flex-col gap-4">
 
           <div className="font-bold">
             {form.apellido}, {form.nombre}

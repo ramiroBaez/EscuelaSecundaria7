@@ -1,9 +1,9 @@
 import { useCerrarConEscape } from '../../hooks/useCerrarConEscape';
 import { useAccionUnica } from '../../hooks/useAccionUnica';
-import { useState, useRef, useEffect } from 'react';
+import Desplegable from '../elements/Desplegable';
 import type { FormPeriodoCarga, ErroresPeriodoCarga } from '../../types/formTypes/periodoCargaFormTypes';
 import { TIPOS_PERIODO_CARGA_OPCIONES } from '../../constants/periodoCargaForm';
-import { tipoCalificacionLabel, type TipoCalificacion } from '../../types/PeriodoCarga';
+import { tipoCalificacionLabel } from '../../types/PeriodoCarga';
 
 interface PeriodoCargaModalProps {
   modoEdicion: boolean;
@@ -23,24 +23,12 @@ function PeriodoCargaModal({
   onChange,
 }: PeriodoCargaModalProps) {
   const { enCurso: guardando, ejecutar: ejecutarGuardar } = useAccionUnica(onGuardar);
-  const [tipoOpen, setTipoOpen] = useState(false);
-  const tipoRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (tipoRef.current && !tipoRef.current.contains(e.target as Node)) setTipoOpen(false);
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
   const handleCancelar = () => {
     onClose();
   };
 
   const seleccionarTipo = (valor: string) => {
     onChange({ target: { name: 'tipo', value: valor } } as React.ChangeEvent<HTMLInputElement>);
-    setTipoOpen(false);
   };
 
   useCerrarConEscape(handleCancelar);
@@ -95,47 +83,14 @@ function PeriodoCargaModal({
           {/* Tipo de calificación — dropdown estilo MateriaModal */}
           <div className="flex flex-col gap-1.5 sm:col-span-2">
             <label className="font-label text-label-md text-on-surface-variant">Tipo de calificación</label>
-            <div ref={tipoRef} className="relative">
-              <button
-                type="button"
-                onClick={() => setTipoOpen(prev => !prev)}
-                style={{ backgroundColor: 'var(--background)' }}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border font-body text-body-sm text-left focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 cursor-pointer ${
-                  errores.tipo ? 'border-error' : 'border-outline-variant'
-                }`}
-              >
-                <span style={{ color: form.tipo ? 'var(--on-surface)' : 'var(--on-surface-variant)' }}>
-                  {form.tipo ? tipoCalificacionLabel(form.tipo as TipoCalificacion) : 'Seleccioná un tipo de calificación'}
-                </span>
-                <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none transition-transform duration-200 ${tipoOpen ? 'rotate-180' : ''}`}>
-                  expand_more
-                </span>
-              </button>
-
-              <div
-                className={`absolute z-20 left-0 right-0 mt-1 bg-background border border-outline-variant rounded-lg shadow-md transition-opacity duration-150 ease-in-out ${
-                  tipoOpen ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'
-                }`}
-              >
-                <ul className="overflow-hidden">
-                  {TIPOS_PERIODO_CARGA_OPCIONES.map(t => (
-                    <li key={t}>
-                      <button
-                        type="button"
-                        onClick={() => seleccionarTipo(t)}
-                        className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
-                          form.tipo === t
-                            ? 'bg-secondary-container text-on-secondary-container font-semibold'
-                            : 'text-on-surface hover:bg-surface-container-high'
-                        }`}
-                      >
-                        {tipoCalificacionLabel(t)}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
+            <Desplegable
+              opciones={TIPOS_PERIODO_CARGA_OPCIONES.map(t => ({ valor: t, etiqueta: tipoCalificacionLabel(t) }))}
+              valor={form.tipo}
+              onChange={seleccionarTipo}
+              placeholder="Seleccioná un tipo de calificación"
+              error={Boolean(errores.tipo)}
+              ariaLabel="Tipo de calificación"
+            />
             {errores.tipo && (
               <p className="font-body text-xs text-error">{errores.tipo}</p>
             )}

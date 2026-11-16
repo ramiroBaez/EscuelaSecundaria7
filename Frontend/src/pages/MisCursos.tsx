@@ -9,6 +9,7 @@ import { nombreCurso, type Curso } from '../types/Curso';
 import { turnoLabel } from '../constants/cursoForm';
 import EstadoCarga from '../components/elements/EstadoCarga';
 
+import TarjetaMobile from '../components/elements/TarjetaMobile';
 // Vista de solo lectura: no permite crear, editar ni eliminar cursos.
 function MisCursos() {
   const navigate = useNavigate();
@@ -122,11 +123,10 @@ function MisCursos() {
           {/* Vista mobile/tablet: cards */}
           <div className="lg:hidden flex flex-col gap-3">
             {cursos.map(curso => (
-              <div
+              <TarjetaMobile
                 key={curso.id}
-                className="bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex items-center justify-between gap-3 flex-wrap"
-              >
-                <div className="flex items-center gap-2 flex-wrap">
+                info={
+                  <div className="flex items-center gap-2 flex-wrap">
                   <p className="font-body text-body-sm text-on-surface font-medium">{nombreCurso(curso)}</p>
                   <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container text-on-secondary-container">
                     {turnoLabel(curso.turno)}
@@ -135,7 +135,10 @@ function MisCursos() {
                     <span className="font-body text-xs text-on-surface-variant">{curso.orientacion.nombre}</span>
                   )}
                 </div>
-                <button
+                }
+                acciones={
+                  <>
+                    <button
                   onClick={() => navigate(`/seguimiento-evaluacion/mis-cursos/${curso.id}`)}
                   title="Ver matriculados"
                   aria-label="Ver matriculados"
@@ -143,7 +146,9 @@ function MisCursos() {
                 >
                   <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                 </button>
-              </div>
+                  </>
+                }
+              />
             ))}
           </div>
         </>

@@ -11,6 +11,7 @@ import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
 
+import TarjetaMobile from '../components/elements/TarjetaMobile';
 function GestionAulas() {
   const { data: aulasData, setData: setAulas, loading, error } = useApiFetch<Aula[]>('/aulas');
   const aulas = (aulasData ?? []).filter(a => a.habilitada);
@@ -171,16 +172,17 @@ function GestionAulas() {
           {/* Vista mobile/tablet: cards */}
           <div className="lg:hidden flex flex-col gap-3">
             {aulas.map(aula => (
-              <div
+              <TarjetaMobile
                 key={aula.id}
-                className="bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex items-center justify-between gap-3 flex-wrap"
-              >
-                <div className="flex items-center gap-2 flex-wrap">
+                info={
+                  <div className="flex items-center gap-2 flex-wrap">
                   <p className="font-body text-body-sm text-on-surface font-medium">{aula.nombre}</p>
                   <span className="font-body text-xs text-on-surface-variant">{aula.capacidad} estudiantes</span>
                 </div>
-                <div className="flex items-center gap-xs flex-wrap shrink-0">
-                  {puedeEditar && (
+                }
+                acciones={
+                  <>
+                    {puedeEditar && (
                   <button
                     onClick={() => abrirModalEdicion(aula)}
                     className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
@@ -200,8 +202,9 @@ function GestionAulas() {
                     <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                   </button>
                   )}
-                </div>
-              </div>
+                  </>
+                }
+              />
             ))}
           </div>
         </>

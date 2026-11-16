@@ -1,6 +1,8 @@
 import { useCerrarConEscape } from '../../hooks/useCerrarConEscape';
 import { useAccionUnica } from '../../hooks/useAccionUnica';
-import { useState, useRef, useEffect } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import Desplegable, { Combobox, ListaFlotante } from '../elements/Desplegable';
+import { opcionesDeLabel } from '../elements/desplegableOpciones';
 import type { ErroresBloqueLibre, FormPersonal, ErroresPrincipalesPersonal, ErroresHorario, HorarioForm } from '../../types/formTypes/personalFormTypes';
 import type { OpcionConLabel } from '../../types/OpcionConLabel';
 import { TIPO_CARGO_OPCIONES } from '../../constants/cargoJerarquia';
@@ -49,59 +51,17 @@ interface DropdownCampoProps {
 }
 
 function DropdownCampo({ label, valor, opciones, placeholder, error, onSelect, renderLabel = o => o }: DropdownCampoProps) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
   return (
     <div className="flex flex-col gap-1.5">
       <label className="font-label text-label-md text-on-surface-variant">{label}</label>
-      <div ref={ref} className="relative">
-        <button
-          type="button"
-          onClick={() => setOpen(prev => !prev)}
-          style={{ backgroundColor: 'var(--background)' }}
-          className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border font-body text-body-sm text-left focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 cursor-pointer ${
-            error ? 'border-error' : 'border-outline-variant'
-          }`}
-        >
-          <span style={{ color: valor ? 'var(--on-surface)' : 'var(--on-surface-variant)' }}>
-            {valor ? renderLabel(valor) : placeholder}
-          </span>
-          <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none transition-transform duration-200 ${open ? 'rotate-180' : ''}`}>
-            expand_more
-          </span>
-        </button>
-
-        <div
-          className={`absolute z-20 left-0 right-0 mt-1 bg-background border border-outline-variant rounded-lg shadow-md transition-opacity duration-150 ease-in-out ${
-            open ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'
-          }`}
-        >
-          <ul className="max-h-48 overflow-y-auto scrollbar-custom">
-            {opciones.map(o => (
-              <li key={o}>
-                <button
-                  type="button"
-                  onClick={() => { onSelect(o); setOpen(false); }}
-                  className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
-                    valor === o ? 'bg-secondary-container text-on-secondary-container font-semibold' : 'text-on-surface hover:bg-surface-container-high'
-                  }`}
-                >
-                  {renderLabel(o)}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
+      <Desplegable
+        opciones={opciones.map(o => ({ valor: o, etiqueta: renderLabel(o) }))}
+        valor={valor}
+        onChange={onSelect}
+        placeholder={placeholder}
+        error={Boolean(error)}
+        ariaLabel={label}
+      />
       {error && <p className="font-body text-xs text-error">{error}</p>}
     </div>
   );
@@ -119,80 +79,18 @@ interface ComboBoxOpcionesProps {
 
 // Combobox con búsqueda en tiempo real — mismo patrón que "Docente a cargo" en MesaExamenModal.
 function ComboBoxOpciones({ label, valor, opciones, placeholder, sinResultadosTexto, error, onSelect }: ComboBoxOpcionesProps) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  const [query, setQuery] = useState(() => opciones.find(o => String(o.id) === valor)?.label ?? '');
-
-  const cerrarDropdown = () => {
-    setOpen(false);
-    const actual = opciones.find(o => String(o.id) === valor);
-    setQuery(actual ? actual.label : '');
-  };
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) cerrarDropdown();
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [opciones, valor]);
-
-  const opcionesFiltradas = opciones.filter(o => norm(o.label).includes(norm(query)));
-
-  const seleccionar = (o: OpcionConLabel) => {
-    onSelect(String(o.id));
-    setQuery(o.label);
-    setOpen(false);
-  };
-
   return (
     <div className="flex flex-col gap-1.5 sm:col-span-2">
       <label className="font-label text-label-md text-on-surface-variant">{label}</label>
-      <div ref={ref} className="relative">
-        <input
-          type="text"
-          value={query}
-          onChange={e => { setQuery(e.target.value); setOpen(true); }}
-          onFocus={() => setOpen(true)}
-          placeholder={placeholder}
-          autoComplete="off"
-          style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
-          className={`w-full pl-3 pr-9 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${
-            error ? 'border-error' : 'border-outline-variant'
-          }`}
-        />
-        <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none transition-transform duration-200 ${open ? 'rotate-180' : ''}`}>
-          expand_more
-        </span>
-
-        <div
-          className={`absolute z-20 left-0 right-0 mt-1 bg-background border border-outline-variant rounded-lg shadow-md transition-opacity duration-150 ease-in-out ${
-            open ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'
-          }`}
-        >
-          <ul className="max-h-48 overflow-y-auto scrollbar-custom">
-            {opcionesFiltradas.length === 0 ? (
-              <li className="px-3 py-2 font-body text-body-sm text-on-surface-variant">{sinResultadosTexto}</li>
-            ) : (
-              opcionesFiltradas.map(o => (
-                <li key={o.id}>
-                  <button
-                    type="button"
-                    onClick={() => seleccionar(o)}
-                    className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
-                      valor === String(o.id) ? 'bg-secondary-container text-on-secondary-container font-semibold' : 'text-on-surface hover:bg-surface-container-high'
-                    }`}
-                  >
-                    {o.label}
-                  </button>
-                </li>
-              ))
-            )}
-          </ul>
-        </div>
-      </div>
+      <Combobox
+        opciones={opcionesDeLabel(opciones)}
+        valor={valor}
+        onChange={onSelect}
+        placeholder={placeholder}
+        sinOpcionesTexto={sinResultadosTexto}
+        error={Boolean(error)}
+        ariaLabel={label}
+      />
       {error && <p className="font-body text-xs text-error">{error}</p>}
     </div>
   );
@@ -214,16 +112,9 @@ function ComboBoxMultiple({ label, valores, opciones, placeholder, sinResultados
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        setOpen(false);
-        setQuery('');
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+  const cerrarLista = useCallback(() => {
+    setOpen(false);
+    setQuery('');
   }, []);
 
   const seleccionadas = opciones.filter(o => valores.includes(Number(o.id)));
@@ -278,17 +169,13 @@ function ComboBoxMultiple({ label, valores, opciones, placeholder, sinResultados
           expand_more
         </span>
 
-        <div
-          className={`absolute z-20 left-0 right-0 mt-1 bg-background border border-outline-variant rounded-lg shadow-md transition-opacity duration-150 ease-in-out ${
-            open ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'
-          }`}
-        >
-          <ul className="max-h-48 overflow-y-auto scrollbar-custom">
+        <ListaFlotante abierta={open} anclaRef={ref} onCerrar={cerrarLista}>
+          <ul className="overflow-y-auto scrollbar-custom min-h-0">
             {opcionesFiltradas.length === 0 ? (
               <li className="px-3 py-2 font-body text-body-sm text-on-surface-variant">{sinResultadosTexto}</li>
             ) : (
               opcionesFiltradas.map(o => (
-                <li key={o.id}>
+                <li key={o.id} role="option" aria-selected={false}>
                   <button
                     type="button"
                     onClick={() => seleccionar(o)}
@@ -300,7 +187,7 @@ function ComboBoxMultiple({ label, valores, opciones, placeholder, sinResultados
               ))
             )}
           </ul>
-        </div>
+        </ListaFlotante>
       </div>
       {error && <p className="font-body text-xs text-error">{error}</p>}
     </div>
@@ -416,7 +303,7 @@ function PersonalModal({
 
           {/* Datos de la persona */}
           <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="flex flex-col gap-1.5">
                 <label className="font-label text-label-md text-on-surface-variant">Apellido</label>
                 <input
@@ -457,7 +344,7 @@ function PersonalModal({
               {errores.email && <p className="font-body text-xs text-error">{errores.email}</p>}
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="flex flex-col gap-1.5">
                 <label className="font-label text-label-md text-on-surface-variant">DNI</label>
                 <input

@@ -29,6 +29,7 @@ import PorcentajeAsistencia from '../components/elements/PorcentajeAsistencia';
 import DetalleInscripcionModal, { type PeriodoCargaResumen } from '../components/modals/DetalleInscripcionModal';
 import { TOAST } from '../constants/toastMessages';
 
+import TarjetaMobile from '../components/elements/TarjetaMobile';
 // Vista de solo lectura respecto de las inscripciones: no permite agregarlas, editarlas
 // ni eliminarlas. Lo único editable acá es la carga de calificaciones/inasistencias del
 // período de carga vigente (si lo hay, en línea, con un guardado global) y la cantidad
@@ -632,6 +633,7 @@ function InscriptosCursada() {
         <>
           {/* Vista escritorio: tabla */}
           <div className="hidden lg:block bg-background rounded-xl border border-outline-variant shadow-sm overflow-hidden">
+            <div className="overflow-x-auto scrollbar-custom">
             <table className="w-full">
               <thead>
                 <tr className="bg-surface-container border-b border-outline-variant">
@@ -740,6 +742,7 @@ function InscriptosCursada() {
                 })}
               </tbody>
             </table>
+            </div>
             <div className="px-md py-sm bg-surface-container border-t border-outline-variant">
               <p className="font-body text-body-sm text-on-surface-variant">
                 {inscripcionesDeCursada.length} {inscripcionesDeCursada.length === 1 ? 'inscripto' : 'inscriptos'}
@@ -755,16 +758,16 @@ function InscriptosCursada() {
               const erroresFila = erroresCarga[inscripcion.id] ?? {};
               const elegible = puedeCargarEnPeriodoActivo(inscripcion);
               return (
-                <div
-                  key={inscripcion.id}
-                  className="bg-background rounded-xl border border-outline-variant shadow-sm p-4 flex flex-col gap-3"
-                >
-                  <div className="flex items-start justify-between gap-3 flex-wrap">
-                    <p className="font-body text-body-sm text-on-surface font-medium">
+                <TarjetaMobile
+                key={inscripcion.id}
+                info={
+                  <p className="font-body text-body-sm text-on-surface font-medium">
                       {estudiante ? `${estudiante.apellido}, ${estudiante.nombre}` : '—'}
                     </p>
-                    <div className="flex items-center gap-2 flex-wrap shrink-0">
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container/50 text-on-secondary-container">
+                }
+                acciones={
+                  <>
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container/50 text-on-secondary-container">
                         {inscripcion.tipo}
                       </span>
                       <button
@@ -775,8 +778,9 @@ function InscriptosCursada() {
                       >
                         <span className="material-symbols-outlined text-[1.25rem]">note_alt</span>
                       </button>
-                    </div>
-                  </div>
+                  </>
+                }
+              >
                   {inscripcion.tipo === 'Intensifica' && (
                     <p className="font-body text-xs text-on-surface-variant -mt-2">
                       Intensifica: {cursadaIntensificacionNombreDe(inscripcion)}
@@ -832,7 +836,8 @@ function InscriptosCursada() {
                       </p>
                     )
                   )}
-                </div>
+                
+              </TarjetaMobile>
               );
             })}
           </div>

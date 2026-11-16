@@ -17,6 +17,7 @@ import { TOAST } from '../constants/toastMessages';
 import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
 import { calcularEdad } from '../constants/fechas';
 
+import TarjetaMobile from '../components/elements/TarjetaMobile';
 function GestionEstudiantes() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -282,16 +283,16 @@ function GestionEstudiantes() {
           {/* Vista mobile/tablet: cards */}
           <div className="lg:hidden flex flex-col gap-3">
             {estudiantesFiltrados.map(est => (
-              <div
+              <TarjetaMobile
                 key={est.id}
-                className="bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex flex-col gap-3"
-              >
-                <div className="flex items-start justify-between gap-3 flex-wrap">
+                info={
                   <div>
                     <p className="font-body text-body-sm text-on-surface font-medium">{est.apellido}, {est.nombre}</p>
                     <p className="font-body text-xs text-on-surface-variant mt-0.5">DNI {est.dni}</p>
                   </div>
-                  <div className="flex items-center gap-xs flex-wrap shrink-0">
+                }
+                acciones={
+                  <>
                     <button
                       onClick={() => navigate(`/trayectorias-estudiantiles/estudiantes/${est.id}`)}
                       className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
@@ -320,12 +321,14 @@ function GestionEstudiantes() {
                       <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                     </button>
                     )}
-                  </div>
-                </div>
+                  </>
+                }
+              >
                 <div className="border-t border-outline-variant pt-3">
                   <EstadoBadge estado={est.estado} />
                 </div>
-              </div>
+              
+              </TarjetaMobile>
             ))}
           </div>
         </>

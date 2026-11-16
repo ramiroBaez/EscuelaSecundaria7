@@ -34,6 +34,7 @@ import { abreviarPeriodo } from '../constants/periodoCargaForm';
 import { asignacionQueCubreCursada, asignacionPreceptorDeCurso } from '../constants/cursadasCobertura';
 import CicloEnVista from '../components/elements/CicloEnVista';
 
+import TarjetaMobile from '../components/elements/TarjetaMobile';
 function GestionInscripcionesCursada() {
   const { cursoId, cursadaId } = useParams<{ cursoId: string; cursadaId: string }>();
   const navigate = useNavigate();
@@ -500,19 +501,19 @@ function GestionInscripcionesCursada() {
             {inscripcionesFiltradas.map(inscripcion => {
               const estudiante = estudianteDe(inscripcion.estudianteDni);
               return (
-                <div
-                  key={inscripcion.id}
-                  className="bg-background rounded-xl border border-outline-variant shadow-sm p-4 flex flex-col gap-3"
-                >
-                  <div className="flex items-start justify-between gap-3 flex-wrap">
-                    <div>
+                <TarjetaMobile
+                key={inscripcion.id}
+                info={
+                  <div>
                       <p className="font-body text-body-sm text-on-surface font-medium">
                         {estudiante ? `${estudiante.apellido}, ${estudiante.nombre}` : '—'}
                       </p>
                       <p className="font-body text-xs text-on-surface-variant mt-0.5">DNI {estudiante ? estudiante.dni : '—'}</p>
                     </div>
-                    <div className="flex items-center gap-2 flex-wrap shrink-0">
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container/50 text-on-secondary-container">
+                }
+                acciones={
+                  <>
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container/50 text-on-secondary-container">
                         {inscripcion.tipo}
                       </span>
                       <button
@@ -523,8 +524,9 @@ function GestionInscripcionesCursada() {
                       >
                         <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                       </button>
-                    </div>
-                  </div>
+                  </>
+                }
+              >
                   <div className="flex items-center justify-between gap-3 flex-wrap border-t border-outline-variant pt-3 font-body text-xs text-on-surface-variant">
                     <EstadoBadge estado={inscripcion.estado} />
                     {periodosTabla.length === 0 ? (
@@ -544,7 +546,8 @@ function GestionInscripcionesCursada() {
                       </div>
                     )}
                   </div>
-                </div>
+                
+              </TarjetaMobile>
               );
             })}
           </div>

@@ -29,6 +29,7 @@ import { TOAST } from '../constants/toastMessages';
 import { formatFecha } from '../constants/fechas';
 import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
 
+import TarjetaMobile from '../components/elements/TarjetaMobile';
 function GestionPersonal() {
   const navigate = useNavigate();
   const { data: personalData, recargar: recargarPersonal, loading: loadingPersonal, error: errorPersonal } = useApiFetch<Personal[]>('/personal');
@@ -402,21 +403,20 @@ function GestionPersonal() {
               const tiposDePersonal = Array.from(new Set(horariosDePersonal.map(h => h.tipoCargo)));
               const tipoPrincipal = cargoDeMayorJerarquia(tiposDePersonal.map(tipo => ({ tipo })))?.tipo;
               return (
-                <div
-                  key={p.id}
-                  className="bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex flex-col gap-3"
-                >
-                  {/* Nombre + acciones: se apilan si no entran una al lado de la otra */}
-                  <div className="flex items-start justify-between gap-3 flex-wrap">
-                    <div>
+                <TarjetaMobile
+                key={p.id}
+                info={
+                  <div>
                       <div className="flex items-center gap-2 flex-wrap">
                         <p className="font-body text-body-sm text-on-surface font-medium">{p.apellido}, {p.nombre}</p>
                         {!p.activo && <EstadoBadge estado="Inactivo" />}
                       </div>
                       <p className="font-body text-xs text-on-surface-variant mt-0.5">{p.email}</p>
                     </div>
-                    <div className="flex items-center gap-xs flex-wrap shrink-0">
-                      <button
+                }
+                acciones={
+                  <>
+                    <button
                         onClick={() => navigate(`/recursos-humanos/personal/${p.id}`)}
                         className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
                         title="Ver detalle"
@@ -444,9 +444,9 @@ function GestionPersonal() {
                         <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                       </button>
                       )}
-                    </div>
-                  </div>
-
+                  </>
+                }
+              >
                   {/* Cargos + fecha de ingreso: siempre visibles, se acomodan solas */}
                   <div className="flex items-center justify-between gap-3 flex-wrap border-t border-outline-variant pt-3">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -479,7 +479,8 @@ function GestionPersonal() {
                       )}
                     </div>
                   </div>
-                </div>
+                
+              </TarjetaMobile>
               );
             })}
           </div>

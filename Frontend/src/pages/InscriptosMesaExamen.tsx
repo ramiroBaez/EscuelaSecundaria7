@@ -19,6 +19,7 @@ import { TOAST } from '../constants/toastMessages';
 import { formatFecha, hoyISO } from '../constants/fechas';
 import CicloEnVista from '../components/elements/CicloEnVista';
 
+import TarjetaMobile from '../components/elements/TarjetaMobile';
 function InscriptosMesaExamen() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -295,19 +296,19 @@ function InscriptosMesaExamen() {
             {inscriptosMesa.map(inscripcion => {
               const estudiante = estudianteDe(inscripcion.estudianteDni);
               return (
-                <div
-                  key={inscripcion.id}
-                  className="bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex flex-col gap-3"
-                >
-                  <div className="flex items-start justify-between gap-3 flex-wrap">
-                    <div>
+                <TarjetaMobile
+                key={inscripcion.id}
+                info={
+                  <div>
                       <p className="font-body text-body-sm text-on-surface font-medium">
                         {estudiante ? `${estudiante.apellido}, ${estudiante.nombre}` : '—'}
                       </p>
                       <p className="font-body text-xs text-on-surface-variant mt-0.5">DNI {estudiante ? estudiante.dni : '—'}</p>
                     </div>
-                    <div className="flex items-center gap-xs flex-wrap shrink-0">
-                      {puedeEditar && (
+                }
+                acciones={
+                  <>
+                    {puedeEditar && (
                       <button aria-label="Editar"
                         onClick={() => abrirModalEdicion(inscripcion)}
                         disabled={!esCicloActualEfectivo}
@@ -327,8 +328,9 @@ function InscriptosMesaExamen() {
                         <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                       </button>
                       )}
-                    </div>
-                  </div>
+                  </>
+                }
+              >
                   <div className="flex items-center justify-between gap-3 flex-wrap border-t border-outline-variant pt-3 font-body text-xs text-on-surface-variant">
                     <span>Inscripto el {formatFecha(inscripcion.fechaInscripcion)}</span>
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-surface-variant text-on-surface-variant">
@@ -346,7 +348,8 @@ function InscriptosMesaExamen() {
                       </span>
                     )}
                   </div>
-                </div>
+                
+              </TarjetaMobile>
               );
             })}
           </div>

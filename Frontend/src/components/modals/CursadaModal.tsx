@@ -1,11 +1,13 @@
 import { useCerrarConEscape } from '../../hooks/useCerrarConEscape';
 import { useAccionUnica } from '../../hooks/useAccionUnica';
-import { useState, useRef, useEffect } from 'react';
+import { useState } from 'react';
 import type { BloqueCursadaForm, ErroresBloqueCursada, ErroresCursada, FormCursada } from '../../types/formTypes/cursadaFormTypes';
 import type { OpcionConLabel } from '../../types/OpcionConLabel';
 import { TIPOS_CURSADA_OPCIONES } from '../../constants/cursadaForm';
 import { DIAS_SEMANA_OPCIONES } from '../../constants/bloqueHorarioForm';
-import { diaLabel, type DiaSemana } from '../../types/BloqueHorario';
+import { diaLabel } from '../../types/BloqueHorario';
+import Desplegable from '../elements/Desplegable';
+import { opcionesDeLabel } from '../elements/desplegableOpciones';
 
 interface CursadaModalProps {
   modoEdicion: boolean;
@@ -34,65 +36,18 @@ interface DropdownCampoOpcionesProps {
 }
 
 function DropdownCampoOpciones({ label, valor, opciones, placeholder, sinOpcionesTexto, error, onSelect }: DropdownCampoOpcionesProps) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  const actual = opciones.find(o => String(o.id) === valor);
-
   return (
     <div className="flex flex-col gap-1.5">
       <label className="font-label text-label-md text-on-surface-variant">{label}</label>
-      <div ref={ref} className="relative">
-        <button
-          type="button"
-          onClick={() => setOpen(prev => !prev)}
-          style={{ backgroundColor: 'var(--background)' }}
-          className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border font-body text-body-sm text-left focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 cursor-pointer ${
-            error ? 'border-error' : 'border-outline-variant'
-          }`}
-        >
-          <span style={{ color: actual ? 'var(--on-surface)' : 'var(--on-surface-variant)' }}>
-            {actual ? actual.label : placeholder}
-          </span>
-          <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none transition-transform duration-200 ${open ? 'rotate-180' : ''}`}>
-            expand_more
-          </span>
-        </button>
-
-        <div
-          className={`absolute z-20 left-0 right-0 mt-1 bg-background border border-outline-variant rounded-lg shadow-md transition-opacity duration-150 ease-in-out ${
-            open ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'
-          }`}
-        >
-          <ul className="overflow-hidden max-h-48 overflow-y-auto scrollbar-custom">
-            {opciones.length === 0 ? (
-              <li className="px-3 py-2 font-body text-body-sm text-on-surface-variant">{sinOpcionesTexto}</li>
-            ) : (
-              opciones.map(o => (
-                <li key={o.id}>
-                  <button
-                    type="button"
-                    onClick={() => { onSelect(String(o.id)); setOpen(false); }}
-                    className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
-                      valor === String(o.id) ? 'bg-secondary-container text-on-secondary-container font-semibold' : 'text-on-surface hover:bg-surface-container-high'
-                    }`}
-                  >
-                    {o.label}
-                  </button>
-                </li>
-              ))
-            )}
-          </ul>
-        </div>
-      </div>
+      <Desplegable
+        opciones={opcionesDeLabel(opciones)}
+        valor={valor}
+        onChange={onSelect}
+        placeholder={placeholder}
+        sinOpcionesTexto={sinOpcionesTexto}
+        error={Boolean(error)}
+        ariaLabel={label}
+      />
       {error && <p className="font-body text-xs text-error">{error}</p>}
     </div>
   );
@@ -105,59 +60,17 @@ interface DropdownDiaProps {
 }
 
 function DropdownDia({ valor, error, onSelect }: DropdownDiaProps) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
   return (
     <div className="flex flex-col gap-1.5">
       <label className="font-label text-label-md text-on-surface-variant">Día</label>
-      <div ref={ref} className="relative">
-        <button
-          type="button"
-          onClick={() => setOpen(prev => !prev)}
-          style={{ backgroundColor: 'var(--background)' }}
-          className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border font-body text-body-sm text-left focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 cursor-pointer ${
-            error ? 'border-error' : 'border-outline-variant'
-          }`}
-        >
-          <span style={{ color: valor ? 'var(--on-surface)' : 'var(--on-surface-variant)' }}>
-            {valor ? diaLabel(valor as DiaSemana) : 'Seleccioná un día'}
-          </span>
-          <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none transition-transform duration-200 ${open ? 'rotate-180' : ''}`}>
-            expand_more
-          </span>
-        </button>
-
-        <div
-          className={`absolute z-20 left-0 right-0 mt-1 bg-background border border-outline-variant rounded-lg shadow-md transition-opacity duration-150 ease-in-out ${
-            open ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'
-          }`}
-        >
-          <ul className="overflow-hidden">
-            {DIAS_SEMANA_OPCIONES.map(d => (
-              <li key={d}>
-                <button
-                  type="button"
-                  onClick={() => { onSelect(d); setOpen(false); }}
-                  className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
-                    valor === d ? 'bg-secondary-container text-on-secondary-container font-semibold' : 'text-on-surface hover:bg-surface-container-high'
-                  }`}
-                >
-                  {diaLabel(d)}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
+      <Desplegable
+        opciones={DIAS_SEMANA_OPCIONES.map(d => ({ valor: d, etiqueta: diaLabel(d) }))}
+        valor={valor}
+        onChange={onSelect}
+        placeholder="Seleccioná un día"
+        error={Boolean(error)}
+        ariaLabel="Día"
+      />
       {error && <p className="font-body text-xs text-error">{error}</p>}
     </div>
   );
@@ -179,17 +92,7 @@ function CursadaModal({
   onEliminarBloque,
 }: CursadaModalProps) {
   const { enCurso: guardando, ejecutar: ejecutarGuardar } = useAccionUnica(onGuardar);
-  const [tipoOpen, setTipoOpen] = useState(false);
   const [bloqueAConfirmar, setBloqueAConfirmar] = useState<number | null>(null);
-  const tipoRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (tipoRef.current && !tipoRef.current.contains(e.target as Node)) setTipoOpen(false);
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
 
   const handleCancelar = () => {
     onClose();
@@ -201,7 +104,6 @@ function CursadaModal({
 
   const seleccionarTipo = (valor: string) => {
     seleccionarCampo('tipo', valor);
-    setTipoOpen(false);
   };
 
   useCerrarConEscape(handleCancelar);
@@ -256,47 +158,14 @@ function CursadaModal({
             {/* Tipo — dropdown estilo MateriaModal */}
             <div className="flex flex-col gap-1.5">
               <label className="font-label text-label-md text-on-surface-variant">Tipo</label>
-              <div ref={tipoRef} className="relative">
-                <button
-                  type="button"
-                  onClick={() => setTipoOpen(prev => !prev)}
-                  style={{ backgroundColor: 'var(--background)' }}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border font-body text-body-sm text-left focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 cursor-pointer ${
-                    errores.tipo ? 'border-error' : 'border-outline-variant'
-                  }`}
-                >
-                  <span style={{ color: form.tipo ? 'var(--on-surface)' : 'var(--on-surface-variant)' }}>
-                    {form.tipo || 'Seleccioná un tipo'}
-                  </span>
-                  <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none transition-transform duration-200 ${tipoOpen ? 'rotate-180' : ''}`}>
-                    expand_more
-                  </span>
-                </button>
-
-                <div
-                  className={`absolute z-20 left-0 right-0 mt-1 bg-background border border-outline-variant rounded-lg shadow-md transition-opacity duration-150 ease-in-out ${
-                    tipoOpen ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'
-                  }`}
-                >
-                  <ul className="max-h-48 overflow-y-auto scrollbar-custom">
-                    {TIPOS_CURSADA_OPCIONES.map(t => (
-                      <li key={t}>
-                        <button
-                          type="button"
-                          onClick={() => seleccionarTipo(t)}
-                          className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
-                            form.tipo === t
-                              ? 'bg-secondary-container text-on-secondary-container font-semibold'
-                              : 'text-on-surface hover:bg-surface-container-high'
-                          }`}
-                        >
-                          {t}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
+              <Desplegable
+                opciones={TIPOS_CURSADA_OPCIONES.map(t => ({ valor: t, etiqueta: t }))}
+                valor={form.tipo}
+                onChange={seleccionarTipo}
+                placeholder="Seleccioná un tipo"
+                error={Boolean(errores.tipo)}
+                ariaLabel="Tipo"
+              />
               {errores.tipo && (
                 <p className="font-body text-xs text-error">{errores.tipo}</p>
               )}

@@ -2,6 +2,17 @@
 
 > Documento de traspaso entre sesiones. Cualquier sesión nueva debe leerlo antes de seguir y marcar el estado de cada PN al terminar cada etapa.
 
+## Estado
+
+| Etapa | Estado |
+|---|---|
+| 1 — Interfaz | PN-01 a PN-05 hechos. Salvedad PN-04: siguen con su propio markup las tarjetas con estados especiales (mesas, períodos, pasar lista, intensificaciones y los dos modales de selección). |
+| 2 — Reglas de inscripción y notas | pendiente |
+| 3 — Estados del estudiante | pendiente |
+| 4 — Mesas y períodos | pendiente |
+| 5 — Acciones faltantes | pendiente |
+| 6 — Tests y documentación | pendiente (ya hay tests de `Desplegable`, `TarjetaMobile`, preferencias y login/logout) |
+
 ## Contexto
 
 Pasaste 5 notas de parche (marcadas con ★). Hay de dos tipos: **interfaz** (desplegables cortados, tarjetas mobile desparejas, preferencias visuales) y **reglas académicas** que el sistema no cumple (oyentes, regularidad, nota final, baja de inscripciones). Revisé todo el sistema buscando problemas de esa misma familia, y lo contrasté con `Documentacion/01 - Analisis Inicial/2.3 Reglas de Negocio.docx` (RN-xx), las Historias de Usuario (HU-xxx) y los diagramas de estados de Estudiante e Inscripción. Encontré unas 35 notas más.

@@ -1,6 +1,6 @@
 import { useCerrarConEscape } from '../../hooks/useCerrarConEscape';
 import { useAccionUnica } from '../../hooks/useAccionUnica';
-import { useState, useRef, useEffect } from 'react';
+import Desplegable from '../elements/Desplegable';
 import type { FormMateria, ErroresMateria } from '../../types/formTypes/materiaFormTypes';
 import { NIVELES_OPCIONES } from '../../constants/materiaForm';
 
@@ -22,26 +22,12 @@ function MateriaModal({
   onChange,
 }: MateriaModalProps) {
   const { enCurso: guardando, ejecutar: ejecutarGuardar } = useAccionUnica(onGuardar);
-  const [nivelOpen, setNivelOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setNivelOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
   const handleCancelar = () => {
     onClose();
   };
 
   const seleccionarNivel = (valor: string) => {
     onChange({ target: { name: 'nivel', value: valor } } as React.ChangeEvent<HTMLInputElement>);
-    setNivelOpen(false);
   };
 
   useCerrarConEscape(handleCancelar);
@@ -96,47 +82,14 @@ function MateriaModal({
           {/* Nivel — dropdown estilo UsuarioModal */}
           <div className="flex flex-col gap-1.5">
             <label className="font-label text-label-md text-on-surface-variant">Nivel</label>
-            <div ref={dropdownRef} className="relative">
-              <button
-                type="button"
-                onClick={() => setNivelOpen(prev => !prev)}
-                style={{ backgroundColor: 'var(--background)' }}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border font-body text-body-sm text-left focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 cursor-pointer ${
-                  errores.nivel ? 'border-error' : 'border-outline-variant'
-                }`}
-              >
-                <span style={{ color: form.nivel ? 'var(--on-surface)' : 'var(--on-surface-variant)' }}>
-                  {form.nivel ? `${form.nivel}° nivel` : 'Seleccioná un nivel'}
-                </span>
-                <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none transition-transform duration-200 ${nivelOpen ? 'rotate-180' : ''}`}>
-                  expand_more
-                </span>
-              </button>
-
-              <div
-                className={`absolute z-20 left-0 right-0 mt-1 bg-background border border-outline-variant rounded-lg shadow-md transition-opacity duration-150 ease-in-out ${
-                  nivelOpen ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'
-                }`}
-              >
-                <ul className="max-h-48 overflow-y-auto scrollbar-custom">
-                  {NIVELES_OPCIONES.map(n => (
-                    <li key={n}>
-                      <button
-                        type="button"
-                        onClick={() => seleccionarNivel(String(n))}
-                        className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
-                          form.nivel === String(n)
-                            ? 'bg-secondary-container text-on-secondary-container font-semibold'
-                            : 'text-on-surface hover:bg-surface-container-high'
-                        }`}
-                      >
-                        {n}° nivel
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
+            <Desplegable
+              opciones={NIVELES_OPCIONES.map(n => ({ valor: String(n), etiqueta: `${n}° nivel` }))}
+              valor={form.nivel}
+              onChange={seleccionarNivel}
+              placeholder="Seleccioná un nivel"
+              error={Boolean(errores.nivel)}
+              ariaLabel="Nivel"
+            />
             {errores.nivel && (
               <p className="font-body text-xs text-error">{errores.nivel}</p>
             )}
