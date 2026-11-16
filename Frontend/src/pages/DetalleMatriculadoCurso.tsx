@@ -1,24 +1,17 @@
-import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useApiFetch } from '../hooks/useApiFetch';
-import { useAuth } from '../hooks/useAuth';
-import { PERMISOS } from '../constants/permisos';
-import { useToast } from '../hooks/useToast';
-import { apiFetch, ApiError } from '../services/api';
 import type { Estudiante } from '../types/Estudiante';
 import type { Inscripcion } from '../types/Inscripcion';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
-import type { Matricula } from '../types/Matricula';
-import { nombreCurso, cursoEfectivoDe, type Curso } from '../types/Curso';
+import { nombreCurso, type Curso } from '../types/Curso';
 import { cicloLectivoActual, nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import SeccionInfo from '../components/elements/SeccionInfo';
 import CampoDetalle from '../components/elements/CampoDetalle';
-import ConfirmEliminar from '../components/modals/ConfirmEliminar';
+import AccionesInscripcion from '../components/elements/AccionesInscripcion';
 import EstadoCarga from '../components/elements/EstadoCarga';
-import { formatFecha, hoyISO } from '../constants/fechas';
-import { TOAST } from '../constants/toastMessages';
+import { formatFecha } from '../constants/fechas';
 
 // Detalle de un matriculado desde "Ver Matriculados" (Estructura Institucional): misma
 // ficha que DetalleEstudianteMiCurso, salvo que en vez de asistencias se muestran las
@@ -32,15 +25,11 @@ function DetalleMatriculadoCurso() {
   const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/cursadas');
   const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/materias');
   const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/ciclos-lectivos');
-  const { tienePermiso } = useAuth();
   const { data: inscripcionesData, setData: setInscripciones, loading: loadingInscripciones, error: errorInscripciones } = useApiFetch<Inscripcion[]>('/inscripciones');
-  const { data: matriculasData, setData: setMatriculas, loading: loadingMatriculas, error: errorMatriculas } = useApiFetch<Matricula[]>('/matriculas');
-  const { mostrarToast, mostrarError } = useToast();
 
   const curso = (cursosData ?? []).find(c => String(c.id) === cursoId);
   const estudiante = (estudiantesData ?? []).find(e => String(e.id) === id);
   const cursadasTodas = cursadasData ?? [];
-  const cursos = cursosData ?? [];
   const materias = materiasData ?? [];
   const ciclos = ciclosData ?? [];
   const inscripciones = inscripcionesData ?? [];
@@ -63,68 +52,20 @@ function DetalleMatriculadoCurso() {
         .filter((x): x is { inscripcion: Inscripcion; cursada: Cursada } => x !== null)
     : [];
 
-  const [inscripcionAEliminar, setInscripcionAEliminar] = useState<number | null>(null);
-
-  const handleDesinscribir = async () => {
-    if (inscripcionAEliminar === null || !estudiante) return;
-
-    try {
-      await apiFetch(`/inscripciones/${inscripcionAEliminar}`, { method: 'DELETE' });
-      setInscripciones(prev => (prev ?? []).filter(i => i.id !== inscripcionAEliminar));
-
-      // La matrícula se recalcula sobre las inscripciones restantes del ciclo lectivo actual:
-      // si el curso más alto no cambió, se conserva tal cual (con su fecha original); si
-      // cambió, pasa al nuevo curso más alto (el "próximo más bajo" tras sacar la matrícula
-      // que tenía); y si ya no quedan inscripciones vigentes en ningún curso, se elimina la
-      // matrícula por completo.
-      const inscripcionesRestantes = inscripciones.filter(
-        i => i.estudianteDni === estudiante.dni && i.id !== inscripcionAEliminar
-      );
-      const cicloActual = cicloLectivoActual(ciclos);
-      const cursoMasAlto = cursoEfectivoDe(estudiante.dni, inscripcionesRestantes, cursadasTodas, cursos, cicloActual?.id);
-      // Una matrícula por ciclo lectivo: solo se toca la del ciclo actual (las anteriores son historial).
-      const matriculaActual = cicloActual
-        ? (matriculasData ?? []).find(m => m.estudianteDni === estudiante.dni && m.cicloLectivoId === cicloActual.id)
-        : undefined;
-
-      if (!(matriculaActual && cursoMasAlto && matriculaActual.cursoId === cursoMasAlto.id)) {
-        // cursoEfectivoDe solo devuelve un curso cuando hay ciclo lectivo actual.
-        if (!cursoMasAlto || !cicloActual) {
-          if (matriculaActual) {
-            await apiFetch(`/matriculas/${matriculaActual.id}`, { method: 'DELETE' });
-            setMatriculas(prev => (prev ?? []).filter(m => m.id !== matriculaActual.id));
-          }
-        } else {
-          const datosMatricula = {
-            estudianteDni: estudiante.dni,
-            cursoId: cursoMasAlto.id,
-            cicloLectivoId: cicloActual.id,
-            fecha: hoyISO(),
-          };
-          const matriculaGuardada = matriculaActual
-            ? await apiFetch<Matricula>(`/matriculas/${matriculaActual.id}`, { method: 'PUT', body: JSON.stringify(datosMatricula) })
-            : await apiFetch<Matricula>('/matriculas', { method: 'POST', body: JSON.stringify(datosMatricula) });
-          setMatriculas(prev => [
-            ...(prev ?? []).filter(m => m.id !== matriculaGuardada.id),
-            { ...matriculaGuardada, estudiante, curso: cursoMasAlto, cicloLectivo: cicloActual },
-          ]);
-        }
-      }
-
-      setInscripcionAEliminar(null);
-      mostrarToast(TOAST.INSCRIPCION_ELIMINADA);
-    } catch (e) {
-      mostrarError(e instanceof ApiError ? e.message : 'No se pudo desinscribir al estudiante.');
-      setInscripcionAEliminar(null);
-    }
-  };
+  // Baja, reincorporación y borrado de la inscripción: el back valida (no se borran notas ni se
+  // da de baja una Aprobada/Desaprobada) y recalcula la matrícula (RN-14).
+  const actualizarInscripcion = (actualizada: Inscripcion) =>
+    setInscripciones(prev => (prev ?? []).map(i => i.id === actualizada.id ? { ...i, ...actualizada } : i));
+  const quitarInscripcion = (idInscripcion: number) =>
+    setInscripciones(prev => (prev ?? []).filter(i => i.id !== idInscripcion));
+  const cicloActualId = cicloLectivoActual(ciclos)?.id;
 
   // ── Estados de carga ──────────────────────────────────────────────────────
 
   const cargando = loadingCursos || loadingEstudiantes || loadingCursadas || loadingMaterias
-    || loadingCiclos || loadingInscripciones || loadingMatriculas;
+    || loadingCiclos || loadingInscripciones;
   const conError = errorCursos || errorEstudiantes || errorCursadas || errorMaterias
-    || errorCiclos || errorInscripciones || errorMatriculas;
+    || errorCiclos || errorInscripciones;
   if (cargando || conError) return <EstadoCarga loading={cargando} error={conError} />;
 
   if (!curso || !estudiante) {
@@ -147,7 +88,6 @@ function DetalleMatriculadoCurso() {
     );
   }
 
-  const inscripcionEnEliminacion = cursadasDelCurso.find(x => x.inscripcion.id === inscripcionAEliminar);
 
   // ── Render ────────────────────────────────────────────────────────────────
 
@@ -222,39 +162,20 @@ function DetalleMatriculadoCurso() {
                   <span className="font-label text-label-md text-on-surface-variant">Estado</span>
                   <EstadoBadge estado={inscripcion.estado} />
                 </div>
-                <div className="flex justify-start lg:justify-end">
-                  {tienePermiso(PERMISOS.INSCRIPCIONES.eliminar) && (
-                  <button
-                    onClick={() => setInscripcionAEliminar(inscripcion.id)}
-                    className="cursor-pointer flex items-center gap-xs px-3 py-1.5 border border-outline-variant text-on-surface-variant font-label text-label-md rounded-lg hover:bg-error-container hover:text-error hover:border-error transition-colors duration-150"
-                  >
-                    <span className="material-symbols-outlined text-[1.1rem]">person_remove</span>
-                    Desinscribir
-                  </button>
-                  )}
+                <div className="flex items-center justify-start lg:justify-end gap-xs">
+                  <AccionesInscripcion
+                    inscripcion={inscripcion}
+                    descripcion={`${estudiante.apellido}, ${estudiante.nombre} (${nombreMateria(cursada.materiaId)})`}
+                    motivoDeshabilitado={cursada.cicloLectivoId === cicloActualId ? undefined : 'No disponible: ciclo lectivo histórico'}
+                    onCambioEstado={actualizarInscripcion}
+                    onEliminada={quitarInscripcion}
+                  />
                 </div>
               </div>
             ))}
           </div>
         )}
       </SeccionInfo>
-
-      {/* Confirmación de desinscripción */}
-      {inscripcionEnEliminacion && (
-        <ConfirmEliminar
-          titulo="Desinscribir de la Cursada"
-          mensaje={
-            <>
-              ¿Estás seguro de que querés desinscribir a <strong>{estudiante.apellido}, {estudiante.nombre}</strong> de{' '}
-              <strong>{nombreMateria(inscripcionEnEliminacion.cursada.materiaId)}</strong>? Si esta era su última cursada
-              de {nombreCurso(curso)}, su matrícula pasará al curso más alto entre sus cursadas restantes. Se eliminan también las notas cargadas en esa cursada.
-            </>
-          }
-          textoConfirmar="Desinscribir"
-          onConfirmar={handleDesinscribir}
-          onCancelar={() => setInscripcionAEliminar(null)}
-        />
-      )}
 
     </div>
   );

@@ -24,4 +24,11 @@ export type UsuarioAutenticado = {
   roles: string[];
   /** Unión de los códigos de permiso de TODOS sus roles (ej. ["p1", "p5", "p49"]). */
   permisos: string[];
+  /** Preferencias visuales del usuario (tema y tamaño de letra). */
+  preferencias: PreferenciasUsuario;
+};
+
+export type PreferenciasUsuario = {
+  temaOscuro: boolean;
+  tamanioTexto: "normal" | "grande" | "extra_grande";
 };

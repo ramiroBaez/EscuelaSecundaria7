@@ -10,6 +10,7 @@ import { Buscador } from '../components/elements/Buscador';
 import { formatFecha, hoyISO } from '../constants/fechas';
 import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
 
+import TarjetaMobile from '../components/elements/TarjetaMobile';
 // Detalle de un curso desde "Mis Cursos" (Seguimiento y Evaluación): listado de sus
 // matriculados, de solo lectura, con acceso a pasar lista. No depende de Estructura
 // Institucional para no mezclar ambos flujos.
@@ -170,16 +171,16 @@ function DetalleMiCurso() {
           {/* Vista mobile/tablet: cards */}
           <div className="lg:hidden flex flex-col gap-3">
             {matriculadosFiltrados.map(({ matricula, estudiante }) => (
-              <div
+              <TarjetaMobile
                 key={matricula.id}
-                className="bg-background rounded-xl border border-outline-variant shadow-sm p-4 flex flex-col gap-3"
-              >
-                <div className="flex items-start justify-between gap-3 flex-wrap">
+                info={
                   <div>
                     <p className="font-body text-body-sm text-on-surface font-medium">{estudiante.apellido}, {estudiante.nombre}</p>
                     <p className="font-body text-xs text-on-surface-variant mt-0.5">DNI {estudiante.dni}</p>
                   </div>
-                  <div className="flex items-center gap-2 flex-wrap shrink-0">
+                }
+                acciones={
+                  <>
                     <EstadoBadge estado={estudiante.estado} />
                     <button
                       onClick={() => navigate(`/seguimiento-evaluacion/mis-cursos/${curso.id}/estudiantes/${estudiante.id}`)}
@@ -189,12 +190,14 @@ function DetalleMiCurso() {
                     >
                       <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                     </button>
-                  </div>
-                </div>
+                  </>
+                }
+              >
                 <div className="border-t border-outline-variant pt-3 font-body text-xs text-on-surface-variant">
                   Matriculado el {formatFecha(matricula.fecha)}
                 </div>
-              </div>
+              
+              </TarjetaMobile>
             ))}
           </div>
         </>

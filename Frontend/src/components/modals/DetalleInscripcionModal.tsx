@@ -28,6 +28,8 @@ interface DetalleInscripcionModalProps {
   // solo lectura (no se puede pisar). La corrección manual, si hace falta, se hace desde
   // Gestión de Inscripciones, que no pasa esta prop.
   soloLecturaNotaFinal?: boolean;
+  // Si se pasa, la nota final está deshabilitada y se explica el motivo (oyente, asistencia baja, etc.).
+  motivoBloqueoNotaFinal?: string;
   onClose: () => void;
   onChangeNotaFinal: (valor: string) => void;
   onGuardarNotaFinal: () => void;
@@ -41,11 +43,13 @@ function DetalleInscripcionModal({
   fecha,
   periodos,
   soloLecturaNotaFinal = false,
+  motivoBloqueoNotaFinal,
   onClose,
   onChangeNotaFinal,
   onGuardarNotaFinal,
 }: DetalleInscripcionModalProps) {
   const { enCurso: guardando, ejecutar: ejecutarGuardar } = useAccionUnica(onGuardarNotaFinal);
+  const bloqueada = soloLecturaNotaFinal || Boolean(motivoBloqueoNotaFinal);
 
   const handleCancelar = () => {
     onClose();
@@ -102,8 +106,8 @@ function DetalleInscripcionModal({
                 value={notaFinal}
                 onChange={e => onChangeNotaFinal(e.target.value)}
                 placeholder="Ej: 8"
-                disabled={soloLecturaNotaFinal}
-                style={{ color: 'var(--on-surface)', backgroundColor: soloLecturaNotaFinal ? 'var(--surface-container)' : 'var(--background)' }}
+                disabled={bloqueada}
+                style={{ color: 'var(--on-surface)', backgroundColor: bloqueada ? 'var(--surface-container)' : 'var(--background)' }}
                 className={`w-full px-3 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 disabled:cursor-not-allowed ${
                   errorNotaFinal ? 'border-error' : 'border-outline-variant'
                 }`}
@@ -111,10 +115,12 @@ function DetalleInscripcionModal({
               {errorNotaFinal && (
                 <p className="font-body text-xs text-error">{errorNotaFinal}</p>
               )}
-              {soloLecturaNotaFinal && (
+              {soloLecturaNotaFinal ? (
                 <p className="font-body text-xs text-on-surface-variant">
                   La nota final ya fue cargada y no puede modificarse desde acá.
                 </p>
+              ) : motivoBloqueoNotaFinal && (
+                <p className="font-body text-xs text-on-surface-variant">{motivoBloqueoNotaFinal}</p>
               )}
             </div>
             {porcentajeAsistencia !== undefined && (
@@ -164,7 +170,7 @@ function DetalleInscripcionModal({
 
         {/* Footer */}
         <div className="flex justify-end px-6 py-4 border-t border-outline-variant bg-surface-container rounded-b-xl">
-          {soloLecturaNotaFinal ? (
+          {bloqueada ? (
             <button
               onClick={onClose}
               className="cursor-pointer px-4 py-2.5 rounded-xl border border-outline-variant text-on-surface-variant font-label text-label-md hover:bg-surface-container-high transition-colors duration-150"

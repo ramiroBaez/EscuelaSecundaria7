@@ -82,6 +82,8 @@ export interface DatosCertificado {
   esRegular: boolean;
   materiasAprobadas: { materia: string; nivel: number; cicloLectivo: string; notaFinal: number | null }[];
   materiasPendientes: number;
+  /** Un egresado puede adeudar materias (RN-06): lo calcula el back. */
+  adeudaMaterias: boolean;
   fechaEmision: string;
 }
 

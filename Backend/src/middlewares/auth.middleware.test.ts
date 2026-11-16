@@ -22,6 +22,7 @@ function usuarioConPermisos(...permisos: string[]): UsuarioAutenticado {
     apellido: "Usuario",
     roles: ["Docente"],
     permisos,
+    preferencias: { temaOscuro: false, tamanioTexto: "normal" },
   };
 }
 
@@ -117,6 +118,8 @@ describe("authenticate", () => {
       id: 7,
       personalId: 7,
       activo: true,
+      temaOscuro: false,
+      tamanioTexto: "normal",
       personal: { email: "x@ees7.edu.ar", nombre: "Laura", apellido: "Fernández", activo: true },
       roles: [{ nombre: "Docente", permisos: [{ codigo: "p37" }] }],
       ...sobrescribir,
@@ -143,6 +146,7 @@ describe("authenticate", () => {
       apellido: "Fernández",
       roles: ["Docente"],
       permisos: ["p37"],
+      preferencias: { temaOscuro: false, tamanioTexto: "normal" },
     });
   });
 

@@ -3,6 +3,7 @@ import { prisma } from "../config/prisma";
 import { ALCANCE_TOTAL, type Alcance } from "./alcance.service";
 import { ConflictoError, NoEncontradoError, SolicitudInvalidaError } from "../errors/app.error";
 import { Cursada } from "../types/cursada.types";
+import { recalcularRegularidadDeCursada, sumarInasistencias } from "./rendimiento.service";
 
 /**
  * Relaciones cargadas en el LISTADO general (getAll):
@@ -124,13 +125,40 @@ export async function actualizarCantidadClases(
     throw new NoEncontradoError();
   }
 
-  const existe = await prisma.cursada.findUnique({ where: { id }, select: { id: true } });
+  const existe = await prisma.cursada.findUnique({
+    where: { id },
+    select: { id: true, cicloLectivo: { select: { actual: true } } },
+  });
 
   if (!existe) {
     throw new NoEncontradoError();
   }
 
-  return prisma.cursada.update({ where: { id }, data: { cantidadClases } });
+  if (!existe.cicloLectivo.actual) {
+    throw new ConflictoError("No se puede cambiar la cantidad de clases de una cursada de un ciclo lectivo histórico");
+  }
+
+  // No puede quedar por debajo de las inasistencias ya cargadas a algún inscripto.
+  const inscripciones = await prisma.inscripcion.findMany({
+    where: { cursadaId: id },
+    select: {
+      cargasNumericas: { select: { inasistencias: true } },
+      cargasValorativas: { select: { inasistencias: true } },
+    },
+  });
+  const maximo = Math.max(
+    0,
+    ...inscripciones.map((i) => sumarInasistencias(i.cargasNumericas, i.cargasValorativas)),
+  );
+  if (cantidadClases < maximo) {
+    throw new ConflictoError(
+      `La cantidad de clases no puede ser menor a las inasistencias ya cargadas (${maximo})`,
+    );
+  }
+
+  const actualizada = await prisma.cursada.update({ where: { id }, data: { cantidadClases } });
+  await recalcularRegularidadDeCursada(id);
+  return actualizada;
 }
 
 export async function remove(id: number): Promise<Cursada> {

@@ -155,7 +155,7 @@ function Intensificaciones() {
         <div
           className={`absolute z-10 w-full mt-1 bg-background border border-outline-variant rounded-lg shadow-md grid transition-all duration-300 ease-in-out ${filtroCursoOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
         >
-          <ul className="overflow-hidden max-h-60 overflow-y-auto scrollbar-custom">
+          <ul className="max-h-60 overflow-y-auto scrollbar-custom">
             <li>
               <button
                 type="button"
@@ -290,7 +290,7 @@ function Intensificaciones() {
                 {matriculadosFiltrados.map(({ estudiante, curso }) => (
                   <div
                     key={estudiante.id}
-                    className="bg-background rounded-xl border border-outline-variant shadow-sm p-4 flex flex-col gap-3"
+                    className="bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex flex-col gap-3"
                   >
                     <div>
                       <p className="font-body text-body-sm text-on-surface font-medium">{estudiante.apellido}, {estudiante.nombre}</p>

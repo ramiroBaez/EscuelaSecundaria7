@@ -7,22 +7,24 @@ import { useAuth } from '../hooks/useAuth';
 import { PERMISOS } from '../constants/permisos';
 import { apiFetch, ApiError } from '../services/api';
 import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
-import { nombreCurso, cursoEfectivoDe, type Curso } from '../types/Curso';
+import { nombreCurso, type Curso } from '../types/Curso';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
 import type { Estudiante } from '../types/Estudiante';
 import type { Matricula } from '../types/Matricula';
-import { evaluarElegibilidadCursada, promedioCargaHorariaCiclo, estadoPorNotaFinal, type Inscripcion, type TipoInscripcion } from '../types/Inscripcion';
+import { evaluarElegibilidadCursada, motivoSinNotaFinal, porcentajeAsistenciaInscripcion, promedioCargaHorariaCiclo, type Inscripcion, type TipoInscripcion } from '../types/Inscripcion';
 import type { BloqueHorario } from '../types/BloqueHorario';
 import type { PeriodoCarga } from '../types/PeriodoCarga';
 import type { CargaValorativa } from '../types/CargaValorativa';
 import type { CargaNumerica } from '../types/CargaNumerica';
+import type { CargaIntensificacion } from '../types/CargaIntensificacion';
 import type { AsignacionHoraria } from '../types/AsignacionHoraria';
 import type { Personal } from '../types/Personal';
 import type { Aula } from '../types/Aula';
 import { cicloLectivoActual, type CicloLectivo } from '../types/CicloLectivo';
 import { Buscador } from '../components/elements/Buscador';
 import EstadoBadge from '../components/elements/EstadoBadge';
+import AccionesInscripcion from '../components/elements/AccionesInscripcion';
 import SeleccionEstudianteInscripcionModal from '../components/modals/SeleccionEstudianteInscripcionModal';
 import type { CursadaOpcion } from '../types/Cursada';
 import DetalleInscripcionModal from '../components/modals/DetalleInscripcionModal';
@@ -34,6 +36,7 @@ import { abreviarPeriodo } from '../constants/periodoCargaForm';
 import { asignacionQueCubreCursada, asignacionPreceptorDeCurso } from '../constants/cursadasCobertura';
 import CicloEnVista from '../components/elements/CicloEnVista';
 
+import TarjetaMobile from '../components/elements/TarjetaMobile';
 function GestionInscripcionesCursada() {
   const { cursoId, cursadaId } = useParams<{ cursoId: string; cursadaId: string }>();
   const navigate = useNavigate();
@@ -50,6 +53,7 @@ function GestionInscripcionesCursada() {
   const { data: periodosData, loading: loadingPeriodos, error: errorPeriodos } = useApiFetch<PeriodoCarga[]>('/periodos-carga');
   const { data: cargasValorativasData, loading: loadingCV, error: errorCV } = useApiFetch<CargaValorativa[]>(tienePermiso(PERMISOS.CARGAS_VALORATIVAS.ver) ? '/cargas-valorativas' : null);
   const { data: cargasNumericasData, loading: loadingCN, error: errorCN } = useApiFetch<CargaNumerica[]>(tienePermiso(PERMISOS.CARGAS_NUMERICAS.ver) ? '/cargas-numericas' : null);
+  const { data: cargasIntensificacionData, loading: loadingCI, error: errorCI } = useApiFetch<CargaIntensificacion[]>(tienePermiso(PERMISOS.CARGAS_INTENSIFICACION.ver) ? '/cargas-intensificacion' : null);
   const { data: aulasData, loading: loadingAulas, error: errorAulas } = useApiFetch<Aula[]>('/aulas');
   const { data: horariosData, loading: loadingHorarios, error: errorHorarios } = useApiFetch<AsignacionHoraria[]>('/asignaciones-horarias');
   const { data: personalData, loading: loadingPersonal, error: errorPersonal } = useApiFetch<Personal[]>('/personal');
@@ -64,6 +68,7 @@ function GestionInscripcionesCursada() {
   const periodos = periodosData ?? [];
   const cargasValorativas = cargasValorativasData ?? [];
   const cargasNumericas = cargasNumericasData ?? [];
+  const cargasIntensificacion = cargasIntensificacionData ?? [];
   const aulas = aulasData ?? [];
   const horarios = horariosData ?? [];
   const personal = personalData ?? [];
@@ -107,17 +112,16 @@ function GestionInscripcionesCursada() {
       : cargasValorativas.find(c => c.inscripcionId === inscripcionId && c.periodoCargaId === periodo.id);
   };
 
-  // El % de asistencia se calcula con las inasistencias del período de carga más reciente
-  // que tenga datos cargados, sobre el total de clases dictadas en la cursada.
-  const calcularPorcentajeAsistencia = (inscripcionId: number): number | null => {
-    if (!cursada || cursada.cantidadClases <= 0) return null;
-    const ultimaCarga = periodosDeCiclo
-      .map(periodo => cargaDeEnPeriodo(inscripcionId, periodo))
-      .find(carga => carga?.inasistencias != null);
-    if (!ultimaCarga || ultimaCarga.inasistencias == null) return null;
-    const asistencias = cursada.cantidadClases - ultimaCarga.inasistencias;
-    return Math.round((asistencias / cursada.cantidadClases) * 100);
-  };
+  // El % de asistencia es el mismo en todas las pantallas: las inasistencias de cada carga son las
+  // de su período, y las de la cursada son la suma de todos los períodos.
+  const calcularPorcentajeAsistencia = (inscripcionId: number): number | null =>
+    cursada
+      ? porcentajeAsistenciaInscripcion(
+          cursada.cantidadClases,
+          cargasNumericas.filter(c => c.inscripcionId === inscripcionId),
+          cargasValorativas.filter(c => c.inscripcionId === inscripcionId),
+        )
+      : null;
 
   const { busquedaInscripciones, setBusquedaInscripciones } = useBusqueda();
   const inscripcionesFiltradas = inscripcionesDeCursada.filter(i => {
@@ -134,7 +138,11 @@ function GestionInscripcionesCursada() {
   const cursadasDelCicloDeLaCursada = cursada ? cursadas.filter(c => c.cicloLectivoId === cursada.cicloLectivoId) : [];
   const promedioCargaHoraria = promedioCargaHorariaCiclo(cursadasDelCicloDeLaCursada, bloques);
   const aulaDeCursada = cursada ? aulas.find(a => a.id === cursada.aulaId) : undefined;
-  const cupoAulaRestante = aulaDeCursada ? aulaDeCursada.capacidad - inscripcionesDeCursada.length : Infinity;
+  // El cupo cuenta solo las inscripciones vigentes (no oyentes, bajas ni aprobadas), igual que el back.
+  const vigentesDeCursada = inscripciones.filter(i =>
+    (i.cursadaId === cursada?.id || i.cursadaIntensificacionId === cursada?.id)
+    && i.tipo !== 'Oyente' && i.estado !== 'Discontinuo' && i.estado !== 'Aprobada');
+  const cupoAulaRestante = aulaDeCursada ? aulaDeCursada.capacidad - vigentesDeCursada.length : Infinity;
 
   const estudiantesConDisponibilidad = !cursada ? [] : estudiantes.map(est => {
     const elegibilidad = evaluarElegibilidadCursada({
@@ -160,7 +168,7 @@ function GestionInscripcionesCursada() {
   // ciclo lectivo, en cualquier curso): la cursada de destino es la misma para todo el lote.
   const cursadaIntensificacionOpciones: CursadaOpcion[] = cursada
     ? cursadas
-        .filter(c => c.materiaId === cursada.materiaId && c.cicloLectivoId === cursada.cicloLectivoId)
+        .filter(c => c.id !== cursada.id && c.materiaId === cursada.materiaId && c.cicloLectivoId === cursada.cicloLectivoId)
         .map(c => {
           const materiaDeC = materias.find(m => m.id === c.materiaId);
           const cursoDeC = cursos.find(cur => cur.id === c.cursoId);
@@ -202,7 +210,6 @@ function GestionInscripcionesCursada() {
             cursadaId: cursada.id,
             tipo,
             ...(cursadaIntensificacionId !== undefined ? { cursadaIntensificacionId } : {}),
-            estado: 'Regular',
             fecha: hoy,
           }),
         });
@@ -215,47 +222,26 @@ function GestionInscripcionesCursada() {
             : null,
         });
       }
-      // La matriculación de cada estudiante se deriva del curso más alto entre las cursadas del
-      // ciclo lectivo actual a las que quede inscripto (incluyendo esta nueva inscripción). Solo
-      // se actualiza la fecha de matriculación si ese curso más alto cambia.
-      for (const nuevaInscripcion of nuevasInscripciones) {
-        const inscripcionesDelEstudiante = [
-          ...inscripciones.filter(i => i.estudianteDni === nuevaInscripcion.estudianteDni),
-          nuevaInscripcion,
-        ];
-        const cursoMasAlto = cursoEfectivoDe(nuevaInscripcion.estudianteDni, inscripcionesDelEstudiante, cursadas, cursos, cicloActual?.id);
-        // cursoEfectivoDe solo devuelve un curso cuando hay ciclo lectivo actual.
-        if (!cursoMasAlto || !cicloActual) continue;
-
-        // Una matrícula por ciclo lectivo: solo se toca la del ciclo actual (las anteriores son historial).
-        const matriculaActual = matriculasActuales.find(
-          m => m.estudianteDni === nuevaInscripcion.estudianteDni && m.cicloLectivoId === cicloActual.id
-        );
-        if (!matriculaActual || matriculaActual.cursoId !== cursoMasAlto.id) {
-          const datosMatricula = {
-            estudianteDni: nuevaInscripcion.estudianteDni,
-            cursoId: cursoMasAlto.id,
-            cicloLectivoId: cicloActual.id,
-            fecha: hoy,
-          };
-          const matriculaGuardada = matriculaActual
-            ? await apiFetch<Matricula>(`/matriculas/${matriculaActual.id}`, { method: 'PUT', body: JSON.stringify(datosMatricula) })
-            : await apiFetch<Matricula>('/matriculas', { method: 'POST', body: JSON.stringify(datosMatricula) });
-          matriculasActuales = [
-            ...matriculasActuales.filter(m => m.id !== matriculaGuardada.id),
-            { ...matriculaGuardada, estudiante: nuevaInscripcion.estudiante, curso: cursoMasAlto, cicloLectivo: cicloActual },
-          ];
-        }
-      }
-
+      // La matrícula (curso más alto entre las inscripciones, RN-14) la recalcula el back al inscribir.
       setSeleccionAbierta(false);
       mostrarToast(TOAST.INSCRIPCION_CREADA);
     } catch (e) {
       mostrarError(e instanceof ApiError ? e.message : 'No se pudo crear la inscripción.');
     } finally {
       setInscripciones(prev => [...(prev ?? []), ...nuevasInscripciones]);
-      setMatriculas(matriculasActuales);
+      // La matrícula pudo cambiar de curso en el back: se vuelve a pedir en vez de recalcularla acá.
+      apiFetch<Matricula[]>('/matriculas').then(setMatriculas).catch(() => setMatriculas(matriculasActuales));
     }
+  };
+
+  // Acciones de la inscripción (baja, reincorporar, eliminar): el back recalcula la matrícula.
+  const actualizarInscripcion = (actualizada: Inscripcion) => {
+    setInscripciones(prev => (prev ?? []).map(i => i.id === actualizada.id ? { ...i, ...actualizada } : i));
+    apiFetch<Matricula[]>('/matriculas').then(setMatriculas).catch(() => {});
+  };
+  const quitarInscripcion = (id: number) => {
+    setInscripciones(prev => (prev ?? []).filter(i => i.id !== id));
+    apiFetch<Matricula[]>('/matriculas').then(setMatriculas).catch(() => {});
   };
 
   // ── Detalle de inscripto (notas por período, no solo la final) ──────────────
@@ -279,8 +265,20 @@ function GestionInscripcionesCursada() {
     setErrorNotaFinal(undefined);
   };
 
+  // Motivo por el que la nota final no se puede cargar todavía (el back lo vuelve a exigir). Al
+  // corregir una nota ya cargada, las condiciones se evalúan como si la inscripción siguiera Regular.
+  const motivoNotaFinal = (inscripcion: Inscripcion): string | undefined =>
+    motivoSinNotaFinal({
+      tipo: inscripcion.tipo,
+      estado: inscripcion.notaFinal != null ? 'Regular' : inscripcion.estado,
+      cantidadClases: cursada?.cantidadClases ?? 0,
+      cargasNumericas: cargasNumericas.filter(c => c.inscripcionId === inscripcion.id),
+      cargasValorativas: cargasValorativas.filter(c => c.inscripcionId === inscripcion.id),
+      cargasIntensificacion: cargasIntensificacion.filter(c => c.inscripcionId === inscripcion.id),
+    });
+
   const handleGuardarNotaFinal = async () => {
-    if (!inscripcionEnDetalle) return;
+    if (!inscripcionEnDetalle || motivoNotaFinal(inscripcionEnDetalle)) return;
 
     if (notaFinalInput !== '') {
       if (!SOLO_NUMEROS.test(notaFinalInput) || Number(notaFinalInput) < 1 || Number(notaFinalInput) > 10) {
@@ -292,9 +290,7 @@ function GestionInscripcionesCursada() {
     // Esta pantalla es la única que permite corregir una nota final ya cargada (ver
     // soloLecturaNotaFinal en Inscriptos de Cursada); si se corrige, el estado se recalcula
     // con el umbral vigente al momento de guardar (diciembre/enero/febrero: 4, resto: 7).
-    // La validación real (`inscripcionUpdateSchema`) no acepta `notaFinal: null` (solo número
-    // u omitir la clave): si se vacía el campo para borrar una nota ya cargada, no hay forma de
-    // persistir esa limpieza vía API — se avisa y no se manda el PUT.
+    // Borrar una nota ya cargada no se hace desde este campo: se avisa y no se manda el PUT.
     if (notaFinalInput === '' && inscripcionEnDetalle.notaFinal !== null) {
       mostrarError('No se puede borrar una nota final ya cargada.');
       return;
@@ -304,13 +300,13 @@ function GestionInscripcionesCursada() {
       return;
     }
 
+    // El estado (Aprobada/Desaprobado) lo calcula el back con el umbral del tipo: 7, o 4 si Intensifica.
     const notaFinal = Number(notaFinalInput);
-    const estado = estadoPorNotaFinal(notaFinal);
 
     try {
       const actualizada = await apiFetch<Inscripcion>(`/inscripciones/${inscripcionEnDetalle.id}`, {
         method: 'PUT',
-        body: JSON.stringify({ notaFinal, estado }),
+        body: JSON.stringify({ notaFinal }),
       });
       setInscripciones(prev => (prev ?? []).map(i => i.id === inscripcionEnDetalle.id
         ? { ...actualizada, estudiante: inscripcionEnDetalle.estudiante, cursada: inscripcionEnDetalle.cursada, cursadaIntensificacion: inscripcionEnDetalle.cursadaIntensificacion }
@@ -327,10 +323,10 @@ function GestionInscripcionesCursada() {
 
   const cargando = loadingCursos || loadingCursadas || loadingMaterias || loadingEstudiantes
     || loadingMatriculas || loadingInscripciones || loadingBloques || loadingCiclos || loadingPeriodos || loadingCV || loadingCN || loadingAulas
-    || loadingHorarios || loadingPersonal;
+    || loadingHorarios || loadingPersonal || loadingCI;
   const conError = errorCursos || errorCursadas || errorMaterias || errorEstudiantes
     || errorMatriculas || errorInscripciones || errorBloques || errorCiclos || errorPeriodos || errorCV || errorCN || errorAulas
-    || errorHorarios || errorPersonal;
+    || errorHorarios || errorPersonal || errorCI;
   if (cargando || conError) return <EstadoCarga loading={cargando} error={conError} />;
 
   if (!curso || !cursada) {
@@ -471,7 +467,7 @@ function GestionInscripcionesCursada() {
                           </td>
                         ))
                       )}
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3 whitespace-nowrap">
                         <button
                           onClick={() => abrirDetalle(inscripcion)}
                           title="Ver detalle"
@@ -480,6 +476,13 @@ function GestionInscripcionesCursada() {
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                         </button>
+                        <AccionesInscripcion
+                          inscripcion={inscripcion}
+                          descripcion={estudiante ? `${estudiante.apellido}, ${estudiante.nombre}` : 'el estudiante'}
+                          motivoDeshabilitado={esCicloActualEfectivo ? undefined : 'No disponible: ciclo lectivo histórico'}
+                          onCambioEstado={actualizarInscripcion}
+                          onEliminada={quitarInscripcion}
+                        />
                       </td>
                     </tr>
                   );
@@ -500,19 +503,19 @@ function GestionInscripcionesCursada() {
             {inscripcionesFiltradas.map(inscripcion => {
               const estudiante = estudianteDe(inscripcion.estudianteDni);
               return (
-                <div
-                  key={inscripcion.id}
-                  className="bg-background rounded-xl border border-outline-variant shadow-sm p-4 flex flex-col gap-3"
-                >
-                  <div className="flex items-start justify-between gap-3 flex-wrap">
-                    <div>
+                <TarjetaMobile
+                key={inscripcion.id}
+                info={
+                  <div>
                       <p className="font-body text-body-sm text-on-surface font-medium">
                         {estudiante ? `${estudiante.apellido}, ${estudiante.nombre}` : '—'}
                       </p>
                       <p className="font-body text-xs text-on-surface-variant mt-0.5">DNI {estudiante ? estudiante.dni : '—'}</p>
                     </div>
-                    <div className="flex items-center gap-2 flex-wrap shrink-0">
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container/50 text-on-secondary-container">
+                }
+                acciones={
+                  <>
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container/50 text-on-secondary-container">
                         {inscripcion.tipo}
                       </span>
                       <button
@@ -523,8 +526,16 @@ function GestionInscripcionesCursada() {
                       >
                         <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                       </button>
-                    </div>
-                  </div>
+                      <AccionesInscripcion
+                          inscripcion={inscripcion}
+                          descripcion={estudiante ? `${estudiante.apellido}, ${estudiante.nombre}` : 'el estudiante'}
+                          motivoDeshabilitado={esCicloActualEfectivo ? undefined : 'No disponible: ciclo lectivo histórico'}
+                          onCambioEstado={actualizarInscripcion}
+                          onEliminada={quitarInscripcion}
+                        />
+                  </>
+                }
+              >
                   <div className="flex items-center justify-between gap-3 flex-wrap border-t border-outline-variant pt-3 font-body text-xs text-on-surface-variant">
                     <EstadoBadge estado={inscripcion.estado} />
                     {periodosTabla.length === 0 ? (
@@ -544,7 +555,8 @@ function GestionInscripcionesCursada() {
                       </div>
                     )}
                   </div>
-                </div>
+                
+              </TarjetaMobile>
               );
             })}
           </div>
@@ -570,6 +582,7 @@ function GestionInscripcionesCursada() {
           errorNotaFinal={errorNotaFinal}
           porcentajeAsistencia={calcularPorcentajeAsistencia(inscripcionEnDetalle.id)}
           fecha={inscripcionEnDetalle.fecha}
+          motivoBloqueoNotaFinal={motivoNotaFinal(inscripcionEnDetalle)}
           onClose={cerrarDetalle}
           onChangeNotaFinal={valor => { setNotaFinalInput(valor); setErrorNotaFinal(undefined); }}
           onGuardarNotaFinal={handleGuardarNotaFinal}

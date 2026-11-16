@@ -6,18 +6,18 @@ import { useAuth } from '../hooks/useAuth';
 import { PERMISOS } from '../constants/permisos';
 import { apiFetch, ApiError } from '../services/api';
 import type { Estudiante, EstudianteDetalle } from '../types/Estudiante';
-import { evaluarElegibilidadCursada, promedioCargaHorariaCiclo, TOPE_INTENSIFICACIONES_SIMULTANEAS, type Inscripcion, type EstadoInscripcion, type TipoInscripcion } from '../types/Inscripcion';
+import { evaluarElegibilidadCursada, porcentajeAsistenciaInscripcion, promedioCargaHorariaCiclo, TOPE_INTENSIFICACIONES_SIMULTANEAS, type Inscripcion, type EstadoInscripcion, type TipoInscripcion } from '../types/Inscripcion';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
-import type { PeriodoCarga } from '../types/PeriodoCarga';
 import type { CargaNumerica } from '../types/CargaNumerica';
 import type { CargaValorativa } from '../types/CargaValorativa';
 import type { BloqueHorario } from '../types/BloqueHorario';
 import type { Matricula } from '../types/Matricula';
 import type { Aula } from '../types/Aula';
-import { nombreCurso, cursoEfectivoDe, type Curso } from '../types/Curso';
+import { nombreCurso, type Curso } from '../types/Curso';
 import { cicloLectivoActual, nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
 import EstadoBadge from '../components/elements/EstadoBadge';
+import AccionesInscripcion from '../components/elements/AccionesInscripcion';
 import SeccionInfo from '../components/elements/SeccionInfo';
 import CampoDetalle from '../components/elements/CampoDetalle';
 import EstudianteModal from '../components/modals/EstudianteModal';
@@ -43,7 +43,6 @@ function DetalleEstudiante() {
   const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/cursadas');
   const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/materias');
   const { data: cursosData, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/cursos');
-  const { data: periodosCargaData, loading: loadingPeriodos, error: errorPeriodos } = useApiFetch<PeriodoCarga[]>('/periodos-carga');
   const { data: cargasNumericasData, loading: loadingCargasNum, error: errorCargasNum } = useApiFetch<CargaNumerica[]>(tienePermiso(PERMISOS.CARGAS_NUMERICAS.ver) ? '/cargas-numericas' : null);
   const { data: cargasValorativasData, loading: loadingCargasVal, error: errorCargasVal } = useApiFetch<CargaValorativa[]>(tienePermiso(PERMISOS.CARGAS_VALORATIVAS.ver) ? '/cargas-valorativas' : null);
   const { data: bloquesData, loading: loadingBloques, error: errorBloques } = useApiFetch<BloqueHorario[]>('/bloques-horarios');
@@ -132,7 +131,6 @@ function DetalleEstudiante() {
   // ordenan del ciclo lectivo más reciente al más antiguo, y dentro de cada uno por fecha.
   const inscripcionesEnriquecidas = useMemo(() => {
     if (!estudiante) return [];
-    const periodos  = periodosCargaData     ?? [];
     const cargasNum = cargasNumericasData   ?? [];
     const cargasVal = cargasValorativasData ?? [];
     const cursadas  = cursadasData  ?? [];
@@ -148,25 +146,14 @@ function DetalleEstudiante() {
         const curso   = cursada ? cursos.find(c => c.id === cursada.cursoId)    : undefined;
         const ciclo   = cursada ? ciclos.find(c => c.id === cursada.cicloLectivoId) : undefined;
 
-        let porcentajeAsistencia: number | null = null;
-        if (cursada && cursada.cantidadClases > 0) {
-          const hoy = hoyISO();
-          const periodosDelCiclo = periodos.filter(
-            p => p.cicloLectivoId === cursada.cicloLectivoId && p.fechaIni <= hoy
-          );
-          const ultimoPeriodo = periodosDelCiclo.length > 0
-            ? periodosDelCiclo.reduce((max, p) => p.fechaFin > max.fechaFin ? p : max)
-            : null;
-          if (ultimoPeriodo) {
-            const cargaNum = cargasNum.find(c => c.inscripcionId === inscripcion.id && c.periodoCargaId === ultimoPeriodo.id);
-            const cargaVal = cargasVal.find(c => c.inscripcionId === inscripcion.id && c.periodoCargaId === ultimoPeriodo.id);
-            const inasistencias = cargaNum?.inasistencias ?? cargaVal?.inasistencias ?? null;
-            if (inasistencias !== null) {
-              // Porcentaje de ASISTENCIA: 100 menos el de inasistencias, acotado a 0-100.
-              porcentajeAsistencia = Math.min(100, Math.max(0, 100 - Math.round((inasistencias / cursada.cantidadClases) * 100)));
-            }
-          }
-        }
+        // Mismo cálculo que en el resto de las pantallas: suma de las inasistencias de todos los períodos.
+        const porcentajeAsistencia = cursada
+          ? porcentajeAsistenciaInscripcion(
+              cursada.cantidadClases,
+              cargasNum.filter(c => c.inscripcionId === inscripcion.id),
+              cargasVal.filter(c => c.inscripcionId === inscripcion.id),
+            )
+          : null;
 
         return { inscripcion, cursada, materia, curso, ciclo, porcentajeAsistencia };
       })
@@ -174,7 +161,7 @@ function DetalleEstudiante() {
         const cicloDiff = (b.ciclo?.fechaIni ?? '').localeCompare(a.ciclo?.fechaIni ?? '');
         return cicloDiff !== 0 ? cicloDiff : b.inscripcion.fecha.localeCompare(a.inscripcion.fecha);
       });
-  }, [inscripcionesData, cursadasData, materiasData, cursosData, periodosCargaData, cargasNumericasData, cargasValorativasData, ciclosData, estudiante]);
+  }, [inscripcionesData, cursadasData, materiasData, cursosData, cargasNumericasData, cargasValorativasData, ciclosData, estudiante]);
 
   // Inscripciones vigentes (del ciclo lectivo actual) vs. historial (de ciclos anteriores):
   // se muestran en dos secciones separadas para no mezclar lo activo con lo histórico.
@@ -193,11 +180,11 @@ function DetalleEstudiante() {
 
   const cargando = loading ||
                    loadingInscripciones || loadingCursadas || loadingMaterias ||
-                   loadingCursos || loadingPeriodos || loadingCargasNum || loadingCargasVal ||
+                   loadingCursos || loadingCargasNum || loadingCargasVal ||
                    loadingBloques || loadingCiclos || loadingMatriculas || loadingAulas;
   const conError = error ||
                    errorInscripciones || errorCursadas || errorMaterias ||
-                   errorCursos || errorPeriodos || errorCargasNum || errorCargasVal ||
+                   errorCursos || errorCargasNum || errorCargasVal ||
                    errorBloques || errorCiclos || errorMatriculas || errorAulas;
   if (cargando || conError) return <EstadoCarga loading={cargando} error={conError} />;
 
@@ -228,8 +215,6 @@ function DetalleEstudiante() {
   const cursadasTodas = cursadasData ?? [];
   const cursos = cursosData ?? [];
   const aulas = aulasData ?? [];
-
-  const inscripcionesDelEstudiante = (inscripcionesData ?? []).filter(i => i.estudianteDni === estudiante.dni);
 
   // Solo cursadas del ciclo lectivo vigente: no tiene sentido inscribirse a una histórica.
   const cursadasDelCicloActual = cicloActual ? cursadasTodas.filter(c => c.cicloLectivoId === cicloActual.id) : [];
@@ -280,12 +265,27 @@ function DetalleEstudiante() {
     const cursadaBase = cursadasTodas.find(c => c.id === cursadaId);
     if (!cursadaBase) return [];
     return cursadasTodas
-      .filter(c => c.materiaId === cursadaBase.materiaId && c.cicloLectivoId === cursadaBase.cicloLectivoId)
+      .filter(c => c.id !== cursadaBase.id && c.materiaId === cursadaBase.materiaId && c.cicloLectivoId === cursadaBase.cicloLectivoId)
       .map(c => {
         const materiaDeC = (materiasData ?? []).find(m => m.id === c.materiaId);
         const cursoDeC = cursos.find(cur => cur.id === c.cursoId);
         return { id: c.id, materiaNombre: materiaDeC?.nombre ?? '—', cursoNombre: cursoDeC ? nombreCurso(cursoDeC) : '—' };
       });
+  };
+
+  // La baja del estudiante pasa a Discontinuo sus inscripciones vigentes (Regular o Libre).
+  const vigentesDelEstudiante = (inscripcionesData ?? []).filter(
+    i => i.estudianteDni === estudiante.dni && (i.estado === 'Regular' || i.estado === 'Libre'),
+  ).length;
+
+  // Baja, reincorporación y borrado de una inscripción: el back valida y recalcula la matrícula.
+  const actualizarInscripcion = (actualizada: Inscripcion) => {
+    setInscripciones(prev => (prev ?? []).map(i => i.id === actualizada.id ? { ...i, ...actualizada } : i));
+    apiFetch<Matricula[]>('/matriculas').then(setMatriculas).catch(() => {});
+  };
+  const quitarInscripcion = (id: number) => {
+    setInscripciones(prev => (prev ?? []).filter(i => i.id !== id));
+    apiFetch<Matricula[]>('/matriculas').then(setMatriculas).catch(() => {});
   };
 
   const handleInscribirCursada = async ({ cursadaId, tipo, cursadaIntensificacionId }: { cursadaId: number; tipo: TipoInscripcion; cursadaIntensificacionId?: number }) => {
@@ -298,7 +298,7 @@ function DetalleEstudiante() {
     try {
       // El back exige que el estudiante esté matriculado en el ciclo para inscribirlo: si todavía
       // no lo está, se lo matricula en el curso de esta cursada (después se ajusta al curso más alto).
-      let matriculasLocales = matriculasData ?? [];
+      const matriculasLocales = matriculasData ?? [];
       if (cicloActual && !matriculasLocales.some(m => m.estudianteDni === estudiante.dni && m.cicloLectivoId === cicloActual.id)) {
         const cursoDeLaCursada = cursos.find(c => c.id === cursadaElegida.cursoId);
         const matricula = await apiFetch<Matricula>('/matriculas', {
@@ -307,7 +307,6 @@ function DetalleEstudiante() {
         });
         if (cursoDeLaCursada) {
           const nueva = { ...matricula, estudiante, curso: cursoDeLaCursada, cicloLectivo: cicloActual };
-          matriculasLocales = [...matriculasLocales, nueva];
           setMatriculas(prev => [...(prev ?? []), nueva]);
         }
       }
@@ -319,7 +318,6 @@ function DetalleEstudiante() {
           cursadaId,
           tipo,
           ...(cursadaIntensificacionId !== undefined ? { cursadaIntensificacionId } : {}),
-          estado: 'Regular',
           fecha: hoy,
         }),
       });
@@ -331,22 +329,8 @@ function DetalleEstudiante() {
       };
       setInscripciones(prev => [...(prev ?? []), nuevaInscripcion]);
 
-      const cursoMasAlto = cursoEfectivoDe(estudiante.dni, [...inscripcionesDelEstudiante, nuevaInscripcion], cursadasTodas, cursos, cicloActual?.id);
-      // cursoEfectivoDe solo devuelve un curso cuando hay ciclo lectivo actual.
-      if (cursoMasAlto && cicloActual) {
-        // Una matrícula por ciclo lectivo: solo se toca la del ciclo actual (las anteriores son historial).
-        const matriculaActual = matriculasLocales.find(m => m.estudianteDni === estudiante.dni && m.cicloLectivoId === cicloActual.id);
-        if (!matriculaActual || matriculaActual.cursoId !== cursoMasAlto.id) {
-          const datosMatricula = { estudianteDni: estudiante.dni, cursoId: cursoMasAlto.id, cicloLectivoId: cicloActual.id, fecha: hoy };
-          const matriculaGuardada = matriculaActual
-            ? await apiFetch<Matricula>(`/matriculas/${matriculaActual.id}`, { method: 'PUT', body: JSON.stringify(datosMatricula) })
-            : await apiFetch<Matricula>('/matriculas', { method: 'POST', body: JSON.stringify(datosMatricula) });
-          setMatriculas(prev => [
-            ...(prev ?? []).filter(m => m.id !== matriculaGuardada.id),
-            { ...matriculaGuardada, estudiante, curso: cursoMasAlto, cicloLectivo: cicloActual },
-          ]);
-        }
-      }
+      // La matrícula (curso más alto entre las inscripciones, RN-14) la recalcula el back: se vuelve a pedir.
+      apiFetch<Matricula[]>('/matriculas').then(setMatriculas).catch(() => {});
 
       setSeleccionCursadaAbierta(false);
       mostrarToast(TOAST.INSCRIPCION_CREADA);
@@ -520,7 +504,7 @@ function DetalleEstudiante() {
             {inscripcionesFiltradas.map(({ inscripcion, cursada, materia, curso, porcentajeAsistencia }) => (
               <div
                 key={inscripcion.id}
-                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-4 py-4 first:pt-0 last:pb-0 items-start"
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-x-6 gap-y-4 py-4 first:pt-0 last:pb-0 items-start"
               >
                 <div className="flex flex-col gap-1">
                   <span className="font-label text-label-md text-on-surface-variant">Cursada</span>
@@ -547,6 +531,14 @@ function DetalleEstudiante() {
                   <span className="font-body text-body-sm text-on-surface font-medium">
                     {porcentajeAsistencia !== null ? `${porcentajeAsistencia}%` : '—'}
                   </span>
+                </div>
+                <div className="flex items-center gap-xs lg:justify-end">
+                  <AccionesInscripcion
+                    inscripcion={inscripcion}
+                    descripcion={`${estudiante.apellido}, ${estudiante.nombre}${materia ? ` (${materia.nombre})` : ''}`}
+                    onCambioEstado={actualizarInscripcion}
+                    onEliminada={quitarInscripcion}
+                  />
                 </div>
               </div>
             ))}
@@ -638,6 +630,7 @@ function DetalleEstudiante() {
       {modalAbierto && (
         <EstudianteModal
           modoEdicion={true}
+          estado={estudiante.estado}
           form={form}
           errores={errores}
           erroresContactos={erroresContactos}
@@ -654,7 +647,10 @@ function DetalleEstudiante() {
       {confirmEliminar && (
         <ConfirmEliminar
           titulo="Dar de baja Estudiante"
-          mensaje="¿Estás seguro de que querés dar de baja a este estudiante? Dejará de aparecer en los listados, pero se conserva su historial."
+          mensaje={`¿Estás seguro de que querés dar de baja a este estudiante? Dejará de aparecer en los listados, pero se conserva su historial.${
+            vigentesDelEstudiante > 0
+              ? ` Sus ${vigentesDelEstudiante} ${vigentesDelEstudiante === 1 ? 'inscripción vigente pasará' : 'inscripciones vigentes pasarán'} a Discontinuo.`
+              : ''}`}
           textoConfirmar="Dar de baja"
           onConfirmar={async () => {
             try {

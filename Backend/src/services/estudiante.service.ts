@@ -129,6 +129,8 @@ export async function create(datos: EstudianteCreate): Promise<EstudianteDetalle
     return tx.estudiante.create({
       data: {
         ...campos,
+        // Todo estudiante nace Regular: los demás estados los fija el sistema.
+        estado: "Regular",
         edad: calcularEdad(campos.fechaNacimiento),
         domicilioId,
         contactosEmergencia: {
@@ -191,10 +193,21 @@ export async function update(
   });
 }
 
-/** Baja logica: marca la fila como inactiva sin borrarla del historial. */
+/**
+ * Baja logica (HU-010): marca la fila como inactiva sin borrarla del historial y, en la misma
+ * transaccion, pasa a Discontinuo sus inscripciones vigentes (Regular o Libre).
+ */
 export async function desactivar(id: number, alcance: Alcance = ALCANCE_TOTAL): Promise<Estudiante> {
   await asegurarEnAlcance(id, alcance);
-  return prisma.estudiante.update({ where: { id }, data: { activo: false } });
+
+  return prisma.$transaction(async (tx) => {
+    const estudiante = await tx.estudiante.update({ where: { id }, data: { activo: false } });
+    await tx.inscripcion.updateMany({
+      where: { estudianteDni: estudiante.dni, estado: { in: ["Regular", "Libre"] } },
+      data: { estado: "Discontinuo" },
+    });
+    return estudiante;
+  });
 }
 
 export async function remove(id: number, alcance: Alcance = ALCANCE_TOTAL): Promise<Estudiante> {

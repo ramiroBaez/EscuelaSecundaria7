@@ -61,6 +61,7 @@ export function crearUsuarioPrueba(
     apellido: 'Díaz',
     roles,
     permisos: permisosDe(roles),
+    preferencias: { temaOscuro: false, tamanioTexto: 'normal' },
     ...sobrescribir,
   };
 }
@@ -145,12 +146,14 @@ export function renderConAuth(
   const temaValue: TemaContextType = {
     esOscuro: false,
     cambiarTema: vi.fn(),
+    aplicarTema: vi.fn(),
     ...temaOverrides,
   };
   const tamanioValue: TamanioTextoContextType = {
     tamanio: 'normal',
     aumentarTamanio: vi.fn(),
     disminuirTamanio: vi.fn(),
+    aplicarTamanio: vi.fn(),
     ...tamanioOverrides,
   };
   const busquedaValue = crearBusquedaFalsa(busquedaOverrides);

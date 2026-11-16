@@ -14,6 +14,7 @@ import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
 
+import TarjetaMobile from '../components/elements/TarjetaMobile';
 function GestionCursos() {
   const navigate = useNavigate();
   const { data: cursosData, setData: setCursos, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/cursos');
@@ -188,7 +189,7 @@ function GestionCursos() {
           <div
             className={`absolute z-10 w-full mt-1 bg-background border border-outline-variant rounded-lg shadow-md grid transition-all duration-300 ease-in-out ${filtroNivelOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
           >
-            <ul className="overflow-hidden">
+            <ul className="max-h-60 overflow-y-auto scrollbar-custom">
               <li>
                 <button
                   type="button"
@@ -246,7 +247,7 @@ function GestionCursos() {
           <div
             className={`absolute z-10 w-full mt-1 bg-background border border-outline-variant rounded-lg shadow-md grid transition-all duration-300 ease-in-out ${filtroOrientacionOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
           >
-            <ul className="overflow-hidden">
+            <ul className="max-h-60 overflow-y-auto scrollbar-custom">
               <li>
                 <button
                   type="button"
@@ -385,11 +386,10 @@ function GestionCursos() {
           {/* Vista mobile/tablet: cards */}
           <div className="lg:hidden flex flex-col gap-3">
             {cursosFiltrados.map(curso => (
-              <div
+              <TarjetaMobile
                 key={curso.id}
-                className="bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex items-center justify-between gap-3 flex-wrap"
-              >
-                <div className="flex items-center gap-2 flex-wrap">
+                info={
+                  <div className="flex items-center gap-2 flex-wrap">
                   <p className="font-body text-body-sm text-on-surface font-medium">{nombreCurso(curso)}</p>
                   <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container text-on-secondary-container">
                     {turnoLabel(curso.turno)}
@@ -398,8 +398,10 @@ function GestionCursos() {
                     <span className="font-body text-xs text-on-surface-variant">{curso.orientacion.nombre}</span>
                   )}
                 </div>
-                <div className="flex items-center gap-xs flex-wrap shrink-0">
-                  <button
+                }
+                acciones={
+                  <>
+                    <button
                     onClick={() => navigate(`/estructura-institucional/cursos/${curso.id}/cursadas`)}
                     title="Ver detalle"
                     aria-label="Ver detalle"
@@ -443,8 +445,9 @@ function GestionCursos() {
                     <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                   </button>
                   )}
-                </div>
-              </div>
+                  </>
+                }
+              />
             ))}
           </div>
         </>

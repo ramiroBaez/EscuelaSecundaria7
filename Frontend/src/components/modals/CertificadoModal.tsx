@@ -23,7 +23,7 @@ const TITULOS: Record<TipoCertificado, string> = {
 
 /** El texto del certificado, con los datos reales del estudiante (misma salida en pantalla e impresa). */
 function Documento({ tipo, datos }: { tipo: TipoCertificado; datos: DatosCertificado }) {
-  const { estudiante, curso, cicloActual, materiasAprobadas, materiasPendientes, fechaEmision } = datos;
+  const { estudiante, curso, cicloActual, materiasAprobadas, materiasPendientes, adeudaMaterias, fechaEmision } = datos;
   const nombreCompleto = `${estudiante.apellido}, ${estudiante.nombre}`;
 
   return (
@@ -52,6 +52,14 @@ function Documento({ tipo, datos }: { tipo: TipoCertificado; datos: DatosCertifi
             A la fecha tiene aprobadas <strong>{materiasAprobadas.length}</strong> materias
             {materiasPendientes > 0 ? <> y <strong>{materiasPendientes}</strong> pendientes de aprobación</> : null}.
           </p>
+
+          {estudiante.estado === 'Egresado' && (
+            <p>
+              {adeudaMaterias
+                ? 'El/la estudiante egresó adeudando materias: el título se emite una vez aprobadas.'
+                : 'El/la estudiante egresó sin adeudar materias.'}
+            </p>
+          )}
 
           {materiasAprobadas.length > 0 && (
             <table className="w-full">

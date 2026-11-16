@@ -11,6 +11,7 @@ import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
 
+import TarjetaMobile from '../components/elements/TarjetaMobile';
 function GestionOrientaciones() {
   const { data: orientacionesData, setData: setOrientaciones, loading, error } = useApiFetch<Orientacion[]>('/orientaciones');
   const orientaciones = orientacionesData ?? [];
@@ -167,12 +168,10 @@ function GestionOrientaciones() {
           {/* Vista mobile/tablet: cards */}
           <div className="lg:hidden flex flex-col gap-3">
             {orientaciones.map(esp => (
-              <div
+              <TarjetaMobile
                 key={esp.id}
-                className="bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex items-center justify-between gap-3 flex-wrap"
-              >
-                <p className="font-body text-body-sm text-on-surface font-medium">{esp.nombre}</p>
-                <div className="flex items-center gap-xs flex-wrap shrink-0">
+                info={
+                  <div className="flex items-center gap-xs flex-wrap shrink-0">
                   {puedeEditar && (
                   <button
                     onClick={() => abrirModalEdicion(esp)}
@@ -194,7 +193,13 @@ function GestionOrientaciones() {
                   </button>
                   )}
                 </div>
-              </div>
+                }
+                acciones={
+                  <>
+                    
+                  </>
+                }
+              />
             ))}
           </div>
         </>

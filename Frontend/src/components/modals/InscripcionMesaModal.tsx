@@ -1,9 +1,8 @@
 import { useCerrarConEscape } from '../../hooks/useCerrarConEscape';
 import { useAccionUnica } from '../../hooks/useAccionUnica';
-import { useState, useRef, useEffect } from 'react';
+import { Combobox } from '../elements/Desplegable';
 import type { FormInscripcionMesa, ErroresInscripcionMesa } from '../../types/formTypes/inscripcionMesaFormTypes';
 import type { Estudiante } from '../../types/Estudiante';
-import { normalizarBusqueda as norm } from '../../constants/normalizarTexto';
 
 interface InscripcionMesaModalProps {
   modoEdicion: boolean;
@@ -31,40 +30,13 @@ function InscripcionMesaModal({
   const { enCurso: guardando, ejecutar: ejecutarGuardar } = useAccionUnica(onGuardar);
   const nombreEgresado = (e: Estudiante) => `${e.apellido}, ${e.nombre}`;
 
-  const [egresadoOpen, setEgresadoOpen] = useState(false);
-  const egresadoRef = useRef<HTMLDivElement>(null);
-
-  const [egresadoQuery, setEgresadoQuery] = useState(() => {
-    const actual = egresadosDisponibles.find(e => String(e.dni) === form.estudianteDni);
-    return actual ? nombreEgresado(actual) : '';
-  });
-
-  const cerrarEgresadoDropdown = () => {
-    setEgresadoOpen(false);
-    const actual = egresadosDisponibles.find(e => String(e.dni) === form.estudianteDni);
-    setEgresadoQuery(actual ? nombreEgresado(actual) : '');
-  };
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (egresadoRef.current && !egresadoRef.current.contains(e.target as Node)) cerrarEgresadoDropdown();
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [egresadosDisponibles, form.estudianteDni]);
-
   const handleCancelar = () => {
     onClose();
   };
 
-  const seleccionarEgresado = (e: Estudiante) => {
-    onChange({ target: { name: 'estudianteDni', value: String(e.dni) } } as React.ChangeEvent<HTMLInputElement>);
-    setEgresadoQuery(nombreEgresado(e));
-    setEgresadoOpen(false);
+  const seleccionarEgresado = (dni: string) => {
+    onChange({ target: { name: 'estudianteDni', value: dni } } as React.ChangeEvent<HTMLInputElement>);
   };
-
-  const egresadosFiltrados = egresadosDisponibles.filter(e => norm(nombreEgresado(e)).includes(norm(egresadoQuery)));
 
   useCerrarConEscape(handleCancelar);
 
@@ -137,52 +109,15 @@ function InscripcionMesaModal({
           ) : (
             <div className="flex flex-col gap-1.5">
               <label htmlFor="estudianteDni" className="font-label text-label-md text-on-surface-variant">Egresado</label>
-              <div ref={egresadoRef} className="relative">
-                <input
-                  id="estudianteDni"
-                  type="text"
-                  value={egresadoQuery}
-                  onChange={e => { setEgresadoQuery(e.target.value); setEgresadoOpen(true); }}
-                  onFocus={() => setEgresadoOpen(true)}
-                  placeholder="Buscá por apellido o nombre"
-                  autoComplete="off"
-                  style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
-                  className={`w-full pl-3 pr-9 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${
-                    errores.estudianteDni ? 'border-error' : 'border-outline-variant'
-                  }`}
-                />
-                <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none transition-transform duration-200 ${egresadoOpen ? 'rotate-180' : ''}`}>
-                  expand_more
-                </span>
-
-                <div
-                  className={`absolute z-20 left-0 right-0 mt-1 bg-background border border-outline-variant rounded-lg shadow-md transition-opacity duration-150 ease-in-out ${
-                    egresadoOpen ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'
-                  }`}
-                >
-                  <ul className="max-h-48 overflow-y-auto scrollbar-custom">
-                    {egresadosFiltrados.length === 0 ? (
-                      <li className="px-3 py-2 font-body text-body-sm text-on-surface-variant">No se encontraron egresados</li>
-                    ) : (
-                      egresadosFiltrados.map(e => (
-                        <li key={e.id}>
-                          <button
-                            type="button"
-                            onClick={() => seleccionarEgresado(e)}
-                            className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
-                              form.estudianteDni === String(e.dni)
-                                ? 'bg-secondary-container text-on-secondary-container font-semibold'
-                                : 'text-on-surface hover:bg-surface-container-high'
-                            }`}
-                          >
-                            {e.apellido}, {e.nombre} — DNI {e.dni}
-                          </button>
-                        </li>
-                      ))
-                    )}
-                  </ul>
-                </div>
-              </div>
+              <Combobox
+                id="estudianteDni"
+                opciones={egresadosDisponibles.map(e => ({ valor: String(e.dni), etiqueta: `${nombreEgresado(e)} — DNI ${e.dni}` }))}
+                valor={form.estudianteDni}
+                onChange={seleccionarEgresado}
+                placeholder="Buscá por apellido o nombre"
+                sinOpcionesTexto="No se encontraron egresados"
+                error={Boolean(errores.estudianteDni)}
+              />
               {errores.estudianteDni && (
                 <p className="font-body text-xs text-error">{errores.estudianteDni}</p>
               )}

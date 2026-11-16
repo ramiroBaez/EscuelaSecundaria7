@@ -32,7 +32,7 @@ describe("inscripcion.service", () => {
 
   it("getById, update y remove fuera de alcance lanzan NoEncontradoError (404)", async () => {
     await expect(service.getById(99, alcanceRestringido)).rejects.toThrow(NoEncontradoError);
-    await expect(service.update(99, { estado: "Aprobada" }, alcanceRestringido)).rejects.toThrow(
+    await expect(service.update(99, { fecha: "2026-03-02" }, alcanceRestringido)).rejects.toThrow(
       NoEncontradoError,
     );
     await expect(service.remove(99, alcanceRestringido)).rejects.toThrow(NoEncontradoError);
@@ -69,16 +69,14 @@ describe("inscripcion.service", () => {
         estudianteDni: 45000001,
         cursadaId: 10,
         tipo: "Normal",
-        estado: "Regular",
         fecha: "2026-03-01",
         cursadaIntensificacionId: null,
-        notaFinal: null,
       }),
     ).rejects.toThrow("no está matriculado");
     expect(create).not.toHaveBeenCalled();
   });
 
-  it("create, update y remove operan sobre Prisma cuando está en alcance", async () => {
+  it("update y remove operan sobre Prisma cuando está en alcance", async () => {
     findFirst.mockResolvedValue({ id: 5 } as never);
     const dato = {
       estudianteDni: 45000001,
@@ -89,19 +87,16 @@ describe("inscripcion.service", () => {
       cursadaIntensificacionId: null,
       notaFinal: null,
     };
+    vi.mocked(prisma.inscripcion.findUniqueOrThrow).mockResolvedValue({
+      ...dato,
+      id: 5,
+      _count: { cargasNumericas: 0, cargasValorativas: 0, cargasIntensificacion: 0 },
+    } as never);
 
-    // Alta: estudiante activo y matriculado en el ciclo de la cursada.
-    vi.mocked(prisma.estudiante.findUnique).mockResolvedValue({ dni: 45000001, activo: true, estado: "Regular" } as never);
-    vi.mocked(prisma.cursada.findUnique).mockResolvedValue({ id: 10, cicloLectivoId: 4 } as never);
-    vi.mocked(prisma.matricula.findFirst).mockResolvedValue({ id: 1 } as never);
-    vi.mocked(prisma.inscripcion.findUniqueOrThrow).mockResolvedValue({ ...dato, id: 5 } as never);
-
-    await service.create(dato);
-    await service.update(5, { estado: "Aprobada" }, alcanceRestringido);
+    await service.update(5, { fecha: "2026-03-02" }, alcanceRestringido);
     await service.remove(5, alcanceRestringido);
 
-    expect(create).toHaveBeenCalledWith({ data: dato });
-    expect(update).toHaveBeenCalledWith({ where: { id: 5 }, data: { estado: "Aprobada" } });
+    expect(update).toHaveBeenCalledWith({ where: { id: 5 }, data: { fecha: "2026-03-02" } });
     expect(remove).toHaveBeenCalledWith({ where: { id: 5 } });
   });
 });

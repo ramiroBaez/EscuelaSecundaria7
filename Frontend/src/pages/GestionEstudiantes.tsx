@@ -8,6 +8,7 @@ import { useAuth } from '../hooks/useAuth';
 import { apiFetch, ApiError } from '../services/api';
 import { PERMISOS } from '../constants/permisos';
 import type { Estudiante, EstudianteDetalle } from '../types/Estudiante';
+import type { Inscripcion } from '../types/Inscripcion';
 import { Buscador } from '../components/elements/Buscador';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import EstudianteModal from '../components/modals/EstudianteModal';
@@ -17,6 +18,7 @@ import { TOAST } from '../constants/toastMessages';
 import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
 import { calcularEdad } from '../constants/fechas';
 
+import TarjetaMobile from '../components/elements/TarjetaMobile';
 function GestionEstudiantes() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -25,6 +27,8 @@ function GestionEstudiantes() {
 
   // El listado y el detalle de Estudiante tienen la misma forma en la API real (a diferencia
   // de los mocks, que los separaba en dos archivos distintos) — una sola fuente alcanza.
+  // Para avisar, al dar de baja, cuántas inscripciones vigentes pasan a Discontinuo.
+  const { data: inscripcionesData } = useApiFetch<Inscripcion[]>('/inscripciones');
   const estudiantesCompletos = estudiantesData ?? [];
   const estudiantes = estudiantesCompletos.filter(est => est.activo !== false);
 
@@ -118,7 +122,7 @@ function GestionEstudiantes() {
       } else {
         estudianteGuardado = await apiFetch<EstudianteDetalle>('/estudiantes', {
           method: 'POST',
-          body: JSON.stringify({ ...datosPrincipales, activo: true, estado: 'Regular' }),
+          body: JSON.stringify({ ...datosPrincipales, activo: true }),
         });
         setEstudiantes(prev => [...(prev ?? []), estudianteGuardado]);
       }
@@ -129,6 +133,16 @@ function GestionEstudiantes() {
       mostrarError(e instanceof ApiError ? e.message : 'No se pudo guardar el estudiante.');
     }
   };
+
+  // La baja pasa a Discontinuo las inscripciones vigentes (Regular o Libre) del estudiante.
+  const estudianteEnBaja = estudiantesCompletos.find(e => e.id === estudianteAEliminar);
+  const vigentesEnBaja = estudianteEnBaja
+    ? (inscripcionesData ?? []).filter(i => i.estudianteDni === estudianteEnBaja.dni && (i.estado === 'Regular' || i.estado === 'Libre')).length
+    : 0;
+  const mensajeBaja = `¿Estás seguro de que querés dar de baja a este estudiante? Dejará de aparecer en los listados, pero se conserva su historial.${
+    vigentesEnBaja > 0
+      ? ` Sus ${vigentesEnBaja} ${vigentesEnBaja === 1 ? 'inscripción vigente pasará' : 'inscripciones vigentes pasarán'} a Discontinuo.`
+      : ''}`;
 
   // ── Eliminar (baja lógica) ────────────────────────────────────────────────
 
@@ -282,16 +296,16 @@ function GestionEstudiantes() {
           {/* Vista mobile/tablet: cards */}
           <div className="lg:hidden flex flex-col gap-3">
             {estudiantesFiltrados.map(est => (
-              <div
+              <TarjetaMobile
                 key={est.id}
-                className="bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex flex-col gap-3"
-              >
-                <div className="flex items-start justify-between gap-3 flex-wrap">
+                info={
                   <div>
                     <p className="font-body text-body-sm text-on-surface font-medium">{est.apellido}, {est.nombre}</p>
                     <p className="font-body text-xs text-on-surface-variant mt-0.5">DNI {est.dni}</p>
                   </div>
-                  <div className="flex items-center gap-xs flex-wrap shrink-0">
+                }
+                acciones={
+                  <>
                     <button
                       onClick={() => navigate(`/trayectorias-estudiantiles/estudiantes/${est.id}`)}
                       className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
@@ -320,12 +334,14 @@ function GestionEstudiantes() {
                       <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                     </button>
                     )}
-                  </div>
-                </div>
+                  </>
+                }
+              >
                 <div className="border-t border-outline-variant pt-3">
                   <EstadoBadge estado={est.estado} />
                 </div>
-              </div>
+              
+              </TarjetaMobile>
             ))}
           </div>
         </>
@@ -335,6 +351,7 @@ function GestionEstudiantes() {
       {modalAbierto && (
         <EstudianteModal
           modoEdicion={modoEdicion}
+          estado={estudiantesCompletos.find(e => e.id === idEditando)?.estado}
           form={form}
           errores={errores}
           erroresContactos={erroresContactos}
@@ -351,7 +368,7 @@ function GestionEstudiantes() {
       {estudianteAEliminar !== null && (
         <ConfirmEliminar
           titulo="Dar de baja Estudiante"
-          mensaje="¿Estás seguro de que querés dar de baja a este estudiante? Dejará de aparecer en los listados, pero se conserva su historial."
+          mensaje={mensajeBaja}
           textoConfirmar="Dar de baja"
           onConfirmar={handleEliminar}
           onCancelar={() => setEstudianteAEliminar(null)}

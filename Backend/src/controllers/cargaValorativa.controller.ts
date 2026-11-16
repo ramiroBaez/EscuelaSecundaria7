@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import * as cargaValorativaService from "../services/cargaValorativa.service";
 import { alcanceDe } from "../services/alcance.service";
+import { puedeCorregirFueraDeTermino } from "../services/cargaReglas.service";
 
 // Este recurso esta ACOTADO POR FILA: ademas del permiso que verifica
 // `authorize` en el router, el service filtra por el alcance del usuario
@@ -29,7 +30,9 @@ export async function create(req: Request, res: Response) {
 export async function update(req: Request, res: Response) {
   const id = Number(req.params.id);
   const alcance = await alcanceDe(req.usuario);
-  const actualizado = await cargaValorativaService.update(id, req.body, alcance);
+  const actualizado = await cargaValorativaService.update(id, req.body, alcance, {
+    puedeCorregir: puedeCorregirFueraDeTermino(req.usuario),
+  });
   return res.status(200).json(actualizado);
 }
 

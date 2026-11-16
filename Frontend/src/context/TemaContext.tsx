@@ -39,7 +39,9 @@
 //   </TemaProvider>
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
+import { obtenerToken } from '../services/api';
+import { guardarPreferencias } from '../services/auth';
 import { TemaContext } from '../hooks/useTema';
 
 // ── Provider ──────────────────────────────────────────────────────────────────
@@ -55,26 +57,39 @@ export function TemaProvider({ children }: { children: ReactNode }) {
     () => document.documentElement.classList.contains('dark')
   );
 
-  const cambiarTema = () => {
+  // Aplica el tema al DOM y a la caché local sin tocar al servidor: lo usa el login/logout
+  // para poner el tema del usuario que entra (o el claro al salir).
+  const aplicarTema = useCallback((oscuro: boolean) => {
     const el = document.documentElement;
+    if (el.classList.contains('dark') === oscuro) {
+      setEsOscuro(oscuro);
+      return;
+    }
     el.classList.add('theme-switching');
     // Fuerza un reflow sincrónico: el navegador recalcula estilos ahora,
     // estableciendo las reglas de transición ANTES de que cambien los colores.
     // Sin esto, theme-switching y dark se aplican en el mismo recálculo
     // y no hay estado "previo" desde el que animar.
     void el.offsetHeight;
-    el.classList.toggle('dark', !esOscuro);
-    setEsOscuro(prev => !prev);
+    el.classList.toggle('dark', oscuro);
+    setEsOscuro(oscuro);
     setTimeout(() => el.classList.remove('theme-switching'), 300);
     try {
-      localStorage.setItem('tema', esOscuro ? 'claro' : 'oscuro');
+      localStorage.setItem('tema', oscuro ? 'oscuro' : 'claro');
     } catch { /* sin almacenamiento: la preferencia vale solo para esta sesión */ }
+  }, []);
+
+  // Cambio hecho por el usuario: además de aplicarse, se guarda en su cuenta.
+  const cambiarTema = () => {
+    const nuevo = !esOscuro;
+    aplicarTema(nuevo);
+    if (obtenerToken()) guardarPreferencias({ temaOscuro: nuevo }).catch(() => {});
   };
 
   // El Provider pone el valor en el canal. Todos los componentes dentro de
   // {children} podrán leerlo con useContext o con el hook useTema().
   return (
-    <TemaContext.Provider value={{ esOscuro, cambiarTema }}>
+    <TemaContext.Provider value={{ esOscuro, cambiarTema, aplicarTema }}>
       {children}
     </TemaContext.Provider>
   );

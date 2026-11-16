@@ -8,6 +8,7 @@ import {
 } from "./alcance.service";
 import { NoEncontradoError } from "../errors/app.error";
 import { validarCarga } from "./cargaReglas.service";
+import { recalcularRegularidad } from "./rendimiento.service";
 import { CargaIntensificacion } from "../types/cargaIntensificacion.types";
 
 /**
@@ -68,34 +69,37 @@ export async function create(
 ): Promise<CargaIntensificacion> {
   await asegurarInscripcionEnAlcance(datos.inscripcionId, alcance);
   await validarCarga(datos.inscripcionId, datos.periodoCargaId, "Intensificacion", { verificarVentana: true });
-  return prisma.cargaIntensificacion.create({ data: datos });
+  const creada = await prisma.cargaIntensificacion.create({ data: datos });
+  await recalcularRegularidad(datos.inscripcionId);
+  return creada;
 }
 
 export async function update(
   id: number,
   datos: Partial<Omit<CargaIntensificacion, "id">>,
   alcance: Alcance = ALCANCE_TOTAL,
+  { puedeCorregir = false }: { puedeCorregir?: boolean } = {},
 ): Promise<CargaIntensificacion> {
   await asegurarEnAlcance(id, alcance);
   if (datos.inscripcionId !== undefined) {
     await asegurarInscripcionEnAlcance(datos.inscripcionId, alcance);
   }
-  if (datos.inscripcionId !== undefined || datos.periodoCargaId !== undefined) {
-    const actual = await prisma.cargaIntensificacion.findUniqueOrThrow({
-      where: { id },
-      select: { inscripcionId: true, periodoCargaId: true },
-    });
-    await validarCarga(
-      datos.inscripcionId ?? actual.inscripcionId,
-      datos.periodoCargaId ?? actual.periodoCargaId,
-      "Intensificacion",
-      { verificarVentana: false },
-    );
-  }
-  return prisma.cargaIntensificacion.update({ where: { id }, data: datos });
+  const actual = await prisma.cargaIntensificacion.findUniqueOrThrow({ where: { id } });
+  const inscripcionId = datos.inscripcionId ?? actual.inscripcionId;
+  // Siempre se valida: el Docente edita solo con el período abierto; la conducción y el
+  // Administrador pueden corregir fuera de término.
+  await validarCarga(inscripcionId, datos.periodoCargaId ?? actual.periodoCargaId, "Intensificacion", {
+    verificarVentana: !puedeCorregir,
+  });
+  const actualizada = await prisma.cargaIntensificacion.update({ where: { id }, data: datos });
+  await recalcularRegularidad(inscripcionId);
+  if (inscripcionId !== actual.inscripcionId) await recalcularRegularidad(actual.inscripcionId);
+  return actualizada;
 }
 
 export async function remove(id: number, alcance: Alcance = ALCANCE_TOTAL): Promise<CargaIntensificacion> {
   await asegurarEnAlcance(id, alcance);
-  return prisma.cargaIntensificacion.delete({ where: { id } });
+  const eliminada = await prisma.cargaIntensificacion.delete({ where: { id } });
+  await recalcularRegularidad(eliminada.inscripcionId);
+  return eliminada;
 }

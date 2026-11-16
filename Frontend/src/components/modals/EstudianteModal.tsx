@@ -22,7 +22,8 @@ interface EstudianteModalProps {
   onContactoChange: (idx: number, campo: keyof ContactoForm, valor: string) => void;
   onAgregarContacto: () => void;
   onEliminarContacto: (idx: number) => void;
-
+  /** Estado actual del estudiante (solo en edición): es automático, se muestra de solo lectura. */
+  estado?: string;
 }
 
 function EstudianteModal({
@@ -36,6 +37,7 @@ function EstudianteModal({
   onContactoChange,
   onAgregarContacto,
   onEliminarContacto,
+  estado,
 }: EstudianteModalProps) {
   const { enCurso: guardando, ejecutar: ejecutarGuardar } = useAccionUnica(onGuardar);
   const [contactoAConfirmar, setContactoAConfirmar] = useState<number | null>(null);
@@ -70,6 +72,13 @@ function EstudianteModal({
 
         {/* Body */}
         <div className="px-6 py-5 overflow-y-auto scrollbar-custom flex flex-col gap-6">
+
+          {modoEdicion && estado && (
+            <p className="font-body text-body-sm text-on-surface-variant">
+              Estado: <strong className="text-on-surface">{estado}</strong>. Se actualiza solo según la asistencia,
+              la matrícula y el ciclo lectivo.
+            </p>
+          )}
 
           {/* Datos del estudiante */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">

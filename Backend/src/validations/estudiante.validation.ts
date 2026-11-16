@@ -26,10 +26,7 @@ const estudianteBaseSchema = z.object({
     .number("El libro debe ser un número")
     .int("El libro debe ser un número entero")
     .nonnegative("No puede ser un número negativo"),
-  estado: z.enum(
-    ["Regular", "Libre", "Desertor", "Egresado"],
-    "El estado del estudiante no es válido",
-  ),
+  // El estado NO lo manda el cliente: es automático (Libre, Egresado, Desertor; ver estadoEstudiante.service).
   fechaNacimiento: fechaSchema("La fecha de nacimiento"),
   nacionalidad: z.string("La nacionalidad debe ser texto").trim().min(1, "La nacionalidad es obligatoria"),
   // La edad NO la manda el cliente: el service la calcula de `fechaNacimiento`.

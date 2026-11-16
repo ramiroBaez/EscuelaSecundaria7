@@ -65,6 +65,8 @@ describe("POST /api/auth/register", () => {
       id: 50,
       personalId: 10,
       activo: true,
+      temaOscuro: false,
+      tamanioTexto: "normal",
       contrasenia: "hash",
       personal: { email: "nuevo@ees7.edu.ar", nombre: "Sofía", apellido: "Ruiz" },
       roles: [{ nombre: "Docente", permisos: [{ codigo: "p1" }] }],
@@ -84,6 +86,7 @@ describe("POST /api/auth/register", () => {
       apellido: "Ruiz",
       roles: ["Docente"],
       permisos: ["p1"],
+      preferencias: { temaOscuro: false, tamanioTexto: "normal" },
     });
     expect(res.body).not.toHaveProperty("contrasenia");
   });

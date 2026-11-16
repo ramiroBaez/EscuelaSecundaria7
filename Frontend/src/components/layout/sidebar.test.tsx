@@ -37,7 +37,7 @@ const MENU: MenuItem[] = [
 ]
 
 function usuarioConRoles(roles: RolSistema[]): UsuarioAutenticado {
-  return { id: 1, personalId: 1, email: 'x@ees7.edu.ar', nombre: 'Ana', apellido: 'Díaz', roles, permisos: [] }
+  return { id: 1, personalId: 1, email: 'x@ees7.edu.ar', nombre: 'Ana', apellido: 'Díaz', roles, permisos: [], preferencias: { temaOscuro: false, tamanioTexto: 'normal' } }
 }
 
 const cambiarTema = vi.fn()
@@ -58,11 +58,12 @@ function renderSidebar(
     login: vi.fn(),
     logout: vi.fn(),
   }
-  const tema: TemaContextType = { esOscuro: opciones.esOscuro ?? false, cambiarTema }
+  const tema: TemaContextType = { esOscuro: opciones.esOscuro ?? false, cambiarTema, aplicarTema: vi.fn() }
   const texto: TamanioTextoContextType = {
     tamanio: opciones.tamanio ?? 'normal',
     aumentarTamanio,
     disminuirTamanio,
+    aplicarTamanio: vi.fn(),
   }
 
   return render(

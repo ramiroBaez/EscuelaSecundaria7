@@ -48,12 +48,24 @@ export const perfilUpdateSchema = z
   .partial()
   .strict();
 
+/** Preferencias visuales del propio usuario. */
+export const preferenciasUpdateSchema = z
+  .object({
+    temaOscuro: z.boolean("El tema debe ser verdadero o falso"),
+    tamanioTexto: z.enum(["normal", "grande", "extra_grande"], {
+      error: "El tamaño de texto debe ser normal, grande o extra_grande",
+    }),
+  })
+  .partial()
+  .strict();
+
 /** Cambio de contraseña: exige la actual, así una sesión abandonada no alcanza para cambiarla. */
 export const cambiarContraseniaSchema = z.object({
   contraseniaActual: z.string("La contraseña actual debe ser texto").min(1, "La contraseña actual es obligatoria"),
   contraseniaNueva: contraseniaSchema,
 });
 
+export type PreferenciasUpdate = z.infer<typeof preferenciasUpdateSchema>;
 export type PerfilUpdate = z.infer<typeof perfilUpdateSchema>;
 export type CambiarContrasenia = z.infer<typeof cambiarContraseniaSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;

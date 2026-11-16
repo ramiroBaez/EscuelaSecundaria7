@@ -37,7 +37,15 @@ router.patch(
   validate(notaFinalSchema),
   inscripcionController.actualizarNotaFinal,
 );
-// Borrado fisico: solo el Administrador tiene este permiso.
+// Baja logica (HU-053): la inscripcion pasa a Discontinuo. Reincorporar (HU-055) la vuelve a Regular.
+router.patch("/:id", authorize(P.editar), validateParams(idParamSchema), inscripcionController.darDeBaja);
+router.patch(
+  "/:id/reincorporar",
+  authorize(P.editar),
+  validateParams(idParamSchema),
+  inscripcionController.reincorporar,
+);
+// Borrado fisico: solo el Administrador tiene este permiso, y solo si no tiene calificaciones.
 router.delete("/:id", authorize(P.eliminar), validateParams(idParamSchema), inscripcionController.remove);
 
 export default router;

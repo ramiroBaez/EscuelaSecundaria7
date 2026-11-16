@@ -20,6 +20,7 @@ import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import CicloEnVista from '../components/elements/CicloEnVista';
 
+import TarjetaMobile from '../components/elements/TarjetaMobile';
 function CursadasCurso() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -351,13 +352,13 @@ function CursadasCurso() {
           {/* Vista mobile/tablet: cards */}
           <div className="lg:hidden flex flex-col gap-3">
             {cursadas.map(cursada => (
-              <div
+              <TarjetaMobile
                 key={cursada.id}
-                className="bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex flex-col gap-3"
-              >
-                <div className="flex items-start justify-between gap-3 flex-wrap">
+                info={
                   <p className="font-body text-body-sm text-on-surface font-medium">{nombreMateria(cursada.materiaId)}</p>
-                  <div className="flex items-center gap-2 flex-wrap shrink-0">
+                }
+                acciones={
+                  <>
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container text-on-secondary-container">
                       {cursada.tipo}
                     </span>
@@ -391,8 +392,9 @@ function CursadasCurso() {
                       </button>
                       )}
                     </div>
-                  </div>
-                </div>
+                  </>
+                }
+              >
                 <div className="flex items-center justify-between gap-3 flex-wrap border-t border-outline-variant pt-3 font-body text-xs text-on-surface-variant">
                   <span>Aula: {nombreAula(cursada.aulaId)}</span>
                   <span>Ciclo: {nombreAnio(cursada.cicloLectivoId)}</span>
@@ -412,7 +414,8 @@ function CursadasCurso() {
                     ))
                   )}
                 </div>
-              </div>
+              
+              </TarjetaMobile>
             ))}
           </div>
         </>

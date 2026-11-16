@@ -9,6 +9,8 @@ import { createContext, useContext } from 'react';
 export interface TemaContextType {
   esOscuro: boolean;
   cambiarTema: () => void;
+  /** Aplica el tema sin guardarlo en el usuario (login, logout y rehidratación de sesión). */
+  aplicarTema: (oscuro: boolean) => void;
 }
 
 // Se crea el canal. El argumento es el valor por defecto si alguien llama

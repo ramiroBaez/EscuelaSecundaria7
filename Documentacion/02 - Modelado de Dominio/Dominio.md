@@ -110,6 +110,9 @@ Son cosas del sistema, no del dominio. Por eso no aparecen en el diagrama.
 - Las entidades que cuelgan de un **Estudiante** lo referencian por `estudianteDni` (único) y no por `id`: Inscripcion, Matricula, AsistenciaInstitucional, InscripcionMesa y ContactoEmergencia.
 - La relación **Estudiante — Domicilio** se guarda en `Estudiante.domicilioId`. Al dar de alta o editar un estudiante, el backend reutiliza el domicilio que tenga la misma calle y número, y así lo comparten los hermanos. Cuando un domicilio queda sin habitantes, se borra.
 
+### Preferencias visuales
+- `Usuario` guarda `temaOscuro` (booleano) y `tamanioTexto` (`normal`, `grande`, `extra_grande`) para que el tema y la letra acompañen al usuario y no al navegador. No son del dominio. Se editan con `PUT /api/auth/yo/preferencias`.
+
 ### Herencia
 - Prisma no tiene herencia: **Estudiante**, **Personal** y **ContactoEmergencia** repiten las columnas de **Persona**, y **Persona** no tiene tabla propia. En TypeScript se modela con `extends Persona`.
 

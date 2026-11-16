@@ -8,6 +8,7 @@ import {
 } from "./alcance.service";
 import { NoEncontradoError } from "../errors/app.error";
 import { validarCarga } from "./cargaReglas.service";
+import { recalcularRegularidad } from "./rendimiento.service";
 import { CargaValorativa } from "../types/cargaValorativa.types";
 
 /**
@@ -67,35 +68,39 @@ export async function create(
   alcance: Alcance = ALCANCE_TOTAL,
 ): Promise<CargaValorativa> {
   await asegurarInscripcionEnAlcance(datos.inscripcionId, alcance);
-  await validarCarga(datos.inscripcionId, datos.periodoCargaId, "Valorativa", { verificarVentana: true });
-  return prisma.cargaValorativa.create({ data: datos });
+  await validarCarga(datos.inscripcionId, datos.periodoCargaId, "Valorativa", { verificarVentana: true, inasistencias: datos.inasistencias });
+  const creada = await prisma.cargaValorativa.create({ data: datos });
+  await recalcularRegularidad(datos.inscripcionId);
+  return creada;
 }
 
 export async function update(
   id: number,
   datos: Partial<Omit<CargaValorativa, "id">>,
   alcance: Alcance = ALCANCE_TOTAL,
+  { puedeCorregir = false }: { puedeCorregir?: boolean } = {},
 ): Promise<CargaValorativa> {
   await asegurarEnAlcance(id, alcance);
   if (datos.inscripcionId !== undefined) {
     await asegurarInscripcionEnAlcance(datos.inscripcionId, alcance);
   }
-  if (datos.inscripcionId !== undefined || datos.periodoCargaId !== undefined) {
-    const actual = await prisma.cargaValorativa.findUniqueOrThrow({
-      where: { id },
-      select: { inscripcionId: true, periodoCargaId: true },
-    });
-    await validarCarga(
-      datos.inscripcionId ?? actual.inscripcionId,
-      datos.periodoCargaId ?? actual.periodoCargaId,
-      "Valorativa",
-      { verificarVentana: false },
-    );
-  }
-  return prisma.cargaValorativa.update({ where: { id }, data: datos });
+  const actual = await prisma.cargaValorativa.findUniqueOrThrow({ where: { id } });
+  const inscripcionId = datos.inscripcionId ?? actual.inscripcionId;
+  // Siempre se valida: el Docente edita solo con el período abierto; la conducción y el
+  // Administrador pueden corregir fuera de término.
+  await validarCarga(inscripcionId, datos.periodoCargaId ?? actual.periodoCargaId, "Valorativa", {
+    verificarVentana: !puedeCorregir,
+    inasistencias: datos.inasistencias !== undefined ? datos.inasistencias : actual.inasistencias,
+  });
+  const actualizada = await prisma.cargaValorativa.update({ where: { id }, data: datos });
+  await recalcularRegularidad(inscripcionId);
+  if (inscripcionId !== actual.inscripcionId) await recalcularRegularidad(actual.inscripcionId);
+  return actualizada;
 }
 
 export async function remove(id: number, alcance: Alcance = ALCANCE_TOTAL): Promise<CargaValorativa> {
   await asegurarEnAlcance(id, alcance);
-  return prisma.cargaValorativa.delete({ where: { id } });
+  const eliminada = await prisma.cargaValorativa.delete({ where: { id } });
+  await recalcularRegularidad(eliminada.inscripcionId);
+  return eliminada;
 }

@@ -65,7 +65,7 @@ describe("Alcance y datos sensibles (con DB)", () => {
     expect(res.status).toBe(404);
   });
 
-  it("una inscripción duplicada responde 409 con los campos de la restricción", async () => {
+  it("una inscripción duplicada responde 409 con el motivo", async () => {
     const autorizacion = await tokenDe("adiaz@ees7.edu.ar");
 
     // Carolina Ramos (43935217) ya está inscripta en la cursada 1 en el seed.
@@ -73,12 +73,11 @@ describe("Alcance y datos sensibles (con DB)", () => {
       estudianteDni: 43935217,
       cursadaId: 1,
       tipo: "Normal",
-      estado: "Regular",
       fecha: "2026-03-10",
     });
 
     expect(res.status).toBe(409);
-    expect(res.body.mensaje).toContain("estudianteDni");
+    expect(res.body.mensaje).toContain("ya está inscripto");
   });
 
   it("los reportes responden con datos para la conducción y 403 para el Docente", async () => {

@@ -4,7 +4,7 @@ import {
   asignacionHorariaUpdateSchema,
 } from "./asignacionHoraria.validation";
 import { asistenciaInstitucionalCreateSchema } from "./asistenciaInstitucional.validation";
-import { inscripcionCreateSchema } from "./inscripcion.validation";
+import { inscripcionCreateSchema, inscripcionUpdateSchema, notaFinalSchema } from "./inscripcion.validation";
 import { matriculaCreateSchema } from "./matricula.validation";
 import { mesasDeExamenCreateSchema } from "./mesasDeExamen.validation";
 import { inscripcionMesaCreateSchema } from "./inscripcionMesa.validation";
@@ -96,22 +96,41 @@ describe("inscripcionCreateSchema", () => {
     estudianteDni: 45678901,
     cursadaId: 1,
     tipo: "Normal",
-    estado: "Regular",
     fecha: "2026-03-10",
   };
 
-  it("acepta una inscripción sin cursadaIntensificacionId ni notaFinal", () => {
+  it("acepta una inscripción sin cursadaIntensificacionId", () => {
     expect(inscripcionCreateSchema.safeParse(valida).success).toBe(true);
   });
 
-  it("rechaza tipo o estado fuera de los enums", () => {
+  it("rechaza un tipo fuera del enum", () => {
     expect(inscripcionCreateSchema.safeParse({ ...valida, tipo: "Libre" }).success).toBe(false);
-    expect(inscripcionCreateSchema.safeParse({ ...valida, estado: "Pendiente" }).success).toBe(false);
   });
 
-  it("rechaza una notaFinal negativa o decimal", () => {
-    expect(inscripcionCreateSchema.safeParse({ ...valida, notaFinal: -1 }).success).toBe(false);
-    expect(inscripcionCreateSchema.safeParse({ ...valida, notaFinal: 7.5 }).success).toBe(false);
+  it("no toma estado ni nota final del cliente: se descartan", () => {
+    const r = inscripcionCreateSchema.safeParse({ ...valida, estado: "Aprobada", notaFinal: 10 });
+    expect(r.success).toBe(true);
+    if (r.success) {
+      expect(r.data).not.toHaveProperty("estado");
+      expect(r.data).not.toHaveProperty("notaFinal");
+    }
+  });
+});
+
+describe("inscripcionUpdateSchema y notaFinalSchema", () => {
+  it("el estado no se edita por PUT (schema estricto)", () => {
+    expect(inscripcionUpdateSchema.safeParse({ estado: "Aprobada" }).success).toBe(false);
+    expect(inscripcionUpdateSchema.safeParse({ fecha: "2026-03-10" }).success).toBe(true);
+  });
+
+  it("la nota final es un entero de 1 a 10 (null la borra) y no acepta estado", () => {
+    expect(notaFinalSchema.safeParse({ notaFinal: 0 }).success).toBe(false);
+    expect(notaFinalSchema.safeParse({ notaFinal: 11 }).success).toBe(false);
+    expect(notaFinalSchema.safeParse({ notaFinal: 7.5 }).success).toBe(false);
+    expect(notaFinalSchema.safeParse({ notaFinal: 1 }).success).toBe(true);
+    expect(notaFinalSchema.safeParse({ notaFinal: null }).success).toBe(true);
+    expect(notaFinalSchema.safeParse({ notaFinal: 7, estado: "Aprobada" }).success).toBe(false);
+    expect(inscripcionUpdateSchema.safeParse({ notaFinal: 0 }).success).toBe(false);
   });
 });
 

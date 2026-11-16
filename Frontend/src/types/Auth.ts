@@ -9,6 +9,13 @@ export interface UsuarioAutenticado {
   apellido: string;
   roles: RolSistema[];
   permisos: string[];
+  preferencias: PreferenciasUsuario;
+}
+
+/** Preferencias visuales guardadas en el usuario (la letra viaja con guion bajo: `extra_grande`). */
+export interface PreferenciasUsuario {
+  temaOscuro: boolean;
+  tamanioTexto: 'normal' | 'grande' | 'extra_grande';
 }
 
 /** Body que espera POST /api/auth/login. */

@@ -1,5 +1,7 @@
 import { prisma } from "../config/prisma";
 import { NoEncontradoError, SolicitudInvalidaError } from "../errors/app.error";
+import { porcentajeAsistencia, sumarInasistencias } from "./rendimiento.service";
+import { materiasAdeudadas } from "./estadoEstudiante.service";
 
 /** Ciclo pedido o, si no se pidió ninguno, el actual. */
 export async function resolverCiclo(cicloLectivoId?: number) {
@@ -14,6 +16,9 @@ export async function resolverCiclo(cicloLectivoId?: number) {
 
   return ciclo;
 }
+
+/** % de asistencia que calcula el back (null si la cursada no tiene clases cargadas), redondeado. */
+const redondear = (porcentaje: number | null) => (porcentaje === null ? null : Math.round(porcentaje));
 
 /** Nota de una carga en un período, sin importar su tipo. */
 type NotaDePeriodo = { calificacion: number | string | null; inasistencias: number | null };
@@ -96,6 +101,12 @@ export async function totalizadora(cursoId: number, cicloLectivoId?: number) {
             notaFinal: inscripcion.notaFinal,
             intensificacion: esIntensificacion,
             inasistencias: Object.values(notas).reduce((total, nota) => total + (nota.inasistencias ?? 0), 0),
+            porcentajeAsistencia: redondear(
+              porcentajeAsistencia(
+                cursadasPorId.get(inscripcion.cursadaId)?.cantidadClases ?? 0,
+                sumarInasistencias(inscripcion.cargasNumericas, inscripcion.cargasValorativas),
+              ),
+            ),
             notas,
           };
         })
@@ -197,6 +208,12 @@ export async function boletin(dni: number, cicloLectivoId?: number) {
         estado: inscripcion.estado,
         notaFinal: inscripcion.notaFinal,
         inasistencias: Object.values(notas).reduce((total, nota) => total + (nota.inasistencias ?? 0), 0),
+        porcentajeAsistencia: redondear(
+          porcentajeAsistencia(
+            inscripcion.cursada.cantidadClases,
+            sumarInasistencias(inscripcion.cargasNumericas, inscripcion.cargasValorativas),
+          ),
+        ),
         notas,
       };
     })
@@ -255,6 +272,8 @@ export async function certificado(dni: number) {
       }))
       .sort((a, b) => a.nivel - b.nivel || a.materia.localeCompare(b.materia)),
     materiasPendientes: pendientes,
+    // Un egresado puede adeudar materias (RN-06): el certificado lo indica.
+    adeudaMaterias: (await materiasAdeudadas(dni)).length > 0,
     fechaEmision: new Date().toISOString().slice(0, 10),
   };
 }

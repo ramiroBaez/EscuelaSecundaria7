@@ -8,6 +8,7 @@ import {
 } from "./alcance.service";
 import { NoEncontradoError } from "../errors/app.error";
 import { AsistenciaInstitucional } from "../types/asistenciaInstitucional.types";
+import { recalcularEstado } from "./estadoEstudiante.service";
 
 /**
  * Relaciones cargadas en el LISTADO general (getAll):
@@ -75,7 +76,10 @@ export async function create(
   alcance: Alcance = ALCANCE_TOTAL,
 ): Promise<AsistenciaInstitucional> {
   asegurarEstudianteEnAlcance(datos.estudianteDni, alcance);
-  return prisma.asistenciaInstitucional.create({ data: datos });
+  const creada = await prisma.asistenciaInstitucional.create({ data: datos });
+  // Más de 28 faltas en el ciclo dejan al estudiante Libre (RN-15).
+  await recalcularEstado(creada.estudianteDni);
+  return creada;
 }
 
 export async function update(
@@ -87,10 +91,16 @@ export async function update(
   if (datos.estudianteDni !== undefined) {
     asegurarEstudianteEnAlcance(datos.estudianteDni, alcance);
   }
-  return prisma.asistenciaInstitucional.update({ where: { id }, data: datos });
+  const anterior = await prisma.asistenciaInstitucional.findUnique({ where: { id }, select: { estudianteDni: true } });
+  const actualizada = await prisma.asistenciaInstitucional.update({ where: { id }, data: datos });
+  await recalcularEstado(actualizada.estudianteDni);
+  if (anterior && anterior.estudianteDni !== actualizada.estudianteDni) await recalcularEstado(anterior.estudianteDni);
+  return actualizada;
 }
 
 export async function remove(id: number, alcance: Alcance = ALCANCE_TOTAL): Promise<AsistenciaInstitucional> {
   await asegurarEnAlcance(id, alcance);
-  return prisma.asistenciaInstitucional.delete({ where: { id } });
+  const eliminada = await prisma.asistenciaInstitucional.delete({ where: { id } });
+  await recalcularEstado(eliminada.estudianteDni);
+  return eliminada;
 }

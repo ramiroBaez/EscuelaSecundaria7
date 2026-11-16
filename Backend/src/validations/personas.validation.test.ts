@@ -64,8 +64,10 @@ describe("estudianteCreateSchema", () => {
     }
   });
 
-  it("rechaza un estado fuera del enum", () => {
-    expect(estudianteCreateSchema.safeParse({ ...estudiante, estado: "Suspendido" }).success).toBe(false);
+  it("no toma el estado del cliente: es automático y se descarta", () => {
+    const r = estudianteCreateSchema.safeParse({ ...estudiante, estado: "Egresado" });
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data).not.toHaveProperty("estado");
   });
 
   it("rechaza una fecha de nacimiento mal formateada", () => {

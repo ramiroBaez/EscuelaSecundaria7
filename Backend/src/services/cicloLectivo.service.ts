@@ -2,6 +2,7 @@ import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
 import { ConflictoError, NoEncontradoError } from "../errors/app.error";
 import { CicloLectivo } from "../types/cicloLectivo.types";
+import { recalcularEstadoDeTodos } from "./estadoEstudiante.service";
 
 /**
  * CicloLectivo no pertenece a ninguna entidad "padre": el listado no requiere include.
@@ -44,26 +45,33 @@ export async function getById(id: number): Promise<CicloLectivoDetalle> {
  * demás dejan de serlo en la misma transacción.
  */
 export async function create(datos: Omit<CicloLectivo, "id">): Promise<CicloLectivo> {
-  return prisma.$transaction(async (tx) => {
+  const creado = await prisma.$transaction(async (tx) => {
     if (datos.actual) {
       await tx.cicloLectivo.updateMany({ where: { actual: true }, data: { actual: false } });
     }
     return tx.cicloLectivo.create({ data: datos });
   });
+  // Al cambiar el ciclo actual se cierra el anterior: egresan, desertan o vuelven a Regular (RN-15).
+  if (datos.actual) await recalcularEstadoDeTodos();
+  return creado;
 }
 
 export async function update(id: number, datos: Partial<Omit<CicloLectivo, "id">>): Promise<CicloLectivo> {
-  return prisma.$transaction(async (tx) => {
+  const actualizado = await prisma.$transaction(async (tx) => {
     if (datos.actual) {
       await tx.cicloLectivo.updateMany({ where: { actual: true, id: { not: id } }, data: { actual: false } });
     }
     return tx.cicloLectivo.update({ where: { id }, data: datos });
   });
+  if (datos.actual !== undefined || datos.fechaIni || datos.fechaFin) await recalcularEstadoDeTodos();
+  return actualizado;
 }
 
 /** PATCH /:id: el ciclo deja de ser el actual (sin borrarlo del historial). */
 export async function desactivar(id: number): Promise<CicloLectivo> {
-  return prisma.cicloLectivo.update({ where: { id }, data: { actual: false } });
+  const desactivado = await prisma.cicloLectivo.update({ where: { id }, data: { actual: false } });
+  await recalcularEstadoDeTodos();
+  return desactivado;
 }
 
 export async function remove(id: number): Promise<CicloLectivo> {

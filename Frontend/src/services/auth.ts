@@ -1,5 +1,5 @@
 import { apiFetch } from "./api";
-import type { Credenciales, RespuestaLogin, UsuarioAutenticado } from "../types/Auth";
+import type { Credenciales, PreferenciasUsuario, RespuestaLogin, UsuarioAutenticado } from "../types/Auth";
 
 /**
  * Único lugar que conoce los endpoints de autenticación. `Login.tsx` y
@@ -20,4 +20,12 @@ export function iniciarSesion(credenciales: Credenciales): Promise<RespuestaLogi
 /** Identidad y permisos efectivos del token guardado. Usado para rehidratar la sesión. */
 export function obtenerIdentidad(): Promise<UsuarioAutenticado> {
   return apiFetch<UsuarioAutenticado>("/auth/yo");
+}
+
+/** Guarda las preferencias visuales del usuario autenticado (tema y/o tamaño de letra). */
+export function guardarPreferencias(preferencias: Partial<PreferenciasUsuario>): Promise<PreferenciasUsuario> {
+  return apiFetch<PreferenciasUsuario>("/auth/yo/preferencias", {
+    method: "PUT",
+    body: JSON.stringify(preferencias),
+  });
 }

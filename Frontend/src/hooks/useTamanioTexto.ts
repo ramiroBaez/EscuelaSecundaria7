@@ -14,6 +14,8 @@ export interface TamanioTextoContextType {
   tamanio: TamanioTexto;
   aumentarTamanio: () => void;
   disminuirTamanio: () => void;
+  /** Aplica el tamaño sin guardarlo en el usuario (login, logout y rehidratación de sesión). */
+  aplicarTamanio: (nuevo: TamanioTexto) => void;
 }
 
 export const TamanioTextoContext = createContext<TamanioTextoContextType | null>(null);

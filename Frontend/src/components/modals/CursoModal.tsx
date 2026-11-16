@@ -1,6 +1,6 @@
 import { useCerrarConEscape } from '../../hooks/useCerrarConEscape';
 import { useAccionUnica } from '../../hooks/useAccionUnica';
-import { useState, useRef, useEffect } from 'react';
+import Desplegable from '../elements/Desplegable';
 import type { FormCurso, ErroresCurso } from '../../types/formTypes/cursoFormTypes';
 import { NIVELES_OPCIONES, NIVELES_CON_ORIENTACION, TURNOS_OPCIONES } from '../../constants/cursoForm';
 
@@ -24,24 +24,7 @@ function CursoModal({
   onChange,
 }: CursoModalProps) {
   const { enCurso: guardando, ejecutar: ejecutarGuardar } = useAccionUnica(onGuardar);
-  const [nivelOpen, setNivelOpen] = useState(false);
-  const [turnoOpen, setTurnoOpen] = useState(false);
-  const [orientacionOpen, setOrientacionOpen] = useState(false);
-  const nivelRef = useRef<HTMLDivElement>(null);
-  const turnoRef = useRef<HTMLDivElement>(null);
-  const orientacionRef = useRef<HTMLDivElement>(null);
-
   const requiereOrientacion = NIVELES_CON_ORIENTACION.includes(Number(form.nivel));
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (nivelRef.current && !nivelRef.current.contains(e.target as Node)) setNivelOpen(false);
-      if (turnoRef.current && !turnoRef.current.contains(e.target as Node)) setTurnoOpen(false);
-      if (orientacionRef.current && !orientacionRef.current.contains(e.target as Node)) setOrientacionOpen(false);
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
 
   const handleCancelar = () => {
     onClose();
@@ -49,7 +32,6 @@ function CursoModal({
 
   const seleccionarNivel = (valor: string) => {
     onChange({ target: { name: 'nivel', value: valor } } as React.ChangeEvent<HTMLInputElement>);
-    setNivelOpen(false);
   };
 
   const handleDivisionChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -59,16 +41,11 @@ function CursoModal({
 
   const seleccionarTurno = (valor: string) => {
     onChange({ target: { name: 'turno', value: valor } } as React.ChangeEvent<HTMLInputElement>);
-    setTurnoOpen(false);
   };
 
   const seleccionarOrientacion = (valor: string) => {
     onChange({ target: { name: 'orientacionId', value: valor } } as React.ChangeEvent<HTMLInputElement>);
-    setOrientacionOpen(false);
   };
-
-  const turnoLabelActual = TURNOS_OPCIONES.find(t => t.value === form.turno)?.label;
-  const orientacionLabelActual = orientacionOpciones.find(e => String(e.id) === form.orientacionId)?.nombre;
 
   useCerrarConEscape(handleCancelar);
 
@@ -100,47 +77,14 @@ function CursoModal({
           {/* Nivel — dropdown estilo MateriaModal */}
           <div className="flex flex-col gap-1.5">
             <label className="font-label text-label-md text-on-surface-variant">Nivel</label>
-            <div ref={nivelRef} className="relative">
-              <button
-                type="button"
-                onClick={() => setNivelOpen(prev => !prev)}
-                style={{ backgroundColor: 'var(--background)' }}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border font-body text-body-sm text-left focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 cursor-pointer ${
-                  errores.nivel ? 'border-error' : 'border-outline-variant'
-                }`}
-              >
-                <span style={{ color: form.nivel ? 'var(--on-surface)' : 'var(--on-surface-variant)' }}>
-                  {form.nivel ? `${form.nivel}° nivel` : 'Seleccioná un nivel'}
-                </span>
-                <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none transition-transform duration-200 ${nivelOpen ? 'rotate-180' : ''}`}>
-                  expand_more
-                </span>
-              </button>
-
-              <div
-                className={`absolute z-20 left-0 right-0 mt-1 bg-background border border-outline-variant rounded-lg shadow-md transition-opacity duration-150 ease-in-out ${
-                  nivelOpen ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'
-                }`}
-              >
-                <ul className="max-h-48 overflow-y-auto scrollbar-custom">
-                  {NIVELES_OPCIONES.map(n => (
-                    <li key={n}>
-                      <button
-                        type="button"
-                        onClick={() => seleccionarNivel(String(n))}
-                        className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
-                          form.nivel === String(n)
-                            ? 'bg-secondary-container text-on-secondary-container font-semibold'
-                            : 'text-on-surface hover:bg-surface-container-high'
-                        }`}
-                      >
-                        {n}° nivel
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
+            <Desplegable
+              opciones={NIVELES_OPCIONES.map(n => ({ valor: String(n), etiqueta: `${n}° nivel` }))}
+              valor={form.nivel}
+              onChange={seleccionarNivel}
+              placeholder="Seleccioná un nivel"
+              error={Boolean(errores.nivel)}
+              ariaLabel="Nivel"
+            />
             {errores.nivel && (
               <p className="font-body text-xs text-error">{errores.nivel}</p>
             )}
@@ -169,47 +113,14 @@ function CursoModal({
           {/* Turno — dropdown estilo MateriaModal */}
           <div className="flex flex-col gap-1.5">
             <label className="font-label text-label-md text-on-surface-variant">Turno</label>
-            <div ref={turnoRef} className="relative">
-              <button
-                type="button"
-                onClick={() => setTurnoOpen(prev => !prev)}
-                style={{ backgroundColor: 'var(--background)' }}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border font-body text-body-sm text-left focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 cursor-pointer ${
-                  errores.turno ? 'border-error' : 'border-outline-variant'
-                }`}
-              >
-                <span style={{ color: form.turno ? 'var(--on-surface)' : 'var(--on-surface-variant)' }}>
-                  {turnoLabelActual ?? 'Seleccioná un turno'}
-                </span>
-                <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none transition-transform duration-200 ${turnoOpen ? 'rotate-180' : ''}`}>
-                  expand_more
-                </span>
-              </button>
-
-              <div
-                className={`absolute z-20 left-0 right-0 mt-1 bg-background border border-outline-variant rounded-lg shadow-md transition-opacity duration-150 ease-in-out ${
-                  turnoOpen ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'
-                }`}
-              >
-                <ul className="max-h-48 overflow-y-auto scrollbar-custom">
-                  {TURNOS_OPCIONES.map(t => (
-                    <li key={t.value}>
-                      <button
-                        type="button"
-                        onClick={() => seleccionarTurno(t.value)}
-                        className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
-                          form.turno === t.value
-                            ? 'bg-secondary-container text-on-secondary-container font-semibold'
-                            : 'text-on-surface hover:bg-surface-container-high'
-                        }`}
-                      >
-                        {t.label}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
+            <Desplegable
+              opciones={TURNOS_OPCIONES.map(t => ({ valor: t.value, etiqueta: t.label }))}
+              valor={form.turno}
+              onChange={seleccionarTurno}
+              placeholder="Seleccioná un turno"
+              error={Boolean(errores.turno)}
+              ariaLabel="Turno"
+            />
             {errores.turno && (
               <p className="font-body text-xs text-error">{errores.turno}</p>
             )}
@@ -219,47 +130,14 @@ function CursoModal({
           {requiereOrientacion && (
             <div className="flex flex-col gap-1.5">
               <label className="font-label text-label-md text-on-surface-variant">Orientación</label>
-              <div ref={orientacionRef} className="relative">
-                <button
-                  type="button"
-                  onClick={() => setOrientacionOpen(prev => !prev)}
-                  style={{ backgroundColor: 'var(--background)' }}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border font-body text-body-sm text-left focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 cursor-pointer ${
-                    errores.orientacionId ? 'border-error' : 'border-outline-variant'
-                  }`}
-                >
-                  <span style={{ color: form.orientacionId ? 'var(--on-surface)' : 'var(--on-surface-variant)' }}>
-                    {orientacionLabelActual ?? 'Seleccioná una orientación'}
-                  </span>
-                  <span className={`material-symbols-outlined text-on-surface-variant text-[1.1rem] leading-none transition-transform duration-200 ${orientacionOpen ? 'rotate-180' : ''}`}>
-                    expand_more
-                  </span>
-                </button>
-
-                <div
-                  className={`absolute z-20 left-0 right-0 mt-1 bg-background border border-outline-variant rounded-lg shadow-md transition-opacity duration-150 ease-in-out ${
-                    orientacionOpen ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'
-                  }`}
-                >
-                  <ul className="max-h-48 overflow-y-auto scrollbar-custom">
-                    {orientacionOpciones.map(esp => (
-                      <li key={esp.id}>
-                        <button
-                          type="button"
-                          onClick={() => seleccionarOrientacion(String(esp.id))}
-                          className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
-                            form.orientacionId === String(esp.id)
-                              ? 'bg-secondary-container text-on-secondary-container font-semibold'
-                              : 'text-on-surface hover:bg-surface-container-high'
-                          }`}
-                        >
-                          {esp.nombre}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
+              <Desplegable
+                opciones={orientacionOpciones.map(e => ({ valor: String(e.id), etiqueta: e.nombre }))}
+                valor={form.orientacionId}
+                onChange={seleccionarOrientacion}
+                placeholder="Seleccioná una orientación"
+                error={Boolean(errores.orientacionId)}
+                ariaLabel="Orientación"
+              />
               {errores.orientacionId && (
                 <p className="font-body text-xs text-error">{errores.orientacionId}</p>
               )}

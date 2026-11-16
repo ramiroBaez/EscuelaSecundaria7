@@ -31,6 +31,12 @@ export async function actualizarPerfil(req: Request, res: Response) {
   return res.status(200).json(await authService.actualizarPerfil(usuario.personalId, req.body));
 }
 
+/** PUT /api/auth/yo/preferencias -> 200 con las preferencias guardadas (tema y tamaño de letra). */
+export async function actualizarPreferencias(req: Request, res: Response) {
+  const usuario = obtenerUsuarioAutenticado(req);
+  return res.status(200).json(await authService.actualizarPreferencias(usuario.id, req.body));
+}
+
 /** PUT /api/auth/yo/contrasenia -> 204. Exige la contraseña actual. */
 export async function cambiarContrasenia(req: Request, res: Response) {
   const usuario = obtenerUsuarioAutenticado(req);

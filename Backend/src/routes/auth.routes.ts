@@ -7,6 +7,7 @@ import {
   cambiarContraseniaSchema,
   loginSchema,
   perfilUpdateSchema,
+  preferenciasUpdateSchema,
   registerSchema,
 } from "../validations/auth.validation";
 
@@ -33,6 +34,12 @@ router.get("/yo", authenticate, authController.yo);
 // su propio Personal/Usuario (sale del token), así que no hay nada que acotar por fila.
 router.get("/yo/perfil", authenticate, authController.perfil);
 router.put("/yo/perfil", authenticate, validate(perfilUpdateSchema), authController.actualizarPerfil);
+router.put(
+  "/yo/preferencias",
+  authenticate,
+  validate(preferenciasUpdateSchema),
+  authController.actualizarPreferencias,
+);
 router.put(
   "/yo/contrasenia",
   authenticate,
