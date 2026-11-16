@@ -13,6 +13,13 @@
 | 5 — Acciones faltantes | pendiente |
 | 6 — Tests y documentación | pendiente (ya hay tests de `Desplegable`, `TarjetaMobile`, preferencias y login/logout) |
 
+### Traspaso (para quien siga con las etapas 4 a 6)
+
+- Las etapas 1 a 3 están en la rama `fix/notas-de-parche`, con tests y checks en verde (back: `tsc`, `vitest`, `test:db`; front: lint, `tsc`, `vitest`).
+- Ya existen y conviene reutilizar: `constants/reglasAcademicas.ts` (incluye `NOTA_APROBACION_MESA = 4`), `rendimiento.service.ts`, `estadoEstudiante.service.ts` (con `materiasAdeudadas(dni)`, pensada para PN-21) y, en el front, `Desplegable`/`Combobox`, `TarjetaMobile` y `AccionesInscripcion`.
+- Etapa 6, lo que falta documentar por lo ya hecho: reglas nuevas y estados automáticos en `Dominio.md` (las preferencias ya están), endpoints nuevos en `api.http` (nota final, baja y reincorporación ya están; faltan los de las etapas 4 y 5), sección "Notas de parche" en el plan de entrega, y tests con DB para regularidad y estados contra el seed.
+- Pendiente de revisar con el equipo: la regla "Recupera/Intensifica exige materia pendiente" (HU-050) y que Egresado sea definitivo.
+
 ## Contexto
 
 Pasaste 5 notas de parche (marcadas con ★). Hay de dos tipos: **interfaz** (desplegables cortados, tarjetas mobile desparejas, preferencias visuales) y **reglas académicas** que el sistema no cumple (oyentes, regularidad, nota final, baja de inscripciones). Revisé todo el sistema buscando problemas de esa misma familia, y lo contrasté con `Documentacion/01 - Analisis Inicial/2.3 Reglas de Negocio.docx` (RN-xx), las Historias de Usuario (HU-xxx) y los diagramas de estados de Estudiante e Inscripción. Encontré unas 35 notas más.
