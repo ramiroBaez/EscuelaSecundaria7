@@ -8,3 +8,5 @@ README.md
 dist
 build
 .DS_Store
+coverage
+src/generated

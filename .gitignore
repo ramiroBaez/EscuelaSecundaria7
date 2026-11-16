@@ -23,7 +23,7 @@ dist-ssr/
 .env.*.local
 
 # Prisma
-Backend/src/generated/prisma
+Backend/src/generated
 
 # Logs
 logs/
