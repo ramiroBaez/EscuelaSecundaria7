@@ -4,7 +4,9 @@
 // raíz funciona como un "zoom" real de la interfaz (texto, íconos y padding
 // escalan juntos), no solo como texto más grande suelto.
 
-import { useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
+import { obtenerToken } from '../services/api';
+import { guardarPreferencias } from '../services/auth';
 import { TamanioTextoContext, NIVELES_TAMANIO_TEXTO, type TamanioTexto } from '../hooks/useTamanioTexto';
 
 const CLASE_POR_TAMANIO: Record<TamanioTexto, string | null> = {
@@ -24,7 +26,7 @@ export function TamanioTextoProvider({ children }: { children: ReactNode }) {
     }
   });
 
-  const aplicar = (nuevo: TamanioTexto) => {
+  const aplicar = useCallback((nuevo: TamanioTexto) => {
     const el = document.documentElement;
     NIVELES_TAMANIO_TEXTO.forEach(nivel => {
       const clase = CLASE_POR_TAMANIO[nivel];
@@ -36,12 +38,20 @@ export function TamanioTextoProvider({ children }: { children: ReactNode }) {
     try {
       localStorage.setItem('tamanioTexto', nuevo);
     } catch { /* sin almacenamiento: la preferencia vale solo para esta sesión */ }
+  }, []);
+
+  // Cambio hecho por el usuario: además de aplicarse, se guarda en su cuenta.
+  const cambiar = (nuevo: TamanioTexto) => {
+    aplicar(nuevo);
+    if (obtenerToken()) {
+      guardarPreferencias({ tamanioTexto: nuevo === 'extra-grande' ? 'extra_grande' : nuevo }).catch(() => {});
+    }
   };
 
   const moverNivel = (delta: 1 | -1) => {
     const idx = NIVELES_TAMANIO_TEXTO.indexOf(tamanio);
     const siguiente = NIVELES_TAMANIO_TEXTO[idx + delta];
-    if (siguiente) aplicar(siguiente);
+    if (siguiente) cambiar(siguiente);
   };
 
   return (
@@ -50,6 +60,7 @@ export function TamanioTextoProvider({ children }: { children: ReactNode }) {
         tamanio,
         aumentarTamanio: () => moverNivel(1),
         disminuirTamanio: () => moverNivel(-1),
+        aplicarTamanio: aplicar,
       }}
     >
       {children}

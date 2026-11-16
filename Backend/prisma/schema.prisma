@@ -7,6 +7,12 @@ datasource db {
   provider = "postgresql"
 }
 
+enum TamanioTexto {
+  normal
+  grande
+  extra_grande @map("extra-grande")
+}
+
 enum SituacionRevista {
   Titular
   Provisional
@@ -457,6 +463,10 @@ model Usuario {
   personalId  Int     @unique
   activo      Boolean
   contrasenia String
+
+  // Preferencias visuales: no son del dominio, se guardan por usuario (ver Dominio.md).
+  temaOscuro   Boolean      @default(false)
+  tamanioTexto TamanioTexto @default(normal)
 
   personal Personal @relation(fields: [personalId], references: [id], onDelete: Cascade)
   roles    Rol[]    @relation("UsuarioRol")

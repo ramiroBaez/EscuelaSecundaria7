@@ -802,6 +802,25 @@ Content-Type: application/json
   "dni": 1
 }
 
+### [EXITO] Guardar mis preferencias visuales: tema y tamaño de letra (200)
+PUT {{baseURL}}/api/auth/yo/preferencias
+Authorization: Bearer {{tokenPreceptor}}
+Content-Type: application/json
+
+{
+  "temaOscuro": true,
+  "tamanioTexto": "grande"
+}
+
+### [ERROR 400] Tamaño de letra inválido
+PUT {{baseURL}}/api/auth/yo/preferencias
+Authorization: Bearer {{tokenPreceptor}}
+Content-Type: application/json
+
+{
+  "tamanioTexto": "gigante"
+}
+
 ### [ERROR 400] Cambiar contraseña con la actual incorrecta
 PUT {{baseURL}}/api/auth/yo/contrasenia
 Authorization: Bearer {{tokenPreceptor}}

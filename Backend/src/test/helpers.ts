@@ -29,6 +29,7 @@ export function usuarioAutenticado(
     apellido: "De Prueba",
     roles: [nombreRol],
     permisos: [...(PERMISOS_POR_ROL[nombreRol] ?? [])],
+    preferencias: { temaOscuro: false, tamanioTexto: "normal" },
     ...sobrescribir,
   };
 }
@@ -43,6 +44,8 @@ export function usuarioDeRol(nombreRol: string, sobrescribir: Record<string, unk
     id: 1,
     personalId: 1,
     activo: true,
+    temaOscuro: false,
+    tamanioTexto: "normal",
     personal: {
       email: "usuario1@ees7.edu.ar",
       nombre: "Usuario",

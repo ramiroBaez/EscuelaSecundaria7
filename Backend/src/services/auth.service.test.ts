@@ -110,6 +110,8 @@ describe("auth.service — register", () => {
       personalId: 3,
       activo: true,
       contrasenia: "hash-en-db",
+      temaOscuro: false,
+      tamanioTexto: "normal",
       personal: { email: "docente@ees7.edu.ar", nombre: "Ana", apellido: "Pérez" },
       roles: [
         { nombre: "Docente", permisos: [{ codigo: "p1" }] },
@@ -138,6 +140,7 @@ describe("auth.service — register", () => {
       apellido: "Pérez",
       roles: ["Docente", "Preceptor"],
       permisos: ["p1", "p2"],
+      preferencias: { temaOscuro: false, tamanioTexto: "normal" },
     });
     expect(respuesta).not.toHaveProperty("contrasenia");
   });

@@ -14,6 +14,7 @@ import type {
   CambiarContrasenia,
   LoginInput,
   PerfilUpdate,
+  PreferenciasUpdate,
   RegisterInput,
 } from "../validations/auth.validation";
 
@@ -43,6 +44,10 @@ export function aUsuarioPublico(usuario: Omit<UsuarioAuth, "contrasenia">): Usua
     apellido: usuario.personal.apellido,
     roles: usuario.roles.map((rol) => rol.nombre),
     permisos,
+    preferencias: {
+      temaOscuro: usuario.temaOscuro,
+      tamanioTexto: usuario.tamanioTexto,
+    },
   };
 }
 
@@ -177,6 +182,16 @@ export async function obtenerPerfil(usuarioId: number) {
  */
 export async function actualizarPerfil(personalId: number, datos: PerfilUpdate) {
   return prisma.personal.update({ where: { id: personalId }, data: datos });
+}
+
+/** Guarda las preferencias visuales del propio usuario. */
+export async function actualizarPreferencias(usuarioId: number, datos: PreferenciasUpdate) {
+  const actualizado = await prisma.usuario.update({
+    where: { id: usuarioId },
+    data: datos,
+    select: { temaOscuro: true, tamanioTexto: true },
+  });
+  return actualizado;
 }
 
 /** Cambia la contraseña del propio usuario, verificando la actual. */

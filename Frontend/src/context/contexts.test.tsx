@@ -51,13 +51,17 @@ describe('Contextos del Frontend', () => {
         // AuthProvider navega a /login al cerrar sesión y limpia las búsquedas: necesita el
         // router y el BusquedaProvider por encima, igual que en la app.
         <MemoryRouter>
-          <ToastProvider>
-            <BusquedaProvider>
-              <AuthProvider>
-                <AuthConsumer />
-              </AuthProvider>
-            </BusquedaProvider>
-          </ToastProvider>
+          <TemaProvider>
+            <TamanioTextoProvider>
+              <ToastProvider>
+                <BusquedaProvider>
+                  <AuthProvider>
+                    <AuthConsumer />
+                  </AuthProvider>
+                </BusquedaProvider>
+              </ToastProvider>
+            </TamanioTextoProvider>
+          </TemaProvider>
         </MemoryRouter>,
       );
 
@@ -127,6 +131,54 @@ describe('Contextos del Frontend', () => {
       });
       expect(obtenerToken()).toBeNull();
       expect(screen.getByTestId('email').textContent).toBe('anonimo');
+    });
+  });
+
+  describe('Preferencias visuales por usuario', () => {
+    function Acciones() {
+      const { login, logout } = useAuth();
+      return (
+        <div>
+          <button onClick={() => void login({ email: 'x@ees7.edu.ar', password: '123' })}>login</button>
+          <button onClick={logout}>logout</button>
+        </div>
+      );
+    }
+
+    it('al iniciar sesión aplica el tema y la letra del usuario, y al cerrarla vuelve a claro y normal', async () => {
+      const usuario = crearUsuarioPrueba(['Docente'], {
+        preferencias: { temaOscuro: true, tamanioTexto: 'extra_grande' },
+      });
+      vi.spyOn(authService, 'iniciarSesion').mockResolvedValue({ token: 'jwt', usuario });
+
+      render(
+        <MemoryRouter>
+          <TemaProvider>
+            <TamanioTextoProvider>
+              <ToastProvider>
+                <BusquedaProvider>
+                  <AuthProvider>
+                    <Acciones />
+                  </AuthProvider>
+                </BusquedaProvider>
+              </ToastProvider>
+            </TamanioTextoProvider>
+          </TemaProvider>
+        </MemoryRouter>,
+      );
+
+      await act(async () => {
+        screen.getByText('login').click();
+      });
+      const raiz = document.documentElement;
+      expect(raiz.classList.contains('dark')).toBe(true);
+      expect(raiz.classList.contains('texto-extra-grande')).toBe(true);
+
+      act(() => {
+        screen.getByText('logout').click();
+      });
+      expect(raiz.classList.contains('dark')).toBe(false);
+      expect(raiz.classList.contains('texto-extra-grande')).toBe(false);
     });
   });
 
