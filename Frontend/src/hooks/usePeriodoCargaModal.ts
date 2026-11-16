@@ -69,10 +69,13 @@ export function usePeriodoCargaModal() {
     }
 
     const seSuperpone = periodosExistentes.some(p =>
-      p.id !== idEditando && form.fechaIni <= p.fechaFin && p.fechaIni <= form.fechaFin
+      p.id !== idEditando
+      && p.tipo === form.tipo
+      && form.fechaIni <= p.fechaFin
+      && p.fechaIni <= form.fechaFin
     );
     if (seSuperpone) {
-      setErrores({ fechaIni: 'Se superpone con otro período de carga existente' });
+      setErrores({ fechaIni: 'Se superpone con otro período de carga del mismo tipo' });
       return false;
     }
 

@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useApiFetch } from '../hooks/useApiFetch';
 import { usePersonalModal } from '../hooks/usePersonalModal';
+import { useUsuarioModal } from '../hooks/useUsuarioModal';
 import { useToast } from '../hooks/useToast';
 import { useAuth } from '../hooks/useAuth';
 import { PERMISOS } from '../constants/permisos';
 import { apiFetch, ApiError } from '../services/api';
 import { sincronizarAsignaciones } from '../services/asignaciones';
-import type { Personal } from '../types/Personal';
-import type { PersonalDetalle } from '../types/Personal';
+import type { Personal, PersonalDetalle } from '../types/Personal';
+import type { Rol } from '../types/Rol';
 import { situacionRevistaLabel, type AsignacionHoraria } from '../types/AsignacionHoraria';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
@@ -23,6 +24,7 @@ import SeccionInfo from '../components/elements/SeccionInfo';
 import CampoDetalle from '../components/elements/CampoDetalle';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import PersonalModal from '../components/modals/PersonalModal';
+import UsuarioModal from '../components/modals/UsuarioModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
@@ -31,7 +33,7 @@ function DetallePersonal() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const { data: personalData, setData: setPersonalData, loading: loadingPersonal, error: errorPersonal } = useApiFetch<Personal[]>('/personal');
+  const { data: personalData, setData: setPersonalData, recargar: recargarPersonal, loading: loadingPersonal, error: errorPersonal } = useApiFetch<Personal[]>('/personal');
   const { data: horariosData, setData: setHorarios,      loading: loadingHorarios, error: errorHorarios } = useApiFetch<AsignacionHoraria[]>('/asignaciones-horarias');
   const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/cursadas');
   const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/materias');
@@ -43,6 +45,19 @@ function DetallePersonal() {
   const [filtroVigenciaAsignacion, setFiltroVigenciaAsignacion] = useState<'' | 'vigente' | 'finalizada'>('');
   const { mostrarToast, mostrarError } = useToast();
   const { tienePermiso } = useAuth();
+  const puedeCrearUsuario = tienePermiso(PERMISOS.USUARIOS.crear);
+  const { data: rolesData } = useApiFetch<Rol[]>(puedeCrearUsuario ? '/roles' : null);
+
+  const {
+    modalAbierto: modalUsuarioAbierto,
+    form: formUsuario,
+    errores: erroresUsuario,
+    abrirModalNuevo: abrirModalNuevoUsuario,
+    cerrarModal: cerrarModalUsuario,
+    handleChange: handleChangeUsuario,
+    handleRolesChange: handleRolesUsuarioChange,
+    validarForm: validarUsuario,
+  } = useUsuarioModal();
 
   const {
     modalAbierto, form, errores, erroresHorarios, erroresBloquesLibres,
@@ -56,7 +71,7 @@ function DetallePersonal() {
   const personal  = (personalData ?? []).find(p => p.id === Number(id));
   // El listado de personal ya trae el estado de la cuenta; los roles, solo el detalle.
   const usuario   = personal?.usuario ?? undefined;
-  const { data: personalDetalleData } = useApiFetch<PersonalDetalle>(personal ? `/personal/${personal.id}` : null);
+  const { data: personalDetalleData, recargar: recargarDetallePersonal } = useApiFetch<PersonalDetalle>(personal ? `/personal/${personal.id}` : null);
   const rolesDelUsuario = personalDetalleData?.usuario?.roles ?? [];
 
   const cursadas = cursadasData ?? [];
@@ -149,6 +164,41 @@ function DetallePersonal() {
     }
   };
 
+  const handleReactivar = async () => {
+    if (!personal) return;
+    try {
+      const reactivado = await apiFetch<Personal>(`/personal/${personal.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ activo: true }),
+      });
+      setPersonalData(prev => (prev ?? []).map(p => p.id === personal.id ? reactivado : p));
+      mostrarToast('Personal reactivado correctamente.');
+    } catch (e) {
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo reactivar al personal.');
+    }
+  };
+
+  const handleCrearCuenta = async () => {
+    if (!personal || !validarUsuario(false)) return;
+    const rolesElegidos = (rolesData ?? []).filter(r => formUsuario.rolIds.includes(r.id)).map(r => r.nombre);
+    try {
+      await apiFetch('/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: personal.email,
+          contrasenia: formUsuario.contrasenia,
+          roles: rolesElegidos,
+        }),
+      });
+      recargarPersonal();
+      recargarDetallePersonal();
+      cerrarModalUsuario();
+      mostrarToast('Cuenta de usuario creada correctamente.');
+    } catch (e) {
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo crear la cuenta de usuario.');
+    }
+  };
+
   // ── Estados de carga ──────────────────────────────────────────────────────
 
   const cargando = loadingPersonal || loadingHorarios || loadingCursadas || loadingMaterias || loadingCursos || loadingCiclos || loadingBloques;
@@ -201,13 +251,22 @@ function DetallePersonal() {
                 Editar
               </button>
             )}
-            {tienePermiso(PERMISOS.PERSONAL.editar) && (
+            {tienePermiso(PERMISOS.PERSONAL.editar) && personal.activo && (
               <button
                 onClick={() => setConfirmEliminar(true)}
                 className="cursor-pointer flex items-center gap-xs px-4 py-2 border border-outline-variant text-on-surface-variant font-label text-label-md rounded-xl hover:bg-error-container hover:text-error hover:border-error transition-colors duration-150"
               >
                 <span className="material-symbols-outlined text-[1.25rem]">delete</span>
-                Eliminar
+                Dar de baja
+              </button>
+            )}
+            {tienePermiso(PERMISOS.PERSONAL.editar) && !personal.activo && (
+              <button
+                onClick={handleReactivar}
+                className="cursor-pointer flex items-center gap-xs px-4 py-2 border border-outline-variant text-on-surface-variant font-label text-label-md rounded-xl hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+              >
+                <span className="material-symbols-outlined text-[1.25rem]">restart_alt</span>
+                Reactivar
               </button>
             )}
           </div>
@@ -256,9 +315,21 @@ function DetallePersonal() {
             </div>
           </div>
         ) : (
-          <p className="font-body text-body-sm text-on-surface-variant">
-            Esta persona no tiene un usuario asociado.
-          </p>
+          <div className="flex items-center justify-between gap-4 flex-wrap">
+            <p className="font-body text-body-sm text-on-surface-variant">
+              Esta persona no tiene un usuario asociado.
+            </p>
+            {puedeCrearUsuario && personal.activo && (
+              <button
+                type="button"
+                onClick={() => abrirModalNuevoUsuario(personal)}
+                className="cursor-pointer flex items-center gap-xs px-4 py-2 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shadow-sm"
+              >
+                <span className="material-symbols-outlined text-[1.1rem]">person_add</span>
+                Crear cuenta
+              </button>
+            )}
+          </div>
         )}
       </SeccionInfo>
 
@@ -384,6 +455,20 @@ function DetallePersonal() {
           onDiasBloqueLibreChange={handleDiasBloqueLibreChange}
           onAgregarBloqueLibre={agregarBloqueLibre}
           onEliminarBloqueLibre={eliminarBloqueLibre}
+        />
+      )}
+
+      {/* Modal crear cuenta de usuario */}
+      {modalUsuarioAbierto && (
+        <UsuarioModal
+          modoEdicion={false}
+          form={formUsuario}
+          errores={erroresUsuario}
+          rolesOpciones={rolesData ?? []}
+          onClose={cerrarModalUsuario}
+          onGuardar={handleCrearCuenta}
+          onChange={handleChangeUsuario}
+          onRolesChange={handleRolesUsuarioChange}
         />
       )}
 

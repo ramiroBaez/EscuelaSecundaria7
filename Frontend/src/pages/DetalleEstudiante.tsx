@@ -23,6 +23,7 @@ import CampoDetalle from '../components/elements/CampoDetalle';
 import EstudianteModal from '../components/modals/EstudianteModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import CertificadoModal, { type TipoCertificado } from '../components/modals/CertificadoModal';
+import BoletinModal from '../components/modals/BoletinModal';
 import SeleccionCursadaInscripcionModal, { type CursadaSugerida } from '../components/modals/SeleccionCursadaInscripcionModal';
 import type { CursadaOpcion } from '../types/Cursada';
 import EstadoCarga from '../components/elements/EstadoCarga';
@@ -54,6 +55,7 @@ function DetalleEstudiante() {
   const [idSincronizado, setIdSincronizado] = useState<string | undefined>(undefined);
   const [confirmEliminar, setConfirmEliminar] = useState(false);
   const [certificadoAbierto, setCertificadoAbierto] = useState<TipoCertificado | null>(null);
+  const [boletinAbierto, setBoletinAbierto] = useState(false);
   const [filtroEstado, setFiltroEstado]       = useState<EstadoInscripcion | 'Todos'>('Todos');
   const [seleccionCursadaAbierta, setSeleccionCursadaAbierta] = useState(false);
 
@@ -278,13 +280,9 @@ function DetalleEstudiante() {
     i => i.estudianteDni === estudiante.dni && (i.estado === 'Regular' || i.estado === 'Libre'),
   ).length;
 
-  // Baja, reincorporación y borrado de una inscripción: el back valida y recalcula la matrícula.
+  // Baja y reincorporación de una inscripción: el back valida y recalcula la matrícula.
   const actualizarInscripcion = (actualizada: Inscripcion) => {
     setInscripciones(prev => (prev ?? []).map(i => i.id === actualizada.id ? { ...i, ...actualizada } : i));
-    apiFetch<Matricula[]>('/matriculas').then(setMatriculas).catch(() => {});
-  };
-  const quitarInscripcion = (id: number) => {
-    setInscripciones(prev => (prev ?? []).filter(i => i.id !== id));
     apiFetch<Matricula[]>('/matriculas').then(setMatriculas).catch(() => {});
   };
 
@@ -367,13 +365,33 @@ function DetalleEstudiante() {
               Editar
             </button>
             )}
-            {tienePermiso(PERMISOS.ESTUDIANTES.editar) && (
+            {tienePermiso(PERMISOS.ESTUDIANTES.editar) && estudiante.activo !== false && (
             <button
               onClick={() => setConfirmEliminar(true)}
               className="cursor-pointer flex items-center gap-xs px-4 py-2 border border-outline-variant text-on-surface-variant font-label text-label-md rounded-xl hover:bg-error-container hover:text-error hover:border-error transition-colors duration-150"
             >
               <span className="material-symbols-outlined text-[1.25rem]">delete</span>
-              Eliminar
+              Dar de baja
+            </button>
+            )}
+            {tienePermiso(PERMISOS.ESTUDIANTES.editar) && estudiante.activo === false && (
+            <button
+              onClick={async () => {
+                try {
+                  const reactivado = await apiFetch<Estudiante>(`/estudiantes/${estudiante.id}`, {
+                    method: 'PUT',
+                    body: JSON.stringify({ activo: true }),
+                  });
+                  setEstudiante(reactivado);
+                  mostrarToast('Estudiante reactivado correctamente.');
+                } catch (e) {
+                  mostrarError(e instanceof ApiError ? e.message : 'No se pudo reactivar al estudiante.');
+                }
+              }}
+              className="cursor-pointer flex items-center gap-xs px-4 py-2 border border-outline-variant text-on-surface-variant font-label text-label-md rounded-xl hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+            >
+              <span className="material-symbols-outlined text-[1.25rem]">restart_alt</span>
+              Reactivar
             </button>
             )}
           </div>
@@ -537,7 +555,6 @@ function DetalleEstudiante() {
                     inscripcion={inscripcion}
                     descripcion={`${estudiante.apellido}, ${estudiante.nombre}${materia ? ` (${materia.nombre})` : ''}`}
                     onCambioEstado={actualizarInscripcion}
-                    onEliminada={quitarInscripcion}
                   />
                 </div>
               </div>
@@ -600,14 +617,21 @@ function DetalleEstudiante() {
         )}
       </SeccionInfo>
 
-      {/* Certificados y constancias (los emite el back en /reportes: exige REPORTES.ver) */}
+      {/* Boletín, certificados y constancias (los emite el back en /reportes: exige REPORTES.ver) */}
       {tienePermiso(PERMISOS.REPORTES.ver) && (
       <div className="flex flex-col gap-3 border-t border-outline-variant pt-6">
         <h2 className="font-label text-label-md font-bold text-on-surface flex items-center gap-sm">
           <span className="material-symbols-outlined text-primary text-[1.25rem]">description</span>
-          Certificados y Constancias
+          Boletín, Certificados y Constancias
         </h2>
         <div className="flex flex-wrap gap-3">
+          <button
+            onClick={() => setBoletinAbierto(true)}
+            className="cursor-pointer flex items-center gap-xs px-4 py-2 border border-outline-variant text-on-surface-variant font-label text-label-md rounded-xl hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+          >
+            <span className="material-symbols-outlined text-[1.25rem]">assignment</span>
+            Generar boletín
+          </button>
           <button
             onClick={() => setCertificadoAbierto('regular')}
             className="cursor-pointer flex items-center gap-xs px-4 py-2 border border-outline-variant text-on-surface-variant font-label text-label-md rounded-xl hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
@@ -673,6 +697,14 @@ function DetalleEstudiante() {
           tipo={certificadoAbierto}
           estudiante={estudiante}
           onClose={() => setCertificadoAbierto(null)}
+        />
+      )}
+
+      {/* Boletín a imprimir */}
+      {boletinAbierto && (
+        <BoletinModal
+          estudiante={estudiante}
+          onClose={() => setBoletinAbierto(false)}
         />
       )}
 

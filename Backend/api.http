@@ -1086,6 +1086,60 @@ Content-Type: application/json
   "nota": 7
 }
 
+### [ERROR 409] Inscripción a mesa: exige egresado activo que adeude la materia y máximo 3 previas en la fecha
+POST {{baseURL}}/api/inscripciones-mesa
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "mesaId": 1,
+  "estudianteDni": 43935217,
+  "fechaInscripcion": "2026-12-01"
+}
+
+### [EXITO] Nota de mesa >= 4 con asistencia aprueba la materia adeudada (200)
+PUT {{baseURL}}/api/inscripciones-mesa/2
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "asistio": true,
+  "nota": 6
+}
+
+### [ERROR 409] Mesa de examen: cupo menor a inscriptos o docente superpuesto en fecha y hora
+PUT {{baseURL}}/api/mesas-examen/1
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "cupo": 0
+}
+
+### [EXITO] Período de Intensificación superpuesto con un período Numérico del mismo ciclo (201)
+# Solo se rechaza la superposición entre períodos del mismo tipo (409).
+POST {{baseURL}}/api/periodos-carga
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "cicloLectivoId": 3,
+  "fechaIni": "2026-11-20",
+  "fechaFin": "2026-12-05",
+  "tipo": "Intensificacion",
+  "descripcion": "Intensificación Diciembre"
+}
+
+### [EXITO] Reactivar una entidad dada de baja lógica (200)
+# Lo mismo aplica a cursos, materias, estudiantes, personal y usuarios con { "activo": true }, y aulas con { "habilitada": true }.
+PUT {{baseURL}}/api/estudiantes/1
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "activo": true
+}
+
 ### [ERROR 400] JSON mal formado (antes devolvía 500)
 POST {{baseURL}}/api/aulas
 Authorization: Bearer {{tokenAdmin}}

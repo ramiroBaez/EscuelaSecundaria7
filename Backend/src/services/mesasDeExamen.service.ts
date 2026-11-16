@@ -1,6 +1,6 @@
 import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
-import { NoEncontradoError } from "../errors/app.error";
+import { ConflictoError, NoEncontradoError } from "../errors/app.error";
 import { MesasDeExamen } from "../types/mesasDeExamen.types";
 
 /**
@@ -49,11 +49,55 @@ export async function getById(id: number): Promise<MesasDeExamenDetalle> {
   return dato;
 }
 
+/** RN-04: un docente no puede estar asignado a dos mesas en la misma fecha y hora. */
+async function validarDocenteSinSuperposicion(
+  personalId: number,
+  fecha: string,
+  hora: string,
+  idActual?: number,
+): Promise<void> {
+  const superpuesta = await prisma.mesasDeExamen.findFirst({
+    where: {
+      personalId,
+      fecha,
+      hora,
+      ...(idActual !== undefined ? { id: { not: idActual } } : {}),
+    },
+    select: { id: true },
+  });
+
+  if (superpuesta) {
+    throw new ConflictoError("El docente ya tiene otra mesa de examen en esa fecha y hora");
+  }
+}
+
 export async function create(datos: Omit<MesasDeExamen, "id">): Promise<MesasDeExamen> {
+  await validarDocenteSinSuperposicion(datos.personalId, datos.fecha, datos.hora);
   return prisma.mesasDeExamen.create({ data: datos });
 }
 
-export async function update(id: number, datos: Omit<MesasDeExamen, "id">): Promise<MesasDeExamen> {
+export async function update(id: number, datos: Partial<Omit<MesasDeExamen, "id">>): Promise<MesasDeExamen> {
+  const actual = await prisma.mesasDeExamen.findUnique({ where: { id } });
+
+  if (!actual) {
+    throw new NoEncontradoError();
+  }
+
+  const personalId = datos.personalId ?? actual.personalId;
+  const fecha = datos.fecha ?? actual.fecha;
+  const hora = datos.hora ?? actual.hora;
+
+  await validarDocenteSinSuperposicion(personalId, fecha, hora, id);
+
+  if (datos.cupo !== undefined) {
+    const inscriptos = await prisma.inscripcionMesa.count({ where: { mesaId: id } });
+    if (datos.cupo < inscriptos) {
+      throw new ConflictoError(
+        `El cupo (${datos.cupo}) no puede ser menor a la cantidad de inscriptos (${inscriptos})`,
+      );
+    }
+  }
+
   return prisma.mesasDeExamen.update({ where: { id }, data: datos });
 }
 

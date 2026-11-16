@@ -60,10 +60,10 @@ export const seccionesData: Seccion[] = [
   },
   {
     id: 5,
-    titulo: "Reportes y Estadísticas",
-    descripcion: "Boletines, certificados y métricas del ciclo lectivo.",
+    titulo: "Estadísticas",
+    descripcion: "Métricas del ciclo lectivo.",
     icono: "bar_chart",
-    url: "/reportes-estadisticas"
+    url: "/reportes-estadisticas/metricas"
   },
   {
     id: 6,

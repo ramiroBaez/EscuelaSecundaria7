@@ -52,12 +52,10 @@ function DetalleMatriculadoCurso() {
         .filter((x): x is { inscripcion: Inscripcion; cursada: Cursada } => x !== null)
     : [];
 
-  // Baja, reincorporación y borrado de la inscripción: el back valida (no se borran notas ni se
-  // da de baja una Aprobada/Desaprobada) y recalcula la matrícula (RN-14).
+  // Baja y reincorporación de la inscripción: el back valida (no se da de baja una Aprobada/Desaprobada)
+  // y recalcula la matrícula (RN-14).
   const actualizarInscripcion = (actualizada: Inscripcion) =>
     setInscripciones(prev => (prev ?? []).map(i => i.id === actualizada.id ? { ...i, ...actualizada } : i));
-  const quitarInscripcion = (idInscripcion: number) =>
-    setInscripciones(prev => (prev ?? []).filter(i => i.id !== idInscripcion));
   const cicloActualId = cicloLectivoActual(ciclos)?.id;
 
   // ── Estados de carga ──────────────────────────────────────────────────────
@@ -168,7 +166,6 @@ function DetalleMatriculadoCurso() {
                     descripcion={`${estudiante.apellido}, ${estudiante.nombre} (${nombreMateria(cursada.materiaId)})`}
                     motivoDeshabilitado={cursada.cicloLectivoId === cicloActualId ? undefined : 'No disponible: ciclo lectivo histórico'}
                     onCambioEstado={actualizarInscripcion}
-                    onEliminada={quitarInscripcion}
                   />
                 </div>
               </div>

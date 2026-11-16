@@ -15,6 +15,7 @@ import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
 import { formatFecha, estaVigente } from '../constants/fechas';
 import CicloEnVista from '../components/elements/CicloEnVista';
+import TarjetaMobile from '../components/elements/TarjetaMobile';
 
 function GestionPeriodosCarga() {
   const { data: periodosData, setData: setPeriodos, loading: loadingPeriodos, error: errorPeriodos } = useApiFetch<PeriodoCarga[]>('/periodos-carga');
@@ -238,11 +239,10 @@ function GestionPeriodosCarga() {
               const vigente = estaVigente(periodo.fechaIni, periodo.fechaFin);
               const atenuado = hayPeriodoVigente && !vigente;
               return (
-              <div
+              <TarjetaMobile
                 key={periodo.id}
-                className={`bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex flex-col gap-3 ${atenuado ? 'opacity-40' : ''}`}
-              >
-                <div className="flex items-start justify-between gap-3 flex-wrap">
+                className={atenuado ? 'opacity-40' : ''}
+                info={
                   <div className="flex items-center gap-2 flex-wrap">
                     <p className="font-body text-body-sm text-on-surface font-medium">{periodo.descripcion}</p>
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container text-on-secondary-container">
@@ -250,7 +250,9 @@ function GestionPeriodosCarga() {
                     </span>
                     {vigente && <EstadoBadge estado="Vigente" />}
                   </div>
-                  <div className="flex items-center gap-xs flex-wrap shrink-0">
+                }
+                acciones={
+                  <>
                     {puedeEditar && (
                     <button aria-label="Editar"
                       onClick={() => abrirModalEdicion(periodo)}
@@ -271,13 +273,14 @@ function GestionPeriodosCarga() {
                       <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                     </button>
                     )}
-                  </div>
-                </div>
+                  </>
+                }
+              >
                 <div className="flex items-center justify-between gap-3 flex-wrap border-t border-outline-variant pt-3 font-body text-xs text-on-surface-variant">
                   <span>Inicio: {formatFecha(periodo.fechaIni)}</span>
                   <span>Fin: {formatFecha(periodo.fechaFin)}</span>
                 </div>
-              </div>
+              </TarjetaMobile>
               );
             })}
           </div>

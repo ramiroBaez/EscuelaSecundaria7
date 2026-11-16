@@ -1,6 +1,6 @@
 import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
-import { NoEncontradoError } from "../errors/app.error";
+import { ConflictoError, NoEncontradoError, SolicitudInvalidaError } from "../errors/app.error";
 import { PeriodoCarga } from "../types/periodoCarga.types";
 
 /**
@@ -47,11 +47,54 @@ export async function getById(id: number): Promise<PeriodoCargaDetalle> {
   return dato;
 }
 
+/** Solo se rechaza la superposición entre períodos del mismo tipo dentro del mismo ciclo. */
+async function validarSinSuperposicionMismoTipo(
+  cicloLectivoId: number,
+  tipo: PeriodoCarga["tipo"],
+  fechaIni: string,
+  fechaFin: string,
+  idActual?: number,
+): Promise<void> {
+  if (fechaFin < fechaIni) {
+    throw new SolicitudInvalidaError("La fecha de fin no puede ser anterior a la fecha de inicio");
+  }
+
+  const superpuesto = await prisma.periodoCarga.findFirst({
+    where: {
+      cicloLectivoId,
+      tipo,
+      fechaIni: { lte: fechaFin },
+      fechaFin: { gte: fechaIni },
+      ...(idActual !== undefined ? { id: { not: idActual } } : {}),
+    },
+    select: { id: true },
+  });
+
+  if (superpuesto) {
+    throw new ConflictoError("Ya existe un período de carga del mismo tipo que se superpone en esas fechas");
+  }
+}
+
 export async function create(datos: Omit<PeriodoCarga, "id">): Promise<PeriodoCarga> {
+  await validarSinSuperposicionMismoTipo(datos.cicloLectivoId, datos.tipo, datos.fechaIni, datos.fechaFin);
   return prisma.periodoCarga.create({ data: datos });
 }
 
-export async function update(id: number, datos: Omit<PeriodoCarga, "id">): Promise<PeriodoCarga> {
+export async function update(id: number, datos: Partial<Omit<PeriodoCarga, "id">>): Promise<PeriodoCarga> {
+  const actual = await prisma.periodoCarga.findUnique({ where: { id } });
+
+  if (!actual) {
+    throw new NoEncontradoError();
+  }
+
+  await validarSinSuperposicionMismoTipo(
+    datos.cicloLectivoId ?? actual.cicloLectivoId,
+    datos.tipo ?? actual.tipo,
+    datos.fechaIni ?? actual.fechaIni,
+    datos.fechaFin ?? actual.fechaFin,
+    id,
+  );
+
   return prisma.periodoCarga.update({ where: { id }, data: datos });
 }
 

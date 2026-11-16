@@ -57,7 +57,8 @@ export const preferenciasUpdateSchema = z
     }),
   })
   .partial()
-  .strict();
+  .strict()
+  .refine((d) => d.temaOscuro !== undefined || d.tamanioTexto !== undefined, "Indicá al menos una preferencia");
 
 /** Cambio de contraseña: exige la actual, así una sesión abandonada no alcanza para cambiarla. */
 export const cambiarContraseniaSchema = z.object({

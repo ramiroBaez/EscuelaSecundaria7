@@ -53,15 +53,10 @@ export const menuData: MenuItem[] = [
   },
   {
     id: 'reportes',
-    label: 'Reportes y Estadísticas',
+    label: 'Estadísticas',
     icon: 'bar_chart',
     roles: ACCESO.REPORTES,
-    subItems: [
-      { name: 'Boletines', href: '/reportes-estadisticas/boletines' },
-      { name: 'Certificados', href: '/reportes-estadisticas/certificados' },
-      { name: 'Métricas', href: '/reportes-estadisticas/metricas' },
-    ],
-    href: '/reportes-estadisticas'
+    href: '/reportes-estadisticas/metricas'
   },
   {
     id: 'configuracion',

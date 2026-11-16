@@ -275,8 +275,26 @@ function InscriptosCursada() {
     } catch { /* si falla el refresco, queda lo que ya se mostraba */ }
   };
 
+  const tieneCambioReal = (inscripcionId: number, val: { calificacion: string; inasistencias: string }): boolean => {
+    const carga = cargaDe(inscripcionId);
+    const origCalif = calificacionDe(carga);
+    const origInasist = inasistenciasDe(carga);
+    const origCalifStr = origCalif != null ? String(origCalif) : '';
+    const origInasistStr = origInasist != null ? String(origInasist) : '';
+    if (periodoActivo?.tipo === 'Intensificacion') {
+      return val.calificacion !== origCalifStr && val.calificacion !== '';
+    }
+    return val.calificacion !== origCalifStr || val.inasistencias !== origInasistStr;
+  };
+
+  const hayCambios = Object.entries(inputsCarga).some(([idStr, val]) => {
+    const inscripcionId = Number(idStr);
+    const inscripcion = inscripcionesDeCursada.find(i => i.id === inscripcionId);
+    return Boolean(inscripcion && puedeCargarEnPeriodoActivo(inscripcion) && tieneCambioReal(inscripcionId, val));
+  });
+
   const handleGuardarTodo = async () => {
-    if (!periodoActivo) return;
+    if (!periodoActivo || !hayCambios) return;
 
     const nuevosErrores: Record<number, ErroresCarga> = {};
     let huboErrores = false;
@@ -297,6 +315,7 @@ function InscriptosCursada() {
       if (!inscripcion || !puedeCargarEnPeriodoActivo(inscripcion)) return;
 
       const valores = inputsCarga[inscripcionId];
+      if (!tieneCambioReal(inscripcionId, valores)) return;
 
       const resultado = crearCargaSchema(periodoActivo.tipo, cursada?.cantidadClases ?? 0).safeParse(valores);
       if (!resultado.success) {
@@ -652,7 +671,7 @@ function InscriptosCursada() {
         {periodoActivo && (
           <button
             onClick={handleGuardarTodo}
-            disabled={Object.keys(inputsCarga).length === 0}
+            disabled={!hayCambios}
             className="cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
           >
             <span className="material-symbols-outlined text-[1.25rem]">save</span>

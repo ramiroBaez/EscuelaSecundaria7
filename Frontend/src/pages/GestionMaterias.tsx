@@ -9,13 +9,19 @@ import type { Materia } from '../types/Materia';
 import { NIVELES_OPCIONES } from '../constants/materiaForm';
 import MateriaModal from '../components/modals/MateriaModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
+import EstadoBadge from '../components/elements/EstadoBadge';
 import EstadoCarga from '../components/elements/EstadoCarga';
+import FiltroEstadoActivo, { type ValorEstadoActivo } from '../components/elements/FiltroEstadoActivo';
 import { TOAST } from '../constants/toastMessages';
 
 import TarjetaMobile from '../components/elements/TarjetaMobile';
 function GestionMaterias() {
   const { data: materiasData, setData: setMaterias, loading, error } = useApiFetch<Materia[]>('/materias');
-  const materias = (materiasData ?? []).filter(m => m.activo);
+  const [filtroEstado, setFiltroEstado] = useState<ValorEstadoActivo>('activo');
+  const todasMaterias = materiasData ?? [];
+  const materias = todasMaterias.filter(m =>
+    filtroEstado === '' ? true : filtroEstado === 'activo' ? m.activo : !m.activo
+  );
 
   const [materiaAEliminar, setMateriaAEliminar] = useState<number | null>(null);
   const [filtroNivel, setFiltroNivel] = useState<number | ''>('');
@@ -54,7 +60,7 @@ function GestionMaterias() {
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = async () => {
-    if (!validarForm(materias)) return;
+    if (!validarForm(todasMaterias)) return;
 
     try {
       if (modoEdicion && idEditando !== null) {
@@ -94,6 +100,19 @@ function GestionMaterias() {
     }
   };
 
+  const handleReactivar = async (id: number) => {
+    try {
+      const reactivada = await apiFetch<Materia>(`/materias/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ activo: true }),
+      });
+      setMaterias(prev => (prev ?? []).map(mat => mat.id === id ? reactivada : mat));
+      mostrarToast('Materia reactivada correctamente.');
+    } catch (e) {
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo reactivar la materia.');
+    }
+  };
+
   // ── Estados de carga ──────────────────────────────────────────────────────
 
   if (loading || error) return <EstadoCarga loading={loading} error={error} />;
@@ -124,8 +143,8 @@ function GestionMaterias() {
         )}
       </div>
 
-      {/* Filtro por nivel — dropdown estilo MateriaModal */}
-      <div className="-mt-4">
+      {/* Filtro por nivel y estado */}
+      <div className="-mt-4 flex flex-wrap items-start gap-3">
         <div ref={filtroNivelRef} className="relative inline-block w-full max-w-55">
           <button
             type="button"
@@ -182,6 +201,8 @@ function GestionMaterias() {
             </ul>
           </div>
         </div>
+
+        <FiltroEstadoActivo valor={filtroEstado} onChange={setFiltroEstado} />
       </div>
 
       {/* Contador */}
@@ -215,10 +236,15 @@ function GestionMaterias() {
                 {materiasFiltradas.map(mat => (
                   <tr key={mat.id} className="hover:bg-surface-container-high transition-colors duration-150">
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface">{mat.nivel}°</td>
-                    <td className="px-4 py-3 font-body text-body-sm text-on-surface">{mat.nombre}</td>
+                    <td className="px-4 py-3 font-body text-body-sm text-on-surface">
+                      <div className="flex items-center gap-2">
+                        <span>{mat.nombre}</span>
+                        {!mat.activo && <EstadoBadge estado="Inactivo" />}
+                      </div>
+                    </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-xs">
-                        {puedeEditar && (
+                        {puedeEditar && mat.activo && (
                         <button
                           onClick={() => abrirModalEdicion(mat)}
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
@@ -228,14 +254,24 @@ function GestionMaterias() {
                           <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                         </button>
                         )}
-                        {puedeEliminar && (
+                        {puedeEliminar && mat.activo && (
                         <button
                           onClick={() => setMateriaAEliminar(mat.id)}
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
-                          title="Eliminar"
-                          aria-label="Eliminar"
+                          title="Dar de baja"
+                          aria-label="Dar de baja"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">delete</span>
+                        </button>
+                        )}
+                        {puedeEditar && !mat.activo && (
+                        <button
+                          onClick={() => handleReactivar(mat.id)}
+                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                          title="Reactivar"
+                          aria-label="Reactivar"
+                        >
+                          <span className="material-symbols-outlined text-[1.25rem]">restart_alt</span>
                         </button>
                         )}
                       </div>
@@ -263,11 +299,12 @@ function GestionMaterias() {
                     {mat.nivel}°
                   </span>
                   <p className="font-body text-body-sm text-on-surface font-medium">{mat.nombre}</p>
+                  {!mat.activo && <EstadoBadge estado="Inactivo" />}
                 </div>
                 }
                 acciones={
                   <>
-                    {puedeEditar && (
+                    {puedeEditar && mat.activo && (
                   <button
                     onClick={() => abrirModalEdicion(mat)}
                     className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
@@ -277,14 +314,24 @@ function GestionMaterias() {
                     <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                   </button>
                   )}
-                  {puedeEliminar && (
+                  {puedeEliminar && mat.activo && (
                   <button
                     onClick={() => setMateriaAEliminar(mat.id)}
                     className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
-                    title="Eliminar"
-                    aria-label="Eliminar"
+                    title="Dar de baja"
+                    aria-label="Dar de baja"
                   >
                     <span className="material-symbols-outlined text-[1.25rem]">delete</span>
+                  </button>
+                  )}
+                  {puedeEditar && !mat.activo && (
+                  <button
+                    onClick={() => handleReactivar(mat.id)}
+                    className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                    title="Reactivar"
+                    aria-label="Reactivar"
+                  >
+                    <span className="material-symbols-outlined text-[1.25rem]">restart_alt</span>
                   </button>
                   )}
                   </>

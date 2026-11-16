@@ -14,6 +14,7 @@ export interface AuthContextValue {
   tienePermiso: (codigo: string) => boolean;
   login: (credenciales: Credenciales) => Promise<void>;
   logout: () => void;
+  actualizarUsuarioActual?: (cambios: Partial<UsuarioAutenticado>) => void;
 }
 
 export const AuthContext = createContext<AuthContextValue>({
@@ -25,6 +26,7 @@ export const AuthContext = createContext<AuthContextValue>({
   tienePermiso: () => false,
   login: async () => {},
   logout: () => {},
+  actualizarUsuarioActual: () => {},
 });
 
 export function useAuth() {

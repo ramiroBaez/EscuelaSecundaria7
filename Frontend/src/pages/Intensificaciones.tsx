@@ -11,6 +11,7 @@ import type { PeriodoCarga } from '../types/PeriodoCarga';
 import type { CargaIntensificacion } from '../types/CargaIntensificacion';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { Buscador } from '../components/elements/Buscador';
+import TarjetaMobile from '../components/elements/TarjetaMobile';
 import { diasHasta } from '../constants/fechas';
 import { abreviarPeriodo } from '../constants/periodoCargaForm';
 import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
@@ -288,14 +289,15 @@ function Intensificaciones() {
               {/* Vista mobile/tablet: cards */}
               <div className="lg:hidden flex flex-col gap-3">
                 {matriculadosFiltrados.map(({ estudiante, curso }) => (
-                  <div
+                  <TarjetaMobile
                     key={estudiante.id}
-                    className="bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex flex-col gap-3"
+                    info={
+                      <>
+                        <p className="font-body text-body-sm text-on-surface font-medium">{estudiante.apellido}, {estudiante.nombre}</p>
+                        <p className="font-body text-xs text-on-surface-variant mt-0.5">DNI {estudiante.dni} · {nombreCurso(curso)}</p>
+                      </>
+                    }
                   >
-                    <div>
-                      <p className="font-body text-body-sm text-on-surface font-medium">{estudiante.apellido}, {estudiante.nombre}</p>
-                      <p className="font-body text-xs text-on-surface-variant mt-0.5">DNI {estudiante.dni} · {nombreCurso(curso)}</p>
-                    </div>
                     {intensificacionesDelEstudiante(estudiante.dni).map(({ inscripcion, cursadaIntensificacion }) => {
                       const cursoIntensificacion = cursadaIntensificacion
                         ? cursos.find(c => c.id === cursadaIntensificacion.cursoId)
@@ -325,7 +327,7 @@ function Intensificaciones() {
                         </div>
                       );
                     })}
-                  </div>
+                  </TarjetaMobile>
                 ))}
               </div>
             </>

@@ -244,26 +244,26 @@ describe('Sidebar: tema y tamaño de letra', () => {
 })
 
 describe('Sidebar: menú real de la app (accesos de la entrega final)', () => {
-  it('la conducción ve Reportes y Estadísticas pero no Intensificaciones', () => {
+  it('la conducción ve Estadísticas pero no Intensificaciones', () => {
     renderSidebar([ROLES.DIRECTIVO], { menu: menuData })
 
-    expect(screen.getByText('Reportes y Estadísticas')).toBeInTheDocument()
+    expect(screen.getByText('Estadísticas')).toBeInTheDocument()
     expect(screen.queryByText('Intensificaciones')).not.toBeInTheDocument()
     expect(screen.queryByText('Roles y Usuarios')).not.toBeInTheDocument()
   })
 
-  it('el Docente ve Intensificaciones y Mis Cursos, pero no Reportes', () => {
+  it('el Docente ve Intensificaciones y Mis Cursos, pero no Estadísticas', () => {
     renderSidebar([ROLES.DOCENTE], { menu: menuData })
 
     expect(screen.getByText('Intensificaciones')).toBeInTheDocument()
     expect(screen.getByText('Mis Cursos')).toBeInTheDocument()
-    expect(screen.queryByText('Reportes y Estadísticas')).not.toBeInTheDocument()
+    expect(screen.queryByText('Estadísticas')).not.toBeInTheDocument()
   })
 
-  it('el EMATP ve Reportes y Estadísticas e Intensificaciones (consulta total)', () => {
+  it('el EMATP ve Estadísticas e Intensificaciones (consulta total)', () => {
     renderSidebar([ROLES.EMATP], { menu: menuData })
 
-    expect(screen.getByText('Reportes y Estadísticas')).toBeInTheDocument()
+    expect(screen.getByText('Estadísticas')).toBeInTheDocument()
     expect(screen.getByText('Intensificaciones')).toBeInTheDocument()
   })
 })

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useApiFetch } from '../hooks/useApiFetch';
+import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { apiFetch, ApiError } from '../services/api';
 import type { PerfilPropio } from '../types/Personal';
@@ -94,6 +95,7 @@ function MiPerfil() {
   const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/materias');
   const { data: cursosData,   loading: loadingCursos,   error: errorCursos   } = useApiFetch<Curso[]>('/cursos');
   const { mostrarToast } = useToast();
+  const { actualizarUsuarioActual } = useAuth();
 
   const [campoEditando, setCampoEditando] = useState<CampoContacto | null>(null);
   const [valorTemp, setValorTemp] = useState('');
@@ -188,6 +190,9 @@ function MiPerfil() {
       });
       // El PUT devuelve solo el Personal: se conservan la cuenta y las asignaciones ya cargadas.
       setPerfil(prev => (prev ? { ...prev, ...actualizado, usuario: prev.usuario, asignaciones: prev.asignaciones } : prev));
+      if (campoEditando === 'email') {
+        actualizarUsuarioActual?.({ email: actualizado.email });
+      }
       setCampoEditando(null);
       setValorTemp('');
       setError(undefined);
