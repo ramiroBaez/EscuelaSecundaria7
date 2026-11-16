@@ -4,6 +4,7 @@ import { ALCANCE_TOTAL, filtroCurso, filtroEstudianteDni, type Alcance } from ".
 import { NoEncontradoError } from "../errors/app.error";
 import { Matricula } from "../types/matricula.types";
 import { hoyISO } from "../utils/fechas";
+import { recalcularEstado } from "./estadoEstudiante.service";
 
 /**
  * Relaciones cargadas en el LISTADO general (getAll):
@@ -81,7 +82,10 @@ export async function getById(
 }
 
 export async function create(datos: Omit<Matricula, "id">): Promise<Matricula> {
-  return prisma.matricula.create({ data: datos });
+  const creada = await prisma.matricula.create({ data: datos });
+  // Estar matriculado en el ciclo actual saca al estudiante de Desertor (RN-15).
+  await recalcularEstado(creada.estudianteDni);
+  return creada;
 }
 
 export async function update(
@@ -90,12 +94,18 @@ export async function update(
   alcance: Alcance = ALCANCE_TOTAL,
 ): Promise<Matricula> {
   await asegurarEnAlcance(id, alcance);
-  return prisma.matricula.update({ where: { id }, data: datos });
+  const anterior = await prisma.matricula.findUnique({ where: { id }, select: { estudianteDni: true } });
+  const actualizada = await prisma.matricula.update({ where: { id }, data: datos });
+  await recalcularEstado(actualizada.estudianteDni);
+  if (anterior && anterior.estudianteDni !== actualizada.estudianteDni) await recalcularEstado(anterior.estudianteDni);
+  return actualizada;
 }
 
 export async function remove(id: number, alcance: Alcance = ALCANCE_TOTAL): Promise<Matricula> {
   await asegurarEnAlcance(id, alcance);
-  return prisma.matricula.delete({ where: { id } });
+  const eliminada = await prisma.matricula.delete({ where: { id } });
+  await recalcularEstado(eliminada.estudianteDni);
+  return eliminada;
 }
 
 /**
@@ -107,7 +117,7 @@ export async function remove(id: number, alcance: Alcance = ALCANCE_TOTAL): Prom
  */
 export async function recalcularMatricula(
   estudianteDni: number,
-  db: Pick<typeof prisma, "cicloLectivo" | "inscripcion" | "matricula"> = prisma,
+  db: Pick<typeof prisma, "cicloLectivo" | "inscripcion" | "matricula" | "estudiante" | "asistenciaInstitucional"> = prisma,
 ): Promise<void> {
   const ciclo = await db.cicloLectivo.findFirst({ where: { actual: true }, select: { id: true } });
   if (!ciclo) return;
@@ -122,7 +132,10 @@ export async function recalcularMatricula(
   });
 
   if (inscripciones.length === 0) {
-    if (matricula) await db.matricula.delete({ where: { id: matricula.id } });
+    if (matricula) {
+      await db.matricula.delete({ where: { id: matricula.id } });
+      await recalcularEstado(estudianteDni, db);
+    }
     return;
   }
 
@@ -141,4 +154,5 @@ export async function recalcularMatricula(
       data: { estudianteDni, cursoId: cursoMasAlto.cursoId, cicloLectivoId: ciclo.id, fecha: hoyISO() },
     });
   }
+  await recalcularEstado(estudianteDni, db);
 }

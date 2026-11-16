@@ -1,6 +1,7 @@
 import { prisma } from "../config/prisma";
 import { NoEncontradoError, SolicitudInvalidaError } from "../errors/app.error";
 import { porcentajeAsistencia, sumarInasistencias } from "./rendimiento.service";
+import { materiasAdeudadas } from "./estadoEstudiante.service";
 
 /** Ciclo pedido o, si no se pidió ninguno, el actual. */
 export async function resolverCiclo(cicloLectivoId?: number) {
@@ -271,6 +272,8 @@ export async function certificado(dni: number) {
       }))
       .sort((a, b) => a.nivel - b.nivel || a.materia.localeCompare(b.materia)),
     materiasPendientes: pendientes,
+    // Un egresado puede adeudar materias (RN-06): el certificado lo indica.
+    adeudaMaterias: (await materiasAdeudadas(dni)).length > 0,
     fechaEmision: new Date().toISOString().slice(0, 10),
   };
 }

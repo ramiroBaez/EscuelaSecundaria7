@@ -246,7 +246,9 @@ PATCH {{baseURL}}/api/estudiantes/1
 Authorization: Bearer {{tokenPreceptor}}
 
 ### [CONTRASTE 200] El Directivo SÍ puede dar de baja un estudiante
-# Tiene "Editar Estudiantes". Devuelve la fila con activo: false.
+# Tiene "Editar Estudiantes". Devuelve la fila con activo: false y pasa a Discontinuo sus inscripciones
+# vigentes (Regular o Libre). El estado del estudiante (Libre, Egresado, Desertor) es automático:
+# no se manda ni se edita por la API.
 PATCH {{baseURL}}/api/estudiantes/1
 Authorization: Bearer {{tokenDirectivo}}
 
@@ -678,7 +680,6 @@ Content-Type: application/json
   "telefono": "2210000000",
   "folio": 999,
   "libro": 1,
-  "estado": "Regular",
   "fechaNacimiento": "2011-01-15",
   "nacionalidad": "Argentina",
   "domicilio": { "calle": "Calle 1", "numero": 100 },
@@ -722,7 +723,6 @@ Content-Type: application/json
   "telefono": "1",
   "folio": 1,
   "libro": 1,
-  "estado": "SuperRegular",
   "fechaNacimiento": "2000-01-01",
   "nacionalidad": "AR"
 }
@@ -740,7 +740,7 @@ Authorization: Bearer {{tokenAdmin}}
 Content-Type: application/json
 
 {
-  "estado": "Egresado"
+  "nombre": "Inexistente"
 }
 
 ### [ERROR 409 — @unique / P2002] POST con un dni que YA existe en el seed
@@ -760,7 +760,6 @@ Content-Type: application/json
   "telefono": "2210000001",
   "folio": 1,
   "libro": 1,
-  "estado": "Regular",
   "fechaNacimiento": "2011-05-05",
   "nacionalidad": "Argentina",
   "domicilio": { "calle": "Calle 1", "numero": 100 },

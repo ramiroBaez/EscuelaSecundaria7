@@ -169,6 +169,11 @@ describe("estudiante.service", () => {
     estudianteFindFirst.mockResolvedValue({ id: 5 } as never);
     await service.desactivar(5, alcanceRestringido);
     expect(estudianteUpdate).toHaveBeenCalledWith({ where: { id: 5 }, data: { activo: false } });
+    // La baja pasa a Discontinuo las inscripciones vigentes (Regular o Libre), en la misma transacción.
+    expect(vi.mocked(prisma.inscripcion.updateMany)).toHaveBeenCalledWith({
+      where: { estudianteDni: expect.anything(), estado: { in: ["Regular", "Libre"] } },
+      data: { estado: "Discontinuo" },
+    });
 
     estudianteCount.mockResolvedValue(0);
     await service.remove(5, alcanceRestringido);
