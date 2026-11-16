@@ -3,15 +3,18 @@ import { createPortal } from 'react-dom';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useToast } from '../hooks/useToast';
 import { useApiFetch } from '../hooks/useApiFetch';
+import { useAuth } from '../hooks/useAuth';
 import { apiFetch, ApiError } from '../services/api';
+import { PERMISOS } from '../constants/permisos';
 import type { Estudiante } from '../types/Estudiante';
 import { tipoAsistenciaLabel, type AsistenciaInstitucional, type TipoAsistencia } from '../types/AsistenciaInstitucional';
 import { nombreCurso, type Curso } from '../types/Curso';
 import EstadoBadge from '../components/elements/EstadoBadge';
+import Desplegable from '../components/elements/Desplegable';
 import SeccionInfo from '../components/elements/SeccionInfo';
 import CampoDetalle from '../components/elements/CampoDetalle';
 import EstadoCarga from '../components/elements/EstadoCarga';
-import { formatFecha } from '../constants/fechas';
+import { formatFecha, hoyISO } from '../constants/fechas';
 import { TOAST } from '../constants/toastMessages';
 import { TIPOS_ASISTENCIA_OPCIONES } from '../constants/asistenciaForm';
 import { estadoClase } from '../constants/estadoClases';
@@ -28,12 +31,18 @@ function DetalleEstudianteMiCurso() {
   const { data: estudiantesData, loading: loadingEstudiantes, error: errorEstudiantes } = useApiFetch<Estudiante[]>('/estudiantes');
   const { data: asistenciasData, setData: setAsistencias, loading: loadingAsistencias, error: errorAsistencias } = useApiFetch<AsistenciaInstitucional[]>('/asistencias-institucionales');
   const { mostrarToast, mostrarError } = useToast();
+  const { tienePermiso } = useAuth();
+  const puedeCrear = tienePermiso(PERMISOS.ASISTENCIAS_INSTITUCIONALES.crear);
+  const puedeEditar = tienePermiso(PERMISOS.ASISTENCIAS_INSTITUCIONALES.editar);
 
   const curso = (cursosData ?? []).find(c => String(c.id) === cursoId);
   const estudiante = (estudiantesData ?? []).find(e => String(e.id) === id);
   const asistencias = asistenciasData ?? [];
+  const hoy = hoyISO();
 
   const [fechaBuscada, setFechaBuscada] = useState('');
+  const [tipoNuevo, setTipoNuevo] = useState<TipoAsistencia>('AsistenciaCompleta');
+  const [registrando, setRegistrando] = useState(false);
 
   // A lo sumo una asistencia institucional por estudiante y por día.
   const asistenciaDelDia = estudiante && fechaBuscada
@@ -124,6 +133,28 @@ function DetalleEstudianteMiCurso() {
     }
   };
 
+  const handleRegistrarAsistencia = async () => {
+    if (!estudiante || !fechaBuscada || fechaBuscada > hoy || registrando) return;
+    setRegistrando(true);
+    try {
+      const creada = await apiFetch<AsistenciaInstitucional>('/asistencias-institucionales', {
+        method: 'POST',
+        body: JSON.stringify({
+          estudianteDni: estudiante.dni,
+          fecha: fechaBuscada,
+          tipo: tipoNuevo,
+          justificada: false,
+        }),
+      });
+      setAsistencias(prev => [...(prev ?? []), { ...creada, estudiante }]);
+      mostrarToast(TOAST.ASISTENCIA_GUARDADA);
+    } catch (e) {
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo registrar la asistencia.');
+    } finally {
+      setRegistrando(false);
+    }
+  };
+
   // ── Estados de carga ──────────────────────────────────────────────────────
 
   const cargando = loadingCursos || loadingEstudiantes || loadingAsistencias;
@@ -202,6 +233,7 @@ function DetalleEstudianteMiCurso() {
             <input
               id="fechaAsistencia"
               type="date"
+              max={hoy}
               value={fechaBuscada}
               onChange={e => setFechaBuscada(e.target.value)}
               style={{
@@ -217,78 +249,114 @@ function DetalleEstudianteMiCurso() {
               <div className="flex items-center justify-between gap-3 flex-wrap px-4 py-3 rounded-xl border border-outline-variant bg-surface-container">
                 <span className="font-body text-body-sm text-on-surface font-medium">{formatFecha(asistenciaDelDia.fecha)}</span>
                 <div className="flex items-center gap-3 flex-wrap">
-                  <button
-                    type="button"
-                    ref={tipoTriggerRef}
-                    onClick={toggleTipoDropdown}
-                    className={`flex items-center gap-1 pl-3 pr-2 py-1.5 rounded-full font-label text-sm font-medium capitalize cursor-pointer transition-colors duration-150 ${estadoClase(tipoAsistenciaLabel(asistenciaDelDia.tipo))}`}
-                  >
-                    {tipoAsistenciaLabel(asistenciaDelDia.tipo)}
-                    <span className={`material-symbols-outlined text-[1.1rem] leading-none transition-transform duration-200 ${tipoDropdownAbierto ? 'rotate-180' : ''}`}>
-                      expand_more
-                    </span>
-                  </button>
+                  {puedeEditar ? (
+                    <>
+                      <button
+                        type="button"
+                        ref={tipoTriggerRef}
+                        onClick={toggleTipoDropdown}
+                        className={`flex items-center gap-1 pl-3 pr-2 py-1.5 rounded-full font-label text-sm font-medium capitalize cursor-pointer transition-colors duration-150 ${estadoClase(tipoAsistenciaLabel(asistenciaDelDia.tipo))}`}
+                      >
+                        {tipoAsistenciaLabel(asistenciaDelDia.tipo)}
+                        <span className={`material-symbols-outlined text-[1.1rem] leading-none transition-transform duration-200 ${tipoDropdownAbierto ? 'rotate-180' : ''}`}>
+                          expand_more
+                        </span>
+                      </button>
 
-                  {tipoDropdownAbierto && createPortal(
-                    <div
-                      ref={tipoListaRef}
-                      style={{
-                        position: 'fixed',
-                        left: tipoDropdownAbierto.left,
-                        width: tipoDropdownAbierto.width,
-                        top: tipoDropdownAbierto.top,
-                        bottom: tipoDropdownAbierto.bottom,
-                      }}
-                      className="z-50 bg-background border border-outline-variant rounded-lg shadow-md"
-                    >
-                      <ul>
-                        {TIPOS_ASISTENCIA_OPCIONES.map(t => (
-                          <li key={t}>
-                            <button
-                              type="button"
-                              onClick={() => handleCambiarTipo(t)}
-                              className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
-                                asistenciaDelDia.tipo === t
-                                  ? 'bg-secondary-container text-on-secondary-container font-semibold'
-                                  : 'text-on-surface hover:bg-surface-container-high'
-                              }`}
-                            >
-                              {tipoAsistenciaLabel(t)}
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>,
-                    document.body
-                  )}
-                  {esInasistencia && (
-                    <label
-                      className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full cursor-pointer select-none transition-colors duration-150 ${
-                        asistenciaDelDia.justificada
-                          ? 'bg-primary/10 text-primary'
-                          : 'text-on-surface-variant hover:bg-surface-container-high'
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={asistenciaDelDia.justificada}
-                        onChange={handleToggleJustificada}
-                        className="sr-only"
-                      />
-                      <span className="material-symbols-outlined text-[1.25rem]">
-                        {asistenciaDelDia.justificada ? 'check_box' : 'check_box_outline_blank'}
-                      </span>
-                      <span className="font-label text-label-md font-medium">
-                        Justificada
-                      </span>
-                    </label>
+                      {tipoDropdownAbierto && createPortal(
+                        <div
+                          ref={tipoListaRef}
+                          style={{
+                            position: 'fixed',
+                            left: tipoDropdownAbierto.left,
+                            width: tipoDropdownAbierto.width,
+                            top: tipoDropdownAbierto.top,
+                            bottom: tipoDropdownAbierto.bottom,
+                          }}
+                          className="z-50 bg-background border border-outline-variant rounded-lg shadow-md"
+                        >
+                          <ul>
+                            {TIPOS_ASISTENCIA_OPCIONES.map(t => (
+                              <li key={t}>
+                                <button
+                                  type="button"
+                                  onClick={() => handleCambiarTipo(t)}
+                                  className={`w-full text-left px-3 py-2 font-body text-body-sm transition-colors duration-150 cursor-pointer ${
+                                    asistenciaDelDia.tipo === t
+                                      ? 'bg-secondary-container text-on-secondary-container font-semibold'
+                                      : 'text-on-surface hover:bg-surface-container-high'
+                                  }`}
+                                >
+                                  {tipoAsistenciaLabel(t)}
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>,
+                        document.body
+                      )}
+                      {esInasistencia && (
+                        <label
+                          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full cursor-pointer select-none transition-colors duration-150 ${
+                            asistenciaDelDia.justificada
+                              ? 'bg-primary/10 text-primary'
+                              : 'text-on-surface-variant hover:bg-surface-container-high'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={asistenciaDelDia.justificada}
+                            onChange={handleToggleJustificada}
+                            className="sr-only"
+                          />
+                          <span className="material-symbols-outlined text-[1.25rem]">
+                            {asistenciaDelDia.justificada ? 'check_box' : 'check_box_outline_blank'}
+                          </span>
+                          <span className="font-label text-label-md font-medium">
+                            Justificada
+                          </span>
+                        </label>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <EstadoBadge estado={tipoAsistenciaLabel(asistenciaDelDia.tipo)} />
+                      {esInasistencia && asistenciaDelDia.justificada && (
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-full font-label text-xs font-medium bg-primary/10 text-primary">
+                          Justificada
+                        </span>
+                      )}
+                    </>
                   )}
                 </div>
               </div>
             ) : (
-              <p className="font-body text-body-sm text-on-surface-variant">
-                No hay un registro de asistencia institucional para el {formatFecha(fechaBuscada)}.
-              </p>
+              <div className="flex flex-col gap-3">
+                <p className="font-body text-body-sm text-on-surface-variant">
+                  No hay un registro de asistencia institucional para el {formatFecha(fechaBuscada)}.
+                </p>
+                {puedeCrear && fechaBuscada <= hoy && (
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <div className="w-56">
+                      <Desplegable
+                        ariaLabel="Tipo de asistencia a registrar"
+                        opciones={TIPOS_ASISTENCIA_OPCIONES.map(t => ({ valor: t, etiqueta: tipoAsistenciaLabel(t) }))}
+                        valor={tipoNuevo}
+                        onChange={v => setTipoNuevo(v as TipoAsistencia)}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleRegistrarAsistencia}
+                      disabled={registrando}
+                      className="cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-xs px-4 py-2 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shadow-sm"
+                    >
+                      <span className="material-symbols-outlined text-[1.1rem]">add</span>
+                      {registrando ? 'Registrando…' : 'Registrar asistencia'}
+                    </button>
+                  </div>
+                )}
+              </div>
             )
           )}
         </div>

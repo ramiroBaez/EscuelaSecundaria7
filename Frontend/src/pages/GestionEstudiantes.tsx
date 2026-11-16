@@ -11,6 +11,7 @@ import type { Estudiante, EstudianteDetalle } from '../types/Estudiante';
 import type { Inscripcion } from '../types/Inscripcion';
 import { Buscador } from '../components/elements/Buscador';
 import EstadoBadge from '../components/elements/EstadoBadge';
+import FiltroEstadoActivo, { type ValorEstadoActivo } from '../components/elements/FiltroEstadoActivo';
 import EstudianteModal from '../components/modals/EstudianteModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import EstadoCarga from '../components/elements/EstadoCarga';
@@ -29,8 +30,11 @@ function GestionEstudiantes() {
   // de los mocks, que los separaba en dos archivos distintos) — una sola fuente alcanza.
   // Para avisar, al dar de baja, cuántas inscripciones vigentes pasan a Discontinuo.
   const { data: inscripcionesData } = useApiFetch<Inscripcion[]>('/inscripciones');
+  const [filtroEstadoActivo, setFiltroEstadoActivo] = useState<ValorEstadoActivo>('activo');
   const estudiantesCompletos = estudiantesData ?? [];
-  const estudiantes = estudiantesCompletos.filter(est => est.activo !== false);
+  const estudiantes = estudiantesCompletos.filter(est =>
+    filtroEstadoActivo === '' ? true : filtroEstadoActivo === 'activo' ? est.activo !== false : est.activo === false
+  );
 
   const [estudianteAEliminar, setEstudianteAEliminar] = useState<number | null>(null);
 
@@ -159,6 +163,19 @@ function GestionEstudiantes() {
     }
   };
 
+  const handleReactivar = async (id: number) => {
+    try {
+      const reactivado = await apiFetch<Estudiante>(`/estudiantes/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ activo: true }),
+      });
+      setEstudiantes(prev => (prev ?? []).map(e => e.id === id ? reactivado : e));
+      mostrarToast('Estudiante reactivado correctamente.');
+    } catch (e) {
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo reactivar al estudiante.');
+    }
+  };
+
   // ── Estados de carga ──────────────────────────────────────────────────────
 
   if (loading || error) return <EstadoCarga loading={loading} error={error} />;
@@ -189,8 +206,11 @@ function GestionEstudiantes() {
         )}
       </div>
 
-      {/* Buscador */}
-      <Buscador value={busqueda} onChange={setBusqueda} placeholder="Buscar por nombre o apellido..." />
+      {/* Buscador y filtro de estado activo */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <Buscador value={busqueda} onChange={setBusqueda} placeholder="Buscar por nombre o apellido..." />
+        <FiltroEstadoActivo valor={filtroEstadoActivo} onChange={setFiltroEstadoActivo} />
+      </div>
 
       {/* Chip de filtro activo */}
       {filtroEstado && (
@@ -241,7 +261,12 @@ function GestionEstudiantes() {
               <tbody className="divide-y divide-outline-variant">
                 {estudiantesFiltrados.map(est => (
                   <tr key={est.id} className="hover:bg-surface-container-high transition-colors duration-150">
-                    <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{est.apellido}, {est.nombre}</td>
+                    <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <span>{est.apellido}, {est.nombre}</span>
+                        {est.activo === false && <EstadoBadge estado="Inactivo" />}
+                      </div>
+                    </td>
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{est.dni}</td>
                     <td className="px-4 py-3">
                       <EstadoBadge estado={est.estado} />
@@ -257,7 +282,7 @@ function GestionEstudiantes() {
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                         </button>
-                        {puedeEditar && (
+                        {puedeEditar && est.activo !== false && (
                         <button
                           onClick={() => handleAbrirEdicion(est.id)}
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
@@ -267,14 +292,24 @@ function GestionEstudiantes() {
                           <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                         </button>
                         )}
-                        {puedeEliminar && (
+                        {puedeEliminar && est.activo !== false && (
                         <button
                           onClick={() => setEstudianteAEliminar(est.id)}
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
-                          title="Eliminar"
-                          aria-label="Eliminar"
+                          title="Dar de baja"
+                          aria-label="Dar de baja"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">delete</span>
+                        </button>
+                        )}
+                        {puedeEditar && est.activo === false && (
+                        <button
+                          onClick={() => handleReactivar(est.id)}
+                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                          title="Reactivar"
+                          aria-label="Reactivar"
+                        >
+                          <span className="material-symbols-outlined text-[1.25rem]">restart_alt</span>
                         </button>
                         )}
                       </div>
@@ -300,7 +335,10 @@ function GestionEstudiantes() {
                 key={est.id}
                 info={
                   <div>
-                    <p className="font-body text-body-sm text-on-surface font-medium">{est.apellido}, {est.nombre}</p>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="font-body text-body-sm text-on-surface font-medium">{est.apellido}, {est.nombre}</p>
+                      {est.activo === false && <EstadoBadge estado="Inactivo" />}
+                    </div>
                     <p className="font-body text-xs text-on-surface-variant mt-0.5">DNI {est.dni}</p>
                   </div>
                 }
@@ -314,7 +352,7 @@ function GestionEstudiantes() {
                     >
                       <span className="material-symbols-outlined text-[1.25rem]">visibility</span>
                     </button>
-                    {puedeEditar && (
+                    {puedeEditar && est.activo !== false && (
                     <button
                       onClick={() => handleAbrirEdicion(est.id)}
                       className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
@@ -324,14 +362,24 @@ function GestionEstudiantes() {
                       <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                     </button>
                     )}
-                    {puedeEliminar && (
+                    {puedeEliminar && est.activo !== false && (
                     <button
                       onClick={() => setEstudianteAEliminar(est.id)}
                       className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
-                      title="Eliminar"
-                      aria-label="Eliminar"
+                      title="Dar de baja"
+                      aria-label="Dar de baja"
                     >
                       <span className="material-symbols-outlined text-[1.25rem]">delete</span>
+                    </button>
+                    )}
+                    {puedeEditar && est.activo === false && (
+                    <button
+                      onClick={() => handleReactivar(est.id)}
+                      className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                      title="Reactivar"
+                      aria-label="Reactivar"
+                    >
+                      <span className="material-symbols-outlined text-[1.25rem]">restart_alt</span>
                     </button>
                     )}
                   </>

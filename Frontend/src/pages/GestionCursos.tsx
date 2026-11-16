@@ -11,7 +11,9 @@ import type { Orientacion } from '../types/Orientacion';
 import { NIVELES_OPCIONES, turnoLabel } from '../constants/cursoForm';
 import CursoModal from '../components/modals/CursoModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
+import EstadoBadge from '../components/elements/EstadoBadge';
 import EstadoCarga from '../components/elements/EstadoCarga';
+import FiltroEstadoActivo, { type ValorEstadoActivo } from '../components/elements/FiltroEstadoActivo';
 import { TOAST } from '../constants/toastMessages';
 
 import TarjetaMobile from '../components/elements/TarjetaMobile';
@@ -19,7 +21,11 @@ function GestionCursos() {
   const navigate = useNavigate();
   const { data: cursosData, setData: setCursos, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/cursos');
   const { data: orientacionesData, loading: loadingOrientaciones, error: errorOrientaciones } = useApiFetch<Orientacion[]>('/orientaciones');
-  const cursos = (cursosData ?? []).filter(c => c.activo);
+  const [filtroEstado, setFiltroEstado] = useState<ValorEstadoActivo>('activo');
+  const todosCursos = cursosData ?? [];
+  const cursos = todosCursos.filter(c =>
+    filtroEstado === '' ? true : filtroEstado === 'activo' ? c.activo : !c.activo
+  );
   const orientaciones = orientacionesData ?? [];
 
   const [cursoAEliminar, setCursoAEliminar] = useState<number | null>(null);
@@ -68,12 +74,12 @@ function GestionCursos() {
     (filtroNivel === '' || c.nivel === filtroNivel) &&
     (filtroOrientacion === '' || c.orientacionId === filtroOrientacion)
   );
-  const hayFiltrosActivos = filtroNivel !== '' || filtroOrientacion !== '';
+  const hayFiltrosActivos = filtroNivel !== '' || filtroOrientacion !== '' || filtroEstado !== 'activo';
 
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = async () => {
-    if (!validarForm(cursos)) return;
+    if (!validarForm(todosCursos)) return;
 
     // Solo los cursos de 4to a 6to año llevan orientación; para el resto queda sin definir.
     const nivel = Number(form.nivel);
@@ -117,7 +123,7 @@ function GestionCursos() {
 
   const handleEliminar = async () => {
     if (cursoAEliminar === null) return;
-    const cursoActual = cursos.find(c => c.id === cursoAEliminar);
+    const cursoActual = todosCursos.find(c => c.id === cursoAEliminar);
     try {
       const desactivado = await apiFetch<Curso>(`/cursos/${cursoAEliminar}`, { method: 'PATCH' });
       setCursos(prev => (prev ?? []).map(c =>
@@ -128,6 +134,22 @@ function GestionCursos() {
       mostrarError(e instanceof ApiError ? e.message : 'No se pudo eliminar el curso.');
     } finally {
       setCursoAEliminar(null);
+    }
+  };
+
+  const handleReactivar = async (id: number) => {
+    const cursoActual = todosCursos.find(c => c.id === id);
+    try {
+      const reactivado = await apiFetch<Curso>(`/cursos/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ activo: true }),
+      });
+      setCursos(prev => (prev ?? []).map(c =>
+        c.id === id ? { ...reactivado, orientacion: cursoActual?.orientacion ?? c.orientacion } : c
+      ));
+      mostrarToast('Curso reactivado correctamente.');
+    } catch (e) {
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo reactivar el curso.');
     }
   };
 
@@ -279,6 +301,8 @@ function GestionCursos() {
             </ul>
           </div>
         </div>
+
+        <FiltroEstadoActivo valor={filtroEstado} onChange={setFiltroEstado} />
       </div>
 
       {/* Contador */}
@@ -313,7 +337,12 @@ function GestionCursos() {
               <tbody className="divide-y divide-outline-variant">
                 {cursosFiltrados.map(curso => (
                   <tr key={curso.id} className="hover:bg-surface-container-high transition-colors duration-150">
-                    <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">{nombreCurso(curso)}</td>
+                    <td className="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <span>{nombreCurso(curso)}</span>
+                        {!curso.activo && <EstadoBadge estado="Inactivo" />}
+                      </div>
+                    </td>
                     <td className="px-4 py-3 whitespace-nowrap">
                       <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-xs font-medium bg-secondary-container text-on-secondary-container">
                         {turnoLabel(curso.turno)}
@@ -349,7 +378,7 @@ function GestionCursos() {
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">title</span>
                         </button>
-                        {puedeEditar && (
+                        {puedeEditar && curso.activo && (
                         <button
                           onClick={() => abrirModalEdicion(curso)}
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
@@ -359,14 +388,24 @@ function GestionCursos() {
                           <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                         </button>
                         )}
-                        {puedeEliminar && (
+                        {puedeEliminar && curso.activo && (
                         <button
                           onClick={() => setCursoAEliminar(curso.id)}
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
-                          title="Eliminar"
-                          aria-label="Eliminar"
+                          title="Dar de baja"
+                          aria-label="Dar de baja"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">delete</span>
+                        </button>
+                        )}
+                        {puedeEditar && !curso.activo && (
+                        <button
+                          onClick={() => handleReactivar(curso.id)}
+                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                          title="Reactivar"
+                          aria-label="Reactivar"
+                        >
+                          <span className="material-symbols-outlined text-[1.25rem]">restart_alt</span>
                         </button>
                         )}
                       </div>
@@ -397,6 +436,7 @@ function GestionCursos() {
                   {curso.orientacion && (
                     <span className="font-body text-xs text-on-surface-variant">{curso.orientacion.nombre}</span>
                   )}
+                  {!curso.activo && <EstadoBadge estado="Inactivo" />}
                 </div>
                 }
                 acciones={
@@ -425,7 +465,7 @@ function GestionCursos() {
                   >
                     <span className="material-symbols-outlined text-[1.25rem]">title</span>
                   </button>
-                  {puedeEditar && (
+                  {puedeEditar && curso.activo && (
                   <button
                     onClick={() => abrirModalEdicion(curso)}
                     className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
@@ -435,14 +475,24 @@ function GestionCursos() {
                     <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                   </button>
                   )}
-                  {puedeEliminar && (
+                  {puedeEliminar && curso.activo && (
                   <button
                     onClick={() => setCursoAEliminar(curso.id)}
                     className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
-                    title="Eliminar"
-                    aria-label="Eliminar"
+                    title="Dar de baja"
+                    aria-label="Dar de baja"
                   >
                     <span className="material-symbols-outlined text-[1.25rem]">delete</span>
+                  </button>
+                  )}
+                  {puedeEditar && !curso.activo && (
+                  <button
+                    onClick={() => handleReactivar(curso.id)}
+                    className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                    title="Reactivar"
+                    aria-label="Reactivar"
+                  >
+                    <span className="material-symbols-outlined text-[1.25rem]">restart_alt</span>
                   </button>
                   )}
                   </>

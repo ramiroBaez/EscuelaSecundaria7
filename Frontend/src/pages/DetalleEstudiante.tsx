@@ -367,13 +367,33 @@ function DetalleEstudiante() {
               Editar
             </button>
             )}
-            {tienePermiso(PERMISOS.ESTUDIANTES.editar) && (
+            {tienePermiso(PERMISOS.ESTUDIANTES.editar) && estudiante.activo !== false && (
             <button
               onClick={() => setConfirmEliminar(true)}
               className="cursor-pointer flex items-center gap-xs px-4 py-2 border border-outline-variant text-on-surface-variant font-label text-label-md rounded-xl hover:bg-error-container hover:text-error hover:border-error transition-colors duration-150"
             >
               <span className="material-symbols-outlined text-[1.25rem]">delete</span>
-              Eliminar
+              Dar de baja
+            </button>
+            )}
+            {tienePermiso(PERMISOS.ESTUDIANTES.editar) && estudiante.activo === false && (
+            <button
+              onClick={async () => {
+                try {
+                  const reactivado = await apiFetch<Estudiante>(`/estudiantes/${estudiante.id}`, {
+                    method: 'PUT',
+                    body: JSON.stringify({ activo: true }),
+                  });
+                  setEstudiante(reactivado);
+                  mostrarToast('Estudiante reactivado correctamente.');
+                } catch (e) {
+                  mostrarError(e instanceof ApiError ? e.message : 'No se pudo reactivar al estudiante.');
+                }
+              }}
+              className="cursor-pointer flex items-center gap-xs px-4 py-2 border border-outline-variant text-on-surface-variant font-label text-label-md rounded-xl hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+            >
+              <span className="material-symbols-outlined text-[1.25rem]">restart_alt</span>
+              Reactivar
             </button>
             )}
           </div>

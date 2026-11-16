@@ -9,6 +9,7 @@ import { PERMISOS } from '../constants/permisos';
 import { apiFetch, ApiError } from '../services/api';
 import { nombreCurso, type Curso } from '../types/Curso';
 import type { Cursada } from '../types/Cursada';
+import type { Inscripcion } from '../types/Inscripcion';
 import type { Materia } from '../types/Materia';
 import type { Aula } from '../types/Aula';
 import { cicloLectivoActual, nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
@@ -31,6 +32,10 @@ function CursadasCurso() {
   const { data: aulasData, loading: loadingAulas, error: errorAulas } = useApiFetch<Aula[]>('/aulas');
   const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/ciclos-lectivos');
   const { data: bloquesData, setData: setBloques, recargar: recargarBloques, loading: loadingBloques, error: errorBloques } = useApiFetch<BloqueHorario[]>('/bloques-horarios');
+  const { tienePermiso } = useAuth();
+  const { data: inscripcionesData, loading: loadingInscripciones, error: errorInscripciones } = useApiFetch<Inscripcion[]>(
+    tienePermiso(PERMISOS.INSCRIPCIONES.ver) ? '/inscripciones' : null,
+  );
 
   const curso = (cursosData ?? []).find(c => String(c.id) === id);
   const materias = materiasData ?? [];
@@ -65,7 +70,8 @@ function CursadasCurso() {
 
   const [cursadaAEliminar, setCursadaAEliminar] = useState<number | null>(null);
   const { mostrarToast, mostrarError } = useToast();
-  const { tienePermiso } = useAuth();
+  const tieneInscripciones = (cursadaId: number) =>
+    (inscripcionesData ?? []).some(i => i.cursadaId === cursadaId);
 
   const {
     modalAbierto: modalCursadaAbierto, modoEdicion: modoEdicionCursada, idEditando: idEditandoCursada,
@@ -174,6 +180,10 @@ function CursadasCurso() {
       mostrarToast(TOAST.CURSADA_ELIMINADA);
     } catch (e) {
       mostrarError(e instanceof ApiError ? e.message : 'No se pudo eliminar la cursada.');
+      // Si falló después de borrar la cursada pero antes de terminar con sus bloques, se
+      // vuelve a pedir todo para que la pantalla refleje el estado real del backend.
+      recargarCursadas();
+      recargarBloques();
     } finally {
       setCursadaAEliminar(null);
     }
@@ -181,8 +191,8 @@ function CursadasCurso() {
 
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  const cargando = loadingCursos || loadingCursadas || loadingMaterias || loadingAulas || loadingCiclos || loadingBloques;
-  const conError = errorCursos || errorCursadas || errorMaterias || errorAulas || errorCiclos || errorBloques;
+  const cargando = loadingCursos || loadingCursadas || loadingMaterias || loadingAulas || loadingCiclos || loadingBloques || loadingInscripciones;
+  const conError = errorCursos || errorCursadas || errorMaterias || errorAulas || errorCiclos || errorBloques || errorInscripciones;
   if (cargando || conError) return <EstadoCarga loading={cargando} error={conError} />;
 
   if (!curso) {
@@ -325,16 +335,25 @@ function CursadasCurso() {
                           <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                         </button>
                         )}
-                        {tienePermiso(PERMISOS.CURSADAS.eliminar) && (
-                        <button aria-label="Eliminar"
-                          onClick={() => setCursadaAEliminar(cursada.id)}
-                          disabled={!esCicloActual}
-                          className="cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
-                          title={esCicloActual ? 'Eliminar cursada' : 'No se puede eliminar: ciclo lectivo histórico'}
-                        >
-                          <span className="material-symbols-outlined text-[1.25rem]">delete</span>
-                        </button>
-                        )}
+                        {tienePermiso(PERMISOS.CURSADAS.eliminar) && (() => {
+                          const conInscripciones = tieneInscripciones(cursada.id);
+                          const deshabilitado = !esCicloActual || conInscripciones;
+                          const motivo = !esCicloActual
+                            ? 'No se puede eliminar: ciclo lectivo histórico'
+                            : conInscripciones
+                              ? 'No se puede eliminar: la cursada tiene inscripciones asociadas'
+                              : 'Eliminar cursada';
+                          return (
+                            <button aria-label="Eliminar"
+                              onClick={() => !deshabilitado && setCursadaAEliminar(cursada.id)}
+                              disabled={deshabilitado}
+                              className="cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
+                              title={motivo}
+                            >
+                              <span className="material-symbols-outlined text-[1.25rem]">delete</span>
+                            </button>
+                          );
+                        })()}
                       </div>
                     </td>
                   </tr>
@@ -381,16 +400,25 @@ function CursadasCurso() {
                         <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                       </button>
                       )}
-                      {tienePermiso(PERMISOS.CURSADAS.eliminar) && (
-                      <button aria-label="Eliminar"
-                        onClick={() => setCursadaAEliminar(cursada.id)}
-                        disabled={!esCicloActual}
-                        className="cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
-                        title={esCicloActual ? 'Eliminar cursada' : 'No se puede eliminar: ciclo lectivo histórico'}
-                      >
-                        <span className="material-symbols-outlined text-[1.25rem]">delete</span>
-                      </button>
-                      )}
+                      {tienePermiso(PERMISOS.CURSADAS.eliminar) && (() => {
+                        const conInscripciones = tieneInscripciones(cursada.id);
+                        const deshabilitado = !esCicloActual || conInscripciones;
+                        const motivo = !esCicloActual
+                          ? 'No se puede eliminar: ciclo lectivo histórico'
+                          : conInscripciones
+                            ? 'No se puede eliminar: la cursada tiene inscripciones asociadas'
+                            : 'Eliminar cursada';
+                        return (
+                          <button aria-label="Eliminar"
+                            onClick={() => !deshabilitado && setCursadaAEliminar(cursada.id)}
+                            disabled={deshabilitado}
+                            className="cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
+                            title={motivo}
+                          >
+                            <span className="material-symbols-outlined text-[1.25rem]">delete</span>
+                          </button>
+                        );
+                      })()}
                     </div>
                   </>
                 }
@@ -444,7 +472,7 @@ function CursadasCurso() {
       {cursadaAEliminar !== null && (
         <ConfirmEliminar
           titulo="Eliminar Cursada"
-          mensaje="¿Estás seguro de que querés eliminar esta cursada? Esta acción no se puede deshacer, y se eliminarán también sus bloques horarios, las inscripciones y las notas cargadas."
+          mensaje="¿Estás seguro de que querés eliminar esta cursada? Esta acción no se puede deshacer, y se eliminarán también sus bloques horarios."
           onConfirmar={handleEliminarCursada}
           onCancelar={() => setCursadaAEliminar(null)}
         />

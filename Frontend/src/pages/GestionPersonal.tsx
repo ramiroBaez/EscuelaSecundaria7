@@ -198,6 +198,19 @@ function GestionPersonal() {
     }
   };
 
+  const handleReactivar = async (id: number) => {
+    try {
+      await apiFetch<Personal>(`/personal/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ activo: true }),
+      });
+      recargarPersonal();
+      mostrarToast('Personal reactivado correctamente.');
+    } catch (e) {
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo reactivar al personal.');
+    }
+  };
+
   // ── Estados de carga ──────────────────────────────────────────────────────
 
   const loading = loadingPersonal || loadingHorarios
@@ -370,14 +383,24 @@ function GestionPersonal() {
                               <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                             </button>
                             )}
-                            {puedeEliminar && (
+                            {puedeEliminar && p.activo && (
                             <button
                               onClick={() => setPersonalAEliminar(p.id)}
                               className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
-                              title="Eliminar"
-                              aria-label="Eliminar"
+                              title="Dar de baja"
+                              aria-label="Dar de baja"
                             >
                               <span className="material-symbols-outlined text-[1.25rem]">delete</span>
+                            </button>
+                            )}
+                            {puedeEditar && !p.activo && (
+                            <button
+                              onClick={() => handleReactivar(p.id)}
+                              className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                              title="Reactivar"
+                              aria-label="Reactivar"
+                            >
+                              <span className="material-symbols-outlined text-[1.25rem]">restart_alt</span>
                             </button>
                             )}
                           </div>
@@ -434,14 +457,24 @@ function GestionPersonal() {
                         <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                       </button>
                       )}
-                      {puedeEliminar && (
+                      {puedeEliminar && p.activo && (
                       <button
                         onClick={() => setPersonalAEliminar(p.id)}
                         className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
-                        title="Eliminar"
-                        aria-label="Eliminar"
+                        title="Dar de baja"
+                        aria-label="Dar de baja"
                       >
                         <span className="material-symbols-outlined text-[1.25rem]">delete</span>
+                      </button>
+                      )}
+                      {puedeEditar && !p.activo && (
+                      <button
+                        onClick={() => handleReactivar(p.id)}
+                        className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                        title="Reactivar"
+                        aria-label="Reactivar"
+                      >
+                        <span className="material-symbols-outlined text-[1.25rem]">restart_alt</span>
                       </button>
                       )}
                   </>

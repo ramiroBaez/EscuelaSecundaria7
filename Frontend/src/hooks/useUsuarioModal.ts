@@ -1,25 +1,48 @@
 import { useState } from 'react';
 import type { Usuario } from '../types/Usuario';
 import type { Personal } from '../types/Personal';
-import { usuarioSchema } from '../types/schemas/usuarioSchema';
+import { crearUsuarioSchema } from '../types/schemas/usuarioSchema';
 import type { FormUsuario, ErroresUsuario } from '../types/formTypes/usuarioFormTypes';
 import { FORM_USUARIO_VACIO } from '../constants/usuarioForm';
 
 export function useUsuarioModal() {
   const [modalAbierto,    setModalAbierto]    = useState(false);
+  const [modoEdicion,     setModoEdicion]     = useState(false);
   const [usuarioEditando, setUsuarioEditando] = useState<number | null>(null);
   const [form,            setForm]            = useState<FormUsuario>(FORM_USUARIO_VACIO);
   const [errores,         setErrores]         = useState<ErroresUsuario>({});
 
+  const abrirModalNuevo = (personal?: Personal) => {
+    setModoEdicion(false);
+    setUsuarioEditando(null);
+    setForm({
+      ...FORM_USUARIO_VACIO,
+      personalId: personal ? String(personal.id) : '',
+      apellido: personal?.apellido ?? '',
+      nombre: personal?.nombre ?? '',
+    });
+    setErrores({});
+    setModalAbierto(true);
+  };
+
   const abrirModalEdicion = (user: Usuario, personal: Personal) => {
+    setModoEdicion(true);
     setUsuarioEditando(user.id);
-    setForm({ apellido: personal.apellido, nombre: personal.nombre, contrasenia: '' });
+    setForm({
+      personalId: String(personal.id),
+      apellido: personal.apellido,
+      nombre: personal.nombre,
+      contrasenia: '',
+      rolIds: (user.roles ?? []).map(r => r.id),
+    });
     setErrores({});
     setModalAbierto(true);
   };
 
   const cerrarModal = () => {
     setModalAbierto(false);
+    setModoEdicion(false);
+    setUsuarioEditando(null);
     setForm(FORM_USUARIO_VACIO);
     setErrores({});
   };
@@ -32,8 +55,27 @@ export function useUsuarioModal() {
     }
   };
 
-  const validarForm = (): boolean => {
-    const resultado = usuarioSchema.safeParse(form);
+  const handlePersonalChange = (personalId: string, personal?: Personal) => {
+    setForm(prev => ({
+      ...prev,
+      personalId,
+      apellido: personal?.apellido ?? '',
+      nombre: personal?.nombre ?? '',
+    }));
+    if (errores.personalId) {
+      setErrores(prev => ({ ...prev, personalId: undefined }));
+    }
+  };
+
+  const handleRolesChange = (rolIds: number[]) => {
+    setForm(prev => ({ ...prev, rolIds }));
+    if (errores.rolIds) {
+      setErrores(prev => ({ ...prev, rolIds: undefined }));
+    }
+  };
+
+  const validarForm = (requierePersonal = false): boolean => {
+    const resultado = crearUsuarioSchema(modoEdicion, requierePersonal).safeParse(form);
 
     if (resultado.success) {
       setErrores({});
@@ -51,12 +93,16 @@ export function useUsuarioModal() {
 
   return {
     modalAbierto,
+    modoEdicion,
     usuarioEditando,
     form,
     errores,
+    abrirModalNuevo,
     abrirModalEdicion,
     cerrarModal,
     handleChange,
+    handlePersonalChange,
+    handleRolesChange,
     validarForm,
   };
 }

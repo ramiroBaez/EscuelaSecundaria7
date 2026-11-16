@@ -1,20 +1,36 @@
+import { useState } from 'react';
 import { useCerrarConEscape } from '../../hooks/useCerrarConEscape';
 import { useAccionUnica } from '../../hooks/useAccionUnica';
-import { useState } from 'react';
+import Desplegable, { DesplegableMultiple } from '../elements/Desplegable';
+import type { Rol } from '../../types/Rol';
 import type { FormUsuario, ErroresUsuario } from '../../types/formTypes/usuarioFormTypes';
 
 interface UsuarioModalProps {
+  modoEdicion: boolean;
   form: FormUsuario;
   errores: ErroresUsuario;
+  rolesOpciones: Rol[];
+  /** Presente al crear una cuenta desde Roles y Usuarios para elegir un personal sin cuenta. */
+  personalOpciones?: { id: number; label: string }[];
   onClose: () => void;
   onGuardar: () => void;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onPersonalChange?: (personalId: string) => void;
+  onRolesChange: (rolIds: number[]) => void;
 }
 
-// El backend no tiene un endpoint para reasignar roles a un usuario ya creado
-// (solo se fijan una vez, al crear, vía POST /auth/register): por eso este modal,
-// pese al nombre histórico "editar usuario", solo permite restablecer la contraseña.
-function UsuarioModal({ form, errores, onClose, onGuardar, onChange }: UsuarioModalProps) {
+function UsuarioModal({
+  modoEdicion,
+  form,
+  errores,
+  rolesOpciones,
+  personalOpciones,
+  onClose,
+  onGuardar,
+  onChange,
+  onPersonalChange,
+  onRolesChange,
+}: UsuarioModalProps) {
   const { enCurso: guardando, ejecutar: ejecutarGuardar } = useAccionUnica(onGuardar);
   const [mostrarPassword, setMostrarPassword] = useState(false);
 
@@ -36,7 +52,7 @@ function UsuarioModal({ form, errores, onClose, onGuardar, onChange }: UsuarioMo
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-outline-variant bg-surface-container rounded-t-xl gap-4 shrink-0">
           <h3 id="titulo-UsuarioModal" className="font-headline text-headline-md font-bold text-on-surface">
-            Restablecer contraseña
+            {modoEdicion ? 'Editar usuario' : 'Crear cuenta de usuario'}
           </h3>
           <button
             onClick={handleCancelar}
@@ -50,13 +66,51 @@ function UsuarioModal({ form, errores, onClose, onGuardar, onChange }: UsuarioMo
         {/* Body */}
         <div className="overflow-y-auto scrollbar-custom p-6 flex flex-col gap-4">
 
-          <div className="font-bold">
-            {form.apellido}, {form.nombre}
+          {!modoEdicion && personalOpciones && onPersonalChange ? (
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="usuario-personal" className="font-label text-label-md text-on-surface">
+                Personal
+              </label>
+              <Desplegable
+                id="usuario-personal"
+                buscador
+                placeholder="Seleccioná una persona sin cuenta"
+                sinOpcionesTexto="No hay personal disponible sin cuenta"
+                opciones={personalOpciones.map(p => ({ valor: String(p.id), etiqueta: p.label }))}
+                valor={form.personalId}
+                onChange={onPersonalChange}
+                error={Boolean(errores.personalId)}
+              />
+              {errores.personalId && (
+                <p className="font-body text-xs text-error">{errores.personalId}</p>
+              )}
+            </div>
+          ) : (
+            <div className="font-bold text-on-surface">
+              {form.apellido}, {form.nombre}
+            </div>
+          )}
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="usuario-roles" className="font-label text-label-md text-on-surface">
+              Roles
+            </label>
+            <DesplegableMultiple
+              id="usuario-roles"
+              placeholder="Seleccioná al menos un rol"
+              opciones={rolesOpciones.map(r => ({ valor: String(r.id), etiqueta: r.nombre }))}
+              valores={form.rolIds.map(String)}
+              onChange={vals => onRolesChange(vals.map(Number))}
+              error={Boolean(errores.rolIds)}
+            />
+            {errores.rolIds && (
+              <p className="font-body text-xs text-error">{errores.rolIds}</p>
+            )}
           </div>
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor="contrasenia" className="font-label text-label-md text-on-surface">
-              Nueva contraseña
+              {modoEdicion ? 'Nueva contraseña (opcional)' : 'Contraseña'}
             </label>
             <div className="relative">
               <input
@@ -66,7 +120,7 @@ function UsuarioModal({ form, errores, onClose, onGuardar, onChange }: UsuarioMo
                 value={form.contrasenia}
                 onChange={onChange}
                 autoComplete="new-password"
-                placeholder="Mínimo 8 caracteres"
+                placeholder={modoEdicion ? 'Dejá vacío para no cambiarla' : 'Mínimo 8 caracteres'}
                 style={{ backgroundColor: 'var(--background)' }}
                 className={`w-full pr-10 px-3 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${
                   errores.contrasenia ? 'border-error' : 'border-outline-variant'
@@ -98,7 +152,7 @@ function UsuarioModal({ form, errores, onClose, onGuardar, onChange }: UsuarioMo
             aria-busy={guardando}
             className="cursor-pointer px-4 py-2.5 rounded-xl bg-primary text-background font-label text-label-md hover:opacity-90 transition-all duration-200 shadow-sm"
           >
-            Guardar cambios
+            {modoEdicion ? 'Guardar cambios' : 'Crear cuenta'}
           </button>
         </div>
 

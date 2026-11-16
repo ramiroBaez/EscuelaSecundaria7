@@ -205,7 +205,7 @@ describe('Hooks de modal Académicos y de Usuarios', () => {
 
     act(() =>
       result.current.abrirModalEdicion(
-        { id: 9, email: 'a@ees7.edu.ar', activo: true, personalId: 1, roles: [] } as unknown as Usuario,
+        { id: 9, email: 'a@ees7.edu.ar', activo: true, personalId: 1, roles: [{ id: 1, nombre: 'Docente' }] } as unknown as Usuario,
         { id: 1, apellido: 'Díaz', nombre: 'Ana' } as Personal,
       ),
     );

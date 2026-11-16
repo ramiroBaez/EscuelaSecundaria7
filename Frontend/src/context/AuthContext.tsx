@@ -45,6 +45,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUsuarioActual(usuario);
   };
 
+  const actualizarUsuarioActual = useCallback((cambios: Partial<UsuarioAutenticado>) => {
+    setUsuarioActual(prev => (prev ? { ...prev, ...cambios } : prev));
+  }, []);
+
   const logout = () => {
     borrarToken();
     // Nada de la sesión anterior (ciclo elegido, búsquedas) tiene que quedar para el próximo usuario.
@@ -100,6 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         tienePermiso,
         login,
         logout,
+        actualizarUsuarioActual,
       }}
     >
       {children}

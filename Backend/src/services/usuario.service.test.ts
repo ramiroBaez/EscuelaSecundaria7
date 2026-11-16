@@ -25,7 +25,7 @@ describe("usuario.service", () => {
     await service.getAll();
 
     expect(findMany).toHaveBeenCalledWith({
-      include: { personal: true },
+      include: { personal: true, roles: true },
       omit: { contrasenia: true },
     });
   });
@@ -79,7 +79,7 @@ describe("usuario.service", () => {
       where: { id: 7 },
       data: { activo: false },
       omit: { contrasenia: true },
-      include: { personal: true },
+      include: { personal: true, roles: true },
     });
     expect(remove).not.toHaveBeenCalled();
   });
@@ -91,7 +91,7 @@ describe("usuario.service", () => {
     expect(remove).toHaveBeenCalledWith({
       where: { id: 7 },
       omit: { contrasenia: true },
-      include: { personal: true },
+      include: { personal: true, roles: true },
     });
   });
 });

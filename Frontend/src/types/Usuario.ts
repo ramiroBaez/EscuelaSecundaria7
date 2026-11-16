@@ -6,6 +6,7 @@ export interface Usuario {
   personalId: number;
   activo: boolean;
   personal: Personal;
+  roles?: Rol[];
 }
 
 export interface UsuarioDetalle extends Usuario {

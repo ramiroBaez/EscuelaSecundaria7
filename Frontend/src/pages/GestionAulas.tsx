@@ -8,13 +8,19 @@ import { PERMISOS } from '../constants/permisos';
 import type { Aula } from '../types/Aula';
 import AulaModal from '../components/modals/AulaModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
+import EstadoBadge from '../components/elements/EstadoBadge';
 import EstadoCarga from '../components/elements/EstadoCarga';
+import FiltroEstadoActivo, { type ValorEstadoActivo } from '../components/elements/FiltroEstadoActivo';
 import { TOAST } from '../constants/toastMessages';
 
 import TarjetaMobile from '../components/elements/TarjetaMobile';
 function GestionAulas() {
   const { data: aulasData, setData: setAulas, loading, error } = useApiFetch<Aula[]>('/aulas');
-  const aulas = (aulasData ?? []).filter(a => a.habilitada);
+  const [filtroEstado, setFiltroEstado] = useState<ValorEstadoActivo>('activo');
+  const todasAulas = aulasData ?? [];
+  const aulas = todasAulas.filter(a =>
+    filtroEstado === '' ? true : filtroEstado === 'activo' ? a.habilitada : !a.habilitada
+  );
 
   const [aulaAEliminar, setAulaAEliminar] = useState<number | null>(null);
   const { mostrarToast, mostrarError } = useToast();
@@ -33,7 +39,7 @@ function GestionAulas() {
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleGuardar = async () => {
-    if (!validarForm(aulas)) return;
+    if (!validarForm(todasAulas)) return;
 
     try {
       if (modoEdicion && idEditando !== null) {
@@ -73,6 +79,19 @@ function GestionAulas() {
     }
   };
 
+  const handleReactivar = async (id: number) => {
+    try {
+      const reactivada = await apiFetch<Aula>(`/aulas/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ habilitada: true }),
+      });
+      setAulas(prev => (prev ?? []).map(a => a.id === id ? reactivada : a));
+      mostrarToast('Aula reactivada correctamente.');
+    } catch (e) {
+      mostrarError(e instanceof ApiError ? e.message : 'No se pudo reactivar el aula.');
+    }
+  };
+
   // ── Estados de carga ──────────────────────────────────────────────────────
 
   if (loading || error) return <EstadoCarga loading={loading} error={error} />;
@@ -103,10 +122,17 @@ function GestionAulas() {
         )}
       </div>
 
-      {/* Contador */}
-      <p className="font-body text-body-sm text-on-surface-variant -mt-4">
-        {aulas.length} {aulas.length === 1 ? 'aula' : 'aulas'} en total
-      </p>
+      {/* Filtro por estado y contador */}
+      <div className="-mt-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="font-body text-body-sm text-on-surface-variant">
+          {aulas.length} {aulas.length === 1 ? 'aula' : 'aulas'} en total
+        </p>
+        <FiltroEstadoActivo
+          valor={filtroEstado}
+          onChange={setFiltroEstado}
+          etiquetas={{ activo: 'Habilitadas', inactivo: 'Inhabilitadas', todos: 'Todas' }}
+        />
+      </div>
 
       {/* Listado */}
       {aulas.length === 0 ? (
@@ -130,12 +156,17 @@ function GestionAulas() {
               <tbody className="divide-y divide-outline-variant">
                 {aulas.map(aula => (
                   <tr key={aula.id} className="hover:bg-surface-container-high transition-colors duration-150">
-                    <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{aula.nombre}</td>
+                    <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <span>{aula.nombre}</span>
+                        {!aula.habilitada && <EstadoBadge estado="Inactivo" />}
+                      </div>
+                    </td>
                     <td className="px-4 py-3 font-body text-body-sm text-on-surface whitespace-nowrap">{aula.capacidad} estudiantes</td>
                     <td></td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-xs">
-                        {puedeEditar && (
+                        {puedeEditar && aula.habilitada && (
                         <button
                           onClick={() => abrirModalEdicion(aula)}
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
@@ -145,14 +176,24 @@ function GestionAulas() {
                           <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                         </button>
                         )}
-                        {puedeEliminar && (
+                        {puedeEliminar && aula.habilitada && (
                         <button
                           onClick={() => setAulaAEliminar(aula.id)}
                           className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
-                          title="Eliminar"
-                          aria-label="Eliminar"
+                          title="Dar de baja"
+                          aria-label="Dar de baja"
                         >
                           <span className="material-symbols-outlined text-[1.25rem]">delete</span>
+                        </button>
+                        )}
+                        {puedeEditar && !aula.habilitada && (
+                        <button
+                          onClick={() => handleReactivar(aula.id)}
+                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                          title="Reactivar"
+                          aria-label="Reactivar"
+                        >
+                          <span className="material-symbols-outlined text-[1.25rem]">restart_alt</span>
                         </button>
                         )}
                       </div>
@@ -178,11 +219,12 @@ function GestionAulas() {
                   <div className="flex items-center gap-2 flex-wrap">
                   <p className="font-body text-body-sm text-on-surface font-medium">{aula.nombre}</p>
                   <span className="font-body text-xs text-on-surface-variant">{aula.capacidad} estudiantes</span>
+                  {!aula.habilitada && <EstadoBadge estado="Inactivo" />}
                 </div>
                 }
                 acciones={
                   <>
-                    {puedeEditar && (
+                    {puedeEditar && aula.habilitada && (
                   <button
                     onClick={() => abrirModalEdicion(aula)}
                     className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
@@ -192,14 +234,24 @@ function GestionAulas() {
                     <span className="material-symbols-outlined text-[1.25rem]">edit</span>
                   </button>
                   )}
-                  {puedeEliminar && (
+                  {puedeEliminar && aula.habilitada && (
                   <button
                     onClick={() => setAulaAEliminar(aula.id)}
                     className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150"
-                    title="Eliminar"
-                    aria-label="Eliminar"
+                    title="Dar de baja"
+                    aria-label="Dar de baja"
                   >
                     <span className="material-symbols-outlined text-[1.25rem]">delete</span>
+                  </button>
+                  )}
+                  {puedeEditar && !aula.habilitada && (
+                  <button
+                    onClick={() => handleReactivar(aula.id)}
+                    className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
+                    title="Reactivar"
+                    aria-label="Reactivar"
+                  >
+                    <span className="material-symbols-outlined text-[1.25rem]">restart_alt</span>
                   </button>
                   )}
                   </>

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { screen, fireEvent, waitFor } from '@testing-library/react';
+import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { Link, Route, Routes } from 'react-router-dom';
 import SinPermiso from './SinPermiso';
 import Home from './Home';
@@ -181,8 +181,8 @@ describe('Páginas principales', () => {
     });
     expect(toastValue.mostrarToast).toHaveBeenCalledWith(TOAST.AULA_MODIFICADA);
 
-    fireEvent.click(screen.getAllByTitle('Eliminar')[0]);
-    fireEvent.click(screen.getByRole('button', { name: 'Dar de baja' }));
+    fireEvent.click(screen.getAllByTitle('Dar de baja')[0]);
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Dar de baja' }));
 
     await waitFor(() => {
       expect(toastValue.mostrarToast).toHaveBeenCalledWith(TOAST.AULA_ELIMINADA);

@@ -18,6 +18,7 @@ const usuarioOmit = { contrasenia: true } satisfies Prisma.UsuarioOmit;
  */
 const usuarioListadoInclude = {
   personal: true,
+  roles: true,
 } satisfies Prisma.UsuarioInclude;
 
 /**

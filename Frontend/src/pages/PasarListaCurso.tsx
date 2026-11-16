@@ -205,10 +205,9 @@ function PasarListaCurso() {
     // Solo se guarda el registro de hoy de los matriculados accesibles en esta apertura: los
     // inaccesibles ya tienen su asistencia de hoy tomada en otra apertura y no se toca.
     const actuales = asistenciasData ?? [];
-    const dnisAGuardar = matriculadosAccesibles.map(est => est.dni);
+    const guardados: AsistenciaInstitucional[] = [];
 
     try {
-      const guardados: AsistenciaInstitucional[] = [];
       for (const est of matriculadosAccesibles) {
         const registroExistente = actuales.find(a => a.estudianteDni === est.dni && a.fecha === hoy);
         const body = {
@@ -230,14 +229,20 @@ function PasarListaCurso() {
         guardados.push({ ...guardado, estudiante: est });
       }
 
-      setAsistencias(prev => [
-        ...(prev ?? []).filter(a => !(a.fecha === hoy && dnisAGuardar.includes(a.estudianteDni))),
-        ...guardados,
-      ]);
       mostrarToast(TOAST.ASISTENCIA_GUARDADA);
       navigate(-1);
     } catch (e) {
       mostrarError(e instanceof ApiError ? e.message : 'No se pudo guardar la asistencia.');
+    } finally {
+      // Si falló a mitad de camino, lo ya guardado queda reflejado en el estado para que un
+      // reintento haga PUT sobre esas filas y no vuelva a intentar crearlas.
+      if (guardados.length > 0) {
+        const dnisGuardados = guardados.map(g => g.estudianteDni);
+        setAsistencias(prev => [
+          ...(prev ?? []).filter(a => !(a.fecha === hoy && dnisGuardados.includes(a.estudianteDni))),
+          ...guardados,
+        ]);
+      }
     }
   };
 
