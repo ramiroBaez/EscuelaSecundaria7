@@ -5,12 +5,8 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/index.js",
-    "docker:start": "prisma migrate deploy && node dist/index.js",
-    "postinstall": "prisma generate",
-    "typecheck": "prisma generate && tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest",
-    "test:db": "vitest run --config vitest.config.db.mts"
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.9.1",
