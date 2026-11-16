@@ -46,7 +46,7 @@ function InscriptosMesaExamen() {
   const esCicloActualEfectivo = mesa !== undefined && mesa.cicloLectivoId === cicloLectivoActual(ciclos)?.id;
   const cicloDeLaMesa = ciclos.find(c => c.id === mesa?.cicloLectivoId);
 
-  const egresados = estudiantes.filter(e => e.estado === 'Egresado');
+  const egresados = estudiantes.filter(e => e.activo && e.estado === 'Egresado');
   const egresadosDisponibles = egresados.filter(e => !inscriptosMesa.some(i => i.estudianteDni === e.dni));
 
   const nombreMateria = (materiaId: number) => materias.find(m => m.id === materiaId)?.nombre ?? '—';
@@ -153,6 +153,7 @@ function InscriptosMesaExamen() {
   }
 
   const cupoLleno = inscriptosMesa.length >= mesa.cupo;
+  const mesaVencida = hoyISO() > mesa.fecha;
 
   // Cantidad de veces que el estudiante se inscribió a una mesa final de esta materia, sin
   // importar el docente o la fecha de esa mesa (incluye esta inscripción).
@@ -188,10 +189,12 @@ function InscriptosMesaExamen() {
             {puedeCrear && (
               <button
                 onClick={abrirModalNuevo}
-                disabled={cupoLleno || !esCicloActualEfectivo}
+                disabled={cupoLleno || !esCicloActualEfectivo || mesaVencida}
                 title={
                   !esCicloActualEfectivo
                     ? 'No se pueden inscribir egresados en un ciclo lectivo que no es el actual'
+                    : mesaVencida
+                    ? 'No se pueden inscribir egresados después de la fecha de la mesa'
                     : cupoLleno
                     ? 'El cupo de la mesa está completo'
                     : undefined
@@ -269,8 +272,14 @@ function InscriptosMesaExamen() {
                           {puedeEliminar && (
                           <button aria-label="Eliminar"
                             onClick={() => setInscripcionAEliminar(inscripcion.id)}
-                            disabled={!esCicloActualEfectivo}
-                            title={esCicloActualEfectivo ? 'Eliminar inscripción' : 'No se puede eliminar: ciclo lectivo histórico'}
+                            disabled={!esCicloActualEfectivo || mesaVencida}
+                            title={
+                              !esCicloActualEfectivo
+                                ? 'No se puede eliminar: ciclo lectivo histórico'
+                                : mesaVencida
+                                ? 'No se puede eliminar la inscripción después de la fecha de la mesa'
+                                : 'Eliminar inscripción'
+                            }
                             className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
                           >
                             <span className="material-symbols-outlined text-[1.25rem]">delete</span>
@@ -321,8 +330,14 @@ function InscriptosMesaExamen() {
                       {puedeEliminar && (
                       <button aria-label="Eliminar"
                         onClick={() => setInscripcionAEliminar(inscripcion.id)}
-                        disabled={!esCicloActualEfectivo}
-                        title={esCicloActualEfectivo ? 'Eliminar inscripción' : 'No se puede eliminar: ciclo lectivo histórico'}
+                        disabled={!esCicloActualEfectivo || mesaVencida}
+                        title={
+                          !esCicloActualEfectivo
+                            ? 'No se puede eliminar: ciclo lectivo histórico'
+                            : mesaVencida
+                            ? 'No se puede eliminar la inscripción después de la fecha de la mesa'
+                            : 'Eliminar inscripción'
+                        }
                         className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
                       >
                         <span className="material-symbols-outlined text-[1.25rem]">delete</span>

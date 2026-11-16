@@ -52,6 +52,10 @@ export function useMesaExamenModal() {
   const validarForm = (
     esDocenteDisponible: (personalId: string, fecha: string) => boolean,
     ciclo?: { fechaIni: string; fechaFin: string },
+    opciones?: {
+      inscriptosActuales?: number;
+      mesasExistentes?: Pick<MesasDeExamen, 'id' | 'personalId' | 'fecha' | 'hora'>[];
+    },
   ): boolean => {
     const resultado = mesaExamenSchema.safeParse(form);
     if (!resultado.success) {
@@ -70,8 +74,30 @@ export function useMesaExamenModal() {
       return false;
     }
 
+    if (
+      modoEdicion
+      && opciones?.inscriptosActuales !== undefined
+      && Number(form.cupo) < opciones.inscriptosActuales
+    ) {
+      setErrores({
+        cupo: `El cupo no puede ser menor a la cantidad de inscriptos (${opciones.inscriptosActuales})`,
+      });
+      return false;
+    }
+
     if (!esDocenteDisponible(form.personalId, form.fecha)) {
       setErrores({ personalId: 'El docente elegido debe tener cargo de Profesor' });
+      return false;
+    }
+
+    const tieneOtraMesa = opciones?.mesasExistentes?.some(
+      m => m.id !== idEditando
+        && m.personalId === Number(form.personalId)
+        && m.fecha === form.fecha
+        && m.hora === form.hora,
+    );
+    if (tieneOtraMesa) {
+      setErrores({ personalId: 'El docente ya tiene otra mesa de examen en esa fecha y hora' });
       return false;
     }
 

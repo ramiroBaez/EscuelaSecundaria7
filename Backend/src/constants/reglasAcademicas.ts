@@ -27,3 +27,6 @@ export const MAXIMO_INSCRIPCIONES_POR_CICLO = 12;
 
 /** RN-01: máximo de intensificaciones de un estudiante por ciclo lectivo. */
 export const MAXIMO_INTENSIFICACIONES_POR_CICLO = 4;
+
+/** RN-16: máximo de materias previas en la misma fecha de mesa de examen. */
+export const MAXIMO_PREVIAS_MISMA_FECHA_MESA = 3;

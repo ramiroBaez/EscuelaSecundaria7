@@ -7,6 +7,7 @@ import { useMesaExamenModal } from './useMesaExamenModal';
 import { usePeriodoCargaModal } from './usePeriodoCargaModal';
 import { useUsuarioModal } from './useUsuarioModal';
 import type { InscripcionMesa } from '../types/InscripcionMesa';
+import type { MesasDeExamen } from '../types/MesasDeExamen';
 import type { PeriodoCarga } from '../types/PeriodoCarga';
 import type { Personal } from '../types/Personal';
 import type { Usuario } from '../types/Usuario';
@@ -51,7 +52,7 @@ describe('Hooks de modal Académicos y de Usuarios', () => {
     expect(result.current.errorSinBloques).toBe('La cursada debe tener al menos un bloque horario asociado');
   });
 
-  it('usePeriodoCargaModal rechaza superposición de fechas con períodos existentes', () => {
+  it('usePeriodoCargaModal permite superposición de distinto tipo y rechaza mismo tipo', () => {
     const { result } = renderHook(() => usePeriodoCargaModal());
     const existentes = [
       {
@@ -66,16 +67,82 @@ describe('Hooks de modal Académicos y de Usuarios', () => {
 
     act(() => result.current.abrirModalNuevo());
     act(() => {
-      result.current.handleChange(ev('descripcion', 'Solapado'));
-      result.current.handleChange(ev('tipo', 'Valorativa'));
+      result.current.handleChange(ev('descripcion', 'Intensificación'));
+      result.current.handleChange(ev('tipo', 'Intensificacion'));
       result.current.handleChange(ev('fechaIni', '2026-05-15'));
       result.current.handleChange(ev('fechaFin', '2026-06-30'));
     });
 
-    let ok = true;
+    let ok = false;
+    act(() => { ok = result.current.validarForm(existentes); });
+    expect(ok).toBe(true);
+
+    act(() => {
+      result.current.handleChange(ev('tipo', 'Numerica'));
+    });
     act(() => { ok = result.current.validarForm(existentes); });
     expect(ok).toBe(false);
-    expect(result.current.errores.fechaIni).toBe('Se superpone con otro período de carga existente');
+    expect(result.current.errores.fechaIni).toBe('Se superpone con otro período de carga del mismo tipo');
+  });
+
+  it('useMesaExamenModal valida cupo >= inscriptos en edición y no superposición del docente', () => {
+    const { result } = renderHook(() => useMesaExamenModal());
+    const mesasExistentes = [
+      { id: 5, personalId: 3, fecha: '2026-07-10', hora: '09:00' },
+    ];
+
+    act(() => result.current.abrirModalNuevo());
+    act(() => {
+      result.current.handleChange(ev('fecha', '2026-07-10'));
+      result.current.handleChange(ev('hora', '09:00'));
+      result.current.handleChange(ev('cupo', '10'));
+      result.current.handleChange(ev('cursoId', '1'));
+      result.current.handleChange(ev('materiaId', '2'));
+      result.current.handleChange(ev('personalId', '3'));
+    });
+
+    let ok = true;
+    act(() => {
+      ok = result.current.validarForm(() => true, undefined, { mesasExistentes });
+    });
+    expect(ok).toBe(false);
+    expect(result.current.errores.personalId).toBe('El docente ya tiene otra mesa de examen en esa fecha y hora');
+
+    act(() => {
+      result.current.handleChange(ev('hora', '11:00'));
+    });
+    act(() => {
+      ok = result.current.validarForm(() => true, undefined, { mesasExistentes });
+    });
+    expect(ok).toBe(true);
+
+    act(() => {
+      result.current.abrirModalEdicion({
+        id: 5,
+        fecha: '2026-07-10',
+        hora: '09:00',
+        cupo: 10,
+        cicloLectivoId: 3,
+        materiaId: 2,
+        personalId: 3,
+      } as unknown as MesasDeExamen);
+    });
+    act(() => {
+      result.current.handleChange(ev('cupo', '4'));
+    });
+    act(() => {
+      ok = result.current.validarForm(() => true, undefined, { inscriptosActuales: 6, mesasExistentes });
+    });
+    expect(ok).toBe(false);
+    expect(result.current.errores.cupo).toBe('El cupo no puede ser menor a la cantidad de inscriptos (6)');
+
+    act(() => {
+      result.current.handleChange(ev('cupo', '6'));
+    });
+    act(() => {
+      ok = result.current.validarForm(() => true, undefined, { inscriptosActuales: 6, mesasExistentes });
+    });
+    expect(ok).toBe(true);
   });
 
   it('useMesaExamenModal valida disponibilidad de cargo Profesor con el callback recibido', () => {

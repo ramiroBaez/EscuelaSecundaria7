@@ -250,7 +250,9 @@ const RECURSOS: RecursoConfig[] = [
       asistio: false,
     },
     preparar: () => {
-      m("mesasDeExamen", "findUnique").mockResolvedValue({ id: 1, fecha: "2026-12-10", cupo: 20 });
+      m("mesasDeExamen", "findUnique").mockResolvedValue({ id: 1, materiaId: 1, fecha: "2999-12-10", cupo: 20 });
+      m("estudiante", "findUnique").mockResolvedValue({ dni: 45678901, activo: true, estado: "Egresado" });
+      m("inscripcion", "findMany").mockResolvedValue([{ estado: "Desaprobado", cursada: { materiaId: 1 } }]);
       m("inscripcionMesa", "count").mockResolvedValue(0);
       m("inscripcionMesa", "findUnique").mockResolvedValue({
         id: 1,
@@ -290,6 +292,18 @@ const RECURSOS: RecursoConfig[] = [
       hora: "09:00",
       cupo: 20,
     },
+    preparar: () => {
+      m("mesasDeExamen", "findUnique").mockResolvedValue({
+        id: 1,
+        materiaId: 1,
+        personalId: 1,
+        cicloLectivoId: 1,
+        fecha: "2026-12-10",
+        hora: "09:00",
+        cupo: 20,
+      });
+      m("inscripcionMesa", "count").mockResolvedValue(0);
+    },
   },
   {
     ruta: "/api/orientaciones",
@@ -307,6 +321,15 @@ const RECURSOS: RecursoConfig[] = [
       tipo: "Numerica",
       cicloLectivoId: 1,
     },
+    preparar: () =>
+      m("periodoCarga", "findUnique").mockResolvedValue({
+        id: 1,
+        descripcion: "Primer trimestre",
+        fechaIni: "2026-03-01",
+        fechaFin: "2026-05-31",
+        tipo: "Numerica",
+        cicloLectivoId: 1,
+      }),
   },
   {
     ruta: "/api/permisos",
