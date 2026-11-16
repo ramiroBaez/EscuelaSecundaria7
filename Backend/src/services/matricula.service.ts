@@ -3,6 +3,7 @@ import { prisma } from "../config/prisma";
 import { ALCANCE_TOTAL, filtroCurso, filtroEstudianteDni, type Alcance } from "./alcance.service";
 import { NoEncontradoError } from "../errors/app.error";
 import { Matricula } from "../types/matricula.types";
+import { hoyISO } from "../utils/fechas";
 
 /**
  * Relaciones cargadas en el LISTADO general (getAll):
@@ -95,4 +96,49 @@ export async function update(
 export async function remove(id: number, alcance: Alcance = ALCANCE_TOTAL): Promise<Matricula> {
   await asegurarEnAlcance(id, alcance);
   return prisma.matricula.delete({ where: { id } });
+}
+
+/**
+ * Mantiene la matrícula del ciclo actual de un estudiante (RN-14): el curso base es el más
+ * alto (mayor nivel) entre las cursadas del ciclo a las que está inscripto (sin contar las
+ * inscripciones dadas de baja). Si el curso no cambió, la matrícula se conserva con su fecha;
+ * si cambió, pasa al nuevo; y si ya no queda ninguna inscripción vigente, se elimina.
+ * Se llama dentro de la misma transacción que crea, da de baja o borra la inscripción.
+ */
+export async function recalcularMatricula(
+  estudianteDni: number,
+  db: Pick<typeof prisma, "cicloLectivo" | "inscripcion" | "matricula"> = prisma,
+): Promise<void> {
+  const ciclo = await db.cicloLectivo.findFirst({ where: { actual: true }, select: { id: true } });
+  if (!ciclo) return;
+
+  const inscripciones = await db.inscripcion.findMany({
+    where: { estudianteDni, estado: { not: "Discontinuo" }, cursada: { cicloLectivoId: ciclo.id } },
+    select: { cursada: { select: { cursoId: true, curso: { select: { nivel: true } } } } },
+  });
+
+  const matricula = await db.matricula.findFirst({
+    where: { estudianteDni, cicloLectivoId: ciclo.id },
+  });
+
+  if (inscripciones.length === 0) {
+    if (matricula) await db.matricula.delete({ where: { id: matricula.id } });
+    return;
+  }
+
+  const cursoMasAlto = inscripciones.reduce((max, { cursada }) =>
+    cursada.curso.nivel > max.curso.nivel ? cursada : max, inscripciones[0].cursada);
+
+  if (matricula?.cursoId === cursoMasAlto.cursoId) return;
+
+  if (matricula) {
+    await db.matricula.update({
+      where: { id: matricula.id },
+      data: { cursoId: cursoMasAlto.cursoId, fecha: hoyISO() },
+    });
+  } else {
+    await db.matricula.create({
+      data: { estudianteDni, cursoId: cursoMasAlto.cursoId, cicloLectivoId: ciclo.id, fecha: hoyISO() },
+    });
+  }
 }

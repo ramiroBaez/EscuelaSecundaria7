@@ -39,6 +39,20 @@ const periodoAbierto = (tipo: string) => ({
   fechaFin: "2999-12-31",
 });
 
+/** Inscripción Regular de un estudiante activo, con lo que leen las reglas de las cargas y el rendimiento. */
+const inscripcionParaCarga = (extra: Record<string, unknown> = {}) => ({
+  id: 1,
+  tipo: "Normal",
+  estado: "Regular",
+  estudiante: { activo: true },
+  cursada: { id: 1, cicloLectivoId: 1, cantidadClases: 0 },
+  cursadaIntensificacion: null,
+  cargasNumericas: [],
+  cargasValorativas: [],
+  cargasIntensificacion: [],
+  ...extra,
+});
+
 const RECURSOS: RecursoConfig[] = [
   {
     ruta: "/api/asignaciones-horarias",
@@ -80,7 +94,8 @@ const RECURSOS: RecursoConfig[] = [
     usaFindFirstEnGetById: true,
     preparar: () => {
       m("periodoCarga", "findUnique").mockResolvedValue(periodoAbierto("Intensificacion"));
-      m("inscripcion", "findUnique").mockResolvedValue({ id: 1, cursada: { id: 1, cicloLectivoId: 1 }, cursadaIntensificacion: { id: 2, cicloLectivoId: 1 } });
+      m("inscripcion", "findUnique").mockResolvedValue(inscripcionParaCarga({ cursadaIntensificacion: { id: 2, cicloLectivoId: 1 } }));
+      m("cargaIntensificacion", "findUniqueOrThrow").mockResolvedValue({ id: 1, inscripcionId: 1, periodoCargaId: 1 });
     },
   },
   {
@@ -90,7 +105,8 @@ const RECURSOS: RecursoConfig[] = [
     usaFindFirstEnGetById: true,
     preparar: () => {
       m("periodoCarga", "findUnique").mockResolvedValue(periodoAbierto("Numerica"));
-      m("inscripcion", "findUnique").mockResolvedValue({ id: 1, cursada: { id: 1, cicloLectivoId: 1 }, cursadaIntensificacion: null });
+      m("inscripcion", "findUnique").mockResolvedValue(inscripcionParaCarga());
+      m("cargaNumerica", "findUniqueOrThrow").mockResolvedValue({ id: 1, inscripcionId: 1, periodoCargaId: 1, inasistencias: 0 });
     },
   },
   {
@@ -100,7 +116,8 @@ const RECURSOS: RecursoConfig[] = [
     usaFindFirstEnGetById: true,
     preparar: () => {
       m("periodoCarga", "findUnique").mockResolvedValue(periodoAbierto("Valorativa"));
-      m("inscripcion", "findUnique").mockResolvedValue({ id: 1, cursada: { id: 1, cicloLectivoId: 1 }, cursadaIntensificacion: null });
+      m("inscripcion", "findUnique").mockResolvedValue(inscripcionParaCarga());
+      m("cargaValorativa", "findUniqueOrThrow").mockResolvedValue({ id: 1, inscripcionId: 1, periodoCargaId: 1, inasistencias: 0 });
     },
   },
   {
@@ -197,14 +214,30 @@ const RECURSOS: RecursoConfig[] = [
       estudianteDni: 45678901,
       cursadaId: 1,
       tipo: "Normal",
-      estado: "Regular",
       fecha: "2026-03-10",
     },
     usaFindFirstEnGetById: true,
     preparar: () => {
       m("estudiante", "findUnique").mockResolvedValue({ dni: 45678901, activo: true, estado: "Regular" });
-      m("cursada", "findUnique").mockResolvedValue({ id: 1, cicloLectivoId: 1 });
+      m("cursada", "findUnique").mockResolvedValue({
+        id: 1,
+        cicloLectivoId: 1,
+        materiaId: 1,
+        aula: { capacidad: 30 },
+        bloquesHorarios: [],
+      });
       m("matricula", "findFirst").mockResolvedValue({ id: 1 });
+      m("inscripcion", "findUniqueOrThrow").mockResolvedValue({
+        id: 1,
+        estudianteDni: 45678901,
+        cursadaId: 1,
+        tipo: "Normal",
+        estado: "Regular",
+        fecha: "2026-03-10",
+        notaFinal: null,
+        cursadaIntensificacionId: null,
+        _count: { cargasNumericas: 0, cargasValorativas: 0, cargasIntensificacion: 0 },
+      });
     },
   },
   {

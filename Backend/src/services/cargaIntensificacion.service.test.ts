@@ -64,9 +64,16 @@ describe("cargaIntensificacion.service", () => {
     } as never);
     vi.mocked(prisma.inscripcion.findUnique).mockResolvedValue({
       id: 1,
-      cursada: { id: 10, cicloLectivoId: 3 },
+      tipo: "Intensifica",
+      estado: "Regular",
+      estudiante: { activo: true },
+      cursada: { id: 10, cicloLectivoId: 3, cantidadClases: 0 },
       cursadaIntensificacion: { id: 30, cicloLectivoId: 3 },
+      cargasNumericas: [],
+      cargasValorativas: [],
+      cargasIntensificacion: [],
     } as never);
+    vi.mocked(prisma.cargaIntensificacion.findUniqueOrThrow).mockResolvedValue({ id: 5, inscripcionId: 1, periodoCargaId: 2 } as never);
 
     await service.create({
       inscripcionId: 1,

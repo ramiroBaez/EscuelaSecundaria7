@@ -864,15 +864,31 @@ Content-Type: application/json
   "cantidadClases": 10
 }
 
-### [EXITO] Nota final (y estado) de una inscripción de su cursada (200)
+### [EXITO] Nota final de una inscripción de su cursada (200). El estado lo calcula el back: 7 aprueba (4 si Intensifica)
 PATCH {{baseURL}}/api/inscripciones/1/nota-final
 Authorization: Bearer {{tokenDocente}}
 Content-Type: application/json
 
 {
-  "notaFinal": 8,
-  "estado": "Aprobada"
+  "notaFinal": 8
 }
+
+### [ERROR 409] Nota final sin los requisitos (oyente, menos de 75% de asistencia, TED, numérica menor a 7 o sin cargas)
+PATCH {{baseURL}}/api/inscripciones/1/nota-final
+Authorization: Bearer {{tokenDocente}}
+Content-Type: application/json
+
+{
+  "notaFinal": 8
+}
+
+### [EXITO] Baja de la inscripción: pasa a Discontinuo (200). 409 si ya está Aprobada o Desaprobada
+PATCH {{baseURL}}/api/inscripciones/1
+Authorization: Bearer {{tokenDirectivo}}
+
+### [EXITO] Reincorporar una inscripción Discontinua: vuelve a Regular (200)
+PATCH {{baseURL}}/api/inscripciones/1/reincorporar
+Authorization: Bearer {{tokenDirectivo}}
 
 ### [ERROR 400] Nota final fuera de rango
 PATCH {{baseURL}}/api/inscripciones/1/nota-final
@@ -1004,7 +1020,10 @@ Content-Type: application/json
 #                         REGLAS DE NEGOCIO (409 / 400)
 ###############################################################################
 
-### [ERROR 409 — @unique] Inscribir dos veces al mismo estudiante en la misma cursada
+### [ERROR 409] Inscribir dos veces al mismo estudiante en la misma cursada
+# Otras reglas del alta (409): cupo del aula, máximo de 12 inscripciones y 4 intensificaciones por ciclo,
+# horario superpuesto con una cursada regular, materia ya aprobada, y Recupera/Intensifica sin materia pendiente.
+# El estado y la nota final no se piden: toda inscripción nace Regular.
 POST {{baseURL}}/api/inscripciones
 Authorization: Bearer {{tokenAdmin}}
 Content-Type: application/json
@@ -1013,7 +1032,6 @@ Content-Type: application/json
   "estudianteDni": 43935217,
   "cursadaId": 1,
   "tipo": "Normal",
-  "estado": "Regular",
   "fecha": "2026-03-10"
 }
 
@@ -1027,7 +1045,6 @@ Content-Type: application/json
   "cursadaId": 2,
   "tipo": "Intensifica",
   "cursadaIntensificacionId": 2,
-  "estado": "Regular",
   "fecha": "2026-03-10"
 }
 

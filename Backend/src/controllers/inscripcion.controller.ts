@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import * as inscripcionService from "../services/inscripcion.service";
 import { alcanceDe } from "../services/alcance.service";
+import { puedeCorregirFueraDeTermino } from "../services/cargaReglas.service";
 
 // Este recurso esta ACOTADO POR FILA: ademas del permiso que verifica
 // `authorize` en el router, el service filtra por el alcance del usuario
@@ -28,21 +29,34 @@ export async function create(req: Request, res: Response) {
 export async function update(req: Request, res: Response) {
   const id = Number(req.params.id);
   const alcance = await alcanceDe(req.usuario);
-  const actualizado = await inscripcionService.update(id, req.body, alcance);
+  const actualizado = await inscripcionService.update(id, req.body, alcance, {
+    puedeCorregir: puedeCorregirFueraDeTermino(req.usuario),
+  });
   return res.status(200).json(actualizado);
 }
 
-/** PATCH /:id/nota-final -> actualiza solo la nota final (Admin y Docente). */
+/** PATCH /:id/nota-final -> carga la nota final; el estado lo calcula el back (Admin y Docente). */
 export async function actualizarNotaFinal(req: Request, res: Response) {
   const id = Number(req.params.id);
   const alcance = await alcanceDe(req.usuario);
-  const actualizada = await inscripcionService.actualizarNotaFinal(
-    id,
-    req.body.notaFinal,
-    alcance,
-    req.body.estado,
-  );
+  const actualizada = await inscripcionService.registrarNotaFinal(id, req.body.notaFinal, alcance, {
+    puedeCorregir: puedeCorregirFueraDeTermino(req.usuario),
+  });
   return res.status(200).json(actualizada);
+}
+
+/** PATCH /:id -> baja lógica: la inscripción pasa a Discontinuo (HU-053). */
+export async function darDeBaja(req: Request, res: Response) {
+  const id = Number(req.params.id);
+  const alcance = await alcanceDe(req.usuario);
+  return res.status(200).json(await inscripcionService.darDeBaja(id, alcance));
+}
+
+/** PATCH /:id/reincorporar -> Discontinuo vuelve a Regular (HU-055). */
+export async function reincorporar(req: Request, res: Response) {
+  const id = Number(req.params.id);
+  const alcance = await alcanceDe(req.usuario);
+  return res.status(200).json(await inscripcionService.reincorporar(id, alcance));
 }
 
 export async function remove(req: Request, res: Response) {
