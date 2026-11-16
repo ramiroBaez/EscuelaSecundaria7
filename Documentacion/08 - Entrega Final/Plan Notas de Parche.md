@@ -11,7 +11,7 @@
 | 3 — Estados del estudiante | PN-18 a PN-20 hechos (back y front). Salvedades: Egresado es definitivo (no se recalcula hacia atrás, así no se pisan los egresados del seed); la baja del estudiante pasa a Discontinuo sus inscripciones Regular **y Libre**. |
 | 4 — Mesas y períodos | hecho (PN-21 a PN-23 back y front) |
 | 5 — Acciones faltantes | hecho (PN-24 a PN-30) |
-| 6 — Tests y documentación | pendiente (ya hay tests de `Desplegable`, `TarjetaMobile`, preferencias y login/logout) |
+| 6 — Tests y documentación | hecho (matriz de permisos con preferencias, tests DB de regularidad y estados, tests front de oyente/nota final, `Dominio.md` y `api.http`; `Plan Entrega Final.md` no existe en el repo) |
 
 ### Traspaso (para quien siga con las etapas 4 a 6)
 

@@ -141,11 +141,22 @@ Son cosas del sistema, no del dominio. Por eso no aparecen en el diagrama.
 
 ### Restricciones únicas y reglas validadas por el backend
 - Únicas en la base (migración `restricciones_unicas`): `Inscripcion(estudianteDni, cursadaId)`, las tres cargas `(inscripcionId, periodoCargaId)`, `AsistenciaInstitucional(estudianteDni, fecha)`, `InscripcionMesa(mesaId, estudianteDni)`, `Cursada(cursoId, materiaId, cicloLectivoId)`, `Personal.dni` y un índice parcial que garantiza **un único ciclo `actual`**.
-- **Cargas**: el período tiene que ser del mismo tipo que la carga y del ciclo de la cursada (en una intensificación, el de la cursada donde se intensifica); al crearla, hoy tiene que estar dentro de las fechas del período.
-- **Inscripción**: el estudiante tiene que estar activo, no ser Egresado ni Desertor y estar matriculado en el ciclo. `Intensifica` si y solo si tiene `cursadaIntensificacionId`, distinta de `cursadaId`.
-- **Inscripción a mesa**: respeta el cupo, la fecha de inscripción no supera la de la mesa y la nota solo se carga si asistió.
-- **Cursada**: materia del mismo nivel que el curso, curso y materia activos y aula habilitada.
+- **Cargas**: el período tiene que ser del mismo tipo que la carga y del ciclo de la cursada (en una intensificación, el de la cursada donde se intensifica); al crearla, hoy tiene que estar dentro de las fechas del período. El Docente solo edita con el período abierto (la conducción y el Administrador pueden corregir fuera de término). Los `Oyente` no tienen calificaciones; solo se cargan inscripciones `Regular` o `Libre` de estudiantes activos y con `inasistencias ≤ cantidadClases`.
+- **Regularidad de inscripción**: si la asistencia baja del 75% (al guardar cargas o cambiar `cantidadClases`), la inscripción pasa automáticamente a `Libre`; si vuelve a ≥ 75%, vuelve a `Regular` (solo aplica a `Regular` y `Libre`).
+- **Nota final y transiciones de inscripción**: `notaFinal` (1–10) exige inscripción `Regular`, no `Oyente`, ≥ 75% de asistencia, ninguna valorativa en `TED`, todas las numéricas ≥ 7 (o carga de intensificación ≥ 4 si es `Intensifica`) y al menos una carga. El backend calcula `Aprobada`/`Desaprobado` según el umbral (7, o 4 en `Intensifica`); el Docente no puede pisar una nota final ya cargada. La baja (`PATCH /inscripciones/:id`) pasa a `Discontinuo` (bloqueada si `Aprobada` o `Desaprobado`), la reincorporación (`PATCH /inscripciones/:id/reincorporar`) vuelve a `Regular`, y el `DELETE` definitivo exige que no tenga cargas ni nota final.
+- **Inscripción a cursada**: el estudiante tiene que estar activo, no ser `Egresado` ni `Desertor` y estar matriculado en el ciclo. `Intensifica` si y solo si tiene `cursadaIntensificacionId`, distinta de `cursadaId`. Valida cupo del aula (solo vigentes, sin `Oyente`, `Discontinuo` ni `Aprobada`), máximo 12 inscripciones y 4 intensificaciones por ciclo, sin superposición horaria con otra cursada regular, materia no aprobada previamente, y `Recupera`/`Intensifica` solo con materia pendiente/desaprobada. Al crear, dar de baja o borrar, recalcula la matrícula del curso base en la misma transacción.
+- **Mesas de examen e inscripción a mesa**: solo `Egresado` activos que adeuden la materia, máximo 3 previas en la misma fecha de mesa, respeta el cupo, la fecha de inscripción no supera la de la mesa, no se puede dar de baja después de la fecha de la mesa y la nota solo se carga si asistió. Con nota ≥ 4, la inscripción adeudada pasa a `Aprobada` con esa nota final. Al editar una mesa, el cupo no puede quedar por debajo de los inscriptos y un docente no puede estar en dos mesas en la misma fecha y hora.
+- **Períodos de carga**: solo se rechaza la superposición de fechas entre períodos del mismo tipo y ciclo.
+- **Cursada**: materia del mismo nivel que el curso, curso y materia activos y aula habilitada. `PATCH cantidad-clases` rechaza valores menores a las inasistencias ya cargadas y cursadas de ciclos históricos.
 - El ciclo lectivo actual no se puede borrar.
+
+### Estados automáticos del estudiante
+- El cliente no envía `estado` al crear ni al editar un estudiante: el backend lo calcula automáticamente con prioridad `Egresado > Desertor > Libre > Regular`.
+  - **Libre**: más de 28 faltas institucionales no justificadas en el ciclo actual (`FaltaCompleta` = 1, `MediaFalta` = 0,5); vuelve solo a `Regular` si baja a ≤ 28.
+  - **Egresado**: estuvo matriculado en 6° año en un ciclo ya cerrado (definitivo; el certificado indica `adeudaMaterias`).
+  - **Desertor**: estuvo matriculado en el ciclo anterior, no tiene matrícula en el actual y no egresó; vuelve a `Regular` al matricularse en el ciclo actual.
+- Se recalcula al guardar/borrar asistencias institucionales, al crear/editar/borrar matrículas, al marcar un ciclo como actual y al arrancar la API.
+- Al dar de baja lógica a un estudiante (`PATCH /estudiantes/:id`), sus inscripciones `Regular` y `Libre` pasan a `Discontinuo` en la misma transacción.
 
 ### Fuera del dominio: autorización
 - **Permiso** y la relación **Rol — Permiso** son restricciones de rutas y de lo que se muestra en pantalla, no conceptos del dominio. Están en `Backend/src/constants/permisos.ts` y `roles.ts` y en la tabla `Permiso`. Ver `Documentacion/06 - Matriz de Permisos`.

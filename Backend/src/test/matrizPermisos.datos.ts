@@ -37,6 +37,7 @@ export type MetodoHttp = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 /** [endpoint, permisos por rol en el orden de ROLES_MATRIZ (✅ = permitido, ❌ = 403)]. */
 export const MATRIZ: ReadonlyArray<readonly [string, string]> = [
   ["GET /api/asignaciones-horarias", "✅✅✅✅✅❌✅✅"],
+  ["PUT /api/auth/yo/preferencias", "✅✅✅✅✅✅✅✅"],
   ["GET /api/asignaciones-horarias/:id", "✅✅✅✅✅❌✅✅"],
   ["POST /api/asignaciones-horarias", "✅✅✅✅✅❌❌❌"],
   ["PUT /api/asignaciones-horarias/:id", "✅✅✅✅✅❌❌❌"],
