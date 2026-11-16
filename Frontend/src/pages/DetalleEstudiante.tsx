@@ -273,6 +273,11 @@ function DetalleEstudiante() {
       });
   };
 
+  // La baja del estudiante pasa a Discontinuo sus inscripciones vigentes (Regular o Libre).
+  const vigentesDelEstudiante = (inscripcionesData ?? []).filter(
+    i => i.estudianteDni === estudiante.dni && (i.estado === 'Regular' || i.estado === 'Libre'),
+  ).length;
+
   // Baja, reincorporación y borrado de una inscripción: el back valida y recalcula la matrícula.
   const actualizarInscripcion = (actualizada: Inscripcion) => {
     setInscripciones(prev => (prev ?? []).map(i => i.id === actualizada.id ? { ...i, ...actualizada } : i));
@@ -625,6 +630,7 @@ function DetalleEstudiante() {
       {modalAbierto && (
         <EstudianteModal
           modoEdicion={true}
+          estado={estudiante.estado}
           form={form}
           errores={errores}
           erroresContactos={erroresContactos}
@@ -641,7 +647,10 @@ function DetalleEstudiante() {
       {confirmEliminar && (
         <ConfirmEliminar
           titulo="Dar de baja Estudiante"
-          mensaje="¿Estás seguro de que querés dar de baja a este estudiante? Dejará de aparecer en los listados, pero se conserva su historial."
+          mensaje={`¿Estás seguro de que querés dar de baja a este estudiante? Dejará de aparecer en los listados, pero se conserva su historial.${
+            vigentesDelEstudiante > 0
+              ? ` Sus ${vigentesDelEstudiante} ${vigentesDelEstudiante === 1 ? 'inscripción vigente pasará' : 'inscripciones vigentes pasarán'} a Discontinuo.`
+              : ''}`}
           textoConfirmar="Dar de baja"
           onConfirmar={async () => {
             try {

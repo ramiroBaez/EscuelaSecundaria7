@@ -8,7 +8,7 @@
 |---|---|
 | 1 — Interfaz | PN-01 a PN-05 hechos. Salvedad PN-04: siguen con su propio markup las tarjetas con estados especiales (mesas, períodos, pasar lista, intensificaciones y los dos modales de selección). |
 | 2 — Reglas de inscripción y notas | PN-06 a PN-17 hechos (back y front). Salvedades: en PN-16 no se descuenta el cupo de intensificación dentro del lote (el cupo del aula sí cuenta solo vigentes y excluye oyentes); `recalcularMatricula` excluye las inscripciones Discontinuas. |
-| 3 — Estados del estudiante | pendiente |
+| 3 — Estados del estudiante | PN-18 a PN-20 hechos (back y front). Salvedades: Egresado es definitivo (no se recalcula hacia atrás, así no se pisan los egresados del seed); la baja del estudiante pasa a Discontinuo sus inscripciones Regular **y Libre**. |
 | 4 — Mesas y períodos | pendiente |
 | 5 — Acciones faltantes | pendiente |
 | 6 — Tests y documentación | pendiente (ya hay tests de `Desplegable`, `TarjetaMobile`, preferencias y login/logout) |
