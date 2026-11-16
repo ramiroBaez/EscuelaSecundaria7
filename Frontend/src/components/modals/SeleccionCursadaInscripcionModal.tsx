@@ -6,6 +6,7 @@ import SelectTipoInscripcion from '../elements/SelectTipoInscripcion';
 import SeleccionCursadaIntensificacionModal from './SeleccionCursadaIntensificacionModal';
 import type { CursadaOpcion } from '../../types/Cursada';
 import { Buscador } from '../elements/Buscador';
+import TarjetaMobile from '../elements/TarjetaMobile';
 
 export interface CursadaSugerida {
   id: number;
@@ -285,12 +286,11 @@ function SeleccionCursadaInscripcionModal({
                   const otraActiva = activa !== null && !esActiva;
                   const notas = notasDe(cursada, soloOyente);
                   return (
-                    <div
+                    <TarjetaMobile
                       key={cursada.id}
-                      className={`bg-background rounded-xl border border-outline-variant shadow-sm p-4 flex flex-col gap-3 ${motivo ? 'opacity-50' : otraActiva ? 'opacity-50' : ''}`}
-                    >
-                      <div className="flex items-start justify-between gap-3 flex-wrap">
-                        <div>
+                      className={motivo || otraActiva ? 'opacity-50' : ''}
+                      info={
+                        <>
                           <p className="font-body text-body-sm text-on-surface font-medium">{cursada.materiaNombre} · {cursada.cursoNombre}</p>
                           <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
                             <span className={`w-fit px-2.5 py-1 rounded-full font-label text-xs font-medium ${
@@ -308,25 +308,26 @@ function SeleccionCursadaInscripcionModal({
                           {!motivo && notas.map(nota => (
                             <p key={nota} className="font-body text-xs text-on-surface-variant mt-1.5">{nota}</p>
                           ))}
-                        </div>
-                        {!motivo && !esActiva && (
-                          <button
-                            onClick={() => activarInscripcion(cursada.id)}
-                            disabled={otraActiva}
-                            className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150 shrink-0 disabled:cursor-not-allowed disabled:opacity-40"
-                            title="Inscribir"
-                            aria-label="Inscribir"
-                          >
-                            <span className="material-symbols-outlined text-[1.25rem]">person_add</span>
-                          </button>
-                        )}
-                      </div>
+                        </>
+                      }
+                      acciones={!motivo && !esActiva ? (
+                        <button
+                          onClick={() => activarInscripcion(cursada.id)}
+                          disabled={otraActiva}
+                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150 shrink-0 disabled:cursor-not-allowed disabled:opacity-40"
+                          title="Inscribir"
+                          aria-label="Inscribir"
+                        >
+                          <span className="material-symbols-outlined text-[1.25rem]">person_add</span>
+                        </button>
+                      ) : undefined}
+                    >
                       {esActiva && (
                         <div className="border-t border-outline-variant pt-3 flex flex-col gap-2">
                           {filaConfirmacion(cursada, soloOyente)}
                         </div>
                       )}
-                    </div>
+                    </TarjetaMobile>
                   );
                 })}
               </div>

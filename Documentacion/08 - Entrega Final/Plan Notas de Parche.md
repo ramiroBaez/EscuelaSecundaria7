@@ -6,12 +6,12 @@
 
 | Etapa | Estado |
 |---|---|
-| 1 — Interfaz | PN-01 a PN-05 hechos. Salvedad PN-04: siguen con su propio markup las tarjetas con estados especiales (mesas, períodos, pasar lista, intensificaciones y los dos modales de selección). |
-| 2 — Reglas de inscripción y notas | PN-06 a PN-17 hechos (back y front). Salvedades: en PN-16 no se descuenta el cupo de intensificación dentro del lote (el cupo del aula sí cuenta solo vigentes y excluye oyentes); `recalcularMatricula` excluye las inscripciones Discontinuas. |
-| 3 — Estados del estudiante | PN-18 a PN-20 hechos (back y front). Salvedades: Egresado es definitivo (no se recalcula hacia atrás, así no se pisan los egresados del seed); la baja del estudiante pasa a Discontinuo sus inscripciones Regular **y Libre**. |
+| 1 — Interfaz | PN-01 a PN-05 hechos (`TarjetaMobile` aplicada también en mesas, períodos, intensificaciones y los dos modales de selección; `PasarListaCurso` conserva su card-switch táctil). |
+| 2 — Reglas de inscripción y notas | PN-06 a PN-17 hechos (back y front). En PN-16, `SeleccionCursadaInscripcionModal` confirma de a una cursada por vez y `SeleccionEstudianteInscripcionModal` evalúa el cupo por estudiante; `recalcularMatricula` excluye las inscripciones Discontinuas. |
+| 3 — Estados del estudiante | PN-18 a PN-20 hechos (back y front). Egresado es definitivo; la baja del estudiante pasa a Discontinuo sus inscripciones Regular **y Libre**. |
 | 4 — Mesas y períodos | hecho (PN-21 a PN-23 back y front) |
 | 5 — Acciones faltantes | hecho (PN-24 a PN-30) |
-| 6 — Tests y documentación | hecho (matriz de permisos con preferencias, tests DB de regularidad y estados, tests front de oyente/nota final, `Dominio.md` y `api.http`; `Plan Entrega Final.md` no existe en el repo) |
+| 6 — Tests y documentación | hecho (matriz de permisos con preferencias, tests DB de regularidad y estados, tests front de oyente/nota final, `Dominio.md`, `api.http` y `Plan Entrega Final.md`) |
 
 ### Traspaso (para quien siga con las etapas 4 a 6)
 

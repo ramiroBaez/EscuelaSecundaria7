@@ -7,6 +7,8 @@ interface TarjetaMobileProps {
   acciones?: ReactNode;
   /** Secciones extra debajo (bloques horarios, estado, etc.). */
   children?: ReactNode;
+  /** Clases extra para estados especiales (p. ej. atenuado por período no vigente). */
+  className?: string;
 }
 
 /**
@@ -14,9 +16,9 @@ interface TarjetaMobileProps {
  * pantallas: info arriba, acciones en su propia fila abajo, mismo padding, gap y hover.
  * Así las acciones no saltan de línea según el largo del texto.
  */
-function TarjetaMobile({ info, acciones, children }: TarjetaMobileProps) {
+function TarjetaMobile({ info, acciones, children, className = '' }: TarjetaMobileProps) {
   return (
-    <div className="bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex flex-col gap-3">
+    <div className={`bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-200 p-4 flex flex-col gap-3 ${className}`.trim()}>
       <div className="min-w-0 break-words">{info}</div>
       {acciones && <div className="flex flex-wrap items-center justify-end gap-xs">{acciones}</div>}
       {children}

@@ -8,6 +8,7 @@ import SelectTipoInscripcion from '../elements/SelectTipoInscripcion';
 import ComboboxCursadaIntensificacion from '../elements/ComboboxCursadaIntensificacion';
 import type { CursadaOpcion } from '../../types/Cursada';
 import { Buscador } from '../elements/Buscador';
+import TarjetaMobile from '../elements/TarjetaMobile';
 
 interface EstudianteConDisponibilidad {
   estudiante: Estudiante;
@@ -266,12 +267,11 @@ function SeleccionEstudianteInscripcionModal({
                     ...(turnoDistinto ? ['Turno distinto al resto de sus cursadas'] : []),
                   ];
                   return (
-                    <div
+                    <TarjetaMobile
                       key={est.id}
-                      className={`bg-background rounded-xl border border-outline-variant shadow-sm p-4 flex flex-col gap-3 ${motivo ? 'opacity-50' : ''}`}
-                    >
-                      <div className="flex items-start justify-between gap-3 flex-wrap">
-                        <div>
+                      className={motivo ? 'opacity-50' : ''}
+                      info={
+                        <>
                           <p className="font-body text-body-sm text-on-surface font-medium">{est.apellido}, {est.nombre}</p>
                           <p className="font-body text-xs text-on-surface-variant mt-0.5">DNI {est.dni}</p>
                           <div className="mt-1.5">
@@ -283,18 +283,19 @@ function SeleccionEstudianteInscripcionModal({
                           {!motivo && notas.map(nota => (
                             <p key={nota} className="font-body text-xs text-on-surface-variant mt-1.5">{nota}</p>
                           ))}
-                        </div>
-                        {!motivo && activo === undefined && (
-                          <button aria-label="Inscribir"
-                            onClick={() => activarInscripcion(est.id, soloOyente)}
-                            disabled={sinCupoParaNuevos}
-                            title={sinCupoParaNuevos ? 'No hay más cupo disponible en el aula' : 'Inscribir'}
-                            className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150 shrink-0 disabled:cursor-not-allowed disabled:opacity-40"
-                          >
-                            <span className="material-symbols-outlined text-[1.25rem]">person_add</span>
-                          </button>
-                        )}
-                      </div>
+                        </>
+                      }
+                      acciones={!motivo && activo === undefined ? (
+                        <button aria-label="Inscribir"
+                          onClick={() => activarInscripcion(est.id, soloOyente)}
+                          disabled={sinCupoParaNuevos}
+                          title={sinCupoParaNuevos ? 'No hay más cupo disponible en el aula' : 'Inscribir'}
+                          className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150 shrink-0 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <span className="material-symbols-outlined text-[1.25rem]">person_add</span>
+                        </button>
+                      ) : undefined}
+                    >
                       {!motivo && activo !== undefined && (
                         <div className="border-t border-outline-variant pt-3 flex flex-col gap-2">
                           <div className="flex items-center gap-1.5 flex-wrap">
@@ -323,7 +324,7 @@ function SeleccionEstudianteInscripcionModal({
                           )}
                         </div>
                       )}
-                    </div>
+                    </TarjetaMobile>
                   );
                 })}
               </div>

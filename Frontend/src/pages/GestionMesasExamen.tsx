@@ -19,6 +19,7 @@ import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
 import { formatFecha } from '../constants/fechas';
 import CicloEnVista from '../components/elements/CicloEnVista';
+import TarjetaMobile from '../components/elements/TarjetaMobile';
 
 function GestionMesasExamen() {
   const navigate = useNavigate();
@@ -289,20 +290,15 @@ function GestionMesasExamen() {
               const inscriptos = cantidadInscriptos(mesa.id);
               const cupoLleno = inscriptos >= mesa.cupo;
               return (
-                <div
+                <TarjetaMobile
                   key={mesa.id}
-                  className="bg-background rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all duration-300 p-6 flex flex-col gap-4"
-                >
-                  <div className="flex items-start justify-between gap-3 flex-wrap">
+                  info={
                     <div className="flex items-start gap-3 min-w-0">
                       <span className="material-symbols-outlined text-primary !text-[2rem] shrink-0 bg-surface-container-high p-2 rounded-xl">
                         workspace_premium
                       </span>
                       <div className="flex flex-col gap-1 min-w-0">
-                        <h3
-                          className="font-headline text-lg xl:text-xl text-on-surface leading-tight break-words"
-                          style={{ wordBreak: 'break-word' }}
-                        >
+                        <h3 className="font-headline text-lg xl:text-xl text-on-surface leading-tight break-words">
                           {nombreMateria(mesa.materiaId)}
                         </h3>
                         <span className={`inline-flex items-center w-fit px-2.5 py-0.5 rounded-full font-label text-xs font-medium ${
@@ -312,7 +308,9 @@ function GestionMesasExamen() {
                         </span>
                       </div>
                     </div>
-                    <div className="flex items-center gap-xs shrink-0">
+                  }
+                  acciones={
+                    <>
                       <button
                         onClick={() => navigate(`/trayectorias-estudiantiles/mesas-examen/${mesa.id}`)}
                         className="cursor-pointer p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors duration-150"
@@ -341,10 +339,10 @@ function GestionMesasExamen() {
                         <span className="material-symbols-outlined text-[1.25rem]">delete</span>
                       </button>
                       )}
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col gap-2 font-body text-body-sm text-on-surface-variant border-t border-outline-variant pt-4">
+                    </>
+                  }
+                >
+                  <div className="flex flex-col gap-2 font-body text-body-sm text-on-surface-variant border-t border-outline-variant pt-3">
                     <div className="flex items-center justify-between">
                       <span>Fecha</span>
                       <span className="font-label text-label-md text-on-surface">{formatFecha(mesa.fecha)}</span>
@@ -358,7 +356,7 @@ function GestionMesasExamen() {
                       <span className="font-label text-label-md text-on-surface">{nombreDocente(mesa.personalId)}</span>
                     </div>
                   </div>
-                </div>
+                </TarjetaMobile>
               );
             })}
           </div>
