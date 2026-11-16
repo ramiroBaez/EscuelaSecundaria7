@@ -34,23 +34,66 @@ export interface InscripcionDetalle extends Inscripcion {
   cargasValorativas: CargaValorativa[];
 }
 
-// ── Aprobación por nota final ────────────────────────────────────────────────
-// El umbral de aprobación depende de cuándo se carga la nota (fecha del sistema al momento
-// de guardarla, no la fecha de inscripción): diciembre/enero/febrero es la mesa de examen de
-// verano/complementaria (umbral más bajo); el resto del año es la mesa regular.
-export const UMBRAL_APROBACION_VERANO  = 4;
-export const UMBRAL_APROBACION_REGULAR = 7;
+// ── Asistencia y nota final ──────────────────────────────────────────────────
+// Espejo de `rendimiento.service.ts` del back (que es quien decide): sirve para mostrar el % y
+// explicar por qué la nota final no está habilitada. El estado (Aprobada/Desaprobado) lo calcula
+// el back con el umbral del tipo: 7, o 4 si Intensifica.
+export const UMBRAL_ASISTENCIA = 75;
+export const NOTA_APROBACION = 7;
+export const NOTA_APROBACION_INTENSIFICA = 4;
 
-export const umbralAprobacionNotaFinal = (fecha: Date = new Date()): number => {
-  const mes = fecha.getMonth() + 1; // getMonth() es 0-11
-  return mes === 12 || mes === 1 || mes === 2 ? UMBRAL_APROBACION_VERANO : UMBRAL_APROBACION_REGULAR;
+type ConInasistencias = { inasistencias: number | null };
+
+/**
+ * % de asistencia de una inscripción (0-100, redondeado). Las inasistencias de cada carga son las
+ * de ese período: las de la cursada son la SUMA de todos sus períodos. `null` si la cursada no
+ * tiene clases cargadas.
+ */
+export const porcentajeAsistenciaInscripcion = (
+  cantidadClases: number,
+  cargasNumericas: ConInasistencias[],
+  cargasValorativas: ConInasistencias[],
+): number | null => {
+  if (cantidadClases <= 0) return null;
+  const inasistencias = [...cargasNumericas, ...cargasValorativas].reduce((total, c) => total + (c.inasistencias ?? 0), 0);
+  const porcentaje = ((cantidadClases - inasistencias) / cantidadClases) * 100;
+  return Math.round(Math.min(100, Math.max(0, porcentaje)));
 };
 
-// Estado que le corresponde a una inscripción según su nota final y el umbral vigente al
-// momento de cargarla. La nota final se carga una única vez: no hay un camino de vuelta desde
-// 'Aprobada'/'Desaprobado' a otro estado a partir de esta función.
-export const estadoPorNotaFinal = (notaFinal: number, fecha: Date = new Date()): EstadoInscripcion =>
-  notaFinal >= umbralAprobacionNotaFinal(fecha) ? 'Aprobada' : 'Desaprobado';
+interface DatosNotaFinal {
+  tipo: TipoInscripcion;
+  estado: EstadoInscripcion;
+  cantidadClases: number;
+  cargasNumericas: (ConInasistencias & { calificacion: number | null })[];
+  cargasValorativas: (ConInasistencias & { calificacion: string | null })[];
+  cargasIntensificacion: { calificacionFinal: number }[];
+}
+
+/** Motivo por el que NO se puede cargar la nota final; `undefined` si está habilitada. */
+export const motivoSinNotaFinal = (d: DatosNotaFinal): string | undefined => {
+  if (d.tipo === 'Oyente') return 'Los oyentes no tienen calificaciones';
+  if (d.estado !== 'Regular') return `La inscripción está ${d.estado}: solo se carga nota final a las Regulares`;
+
+  const intensifica = d.tipo === 'Intensifica';
+  const cargas = intensifica ? d.cargasIntensificacion.length : d.cargasNumericas.length + d.cargasValorativas.length;
+  if (cargas === 0) return 'No tiene calificaciones cargadas';
+
+  const asistencia = porcentajeAsistenciaInscripcion(d.cantidadClases, d.cargasNumericas, d.cargasValorativas);
+  if (asistencia !== null && asistencia < UMBRAL_ASISTENCIA) {
+    return `Tiene ${asistencia}% de asistencia: se exige al menos ${UMBRAL_ASISTENCIA}%`;
+  }
+
+  if (intensifica) {
+    return d.cargasIntensificacion.some(c => c.calificacionFinal < NOTA_APROBACION_INTENSIFICA)
+      ? `Tiene una calificación de intensificación menor a ${NOTA_APROBACION_INTENSIFICA}`
+      : undefined;
+  }
+  if (d.cargasValorativas.some(c => c.calificacion === 'TED')) return 'Tiene una calificación valorativa en TED';
+  if (d.cargasNumericas.some(c => c.calificacion !== null && c.calificacion < NOTA_APROBACION)) {
+    return `Tiene una calificación numérica menor a ${NOTA_APROBACION}`;
+  }
+  return undefined;
+};
 
 // ── Elegibilidad para inscribirse a una cursada ──────────────────────────────
 // Reglas compartidas por los dos flujos de inscripción (cursada fija → varios estudiantes en
@@ -134,7 +177,11 @@ export const evaluarElegibilidadCursada = ({
   const inscripcionesRestantes = Math.max(0, TOPE_INSCRIPCIONES_SIMULTANEAS - inscripcionesDelCiclo.length);
 
   const aula = aulas.find(a => a.id === cursada.aulaId);
-  const inscriptosEnCursada = inscripciones.filter(i => i.cursadaId === cursada.id).length;
+  // El cupo cuenta solo las inscripciones vigentes: no los oyentes ni las bajas o aprobadas (el back usa el mismo criterio).
+  const inscriptosEnCursada = inscripciones.filter(i =>
+    (i.cursadaId === cursada.id || i.cursadaIntensificacionId === cursada.id)
+    && i.tipo !== 'Oyente' && i.estado !== 'Discontinuo' && i.estado !== 'Aprobada'
+  ).length;
   const cupoAulaRestante = aula ? aula.capacidad - inscriptosEnCursada : Infinity;
 
   const cargaHorariaAlta = inscripcionesRestantes <= UMBRAL_AVISO_CARGA_HORARIA
@@ -173,11 +220,9 @@ export const evaluarElegibilidadCursada = ({
     const bloquesDeEsaInscripcion = bloques.filter(b => b.cursadaId === i.cursadaId);
     return bloquesDeEsaInscripcion.some(b1 => bloquesDeCursada.some(b2 => seSuperponenBloques(b1, b2)));
   });
+  // Un horario superpuesto bloquea la inscripción (RN-03): no se la convierte en Oyente.
   if (tieneSuperposicionHoraria) {
-    return {
-      soloOyente: 'Tiene un horario superpuesto con otra cursada regular',
-      cupoAulaRestante, intensificacionesRestantes, inscripcionesRestantes, cargaHorariaAlta, turnoDistinto,
-    };
+    return { motivo: 'Tiene un horario superpuesto con otra cursada regular', cupoAulaRestante, intensificacionesRestantes, inscripcionesRestantes };
   }
 
   if (inscripcionesRestantes <= 0) {

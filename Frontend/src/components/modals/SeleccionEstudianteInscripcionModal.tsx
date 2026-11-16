@@ -67,7 +67,8 @@ function SeleccionEstudianteInscripcionModal({
     a => a.tipo === 'Intensifica' && a.cursadaIntensificacionId === undefined
   );
   // El cupo se va consumiendo con cada estudiante agregado al lote, incluso antes de confirmar.
-  const cupoLive = cupoAulaRestante - cantidadSeleccionados;
+  // Los oyentes no ocupan cupo.
+  const cupoLive = cupoAulaRestante - Object.values(activos).filter(a => a.tipo !== 'Oyente').length;
   const sinCupoParaNuevos = cupoLive <= 0;
 
   const activarInscripcion = (id: number, soloOyente?: string) => {

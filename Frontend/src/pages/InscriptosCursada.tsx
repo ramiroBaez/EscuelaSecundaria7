@@ -10,7 +10,7 @@ import { nombreCurso, type Curso } from '../types/Curso';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
 import type { Estudiante } from '../types/Estudiante';
-import { estadoPorNotaFinal, type Inscripcion } from '../types/Inscripcion';
+import { motivoSinNotaFinal, porcentajeAsistenciaInscripcion, type Inscripcion } from '../types/Inscripcion';
 import type { PeriodoCarga } from '../types/PeriodoCarga';
 import type { CargaValorativa, NotaValorativa } from '../types/CargaValorativa';
 import type { CargaNumerica } from '../types/CargaNumerica';
@@ -92,8 +92,11 @@ function InscriptosCursada() {
 
   // Con un período de Intensificación vigente, solo los inscriptos tipo "Intensifica" pueden
   // cargar nota; con Numérica/Valorativa, cualquier inscripto de la cursada puede hacerlo.
+  // Los oyentes no tienen calificaciones, y solo se cargan inscripciones Regulares o Libres.
   const puedeCargarEnPeriodoActivo = (inscripcion: Inscripcion): boolean =>
-    !esIntensificacion || inscripcion.tipo === 'Intensifica';
+    inscripcion.tipo !== 'Oyente'
+    && (inscripcion.estado === 'Regular' || inscripcion.estado === 'Libre')
+    && (!esIntensificacion || inscripcion.tipo === 'Intensifica');
 
   const nombreMateria = (materiaId: number) => materias.find(m => m.id === materiaId)?.nombre ?? '—';
   const estudianteDe = (dni: number) => estudiantes.find(e => e.dni === dni);
@@ -134,17 +137,16 @@ function InscriptosCursada() {
   const cargaDe = (inscripcionId: number): CargaValorativa | CargaNumerica | CargaIntensificacion | undefined =>
     cargaDeEnPeriodo(inscripcionId, periodoActivo);
 
-  // El % de asistencia se calcula con las inasistencias del período de carga más reciente
-  // que tenga datos cargados, sobre el total de clases dictadas en la cursada.
-  const calcularPorcentajeAsistencia = (inscripcionId: number): number | null => {
-    if (!cursada || cursada.cantidadClases <= 0) return null;
-    const ultimasInasistencias = periodosDeCiclo
-      .map(periodo => inasistenciasDe(cargaDeEnPeriodo(inscripcionId, periodo)))
-      .find(inasistencias => inasistencias !== null);
-    if (ultimasInasistencias == null) return null;
-    const asistencias = cursada.cantidadClases - ultimasInasistencias;
-    return Math.round((asistencias / cursada.cantidadClases) * 100);
-  };
+  // El % de asistencia es el mismo en todas las pantallas: las inasistencias de cada carga son las
+  // de su período, y las de la cursada son la suma de todos los períodos.
+  const calcularPorcentajeAsistencia = (inscripcionId: number): number | null =>
+    cursada
+      ? porcentajeAsistenciaInscripcion(
+          cursada.cantidadClases,
+          cargasNumericas.filter(c => c.inscripcionId === inscripcionId),
+          cargasValorativas.filter(c => c.inscripcionId === inscripcionId),
+        )
+      : null;
 
   // ── Cantidad de clases dictadas ─────────────────────────────────────────────
 
@@ -156,8 +158,11 @@ function InscriptosCursada() {
     setCantidadClasesInput(e.target.value.replace(/\D/g, ''));
   };
 
+  // La cantidad de clases de una cursada de un ciclo histórico no se toca (lo rechaza el back).
+  const cicloHistorico = cursada ? !cursada.cicloLectivo.actual : false;
+
   const handleGuardarCantidadClases = async () => {
-    if (!cursada || cantidadClasesInput === null) return;
+    if (!cursada || cantidadClasesInput === null || cicloHistorico) return;
     const cantidad = cantidadClasesInput === '' ? 0 : Number(cantidadClasesInput);
     setCantidadClasesInput(null);
     if (cantidad === cursada.cantidadClases) return;
@@ -250,6 +255,24 @@ function InscriptosCursada() {
         ? { clave, left: rect.left, width: rect.width, top: rect.bottom + 4 }
         : { clave, left: rect.left, width: rect.width, bottom: window.innerHeight - rect.top + 4 }
     );
+  };
+
+  // El back recalcula la regularidad al guardar inasistencias: se vuelve a pedir el estado de las
+  // inscripciones y se avisa si alguien pasó a Libre por bajar del 75% de asistencia.
+  const refrescarEstados = async () => {
+    try {
+      const frescas = await apiFetch<Inscripcion[]>('/inscripciones');
+      const antes = new Map(inscripciones.map(i => [i.id, i.estado]));
+      const nuevosLibres = frescas.filter(i => i.estado === 'Libre' && antes.get(i.id) === 'Regular' && i.cursadaId === cursada?.id);
+      setInscripciones(frescas);
+      if (nuevosLibres.length > 0) {
+        const nombres = nuevosLibres.map(i => {
+          const est = estudianteDe(i.estudianteDni);
+          return est ? `${est.apellido}, ${est.nombre}` : `DNI ${i.estudianteDni}`;
+        });
+        mostrarError(`Pasó a Libre por bajar del 75% de asistencia: ${nombres.join('; ')}`);
+      }
+    } catch { /* si falla el refresco, queda lo que ya se mostraba */ }
   };
 
   const handleGuardarTodo = async () => {
@@ -345,6 +368,7 @@ function InscriptosCursada() {
 
       setInputsCarga({});
       mostrarToast(TOAST.CARGA_GUARDADA);
+      await refrescarEstados();
     } catch (e) {
       mostrarError(e instanceof ApiError ? e.message : 'No se pudo guardar la carga.');
     } finally {
@@ -387,11 +411,24 @@ function InscriptosCursada() {
     setErrorNotaFinal(undefined);
   };
 
+  // Motivo por el que la nota final no se puede cargar todavía (el back lo vuelve a exigir).
+  const motivoNotaFinal = (inscripcion: Inscripcion): string | undefined => {
+    if (inscripcion.notaFinal != null) return undefined;
+    return motivoSinNotaFinal({
+      tipo: inscripcion.tipo,
+      estado: inscripcion.estado,
+      cantidadClases: cursada?.cantidadClases ?? 0,
+      cargasNumericas: cargasNumericas.filter(c => c.inscripcionId === inscripcion.id),
+      cargasValorativas: cargasValorativas.filter(c => c.inscripcionId === inscripcion.id),
+      cargasIntensificacion: cargasIntensificacion.filter(c => c.inscripcionId === inscripcion.id),
+    });
+  };
+
   const handleGuardarNotaFinal = async () => {
     // La nota final se carga una única vez: si ya tiene valor, esta pantalla la bloquea
     // (ver soloLecturaNotaFinal en el modal); esto es un resguardo extra por si igual se llega
     // a llamar. Corregirla, si hiciera falta, se hace desde Gestión de Inscripciones.
-    if (!inscripcionEnDetalle || inscripcionEnDetalle.notaFinal != null) return;
+    if (!inscripcionEnDetalle || inscripcionEnDetalle.notaFinal != null || motivoNotaFinal(inscripcionEnDetalle)) return;
 
     if (notaFinalInput !== '') {
       if (!SOLO_NUMEROS.test(notaFinalInput) || Number(notaFinalInput) < 1 || Number(notaFinalInput) > 10) {
@@ -400,22 +437,19 @@ function InscriptosCursada() {
       }
     }
 
-    // La validación real no acepta `notaFinal: null` (solo número u omitir la clave): si se
-    // deja el campo vacío no hay nada que persistir, así que se cierra sin llamar a la API.
+    // Con el campo vacío no hay nada que cargar: se cierra sin llamar a la API.
     if (notaFinalInput === '') {
       cerrarDetalle();
       return;
     }
 
+    // El estado (Aprobada/Desaprobado) lo calcula el back con el umbral del tipo: 7, o 4 si Intensifica.
     const notaFinal = Number(notaFinalInput);
-    // El umbral de aprobación se evalúa con la fecha de hoy (cuándo se carga la nota), no
-    // con la fecha de inscripción: diciembre/enero/febrero aprueba con 4, el resto con 7.
-    const estado = estadoPorNotaFinal(notaFinal);
 
     try {
       const actualizada = await apiFetch<Inscripcion>(`/inscripciones/${inscripcionEnDetalle.id}/nota-final`, {
         method: 'PATCH',
-        body: JSON.stringify({ notaFinal, estado }),
+        body: JSON.stringify({ notaFinal }),
       });
       setInscripciones(prev => (prev ?? []).map(i => i.id === inscripcionEnDetalle.id
         ? { ...actualizada, estudiante: inscripcionEnDetalle.estudiante, cursada: inscripcionEnDetalle.cursada, cursadaIntensificacion: inscripcionEnDetalle.cursadaIntensificacion }
@@ -603,8 +637,10 @@ function InscriptosCursada() {
           value={cantidadClasesInput ?? String(cursada.cantidadClases)}
           onChange={handleCambiarCantidadClases}
           onBlur={handleGuardarCantidadClases}
+          disabled={cicloHistorico}
+          title={cicloHistorico ? 'No se puede cambiar: ciclo lectivo histórico' : undefined}
           style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
-          className="w-full px-3 py-2 rounded-lg border border-outline-variant font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150"
+          className="w-full px-3 py-2 rounded-lg border border-outline-variant font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-60"
         />
       </div>
 
@@ -616,7 +652,8 @@ function InscriptosCursada() {
         {periodoActivo && (
           <button
             onClick={handleGuardarTodo}
-            className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
+            disabled={Object.keys(inputsCarga).length === 0}
+            className="cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
           >
             <span className="material-symbols-outlined text-[1.25rem]">save</span>
             Guardar cambios
@@ -700,7 +737,9 @@ function InscriptosCursada() {
                                   )}
                                 </div>
                               ) : (
-                                <span className="font-body text-body-sm text-on-surface-variant">—</span>
+                                <span className="font-body text-body-sm text-on-surface-variant">
+                                  {inscripcion.tipo === 'Oyente' ? 'Oyente: sin calificación' : '—'}
+                                </span>
                               )}
                             </td>
                             <td className="px-4 py-3">
@@ -853,6 +892,7 @@ function InscriptosCursada() {
           porcentajeAsistencia={calcularPorcentajeAsistencia(inscripcionEnDetalle.id)}
           periodos={periodosResumenDe(inscripcionEnDetalle.id)}
           soloLecturaNotaFinal={inscripcionEnDetalle.notaFinal != null}
+          motivoBloqueoNotaFinal={motivoNotaFinal(inscripcionEnDetalle)}
           onClose={cerrarDetalle}
           onChangeNotaFinal={valor => { setNotaFinalInput(valor); setErrorNotaFinal(undefined); }}
           onGuardarNotaFinal={handleGuardarNotaFinal}
