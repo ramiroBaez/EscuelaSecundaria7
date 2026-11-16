@@ -278,13 +278,9 @@ function DetalleEstudiante() {
     i => i.estudianteDni === estudiante.dni && (i.estado === 'Regular' || i.estado === 'Libre'),
   ).length;
 
-  // Baja, reincorporación y borrado de una inscripción: el back valida y recalcula la matrícula.
+  // Baja y reincorporación de una inscripción: el back valida y recalcula la matrícula.
   const actualizarInscripcion = (actualizada: Inscripcion) => {
     setInscripciones(prev => (prev ?? []).map(i => i.id === actualizada.id ? { ...i, ...actualizada } : i));
-    apiFetch<Matricula[]>('/matriculas').then(setMatriculas).catch(() => {});
-  };
-  const quitarInscripcion = (id: number) => {
-    setInscripciones(prev => (prev ?? []).filter(i => i.id !== id));
     apiFetch<Matricula[]>('/matriculas').then(setMatriculas).catch(() => {});
   };
 
@@ -557,7 +553,6 @@ function DetalleEstudiante() {
                     inscripcion={inscripcion}
                     descripcion={`${estudiante.apellido}, ${estudiante.nombre}${materia ? ` (${materia.nombre})` : ''}`}
                     onCambioEstado={actualizarInscripcion}
-                    onEliminada={quitarInscripcion}
                   />
                 </div>
               </div>

@@ -234,13 +234,9 @@ function GestionInscripcionesCursada() {
     }
   };
 
-  // Acciones de la inscripción (baja, reincorporar, eliminar): el back recalcula la matrícula.
+  // Acciones de la inscripción (baja, reincorporar): el back recalcula la matrícula.
   const actualizarInscripcion = (actualizada: Inscripcion) => {
     setInscripciones(prev => (prev ?? []).map(i => i.id === actualizada.id ? { ...i, ...actualizada } : i));
-    apiFetch<Matricula[]>('/matriculas').then(setMatriculas).catch(() => {});
-  };
-  const quitarInscripcion = (id: number) => {
-    setInscripciones(prev => (prev ?? []).filter(i => i.id !== id));
     apiFetch<Matricula[]>('/matriculas').then(setMatriculas).catch(() => {});
   };
 
@@ -481,7 +477,6 @@ function GestionInscripcionesCursada() {
                           descripcion={estudiante ? `${estudiante.apellido}, ${estudiante.nombre}` : 'el estudiante'}
                           motivoDeshabilitado={esCicloActualEfectivo ? undefined : 'No disponible: ciclo lectivo histórico'}
                           onCambioEstado={actualizarInscripcion}
-                          onEliminada={quitarInscripcion}
                         />
                       </td>
                     </tr>
@@ -531,7 +526,6 @@ function GestionInscripcionesCursada() {
                           descripcion={estudiante ? `${estudiante.apellido}, ${estudiante.nombre}` : 'el estudiante'}
                           motivoDeshabilitado={esCicloActualEfectivo ? undefined : 'No disponible: ciclo lectivo histórico'}
                           onCambioEstado={actualizarInscripcion}
-                          onEliminada={quitarInscripcion}
                         />
                   </>
                 }
