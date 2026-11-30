@@ -42,7 +42,7 @@ function SeleccionCursadaIntensificacionModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="titulo-SeleccionCursadaIntensificacionModal"
-        className="bg-background rounded-xl border border-outline-variant shadow-md w-full max-w-md max-h-[90vh] flex flex-col cursor-auto">
+        className="bg-background rounded-xl border border-outline-variant shadow-md w-full max-w-[28rem] max-h-[90vh] flex flex-col cursor-auto">
 
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-outline-variant bg-surface-container rounded-t-xl gap-4">

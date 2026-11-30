@@ -110,7 +110,7 @@ export function ListaFlotante({ abierta, anclaRef, onCerrar, id, multiseleccion,
         bottom: posicion.bottom,
         maxHeight: posicion.maxHeight,
       }}
-      className="z-[70] flex flex-col bg-background border border-outline-variant rounded-lg shadow-md overflow-hidden"
+      className="z-[10000] flex flex-col bg-background border border-outline-variant rounded-lg shadow-md overflow-hidden"
     >
       {children}
     </div>,
