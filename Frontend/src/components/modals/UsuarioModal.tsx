@@ -47,7 +47,7 @@ function UsuarioModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="titulo-UsuarioModal"
-        className="bg-background border border-outline-variant w-full max-w-md max-h-[90vh] rounded-xl shadow-md cursor-auto flex flex-col">
+        className="bg-background border border-outline-variant w-full max-w-[28rem] max-h-[90vh] rounded-xl shadow-md cursor-auto flex flex-col">
 
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-outline-variant bg-surface-container rounded-t-xl gap-4 shrink-0">
