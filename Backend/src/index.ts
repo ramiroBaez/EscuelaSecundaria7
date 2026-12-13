@@ -3,6 +3,7 @@ import { env } from "./config/env";
 import { prisma } from "./config/prisma";
 import { recalcularEstadoDeTodos } from "./services/estadoEstudiante.service";
 import { iniciarMailWorker } from "./workers/mail.worker";
+import { generadorDeReporte } from "./services/reporteArchivo.service";
 
 const servidor = app.listen(env.PORT, () => {
   console.log(`Servidor en http://localhost:${env.PORT}`);
@@ -13,7 +14,7 @@ const servidor = app.listen(env.PORT, () => {
     .catch((error) => console.error("No se pudieron recalcular los estados de los estudiantes", error));
 });
 
-const mailWorker = iniciarMailWorker();
+const mailWorker = iniciarMailWorker({ reporte: generadorDeReporte });
 
 // Apagado limpio: no se corta un correo a medio enviar.
 let apagando = false;

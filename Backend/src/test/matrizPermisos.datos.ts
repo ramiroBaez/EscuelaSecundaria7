@@ -162,6 +162,8 @@ export const MATRIZ: ReadonlyArray<readonly [string, string]> = [
   ["GET /api/reportes/certificado/:dni", "✅✅✅✅✅❌❌✅"],
   ["GET /api/reportes/metricas", "✅✅✅✅✅❌❌✅"],
   ["GET /api/reportes/totalizadora/:cursoId", "✅✅✅✅✅❌❌✅"],
+  // No está en el docx: exige ver reportes y contactos de emergencia.
+  ["POST /api/reportes/envios", "✅✅✅✅✅❌❌✅"],
   ["GET /api/roles", "✅❌❌❌❌❌❌✅"],
   ["GET /api/roles/:id", "✅❌❌❌❌❌❌✅"],
   ["POST /api/roles", "✅❌❌❌❌❌❌❌"],
