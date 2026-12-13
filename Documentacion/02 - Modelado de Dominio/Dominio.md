@@ -160,3 +160,6 @@ Son cosas del sistema, no del dominio. Por eso no aparecen en el diagrama.
 
 ### Fuera del dominio: autorización
 - **Permiso** y la relación **Rol — Permiso** son restricciones de rutas y de lo que se muestra en pantalla, no conceptos del dominio. Están en `Backend/src/constants/permisos.ts` y `roles.ts` y en la tabla `Permiso`. Ver `Documentacion/06 - Matriz de Permisos`.
+
+### Fuera del dominio: envío de correo
+- `MailJob` (cola de envíos), `MailProviderUsage` (cupo diario por proveedor) y `MailSuppression` (direcciones a las que no se envía más), con los enums `MailJobStatus` y `MailSuppressionReason`, son infraestructura técnica, no conceptos del dominio. No se relacionan con ninguna entidad.

@@ -10,6 +10,19 @@ services:
       db: { condition: service_healthy }
     env_file:
       - Backend/.env
+    environment:
+      # Dentro de Docker el SMTP de pruebas se alcanza por el nombre del servicio.
+      MAIL_SMTP_HOST: mailpit
+    # `init` reenvía SIGTERM a Node; el plazo deja terminar el correo que se esté enviando.
+    init: true
+    stop_grace_period: 30s
+
+  # SMTP de pruebas: los correos no salen, se ven en http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
 
   db:
     image: postgres:16-alpine
