@@ -26,6 +26,7 @@ import reportesRoutes from "./routes/reportes.routes";
 import rolRoutes from "./routes/rol.routes";
 import usuarioRoutes from "./routes/usuario.routes";
 import authRoutes from "./routes/auth.routes";
+import mailWebhookRoutes from "./routes/mailWebhook.routes";
 import { errorHandler } from "./middlewares/error.middleware";
 import { authenticate } from "./middlewares/auth.middleware";
 import { env } from "./config/env";
@@ -37,6 +38,9 @@ const origenesPermitidos = env.FRONTEND_URL.split(",").map((origen) =>
 );
 
 app.use(cors({ origin: origenesPermitidos }));
+
+// Antes de `express.json()`: la firma de Resend necesita el cuerpo crudo.
+app.use("/webhooks/mail", mailWebhookRoutes);
 
 app.use(express.json());
 
