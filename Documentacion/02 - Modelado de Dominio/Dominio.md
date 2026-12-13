@@ -163,3 +163,4 @@ Son cosas del sistema, no del dominio. Por eso no aparecen en el diagrama.
 
 ### Fuera del dominio: envío de correo
 - `MailJob` (cola de envíos), `MailProviderUsage` (cupo diario por proveedor) y `MailSuppression` (direcciones a las que no se envía más), con los enums `MailJobStatus` y `MailSuppressionReason`, son infraestructura técnica, no conceptos del dominio. No se relacionan con ninguna entidad.
+- `PasswordResetToken` (recuperación de contraseña, con relación a `Usuario`) y `EnvioReporte` / `EnvioReporteDestinatario` (trazabilidad de los reportes enviados a contactos de emergencia) también son infraestructura. `Usuario.contraseniaCambiadaEn` sirve para cerrar las sesiones anteriores a un cambio de contraseña y no se expone por la API.

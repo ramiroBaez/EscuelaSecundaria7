@@ -10,6 +10,9 @@ import CicloEnVista from '../components/elements/CicloEnVista';
 import Imprimible from '../components/elements/Imprimible';
 import SelectorEstudiante from '../components/elements/SelectorEstudiante';
 import BoletinDocumento from '../components/reportes/BoletinDocumento';
+import EnviarReporteModal from '../components/modals/EnviarReporteModal';
+import { useAuth } from '../hooks/useAuth';
+import { ACCESO } from '../constants/accesos';
 
 // Boletín de un estudiante: se elige el estudiante y el ciclo lectivo activo y
 // se puede imprimir. Los datos salen de `GET /api/reportes/boletin/:dni`.
@@ -19,6 +22,8 @@ function ReporteBoletines() {
   const { cicloLectivoActivoId } = useCicloLectivo();
 
   const [estudiante, setEstudiante] = useState<Estudiante | undefined>(undefined);
+  const [enviando, setEnviando] = useState(false);
+  const { tieneRol } = useAuth();
 
   const { data: boletin, loading, error } = useApiFetch<Boletin>(
     estudiante ? `/reportes/boletin/${estudiante.dni}${cicloLectivoActivoId !== null ? `?cicloLectivoId=${cicloLectivoActivoId}` : ''}` : null
@@ -49,7 +54,7 @@ function ReporteBoletines() {
           <div className="bg-background rounded-xl border border-outline-variant shadow-sm p-6">
             <BoletinDocumento boletin={boletin} />
           </div>
-          <div>
+          <div className="flex gap-3 flex-wrap">
             <button
               onClick={() => imprimirConTitulo(
                 `Boletín ${nombreCicloLectivo(boletin.cicloLectivo)} - ${boletin.estudiante.apellido} ${boletin.estudiante.nombre} - DNI ${boletin.estudiante.dni}`
@@ -59,10 +64,28 @@ function ReporteBoletines() {
               <span className="material-symbols-outlined text-[1.25rem]">print</span>
               Imprimir boletín
             </button>
+            {tieneRol(...ACCESO.REPORTES) && (
+              <button
+                onClick={() => setEnviando(true)}
+                className="cursor-pointer flex items-center gap-sm px-4 py-2.5 border border-outline-variant text-on-surface-variant font-label text-label-md rounded-xl hover:bg-surface-container-high transition-colors duration-150"
+              >
+                <span className="material-symbols-outlined text-[1.25rem]">mail</span>
+                Enviar a la familia
+              </button>
+            )}
           </div>
           <Imprimible>
             <BoletinDocumento boletin={boletin} />
           </Imprimible>
+          {enviando && estudiante && (
+            <EnviarReporteModal
+              estudiante={estudiante}
+              tipo="boletin"
+              titulo={`Boletín ${nombreCicloLectivo(boletin.cicloLectivo)}`}
+              cicloLectivoId={boletin.cicloLectivo.id}
+              onClose={() => setEnviando(false)}
+            />
+          )}
         </>
       )}
     </div>

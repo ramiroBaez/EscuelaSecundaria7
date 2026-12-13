@@ -1,3 +1,7 @@
+import { useState } from 'react';
+import { useAuth } from '../../hooks/useAuth';
+import { ACCESO } from '../../constants/accesos';
+import EnviarReporteModal from './EnviarReporteModal';
 import { useCerrarConEscape } from '../../hooks/useCerrarConEscape';
 import { useApiFetch } from '../../hooks/useApiFetch';
 import type { Estudiante } from '../../types/Estudiante';
@@ -12,7 +16,7 @@ export type TipoCertificado = 'regular' | 'analitico';
 
 interface CertificadoModalProps {
   tipo: TipoCertificado;
-  estudiante: Pick<Estudiante, 'dni' | 'apellido' | 'nombre'>;
+  estudiante: Pick<Estudiante, 'dni' | 'apellido' | 'nombre' | 'contactosEmergencia'>;
   onClose: () => void;
 }
 
@@ -103,7 +107,10 @@ function CertificadoModal({ tipo, estudiante, onClose }: CertificadoModalProps) 
   const noCorresponde = tipo === 'regular' && datos !== null && !datos.esRegular;
   const puedeImprimir = datos !== null && !noCorresponde;
 
-  useCerrarConEscape(onClose);
+  const { tieneRol } = useAuth();
+  const [enviando, setEnviando] = useState(false);
+  // Con el envío abierto, Esc cierra solo ese diálogo.
+  useCerrarConEscape(enviando ? () => {} : onClose);
 
   return (
     <div className="fixed inset-0 bg-black/50 z-[9999] flex items-center justify-center p-4 cursor-not-allowed">
@@ -149,6 +156,16 @@ function CertificadoModal({ tipo, estudiante, onClose }: CertificadoModalProps) 
           >
             Cerrar
           </button>
+          {tieneRol(...ACCESO.REPORTES) && (
+            <button
+              onClick={() => setEnviando(true)}
+              disabled={!puedeImprimir}
+              className="cursor-pointer flex items-center gap-xs px-4 py-2.5 rounded-xl border border-outline-variant text-on-surface-variant font-label text-label-md hover:bg-surface-container-high disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <span className="material-symbols-outlined text-[1.25rem]">mail</span>
+              Enviar a la familia
+            </button>
+          )}
           <button
             onClick={() => imprimirConTitulo(
               `${TITULOS[tipo]} - ${estudiante.apellido} ${estudiante.nombre} - DNI ${estudiante.dni}`
@@ -162,6 +179,15 @@ function CertificadoModal({ tipo, estudiante, onClose }: CertificadoModalProps) 
         </div>
 
       </div>
+
+      {enviando && (
+        <EnviarReporteModal
+          estudiante={estudiante}
+          tipo={tipo}
+          titulo={TITULOS[tipo]}
+          onClose={() => setEnviando(false)}
+        />
+      )}
 
       {puedeImprimir && (
         <Imprimible>
