@@ -30,7 +30,9 @@ export type UsuarioAuth = Prisma.UsuarioGetPayload<{ include: typeof usuarioAuth
  * Proyecta un Usuario de Prisma a su forma pública.
  * NUNCA incluye el campo `contrasenia`.
  */
-export function aUsuarioPublico(usuario: Omit<UsuarioAuth, "contrasenia">): UsuarioAutenticado {
+export function aUsuarioPublico(
+  usuario: Omit<UsuarioAuth, "contrasenia" | "contraseniaCambiadaEn">,
+): UsuarioAutenticado {
   // Un usuario puede tener varios roles: sus permisos efectivos son la UNIÓN.
   const permisos = [
     ...new Set(usuario.roles.flatMap((rol) => rol.permisos.map((permiso) => permiso.codigo))),

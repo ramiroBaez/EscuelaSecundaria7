@@ -6,10 +6,10 @@ import { env } from "./env";
 // ya cargó el archivo .env antes de leer la cadena de conexión.
 const adapter = new PrismaPg({ connectionString: env.DATABASE_URL });
 
-// `omit` global: el hash de la contraseña NUNCA sale en una consulta, ni siquiera
+// `omit` global: el hash de la contraseña (y cuándo se cambió) NUNCA sale en una consulta, ni siquiera
 // por un `include: { usuario: true }` anidado en otro módulo. Solo el login lo
 // pide, explícitamente, con `omit: { contrasenia: false }`.
 export const prisma = new PrismaClient({
   adapter,
-  omit: { usuario: { contrasenia: true } },
+  omit: { usuario: { contrasenia: true, contraseniaCambiadaEn: true } },
 });

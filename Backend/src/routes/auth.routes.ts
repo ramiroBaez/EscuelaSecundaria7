@@ -1,20 +1,37 @@
 import { Router } from "express";
 import * as authController from "../controllers/auth.controller";
 import { validate } from "../middlewares/validate.middleware";
+import { limitarPeticiones } from "../middlewares/rateLimit.middleware";
 import { authenticate, authorize } from "../middlewares/auth.middleware";
 import { PERMISOS } from "../constants/permisos";
 import {
   cambiarContraseniaSchema,
   loginSchema,
+  olvideContraseniaSchema,
   perfilUpdateSchema,
   preferenciasUpdateSchema,
   registerSchema,
+  restablecerContraseniaSchema,
 } from "../validations/auth.validation";
 
 const router = Router();
 
 // Pública: es la única forma de obtener un token.
 router.post("/login", validate(loginSchema), authController.login);
+
+// Públicas: quien olvidó la contraseña no puede tener token.
+router.post(
+  "/forgot-password",
+  limitarPeticiones({ maximo: 5, ventanaMs: 15 * 60_000 }),
+  validate(olvideContraseniaSchema),
+  authController.olvideContrasenia,
+);
+router.post(
+  "/reset-password",
+  limitarPeticiones({ maximo: 10, ventanaMs: 15 * 60_000 }),
+  validate(restablecerContraseniaSchema),
+  authController.restablecerContrasenia,
+);
 
 // Protegida: dar de alta usuarios es una operación administrativa. Requiere
 // "Crear Usuarios", que solo tiene el Administrador. Un register público

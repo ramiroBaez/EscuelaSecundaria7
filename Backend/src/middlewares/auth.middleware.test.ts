@@ -233,7 +233,7 @@ describe("authenticate", () => {
     await authenticate(req, res, next);
 
     expect(findUnique).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: 7 }, omit: { contrasenia: true } }),
+      expect.objectContaining({ where: { id: 7 }, omit: { contrasenia: true, contraseniaCambiadaEn: false } }),
     );
   });
 });

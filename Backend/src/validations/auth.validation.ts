@@ -66,6 +66,15 @@ export const cambiarContraseniaSchema = z.object({
   contraseniaNueva: contraseniaSchema,
 });
 
+/** Pedido del enlace para restablecer la contraseña. */
+export const olvideContraseniaSchema = z.object({ email: emailSchema });
+
+/** El token se valida contra la base: acá solo se acota el tamaño. */
+export const restablecerContraseniaSchema = z.object({
+  token: z.string("El token debe ser texto").min(1, "El token es obligatorio").max(200, "El token no es válido"),
+  newPassword: contraseniaSchema,
+});
+
 export type PreferenciasUpdate = z.infer<typeof preferenciasUpdateSchema>;
 export type PerfilUpdate = z.infer<typeof perfilUpdateSchema>;
 export type CambiarContrasenia = z.infer<typeof cambiarContraseniaSchema>;
