@@ -42,6 +42,11 @@ export class MailpitAdapter implements MailProvider {
         subject: message.subject,
         html: message.html ?? undefined,
         text: message.text ?? undefined,
+        attachments: message.attachments?.map(({ filename, content, contentType }) => ({
+          filename,
+          content,
+          contentType,
+        })),
       });
       return { externalMessageId: info.messageId ?? null };
     } catch (error) {

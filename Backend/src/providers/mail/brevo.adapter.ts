@@ -32,6 +32,7 @@ export class BrevoAdapter implements MailProvider {
         subject: message.subject,
         htmlContent: message.html ?? undefined,
         textContent: message.text ?? undefined,
+        attachment: message.attachments?.map((a) => ({ name: a.filename, content: a.content.toString("base64") })),
         headers: { idempotencyKey: message.idempotencyKey },
       },
     });

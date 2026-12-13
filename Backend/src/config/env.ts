@@ -54,9 +54,16 @@ const envSchema = z.object({
     .int("PORT debe ser un número entero")
     .positive("PORT debe ser un número positivo")
     .default(3000),
+  // Orígenes permitidos (separados por coma). El primero se usa para los enlaces de los correos.
   FRONTEND_URL: z
     .string("FRONTEND_URL debe ser texto")
-    .min(1, "FRONTEND_URL es obligatoria"),
+    .min(1, "FRONTEND_URL es obligatoria")
+    .refine(
+      (valor) => valor.split(",").every((url) => z.url().safeParse(url.trim()).success),
+      "FRONTEND_URL debe ser una URL (o varias separadas por coma)",
+    ),
+  PASSWORD_RESET_TTL_MINUTES: enteroPositivo("PASSWORD_RESET_TTL_MINUTES", 30),
+  MAIL_MAX_ATTACHMENT_BYTES: enteroPositivo("MAIL_MAX_ATTACHMENT_BYTES", 5 * 1024 * 1024),
 
   // --- Correo ---
   MAIL_PROVIDERS_ORDER: ordenDeProveedores,
