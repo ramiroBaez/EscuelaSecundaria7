@@ -56,7 +56,7 @@ function EnviarReporteModal({ estudiante, tipo, titulo, cicloLectivoId, onClose 
         role="dialog"
         aria-modal="true"
         aria-labelledby="titulo-EnviarReporteModal"
-        className="bg-background border border-outline-variant w-full max-w-lg rounded-xl shadow-md cursor-auto max-h-[90vh] flex flex-col"
+        className="bg-background border border-outline-variant w-full max-w-[32rem] rounded-xl shadow-md cursor-auto max-h-[90vh] flex flex-col"
       >
         <div className="px-6 py-4 border-b border-outline-variant bg-surface-container rounded-t-xl">
           <h3 id="titulo-EnviarReporteModal" className="font-headline text-headline-md font-bold text-on-surface">
