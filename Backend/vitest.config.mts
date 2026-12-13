@@ -10,6 +10,11 @@ export default defineConfig({
       DATABASE_URL: "postgresql://test:test@localhost:5432/test",
       FRONTEND_URL: "http://localhost:5173",
       BCRYPT_ROUNDS: "4",
+      // El módulo de correo no depende del .env de cada máquina.
+      NODE_ENV: "test",
+      MAIL_PROVIDERS_ORDER: "",
+      MAIL_RESEND_WEBHOOK_SECRET: "whsec_c2VjcmV0by1zb2xvLXBhcmEtdGVzdHM=",
+      MAIL_BREVO_WEBHOOK_TOKEN: "token-solo-para-tests",
     },
   },
 });

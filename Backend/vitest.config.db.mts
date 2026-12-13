@@ -15,6 +15,8 @@ export default defineConfig({
       JWT_SECRET: "secreto-solo-para-tests-0123456789abcdef",
       DATABASE_URL: urlLocal,
       FRONTEND_URL: "http://localhost:5173",
+      NODE_ENV: "test",
+      MAIL_PROVIDERS_ORDER: "",
     },
   },
 });

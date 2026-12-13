@@ -471,3 +471,69 @@ model Usuario {
   personal Personal @relation(fields: [personalId], references: [id], onDelete: Cascade)
   roles    Rol[]    @relation("UsuarioRol")
 }
+
+// ─── Infraestructura: correo (fuera del dominio, ver Dominio.md) ─────────────
+// Fechas con zona horaria: la cola compara contra `now()` en SQL crudo.
+
+enum MailJobStatus {
+  PENDING
+  PROCESSING
+  SENT
+  FAILED
+  SUPPRESSED
+}
+
+enum MailSuppressionReason {
+  HARD_BOUNCE
+  SPAM_COMPLAINT
+  MANUAL
+}
+
+// Cola de envíos (outbox): un destinatario por job.
+model MailJob {
+  id                Int           @id @default(autoincrement())
+  to                String
+  subject           String
+  html              String?
+  text              String?
+  status            MailJobStatus @default(PENDING)
+  idempotencyKey    String?       @unique
+  // Clave de idempotencia que se le manda al proveedor en cada intento.
+  providerKey       String        @default(uuid())
+  attempts          Int           @default(0)
+  maxAttempts       Int
+  nextAttemptAt     DateTime      @default(now()) @db.Timestamptz(3)
+  lockedAt          DateTime?     @db.Timestamptz(3)
+  lockedBy          String?
+  providerUsed      String?
+  externalMessageId String?
+  lastError         String?
+  sentAt            DateTime?     @db.Timestamptz(3)
+  createdAt         DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime      @updatedAt @db.Timestamptz(3)
+
+  @@index([status, nextAttemptAt])
+  @@index([status, lockedAt])
+}
+
+// Consumo diario por proveedor (día calendario UTC) y sus bloqueos temporales.
+model MailProviderUsage {
+  id             Int       @id @default(autoincrement())
+  provider       String
+  usageDateUtc   String
+  sentCount      Int       @default(0)
+  exhaustedUntil DateTime? @db.Timestamptz(3)
+  degradedUntil  DateTime? @db.Timestamptz(3)
+
+  @@unique([provider, usageDateUtc])
+}
+
+// Direcciones a las que no se envía más (rebote duro, queja de spam o baja manual).
+model MailSuppression {
+  id             Int                   @id @default(autoincrement())
+  email          String                @unique
+  reason         MailSuppressionReason
+  sourceProvider String?
+  rawEvent       Json?
+  createdAt      DateTime              @default(now()) @db.Timestamptz(3)
+}
