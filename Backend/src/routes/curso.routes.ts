@@ -1,10 +1,10 @@
 import { Router } from "express";
 import * as cursoController from "../controllers/curso.controller";
-import { validate, validateParams } from "../middlewares/validate.middleware";
+import { validate, validateParams, validateQuery } from "../middlewares/validate.middleware";
 import { authorize } from "../middlewares/auth.middleware";
 import { PERMISOS } from "../constants/permisos";
 import { cursoCreateSchema, cursoUpdateSchema } from "../validations/curso.validation";
-import { idParamSchema } from "../validations/common.validation";
+import { idParamSchema, misRecursosQuerySchema } from "../validations/common.validation";
 
 const router = Router();
 
@@ -15,6 +15,8 @@ const router = Router();
 const P = PERMISOS.CURSOS;
 
 router.get("/", authorize(P.ver), cursoController.getAll);
+// Lo que el usuario tiene a cargo (antes de "/:id" para que no se tome como id).
+router.get("/mios", authorize(P.ver), validateQuery(misRecursosQuerySchema), cursoController.mios);
 router.get("/:id", authorize(P.ver), validateParams(idParamSchema), cursoController.getById);
 router.post("/", authorize(P.crear), validate(cursoCreateSchema), cursoController.create);
 router.put(

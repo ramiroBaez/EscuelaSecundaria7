@@ -27,8 +27,8 @@ export type CursoListado = Prisma.CursoGetPayload<{ include: typeof cursoListado
 
 export type CursoDetalle = Prisma.CursoGetPayload<{ include: typeof cursoDetalleInclude }>;
 
-export async function getAll(): Promise<CursoListado[]> {
-  return prisma.curso.findMany({ include: cursoListadoInclude });
+export async function getAll(where?: Prisma.CursoWhereInput): Promise<CursoListado[]> {
+  return prisma.curso.findMany({ where, include: cursoListadoInclude });
 }
 
 export async function getById(id: number): Promise<CursoDetalle> {

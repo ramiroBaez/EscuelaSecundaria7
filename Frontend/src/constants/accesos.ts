@@ -29,8 +29,9 @@ export const ACCESO = {
   // Índice de la sección Trayectorias: unión de sus dos sub-secciones.
   TRAYECTORIAS: [...GESTION, ROLES.EMATP, ROLES.PRECEPTOR],
 
-  // Seguimiento > Cursadas / Intensificaciones: Docente (dicta) + conducción.
-  SEGUIMIENTO_CURSADAS: [ROLES.DOCENTE, ...GESTION],
+  // Seguimiento > Mis Cursadas: Docente sobre las que dicta, y el Administrador sobre todas.
+  // La conducción consulta las cursadas desde Estructura institucional.
+  SEGUIMIENTO_CURSADAS: [ROLES.DOCENTE, ROLES.ADMINISTRADOR],
 
   // Seguimiento > Intensificaciones: solo quien carga o audita notas (los de conducción no
   // tienen `ver` de cargas de intensificación: sus notas salen de Reportes).

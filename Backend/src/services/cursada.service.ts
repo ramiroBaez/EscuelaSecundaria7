@@ -38,8 +38,8 @@ export type CursadaDetalle = Prisma.CursadaGetPayload<{
   include: typeof cursadaDetalleInclude;
 }>;
 
-export async function getAll(): Promise<CursadaListado[]> {
-  return prisma.cursada.findMany({ include: cursadaListadoInclude });
+export async function getAll(where?: Prisma.CursadaWhereInput): Promise<CursadaListado[]> {
+  return prisma.cursada.findMany({ where, include: cursadaListadoInclude });
 }
 
 export async function getById(id: number): Promise<CursadaDetalle> {

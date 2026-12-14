@@ -440,7 +440,8 @@ describe("Integración real contra PostgreSQL y seed", () => {
       });
       cursoIdsCreados.push(curso.id);
 
-      const personal = await prisma.personal.findFirstOrThrow();
+      // Sin cuenta: asignarle un cargo no le suma roles a un usuario del seed.
+      const personal = await prisma.personal.findFirstOrThrow({ where: { usuario: null } });
 
       const primera = await request(app)
         .post("/api/asignaciones-horarias")

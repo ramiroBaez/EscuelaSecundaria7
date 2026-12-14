@@ -1,5 +1,6 @@
 import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
+import { hoyISO } from "../utils/fechas";
 import { NoEncontradoError } from "../errors/app.error";
 import { BloqueHorario } from "../types/bloqueHorario.types";
 
@@ -45,8 +46,26 @@ export async function getById(id: number): Promise<BloqueHorarioDetalle> {
   return dato;
 }
 
+/**
+ * El Profesor está vinculado a una cursada solo a través de sus bloques: un bloque
+ * nuevo se suma a las asignaciones sin terminar que ya dictan esa cursada, para que
+ * al cambiar un horario no la pierda.
+ */
 export async function create(datos: Omit<BloqueHorario, "id">): Promise<BloqueHorario> {
-  return prisma.bloqueHorario.create({ data: datos });
+  const asignaciones = datos.cursadaId
+    ? await prisma.asignacionHoraria.findMany({
+        where: {
+          tipoCargo: "Profesor",
+          OR: [{ fechaFin: null }, { fechaFin: { gte: hoyISO() } }],
+          bloquesHorarios: { some: { cursadaId: datos.cursadaId } },
+        },
+        select: { id: true },
+      })
+    : [];
+
+  return prisma.bloqueHorario.create({
+    data: asignaciones.length > 0 ? { ...datos, asignaciones: { connect: asignaciones } } : datos,
+  });
 }
 
 export async function update(id: number, datos: Omit<BloqueHorario, "id">): Promise<BloqueHorario> {

@@ -122,6 +122,20 @@ describe('Sidebar: menú filtrado por rol', () => {
     expect(screen.queryByText('Permisos')).not.toBeInTheDocument()
   })
 
+  it.each([ROLES.DIRECTIVO, ROLES.SECRETARIO])('%s no ve Mis Cursadas ni Mis Cursos', (rol) => {
+    renderSidebar([rol], { menu: menuData })
+
+    expect(screen.queryByText('Mis Cursadas')).not.toBeInTheDocument()
+    expect(screen.queryByText('Mis Cursos')).not.toBeInTheDocument()
+  })
+
+  it.each([ROLES.DOCENTE, ROLES.ADMINISTRADOR])('%s ve Mis Cursadas y Mis Cursos', (rol) => {
+    renderSidebar([rol], { menu: menuData })
+
+    expect(screen.getByText('Mis Cursadas')).toBeInTheDocument()
+    expect(screen.getByText('Mis Cursos')).toBeInTheDocument()
+  })
+
   it('un padre cuyos hijos quedan todos ocultos desaparece', () => {
     renderSidebar([ROLES.DOCENTE])
 

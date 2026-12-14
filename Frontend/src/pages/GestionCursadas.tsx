@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApiFetch } from '../hooks/useApiFetch';
 import { useCicloLectivo } from '../hooks/useCicloLectivo';
+import { useAuth } from '../hooks/useAuth';
+import { ROLES } from '../constants/roles';
 import { nombreCurso, type Curso } from '../types/Curso';
 import type { Cursada } from '../types/Cursada';
 import type { Materia } from '../types/Materia';
@@ -15,7 +17,6 @@ import TarjetaMobile from '../components/elements/TarjetaMobile';
 function GestionCursadas() {
   const navigate = useNavigate();
   const { data: cursosData, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/cursos');
-  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>('/cursadas');
   const { data: materiasData, loading: loadingMaterias, error: errorMaterias } = useApiFetch<Materia[]>('/materias');
   const { data: aulasData, loading: loadingAulas, error: errorAulas } = useApiFetch<Aula[]>('/aulas');
   const { data: ciclosData, loading: loadingCiclos, error: errorCiclos } = useApiFetch<CicloLectivo[]>('/ciclos-lectivos');
@@ -29,6 +30,12 @@ function GestionCursadas() {
 
   // El ciclo activo de esta sesión (ver CicloLectivoContext).
   const { cicloLectivoActivoId } = useCicloLectivo();
+  const { tieneRol } = useAuth();
+  const veTodas = tieneRol(ROLES.ADMINISTRADOR);
+  // Solo las del usuario (las resuelve el backend); el Administrador recibe todas.
+  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>(
+    `/cursadas/mias${cicloLectivoActivoId ? `?cicloLectivoId=${cicloLectivoActivoId}` : ''}`,
+  );
   const cicloActivo = ciclos.find(c => c.id === cicloLectivoActivoId);
   const esCicloActual = cicloActivo !== undefined && cicloActivo.id === cicloLectivoActual(ciclos)?.id;
 
@@ -62,7 +69,9 @@ function GestionCursadas() {
     setFiltroCursoOpen(false);
   };
 
-  const cursosActivos = cursos.filter(c => c.activo).sort((a, b) => a.nivel - b.nivel || a.nombre.localeCompare(b.nombre));
+  const cursosActivos = cursos
+    .filter(c => c.activo && (veTodas || cursadasDelCiclo.some(cursada => cursada.cursoId === c.id)))
+    .sort((a, b) => a.nivel - b.nivel || a.nombre.localeCompare(b.nombre));
   const cursoSeleccionado = filtroCurso !== '' ? cursos.find(c => c.id === filtroCurso) : undefined;
 
   const cursadas = cursadasDelCiclo.filter(c => filtroCurso === '' || c.cursoId === filtroCurso);
@@ -93,7 +102,7 @@ function GestionCursadas() {
         </h1>
         <p className="font-body text-body-sm text-on-surface-variant mt-1">
           {cicloActivo
-            ? `Las cursadas registradas durante el ciclo lectivo ${nombreCicloLectivo(cicloActivo)}${esCicloActual ? ' (actual)' : ''}.`
+            ? `${veTodas ? 'Las cursadas registradas' : 'Las cursadas que dictás'} durante el ciclo lectivo ${nombreCicloLectivo(cicloActivo)}${esCicloActual ? ' (actual)' : ''}.`
             : 'No hay un ciclo lectivo activo configurado.'}
         </p>
       </div>
@@ -174,7 +183,11 @@ function GestionCursadas() {
         </div>
       ) : cursadas.length === 0 ? (
         <div className="bg-background rounded-xl border border-outline-variant shadow-sm px-4 py-10 text-center font-body text-body-sm text-on-surface-variant">
-          {filtroCurso !== '' ? 'No hay cursadas registradas para el curso elegido.' : 'No hay cursadas registradas en el ciclo lectivo activo.'}
+          {filtroCurso !== ''
+            ? 'No hay cursadas registradas para el curso elegido.'
+            : veTodas
+              ? 'No hay cursadas registradas en el ciclo lectivo activo.'
+              : 'No tenés cursadas asignadas en el ciclo lectivo activo.'}
         </div>
       ) : (
         <>

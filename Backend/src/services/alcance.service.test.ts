@@ -65,6 +65,7 @@ describe("resolverAlcance", () => {
         where: expect.objectContaining({
           personalId: 5,
           tipoCargo: { in: ["Preceptor"] },
+          fechaIni: { lte: expect.any(String) },
           OR: [{ fechaFin: null }, { fechaFin: { gte: expect.any(String) } }],
         }),
       }),

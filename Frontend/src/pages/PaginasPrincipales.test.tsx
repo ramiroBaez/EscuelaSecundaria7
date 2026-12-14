@@ -5,6 +5,7 @@ import SinPermiso from './SinPermiso';
 import Home from './Home';
 import GestionAulas from './GestionAulas';
 import MisCursos from './MisCursos';
+import GestionCursadas from './GestionCursadas';
 import RolesYUsuarios from './RolesYUsuarios';
 import MiPerfil from './MiPerfil';
 import PasarListaCurso from './PasarListaCurso';
@@ -257,46 +258,34 @@ describe('Páginas principales', () => {
     });
   });
 
-  it('MisCursos muestra los cursos asignados al usuario autenticado', async () => {
+  it.each([
+    ['MisCursos', <MisCursos />, 'Preceptor', '/cursos/mios', 'No tenés cursos asignados.'],
+    ['GestionCursadas', <GestionCursadas />, 'Docente', '/cursadas/mias', 'No tenés cursadas asignadas en el ciclo lectivo activo.'],
+  ] as const)('%s pide solo lo del usuario y muestra el estado vacío', async (_nombre, pagina, rol, ruta, vacio) => {
+    const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL) =>
+      Promise.resolve(jsonResponse(String(input).endsWith('/ciclos-lectivos') ? [cicloActualFixture] : [])),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderConAuth(<CicloLectivoProvider>{pagina}</CicloLectivoProvider>, { roles: [rol] });
+
+    await waitFor(() => expect(screen.getByText(vacio)).toBeInTheDocument());
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith(`${ruta}?cicloLectivoId=1`))).toBe(true),
+    );
+    // Nunca pide el listado general de cursadas.
+    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/cursadas'))).toBe(false);
+  });
+
+  it('MisCursos muestra los cursos que devuelve el backend', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockImplementation((input: RequestInfo | URL) => {
-        const url = String(input);
-        if (url.endsWith('/ciclos-lectivos')) {
-          return Promise.resolve(jsonResponse([cicloActualFixture]));
-        }
-        if (url.endsWith('/cursos')) {
-          return Promise.resolve(jsonResponse([cursoFixture]));
-        }
-        if (url.endsWith('/auth/yo/perfil')) {
-          // Mis Cursos muestra solo los cursos de las asignaciones vigentes del usuario.
-          return Promise.resolve(
-            jsonResponse({
-              id: 99,
-              usuario: { id: 1, activo: true, roles: [] },
-              asignaciones: [
-                {
-                  id: 50,
-                  personalId: 99,
-                  tipoCargo: 'Preceptor',
-                  fechaIni: '2026-03-01',
-                  fechaFin: null,
-                  cursos: [{ id: 10 }],
-                  bloquesHorarios: [],
-                  suplentes: [],
-                },
-              ],
-            }),
-          );
-        }
-        return Promise.resolve(jsonResponse([]));
-      }),
+      vi.fn().mockImplementation((input: RequestInfo | URL) =>
+        Promise.resolve(jsonResponse(String(input).includes('/cursos/mios') ? [cursoFixture] : [])),
+      ),
     );
 
-    renderConAuth(<MisCursos />, {
-      roles: ['Preceptor'],
-      auth: { personalIdActual: 99 },
-    });
+    renderConAuth(<CicloLectivoProvider><MisCursos /></CicloLectivoProvider>, { roles: ['Preceptor'] });
 
     await waitFor(() => {
       expect(screen.getAllByText(/1° 1ª/).length).toBeGreaterThan(0);
