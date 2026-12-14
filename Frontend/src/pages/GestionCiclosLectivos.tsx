@@ -6,7 +6,9 @@ import { useAuth } from '../hooks/useAuth';
 import { useCicloLectivo } from '../hooks/useCicloLectivo';
 import { apiFetch, ApiError } from '../services/api';
 import { PERMISOS } from '../constants/permisos';
-import { cicloLectivoActual, nombreCicloLectivo, type CicloLectivo } from '../types/CicloLectivo';
+import {
+  cicloLectivoActual, cicloOrigenElegido, nombreCicloLectivo, type CicloLectivo, type Clonacion,
+} from '../types/CicloLectivo';
 import CicloLectivoModal from '../components/modals/CicloLectivoModal';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import EstadoCarga from '../components/elements/EstadoCarga';
@@ -35,8 +37,19 @@ function GestionCiclosLectivos() {
     modalAbierto, modoEdicion, idEditando,
     form, errores,
     abrirModalNuevo, abrirModalEdicion, cerrarModal,
-    handleChange, validarForm,
+    handleChange, cambiarCopia, cambiarOrigen, validarForm,
   } = useCicloLectivoModal();
+
+  const avisarAlta = (clonacion?: Clonacion) => {
+    if (!clonacion) return mostrarToast(TOAST.CICLO_LECTIVO_CREADO);
+
+    const { cursadasCreadas, horariosCreados, omitidas } = clonacion;
+    const resumen = `${TOAST.CICLO_LECTIVO_CREADO}. Cursadas copiadas: ${cursadasCreadas}; horarios: ${horariosCreados}`;
+    if (omitidas.length === 0) return mostrarToast(resumen);
+    // Con omitidas va como advertencia: hay que cargarlas a mano.
+    const detalle = omitidas.map(o => `${o.materia} de ${o.curso} (${o.motivo.toLowerCase()})`).join('; ');
+    mostrarError(`${resumen}. No se copiaron: ${detalle}`);
+  };
 
   // ── Guardar ───────────────────────────────────────────────────────────────
 
@@ -53,13 +66,20 @@ function GestionCiclosLectivos() {
         cerrarModal();
         mostrarToast(TOAST.CICLO_LECTIVO_MODIFICADO);
       } else {
-        const creado = await apiFetch<CicloLectivo>('/ciclos-lectivos', {
+        const origen = form.copiarCursadas ? cicloOrigenElegido(ciclos, form.fechaIni, form.cicloOrigenId) : undefined;
+        const { clonacion, ...creado } = await apiFetch<CicloLectivo & { clonacion?: Clonacion }>('/ciclos-lectivos', {
           method: 'POST',
-          body: JSON.stringify({ fechaIni: form.fechaIni, fechaFin: form.fechaFin, actual: false }),
+          body: JSON.stringify({
+            fechaIni: form.fechaIni,
+            fechaFin: form.fechaFin,
+            actual: false,
+            ...(origen ? { copiarCursadasAnteriores: true, cicloOrigenId: origen.id } : {}),
+          }),
         });
         setCiclos(prev => [...(prev ?? []), creado]);
+        recargarCiclosLectivos();
         cerrarModal();
-        mostrarToast(TOAST.CICLO_LECTIVO_CREADO);
+        avisarAlta(clonacion);
       }
     } catch (e) {
       mostrarError(e instanceof ApiError ? e.message : 'No se pudo guardar el ciclo lectivo.');
@@ -241,6 +261,9 @@ function GestionCiclosLectivos() {
           modoEdicion={modoEdicion}
           form={form}
           errores={errores}
+          ciclos={ciclos}
+          onCambiarCopia={cambiarCopia}
+          onCambiarOrigen={cambiarOrigen}
           onClose={cerrarModal}
           onGuardar={handleGuardar}
           onChange={handleChange}
