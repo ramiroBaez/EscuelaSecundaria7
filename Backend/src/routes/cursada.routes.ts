@@ -1,10 +1,10 @@
 import { Router } from "express";
 import * as cursadaController from "../controllers/cursada.controller";
-import { validate, validateParams } from "../middlewares/validate.middleware";
+import { validate, validateParams, validateQuery } from "../middlewares/validate.middleware";
 import { authorize } from "../middlewares/auth.middleware";
 import { PERMISOS } from "../constants/permisos";
 import { cantidadClasesSchema, cursadaCreateSchema, cursadaUpdateSchema } from "../validations/cursada.validation";
-import { idParamSchema } from "../validations/common.validation";
+import { idParamSchema, misRecursosQuerySchema } from "../validations/common.validation";
 
 const router = Router();
 
@@ -15,6 +15,8 @@ const router = Router();
 const P = PERMISOS.CURSADAS;
 
 router.get("/", authorize(P.ver), cursadaController.getAll);
+// Lo que el usuario tiene a cargo (antes de "/:id" para que no se tome como id).
+router.get("/mias", authorize(P.ver), validateQuery(misRecursosQuerySchema), cursadaController.mias);
 router.get("/:id", authorize(P.ver), validateParams(idParamSchema), cursadaController.getById);
 router.post("/", authorize(P.crear), validate(cursadaCreateSchema), cursadaController.create);
 router.put(

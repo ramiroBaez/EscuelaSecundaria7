@@ -36,6 +36,13 @@ La fuente de verdad en el código es `Backend/src/constants/roles.ts` (`PERMISOS
 | `GET /api/reportes/boletin/:dni` | `REPORTES.ver` | ver p101 | `?cicloLectivoId=` opcional. |
 | `GET /api/reportes/certificado/:dni` | `REPORTES.ver` | ver p101 | |
 | `GET /api/reportes/metricas` | `REPORTES.ver` | ver p101 | `?cicloLectivoId=` opcional. |
+| `GET /api/cursadas/mias` | `CURSADAS.ver` | Administrador, Docente | Solo las que dicta (el Administrador, todas). `?cicloLectivoId=` opcional. |
+| `GET /api/cursos/mios` | `CURSOS.ver` | Administrador, Preceptor, Docente | Los que supervisa o en los que dicta (el Administrador, todos). `?cicloLectivoId=` opcional. |
+
+## Pantallas y roles
+
+- **Mis Cursadas** y **Mis Cursos**: la conducción ya no las ve; consulta cursos y cursadas desde Estructura institucional.
+- Al guardar un cargo de Profesor o Preceptor, la cuenta del personal recibe el rol `Docente` o `Preceptor` si le falta (nunca se quitan roles).
 
 ## Endpoints quitados o restringidos
 

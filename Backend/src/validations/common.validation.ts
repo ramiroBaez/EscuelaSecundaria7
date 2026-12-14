@@ -36,3 +36,12 @@ export const nivelSchema = z
   .int("El nivel debe ser un número entero")
   .min(1, "El nivel debe ser entre 1 y 6")
   .max(6, "El nivel debe ser entre 1 y 6");
+
+/** Query de "mis cursadas" / "mis cursos": la persona sale del token, nunca de la query. */
+export const misRecursosQuerySchema = z.strictObject({
+  cicloLectivoId: z.coerce
+    .number("El cicloLectivoId debe ser un número")
+    .int("El cicloLectivoId debe ser un número entero")
+    .positive("El cicloLectivoId debe ser un número positivo")
+    .optional(),
+});

@@ -2,6 +2,7 @@ import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
 import { ConflictoError, NoEncontradoError, SolicitudInvalidaError } from "../errors/app.error";
 import { AsignacionHoraria } from "../types/asignacionHoraria.types";
+import { hoyISO } from "../utils/fechas";
 import {
   AsignacionesDePersonal,
   AsignacionHorariaCreate,
@@ -149,6 +150,36 @@ async function asegurarPersonalActivo(
   }
 }
 
+/** Cargos que necesitan un rol en la cuenta para ver lo que tienen asignado. */
+const ROL_POR_CARGO: Partial<Record<AsignacionHoraria["tipoCargo"], string>> = {
+  Preceptor: "Preceptor",
+  Profesor: "Docente",
+};
+
+/**
+ * Suma a la cuenta del personal los roles de sus cargos sin terminar. Nunca quita
+ * roles, y no hace nada si el personal no tiene cuenta.
+ */
+async function sumarRolesDeCargos(
+  personalId: number,
+  asignaciones: { tipoCargo: AsignacionHoraria["tipoCargo"]; fechaFin?: string | null }[],
+  db: Prisma.TransactionClient,
+): Promise<void> {
+  const hoy = hoyISO();
+  const nombres = asignaciones
+    .filter((a) => !a.fechaFin || a.fechaFin >= hoy)
+    .flatMap((a) => ROL_POR_CARGO[a.tipoCargo] ?? []);
+  if (nombres.length === 0) return;
+
+  const cuenta = await db.usuario.findUnique({ where: { personalId }, select: { id: true } });
+  if (!cuenta) return;
+
+  const roles = await db.rol.findMany({ where: { nombre: { in: nombres } }, select: { id: true } });
+  if (roles.length === 0) return;
+
+  await db.usuario.update({ where: { id: cuenta.id }, data: { roles: { connect: roles } } });
+}
+
 export async function getAll(): Promise<AsignacionHorariaListado[]> {
   return prisma.asignacionHoraria.findMany({ include: asignacionHorariaListadoInclude });
 }
@@ -180,13 +211,17 @@ export async function create(datos: AsignacionHorariaCreate): Promise<Asignacion
     cursoIds,
   });
 
-  return prisma.asignacionHoraria.create({
-    data: {
-      ...campos,
-      bloquesHorarios: { connect: conectarIds(bloqueHorarioIds) },
-      cursos: { connect: conectarIds(cursoIds) },
-    },
-    include: asignacionHorariaListadoInclude,
+  return prisma.$transaction(async (tx) => {
+    const creada = await tx.asignacionHoraria.create({
+      data: {
+        ...campos,
+        bloquesHorarios: { connect: conectarIds(bloqueHorarioIds) },
+        cursos: { connect: conectarIds(cursoIds) },
+      },
+      include: asignacionHorariaListadoInclude,
+    });
+    await sumarRolesDeCargos(campos.personalId, [campos], tx);
+    return creada;
   });
 }
 
@@ -212,14 +247,27 @@ export async function update(id: number, datos: AsignacionHorariaUpdate): Promis
     cursoIds: cursoIds ?? actual.cursos.map((curso) => curso.id),
   });
 
-  return prisma.asignacionHoraria.update({
-    where: { id },
-    data: {
-      ...campos,
-      ...(bloqueHorarioIds ? { bloquesHorarios: { set: conectarIds(bloqueHorarioIds) } } : {}),
-      ...(cursoIds ? { cursos: { set: conectarIds(cursoIds) } } : {}),
-    },
-    include: asignacionHorariaListadoInclude,
+  return prisma.$transaction(async (tx) => {
+    const actualizada = await tx.asignacionHoraria.update({
+      where: { id },
+      data: {
+        ...campos,
+        ...(bloqueHorarioIds ? { bloquesHorarios: { set: conectarIds(bloqueHorarioIds) } } : {}),
+        ...(cursoIds ? { cursos: { set: conectarIds(cursoIds) } } : {}),
+      },
+      include: asignacionHorariaListadoInclude,
+    });
+    await sumarRolesDeCargos(
+      campos.personalId ?? actual.personalId,
+      [
+        {
+          tipoCargo: campos.tipoCargo ?? actual.tipoCargo,
+          fechaFin: campos.fechaFin !== undefined ? campos.fechaFin : actual.fechaFin,
+        },
+      ],
+      tx,
+    );
+    return actualizada;
   });
 }
 
@@ -322,6 +370,8 @@ export async function reemplazarDePersonal(
         );
       }
     }
+
+    await sumarRolesDeCargos(personalId, datos.asignaciones, tx);
 
     return resultado;
   });

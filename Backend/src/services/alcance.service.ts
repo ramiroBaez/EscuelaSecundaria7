@@ -48,6 +48,28 @@ const ROLES_SIN_RESTRICCION = new Set([
 
 
 /**
+ * Asignaciones vigentes hoy (ya empezaron y no terminaron) de un personal, con sus
+ * cursos y las cursadas de sus bloques.
+ */
+export function asignacionesVigentes(personalId: number, tipos: ("Preceptor" | "Profesor")[]) {
+  const hoy = hoyISO();
+
+  return prisma.asignacionHoraria.findMany({
+    where: {
+      personalId,
+      tipoCargo: { in: tipos },
+      fechaIni: { lte: hoy },
+      OR: [{ fechaFin: null }, { fechaFin: { gte: hoy } }],
+    },
+    select: {
+      tipoCargo: true,
+      cursos: { select: { id: true } },
+      bloquesHorarios: { select: { cursada: { select: { id: true, cursoId: true } } } },
+    },
+  });
+}
+
+/**
  * Resuelve a qué filas llega el usuario, a partir de sus asignaciones horarias.
  *
  * - Preceptor: los cursos donde tiene asignación, todas las cursadas de esos
@@ -70,21 +92,10 @@ export async function resolverAlcance(usuario: UsuarioAutenticado): Promise<Alca
   const esPreceptor = usuario.roles.includes("Preceptor");
   const esProfesor = usuario.roles.includes("Docente");
 
-  // Solo cuentan las asignaciones vigentes: sin fecha de fin o que todavía no terminó.
-  const hoy = hoyISO();
-
-  const asignaciones = await prisma.asignacionHoraria.findMany({
-    where: {
-      personalId: usuario.personalId,
-      OR: [{ fechaFin: null }, { fechaFin: { gte: hoy } }],
-      tipoCargo: { in: [...(esPreceptor ? ["Preceptor" as const] : []), ...(esProfesor ? ["Profesor" as const] : [])] },
-    },
-    select: {
-      tipoCargo: true,
-      cursos: { select: { id: true } },
-      bloquesHorarios: { select: { cursada: { select: { id: true, cursoId: true } } } },
-    },
-  });
+  const asignaciones = await asignacionesVigentes(usuario.personalId, [
+    ...(esPreceptor ? ["Preceptor" as const] : []),
+    ...(esProfesor ? ["Profesor" as const] : []),
+  ]);
 
   const cursosIds = new Set<number>();
   const cursadasIds = new Set<number>();

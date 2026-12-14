@@ -47,6 +47,8 @@ export const MATRIZ: ReadonlyArray<readonly [string, string]> = [
   ["POST /api/asistencias-institucionales", "✅❌❌❌❌✅✅❌"],
   ["PUT /api/asistencias-institucionales/:id", "✅❌❌❌❌✅✅❌"],
   ["DELETE /api/asistencias-institucionales/:id", "✅❌❌❌❌❌❌❌"],
+  ["GET /api/cursadas/mias", "✅❌❌❌❌❌✅❌"],
+  ["GET /api/cursos/mios", "✅❌❌❌❌✅✅❌"],
   ["GET /api/aulas", "✅✅✅✅✅✅✅✅"],
   ["GET /api/aulas/:id", "✅✅✅✅✅✅✅✅"],
   ["POST /api/aulas", "✅✅✅✅✅❌❌❌"],

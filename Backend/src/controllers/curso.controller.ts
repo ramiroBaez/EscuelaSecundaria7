@@ -1,9 +1,17 @@
 import { Request, Response } from "express";
 import * as cursoService from "../services/curso.service";
+import * as misRecursosService from "../services/misRecursos.service";
+import { misRecursosQuerySchema } from "../validations/common.validation";
 
 export async function getAll(req: Request, res: Response) {
   const datos = await cursoService.getAll();
   return res.status(200).json(datos);
+}
+
+/** GET /mios?cicloLectivoId= -> solo lo del usuario autenticado. */
+export async function mios(req: Request, res: Response) {
+  const { cicloLectivoId } = misRecursosQuerySchema.parse(req.query);
+  return res.status(200).json(await misRecursosService.misCursos(req.usuario!, cicloLectivoId));
 }
 
 export async function getById(req: Request, res: Response) {
