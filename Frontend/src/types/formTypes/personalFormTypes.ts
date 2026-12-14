@@ -12,8 +12,8 @@ export type HorarioForm = {
   situacionRevista: string;
   fechaIni: string;
   fechaFin: string;
-  // Profesor: la asignación ocupa todos los bloques de esta cursada.
-  cursadaId: string;
+  // Profesor: las cursadas que dicta; la asignación ocupa todos sus bloques.
+  cursadaIds: number[];
   // Resto de los cargos (incluido Preceptor): bloques horarios propios (día + horario),
   // se reutilizan o se crean al guardar.
   bloquesLibres: BloqueLibreForm[];
@@ -30,7 +30,7 @@ export type FormPersonal = Record<CamposPrincipalesPersonal, string> & {
 export type ErroresPrincipalesPersonal = Partial<Record<CamposPrincipalesPersonal, string>>;
 
 export type ErroresHorario = Partial<Record<
-  'tipoCargo' | 'situacionRevista' | 'fechaIni' | 'fechaFin' | 'cursadaId' | 'bloquesLibres' | 'cursoIds',
+  'tipoCargo' | 'situacionRevista' | 'fechaIni' | 'fechaFin' | 'cursadaIds' | 'bloquesLibres' | 'cursoIds',
   string
 >>;
 

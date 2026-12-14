@@ -5,7 +5,7 @@ import type { HorarioForm } from '../types/formTypes/personalFormTypes';
 
 /**
  * Ids de los bloques horarios que ocupa una asignación del formulario:
- * - Profesor: todos los bloques de la cursada elegida (de ahí sale qué curso y materia dicta).
+ * - Profesor: todos los bloques de las cursadas elegidas (de ahí sale qué cursos y materias dicta).
  * - Resto de los cargos (incluido Preceptor): sus bloques propios. Por cada día se reutiliza el
  *   bloque sin cursada que ya exista con el mismo día y horario, o se crea uno nuevo.
  *
@@ -14,8 +14,7 @@ import type { HorarioForm } from '../types/formTypes/personalFormTypes';
  */
 async function resolverBloques(horario: HorarioForm, bloques: BloqueHorario[]): Promise<number[]> {
   if (horario.tipoCargo === 'Profesor') {
-    const cursadaId = Number(horario.cursadaId);
-    return bloques.filter(b => b.cursadaId === cursadaId).map(b => b.id);
+    return bloques.filter(b => b.cursadaId !== null && horario.cursadaIds.includes(b.cursadaId)).map(b => b.id);
   }
 
   const ids: number[] = [];

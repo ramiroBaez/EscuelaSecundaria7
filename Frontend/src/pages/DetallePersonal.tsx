@@ -63,7 +63,7 @@ function DetallePersonal() {
     modalAbierto, form, errores, erroresHorarios, erroresBloquesLibres,
     abrirModalEdicion, cerrarModal,
     handleChange, handleHorarioChange, agregarHorario, eliminarHorario,
-    handleCursadaDeHorarioChange, handleToggleCursoHorario,
+    handleToggleCursadaHorario, handleToggleCursoHorario,
     handleBloqueLibreChange, handleDiasBloqueLibreChange, agregarBloqueLibre, eliminarBloqueLibre,
     validarForm,
   } = usePersonalModal();
@@ -122,15 +122,15 @@ function DetallePersonal() {
     return nombreBloqueHorario(bloque);
   };
 
-  // Profesor: elige una cursada (ocupa todos sus bloques) del ciclo lectivo actual que no esté
+  // Profesor: elige una o más cursadas (ocupa todos sus bloques) del ciclo lectivo actual que no esté
   // cubierta por otro profesor vigente.
   const cursadaOpciones = (horario: HorarioForm) => {
     const disponibles = cursadasDisponiblesParaHorario(
       cursadas, cicloActualId, todosLosHorarios, personal?.id
     );
-    // La cursada ya asignada a este horario debe seguir apareciendo aunque esté temporalmente cubierta.
-    const actual = horario.cursadaId ? cursadas.find(c => c.id === Number(horario.cursadaId)) : undefined;
-    const opciones = actual && !disponibles.some(c => c.id === actual.id) ? [...disponibles, actual] : disponibles;
+    // Las ya asignadas a este horario deben seguir apareciendo aunque estén cubiertas o sean de otro ciclo.
+    const elegidas = cursadas.filter(c => horario.cursadaIds.includes(c.id) && !disponibles.some(d => d.id === c.id));
+    const opciones = [...disponibles, ...elegidas];
     return opciones.map(c => ({ id: c.id, label: labelCursada(c.id) }));
   };
 
@@ -449,7 +449,7 @@ function DetallePersonal() {
           onHorarioChange={handleHorarioChange}
           onAgregarHorario={agregarHorario}
           onEliminarHorario={eliminarHorario}
-          onCursadaDeHorarioChange={handleCursadaDeHorarioChange}
+          onToggleCursadaHorario={handleToggleCursadaHorario}
           onToggleCursoHorario={handleToggleCursoHorario}
           onBloqueLibreChange={handleBloqueLibreChange}
           onDiasBloqueLibreChange={handleDiasBloqueLibreChange}

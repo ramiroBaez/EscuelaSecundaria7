@@ -13,6 +13,7 @@ describe('servicios/asignaciones - sincronizarAsignaciones', () => {
     const bloques: BloqueHorario[] = [
       { id: 1, cursadaId: 5, cursada: null, dia: 'Lunes', horaIni: '08:00', horaFin: '09:00' },
       { id: 2, cursadaId: 5, cursada: null, dia: 'Miercoles', horaIni: '08:00', horaFin: '09:00' },
+      { id: 4, cursadaId: 6, cursada: null, dia: 'Viernes', horaIni: '08:00', horaFin: '09:00' },
       { id: 3, cursadaId: null, cursada: null, dia: 'Lunes', horaIni: '13:00', horaFin: '17:00' },
     ];
 
@@ -23,7 +24,7 @@ describe('servicios/asignaciones - sincronizarAsignaciones', () => {
         situacionRevista: 'Titular',
         fechaIni: '2026-03-01',
         fechaFin: '',
-        cursadaId: '5',
+        cursadaIds: [5, 6],
         bloquesLibres: [],
         cursoIds: [],
       },
@@ -32,7 +33,7 @@ describe('servicios/asignaciones - sincronizarAsignaciones', () => {
         situacionRevista: 'Provisional',
         fechaIni: '2026-03-01',
         fechaFin: '2026-12-31',
-        cursadaId: '',
+        cursadaIds: [],
         bloquesLibres: [{ dias: ['Lunes', 'Martes'], horaIni: '13:00', horaFin: '17:00' }],
         cursoIds: [4, 7],
       },
@@ -74,7 +75,7 @@ describe('servicios/asignaciones - sincronizarAsignaciones', () => {
         situacionRevista: 'Titular',
         fechaIni: '2026-03-01',
         fechaFin: null,
-        bloqueHorarioIds: [1, 2],
+        bloqueHorarioIds: [1, 2, 4],
         cursoIds: [],
       },
       {

@@ -47,14 +47,15 @@ export function usePersonalModal() {
           const bloquesDeH = h.bloquesHorarios;
 
           if (h.tipoCargo === 'Profesor') {
-            const cursadaId = bloquesDeH[0]?.cursadaId;
+            // Una asignación puede tener bloques de varias cursadas: se conservan todas.
+            const cursadaIds = [...new Set(bloquesDeH.flatMap(b => b.cursadaId ?? []))];
             return {
               id: h.id,
               tipoCargo: h.tipoCargo,
               situacionRevista: h.situacionRevista,
               fechaIni: h.fechaIni,
               fechaFin: h.fechaFin ?? '',
-              cursadaId: cursadaId != null ? String(cursadaId) : '',
+              cursadaIds,
               bloquesLibres: [{ ...bloqueLibreVacio }],
               cursoIds: [],
             };
@@ -69,7 +70,7 @@ export function usePersonalModal() {
             situacionRevista: h.situacionRevista,
             fechaIni: h.fechaIni,
             fechaFin: h.fechaFin ?? '',
-            cursadaId: '',
+            cursadaIds: [],
             bloquesLibres,
             cursoIds: h.cursos.map(c => c.id),
           };
@@ -115,7 +116,7 @@ export function usePersonalModal() {
     setForm(prev => {
       const horarios = [...prev.horarios];
       horarios[idx] = campo === 'tipoCargo'
-        ? { ...horarios[idx], tipoCargo: valor, cursadaId: '', bloquesLibres: [{ ...bloqueLibreVacio }], cursoIds: [] }
+        ? { ...horarios[idx], tipoCargo: valor, cursadaIds: [], bloquesLibres: [{ ...bloqueLibreVacio }], cursoIds: [] }
         : { ...horarios[idx], [campo]: valor };
       return { ...prev, horarios };
     });
@@ -149,15 +150,17 @@ export function usePersonalModal() {
     });
   };
 
-  const handleCursadaDeHorarioChange = (idx: number, valor: string) => {
+  const handleToggleCursadaHorario = (idx: number, cursadaId: number) => {
     setForm(prev => {
       const horarios = [...prev.horarios];
-      horarios[idx] = { ...horarios[idx], cursadaId: valor };
+      const actual = horarios[idx].cursadaIds;
+      const cursadaIds = actual.includes(cursadaId) ? actual.filter(id => id !== cursadaId) : [...actual, cursadaId];
+      horarios[idx] = { ...horarios[idx], cursadaIds };
       return { ...prev, horarios };
     });
     setErroresHorarios(prev => {
       const next = [...prev];
-      next[idx] = { ...next[idx], cursadaId: undefined };
+      next[idx] = { ...next[idx], cursadaIds: undefined };
       return next;
     });
   };
@@ -276,8 +279,8 @@ export function usePersonalModal() {
       if (Object.keys(nuevosErroresHorarios[idx]).length > 0) return;
 
       if (h.tipoCargo === 'Profesor') {
-        if (!h.cursadaId) {
-          nuevosErroresHorarios[idx] = { ...nuevosErroresHorarios[idx], cursadaId: 'Seleccioná una cursada' };
+        if (h.cursadaIds.length === 0) {
+          nuevosErroresHorarios[idx] = { ...nuevosErroresHorarios[idx], cursadaIds: 'Seleccioná al menos una cursada' };
         }
         return;
       }
@@ -351,7 +354,7 @@ export function usePersonalModal() {
     cerrarModal,
     handleChange,
     handleHorarioChange,
-    handleCursadaDeHorarioChange,
+    handleToggleCursadaHorario,
     handleToggleCursoHorario,
     agregarHorario,
     eliminarHorario,
