@@ -23,7 +23,7 @@ type RolConUsuarios = Prisma.RolGetPayload<{ include: typeof rolDetalleInclude }
 // El cliente omite `contrasenia` globalmente (config/prisma.ts), pero el tipo
 // generado no lo sabe: se la saca también del tipo.
 export type RolDetalle = Omit<RolConUsuarios, "usuarios"> & {
-  usuarios: Omit<RolConUsuarios["usuarios"][number], "contrasenia">[];
+  usuarios: Omit<RolConUsuarios["usuarios"][number], "contrasenia" | "contraseniaCambiadaEn">[];
 };
 
 export async function getAll(): Promise<RolListado[]> {

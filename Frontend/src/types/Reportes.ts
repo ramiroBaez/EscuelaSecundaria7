@@ -97,3 +97,12 @@ export interface Metricas {
   inscripciones: number;
   inasistenciasPromedio: number;
 }
+
+export type TipoReporteEnviable = 'boletin' | 'regular' | 'analitico';
+export type MotivoOmitido = 'NO_EMAIL' | 'INVALID_EMAIL' | 'SUPPRESSED' | 'INACTIVE';
+
+/** Respuesta de `POST /api/reportes/envios`. */
+export interface ResultadoEnvioReporte {
+  queued: { contactId: number; nombre: string; email: string; jobId: number; repetido: boolean }[];
+  skipped: { contactId: number; nombre: string; motivo: MotivoOmitido }[];
+}

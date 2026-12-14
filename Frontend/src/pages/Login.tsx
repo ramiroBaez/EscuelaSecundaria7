@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { loginSchema, type LoginFormData } from '../types/schemas/loginSchema';
-import { useNavigate, useLocation, type Location } from 'react-router-dom';
+import { useNavigate, useLocation, Link, type Location } from 'react-router-dom';
 import LogoEscuela from '../components/elements/LogoEscuela';
 import CheIcon from '../components/elements/CheIcon';
 import { useAuth } from '../hooks/useAuth';
@@ -143,6 +143,9 @@ function Login() {
                                 <label htmlFor="password" className="font-label text-label-md text-on-surface">
                                     Contraseña
                                 </label>
+                                <Link to="/olvide-contrasenia" className="font-label text-xs text-primary hover:underline">
+                                    ¿Olvidaste tu contraseña?
+                                </Link>
                             </div>
                             <div className="relative">
                                 <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[1.25rem] pointer-events-none">

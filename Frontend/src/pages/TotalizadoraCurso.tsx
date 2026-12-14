@@ -7,6 +7,7 @@ import { nombreCurso } from '../types/Curso';
 import type { Totalizadora } from '../types/Reportes';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import CicloEnVista from '../components/elements/CicloEnVista';
+import { BotonExportar } from '../components/elements/BotonExportar';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import { Buscador } from '../components/elements/Buscador';
 import { abreviarPeriodo } from '../constants/periodoCargaForm';
@@ -72,7 +73,13 @@ function TotalizadoraCurso() {
             </p>
           </div>
 
-          <CicloEnVista ciclo={cicloLectivo} />
+          <div className="flex flex-col items-start sm:items-end gap-3 shrink-0">
+            <CicloEnVista ciclo={cicloLectivo} />
+            <BotonExportar
+              ruta="/exportaciones/totalizadora"
+              parametros={{ cursoId: id, cicloLectivoId: cicloLectivo.id, q: busquedaMatriculados }}
+            />
+          </div>
         </div>
       </div>
 

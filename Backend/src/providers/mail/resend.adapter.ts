@@ -31,6 +31,11 @@ export class ResendAdapter implements MailProvider {
         subject: message.subject,
         html: message.html ?? undefined,
         text: message.text ?? undefined,
+        attachments: message.attachments?.map((a) => ({
+          filename: a.filename,
+          content: a.content.toString("base64"),
+          content_type: a.contentType,
+        })),
       },
     });
 

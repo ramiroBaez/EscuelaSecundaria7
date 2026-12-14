@@ -40,6 +40,8 @@ import MiPerfil from './pages/MiPerfil';
 import SinPermiso from './pages/SinPermiso.tsx';
 import NoEncontrada from './pages/NoEncontrada.tsx';
 import Login from './pages/Login.tsx';
+import OlvideContrasenia from './pages/OlvideContrasenia';
+import RestablecerContrasenia from './pages/RestablecerContrasenia';
 import { TemaProvider } from './context/TemaContext';
 import { TamanioTextoProvider } from './context/TamanioTextoContext';
 import { BusquedaProvider } from './context/BusquedaContext';
@@ -52,6 +54,9 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<RutaPublica><Login /></RutaPublica>} />
+      <Route path="/olvide-contrasenia" element={<RutaPublica><OlvideContrasenia /></RutaPublica>} />
+      {/* Sin guarda: el enlace del correo tiene que abrir aunque haya una sesión iniciada. */}
+      <Route path="/restablecer-contrasenia" element={<RestablecerContrasenia />} />
 
       {/* Layout Route: exige sesión (sin restricción de rol) y monta el chrome (Topbar/Sidebar). */}
       <Route element={<PrivateRoute />}>

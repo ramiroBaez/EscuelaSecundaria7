@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import * as authService from "../services/auth.service";
+import * as recuperacionService from "../services/recuperacion.service";
 import { obtenerUsuarioAutenticado } from "../middlewares/auth.middleware";
 
 /** POST /api/auth/login -> 200 { token, usuario } | 400 | 401 */
@@ -42,4 +43,24 @@ export async function cambiarContrasenia(req: Request, res: Response) {
   const usuario = obtenerUsuarioAutenticado(req);
   await authService.cambiarContrasenia(usuario.id, req.body);
   return res.status(204).send();
+}
+
+/**
+ * POST /api/auth/forgot-password -> 200 siempre, exista o no la cuenta. Se responde antes de
+ * procesar para que tampoco el tiempo de respuesta delate cuáles existen.
+ */
+export function olvideContrasenia(req: Request, res: Response) {
+  void recuperacionService
+    .solicitarRecuperacion(req.body.email)
+    .catch((error) => console.error("No se pudo procesar el pedido de recuperación", error));
+
+  return res.status(200).json({
+    mensaje: "Si el correo corresponde a una cuenta activa, vas a recibir un enlace para restablecer la contraseña.",
+  });
+}
+
+/** POST /api/auth/reset-password -> 200 | 400 */
+export async function restablecerContrasenia(req: Request, res: Response) {
+  await recuperacionService.restablecerContrasenia(req.body.token, req.body.newPassword);
+  return res.status(200).json({ mensaje: "Contraseña actualizada. Ya podés iniciar sesión." });
 }

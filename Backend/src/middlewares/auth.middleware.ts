@@ -43,7 +43,7 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
   const usuario = await prisma.usuario.findUnique({
     where: { id: payload.usuarioId },
     // Nunca se carga el hash de la contraseña fuera del login.
-    omit: { contrasenia: true },
+    omit: { contrasenia: true, contraseniaCambiadaEn: false },
     include: usuarioAuthInclude,
   });
 
@@ -55,6 +55,13 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
   // dado de baja en la institución no debe poder operar el sistema.
   if (!usuario.activo || !usuario.personal.activo) {
     throw new NoAutenticadoError("El usuario está inactivo");
+  }
+
+  // Tras restablecer la contraseña, los tokens anteriores dejan de valer (`iat` va en segundos).
+  const cambio = usuario.contraseniaCambiadaEn;
+  const emitido = (payload as PayloadToken & { iat?: number }).iat ?? 0;
+  if (cambio && emitido < Math.floor(cambio.getTime() / 1000)) {
+    throw new NoAutenticadoError("La sesión venció: volvé a iniciar sesión");
   }
 
   req.usuario = aUsuarioPublico(usuario);

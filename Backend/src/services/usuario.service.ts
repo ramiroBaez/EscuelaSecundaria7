@@ -12,6 +12,9 @@ import type { UsuarioUpdate } from "../validations/usuario.validation";
  */
 const usuarioOmit = { contrasenia: true } satisfies Prisma.UsuarioOmit;
 
+/** Lo que además omite el cliente globalmente (config/prisma.ts), para que los tipos lo reflejen. */
+type OmitPublico = typeof usuarioOmit & { contraseniaCambiadaEn: true };
+
 /**
  * Relaciones cargadas en el LISTADO general (getAll):
  * solo la entidad "padre" a la que pertenece.
@@ -32,15 +35,15 @@ const usuarioDetalleInclude = {
 
 export type UsuarioListado = Prisma.UsuarioGetPayload<{
   include: typeof usuarioListadoInclude;
-  omit: typeof usuarioOmit;
+  omit: OmitPublico;
 }>;
 
 export type UsuarioDetalle = Prisma.UsuarioGetPayload<{
   include: typeof usuarioDetalleInclude;
-  omit: typeof usuarioOmit;
+  omit: OmitPublico;
 }>;
 
-export type UsuarioPublico = Prisma.UsuarioGetPayload<{ omit: typeof usuarioOmit }>;
+export type UsuarioPublico = Prisma.UsuarioGetPayload<{ omit: OmitPublico }>;
 
 export async function getAll(): Promise<UsuarioListado[]> {
   return prisma.usuario.findMany({ include: usuarioListadoInclude, omit: usuarioOmit });

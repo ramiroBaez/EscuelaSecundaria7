@@ -111,3 +111,42 @@ describe("MailpitAdapter", () => {
     await expect(mailpit.send(MENSAJE)).rejects.toBeInstanceOf(clase);
   });
 });
+
+describe("adjuntos", () => {
+  const content = Buffer.from("%PDF-prueba");
+  const conAdjunto = {
+    ...MENSAJE,
+    attachments: [{ filename: "boletin.pdf", contentType: "application/pdf", content }],
+  };
+  const cuerpoEnviado = () => JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
+
+  it("Brevo usa `attachment` con name y content en base64", async () => {
+    fetchMock.mockResolvedValueOnce(respuesta(201));
+
+    await brevo.send(conAdjunto);
+
+    expect(cuerpoEnviado().attachment).toEqual([{ name: "boletin.pdf", content: content.toString("base64") }]);
+    expect(cuerpoEnviado().attachments).toBeUndefined();
+  });
+
+  it("Resend usa `attachments` con filename y content en base64", async () => {
+    fetchMock.mockResolvedValueOnce(respuesta(200));
+
+    await resend.send(conAdjunto);
+
+    expect(cuerpoEnviado().attachments).toEqual([
+      { filename: "boletin.pdf", content: content.toString("base64"), content_type: "application/pdf" },
+    ]);
+  });
+
+  it("Mailpit pasa el Buffer a nodemailer", async () => {
+    sendMail.mockResolvedValueOnce({ messageId: "<m1>" });
+    const mailpit = new MailpitAdapter({ host: "localhost", port: 1025, dailyLimit: 10, from, timeoutMs: 1000 });
+
+    await mailpit.send(conAdjunto);
+
+    expect(sendMail.mock.calls[0][0].attachments).toEqual([
+      { filename: "boletin.pdf", contentType: "application/pdf", content },
+    ]);
+  });
+});

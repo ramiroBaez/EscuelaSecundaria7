@@ -77,23 +77,52 @@ export async function apiFetch<T>(
     headers,
   });
 
-  const contentType = res.headers.get("content-type") ?? "";
-  const esJson = contentType.includes("application/json");
-  const cuerpo = esJson ? await res.json().catch(() => null) : await res.text();
+  const cuerpo = await leerCuerpo(res);
 
-  if (!res.ok) {
-    const mensaje =
-      esJson && cuerpo && typeof cuerpo === "object" && "mensaje" in cuerpo
-        ? String((cuerpo as { mensaje: unknown }).mensaje)
-        : `Error ${res.status}: ${res.statusText}`;
-
-    if (res.status === 401 && token) {
-      borrarToken();
-      window.dispatchEvent(new Event(EVENTO_SESION_EXPIRADA));
-    }
-
-    throw new ApiError(mensaje, res.status);
-  }
+  if (!res.ok) rechazar(res, cuerpo, token);
 
   return cuerpo as T;
+}
+
+const leerCuerpo = async (res: Response): Promise<unknown> =>
+  (res.headers.get("content-type") ?? "").includes("application/json")
+    ? res.json().catch(() => null)
+    : res.text();
+
+/** Errores de la API, comunes a las respuestas JSON y a las descargas. */
+function rechazar(res: Response, cuerpo: unknown, token: string | null): never {
+  const mensaje =
+    cuerpo && typeof cuerpo === "object" && "mensaje" in cuerpo
+      ? String((cuerpo as { mensaje: unknown }).mensaje)
+      : `Error ${res.status}: ${res.statusText}`;
+
+  if (res.status === 401 && token) {
+    borrarToken();
+    window.dispatchEvent(new Event(EVENTO_SESION_EXPIRADA));
+  }
+
+  throw new ApiError(mensaje, res.status);
+}
+
+/** Nombre que propone el servidor; `filename*` conserva tildes y eñes. */
+function nombreDeDescarga(disposicion: string): string {
+  const extendido = /filename\*=UTF-8''([^;]+)/i.exec(disposicion)?.[1];
+  if (extendido) return decodeURIComponent(extendido);
+  return /filename="?([^";]+)"?/i.exec(disposicion)?.[1] ?? "descarga";
+}
+
+/** Descarga un archivo de la API, con la misma sesión y los mismos errores que `apiFetch`. */
+export async function descargarArchivo(path: string): Promise<void> {
+  const token = obtenerToken();
+  const res = await fetch(`${import.meta.env.VITE_API_URL}${path}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+
+  if (!res.ok) rechazar(res, await leerCuerpo(res), token);
+
+  const enlace = document.createElement("a");
+  enlace.href = URL.createObjectURL(await res.blob());
+  enlace.download = nombreDeDescarga(res.headers.get("content-disposition") ?? "");
+  enlace.click();
+  URL.revokeObjectURL(enlace.href);
 }

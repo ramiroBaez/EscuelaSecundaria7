@@ -24,6 +24,7 @@ import { estaVigente, diasHasta } from '../constants/fechas';
 import { SOLO_NUMEROS } from '../constants/regexPatterns';
 import { asignacionQueCubreCursada, asignacionPreceptorDeCurso } from '../constants/cursadasCobertura';
 import EstadoBadge from '../components/elements/EstadoBadge';
+import { BotonExportar } from '../components/elements/BotonExportar';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import PorcentajeAsistencia from '../components/elements/PorcentajeAsistencia';
 import DetalleInscripcionModal, { type PeriodoCargaResumen } from '../components/modals/DetalleInscripcionModal';
@@ -631,6 +632,10 @@ function InscriptosCursada() {
           <p className="font-body text-body-sm text-on-surface-variant mt-0.5">
             Preceptor a cargo: {preceptorACargo ? `${preceptorACargo.apellido}, ${preceptorACargo.nombre}` : 'Sin asignar'}
           </p>
+        </div>
+
+        <div className="self-start">
+          <BotonExportar ruta="/exportaciones/inscriptos-cursada" parametros={{ cursadaId: cursada.id }} />
         </div>
       </div>
 

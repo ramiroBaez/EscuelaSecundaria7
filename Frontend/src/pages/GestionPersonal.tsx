@@ -21,6 +21,7 @@ import type { HorarioForm } from '../types/formTypes/personalFormTypes';
 import { cargoDeMayorJerarquia, rolesDeCargos } from '../constants/cargoJerarquia';
 import { cursadasDisponiblesParaHorario } from '../constants/cursadasCobertura';
 import PersonalModal from '../components/modals/PersonalModal';
+import { BotonExportar } from '../components/elements/BotonExportar';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import EstadoCarga from '../components/elements/EstadoCarga';
@@ -234,15 +235,21 @@ function GestionPersonal() {
             Administrá al personal institucional y los cargos que tiene asignados.
           </p>
         </div>
-        {puedeCrear && (
-          <button
-            onClick={abrirModalNuevo}
-            className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
-          >
-            <span className="material-symbols-outlined text-[1.25rem]">add</span>
-            Nuevo Personal
-          </button>
-        )}
+        <div className="flex gap-3 flex-wrap shrink-0">
+          <BotonExportar
+            ruta="/exportaciones/personal"
+            parametros={{ q: busquedaPersonal, docencia: filtroDocencia, estado: filtroEstadoPersonal }}
+          />
+          {puedeCrear && (
+            <button
+              onClick={abrirModalNuevo}
+              className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
+            >
+              <span className="material-symbols-outlined text-[1.25rem]">add</span>
+              Nuevo Personal
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Buscador */}

@@ -468,6 +468,11 @@ model Usuario {
   temaOscuro   Boolean      @default(false)
   tamanioTexto TamanioTexto @default(normal)
 
+  // Los JWT emitidos antes de este momento dejan de valer (restablecimiento de contraseña).
+  contraseniaCambiadaEn DateTime? @db.Timestamptz(3)
+
+  tokensRecuperacion PasswordResetToken[]
+
   personal Personal @relation(fields: [personalId], references: [id], onDelete: Cascade)
   roles    Rol[]    @relation("UsuarioRol")
 }
@@ -509,10 +514,18 @@ model MailJob {
   externalMessageId String?
   lastError         String?
   sentAt            DateTime?     @db.Timestamptz(3)
+  // Mayor sale primero.
+  priority          Int           @default(0)
+  // Pasado este momento el correo ya no sirve y no se envía.
+  expiresAt         DateTime?     @db.Timestamptz(3)
+  // Si es true, `html` y `text` están cifrados.
+  sensitive         Boolean       @default(false)
+  // Referencias a archivos que se generan al enviar, o contenido que se borra al terminar.
+  attachments       Json?
   createdAt         DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt         DateTime      @updatedAt @db.Timestamptz(3)
 
-  @@index([status, nextAttemptAt])
+  @@index([status, priority, nextAttemptAt])
   @@index([status, lockedAt])
 }
 
@@ -536,4 +549,47 @@ model MailSuppression {
   sourceProvider String?
   rawEvent       Json?
   createdAt      DateTime              @default(now()) @db.Timestamptz(3)
+}
+
+// ─── Infraestructura: recuperación de contraseña y envío de reportes ─────────
+
+model PasswordResetToken {
+  id        Int       @id @default(autoincrement())
+  usuarioId Int
+  // SHA-256 del token: el token en sí solo viaja en el correo.
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId, createdAt])
+}
+
+// Auditoría: quién mandó qué reporte y a quiénes. Sin claves foráneas hacia el dominio,
+// así el registro sobrevive aunque cambien los contactos del estudiante.
+model EnvioReporte {
+  id             Int      @id @default(autoincrement())
+  usuarioId      Int
+  estudianteDni  Int
+  tipoReporte    String
+  cicloLectivoId Int?
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+
+  destinatarios EnvioReporteDestinatario[]
+
+  @@index([estudianteDni, createdAt])
+}
+
+model EnvioReporteDestinatario {
+  id         Int    @id @default(autoincrement())
+  envioId    Int
+  contactoId Int
+  email      String
+  mailJobId  Int
+
+  envio EnvioReporte @relation(fields: [envioId], references: [id], onDelete: Cascade)
+
+  @@index([envioId])
 }

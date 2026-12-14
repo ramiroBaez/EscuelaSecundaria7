@@ -10,6 +10,7 @@ import type { Inscripcion } from '../types/Inscripcion';
 import type { PeriodoCarga } from '../types/PeriodoCarga';
 import type { CargaIntensificacion } from '../types/CargaIntensificacion';
 import EstadoCarga from '../components/elements/EstadoCarga';
+import { BotonExportar } from '../components/elements/BotonExportar';
 import { Buscador } from '../components/elements/Buscador';
 import TarjetaMobile from '../components/elements/TarjetaMobile';
 import { diasHasta } from '../constants/fechas';
@@ -129,6 +130,12 @@ function Intensificaciones() {
           {cursoSeleccionado ? ` de ${nombreCurso(cursoSeleccionado)}` : ''}
           {cicloActual ? `, ciclo lectivo ${nombreCicloLectivo(cicloActual)}` : ''}.
         </p>
+        <div className="mt-3">
+          <BotonExportar
+            ruta="/exportaciones/intensificaciones"
+            parametros={{ cursoId: filtroCurso, q: busquedaMatriculados }}
+          />
+        </div>
       </div>
 
       {/* Filtro por curso */}
