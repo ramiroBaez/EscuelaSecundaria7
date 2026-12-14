@@ -16,6 +16,7 @@ La fuente de verdad en el código es `Backend/src/constants/roles.ts` (`PERMISOS
 | Rol | Se agrega | Motivo |
 |---|---|---|
 | Preceptor | Ver de Cursos, Cursadas, Materias, Aulas, Ciclos Lectivos y Bloques Horarios | Sin ese catálogo de solo lectura, Mis Cursos, Pasar Lista y el ciclo lectivo de la sesión daban 403. Igual que en el Docente, el alcance por fila sigue limitando lo sensible. |
+| Equipo de conducción | Crear y Editar Cursadas (p38, p39) | La conducción carga y corrige las cursadas, además de abrir el ciclo lectivo. Eliminarlas sigue siendo del Administrador. |
 | Equipo de conducción | Ver Reportes (p101) | Las notas para conducción salen de los reportes (totalizadora, boletín, métricas), no del CRUD de cargas. |
 
 **No se amplió** (se resolvió de otra forma):
@@ -38,6 +39,10 @@ La fuente de verdad en el código es `Backend/src/constants/roles.ts` (`PERMISOS
 | `GET /api/reportes/metricas` | `REPORTES.ver` | ver p101 | `?cicloLectivoId=` opcional. |
 | `GET /api/cursadas/mias` | `CURSADAS.ver` | Administrador, Docente | Solo las que dicta (el Administrador, todas). `?cicloLectivoId=` opcional. |
 | `GET /api/cursos/mios` | `CURSOS.ver` | Administrador, Preceptor, Docente | Los que supervisa o en los que dicta (el Administrador, todos). `?cicloLectivoId=` opcional. |
+
+## Alta de ciclo lectivo
+
+`POST /api/ciclos-lectivos` (`CICLOS_LECTIVOS.crear`) acepta `copiarCursadasAnteriores` y `cicloOrigenId` para copiar las cursadas y horarios de un ciclo anterior.
 
 ## Pantallas y roles
 
