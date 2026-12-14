@@ -3,6 +3,7 @@ import { useCicloLectivo } from '../hooks/useCicloLectivo';
 import { nombreCurso } from '../types/Curso';
 import type { Metricas } from '../types/Reportes';
 import EstadoCarga from '../components/elements/EstadoCarga';
+import { BotonExportar } from '../components/elements/BotonExportar';
 import CicloEnVista from '../components/elements/CicloEnVista';
 
 /** Barra horizontal simple: sin librerías de gráficos, alcanza con un ancho en porcentaje. */
@@ -53,7 +54,10 @@ function ReporteMetricas() {
             Indicadores del ciclo lectivo en vista.
           </p>
         </div>
-        <CicloEnVista ciclo={metricas.cicloLectivo} />
+        <div className="flex flex-col items-start sm:items-end gap-3 shrink-0">
+          <CicloEnVista ciclo={metricas.cicloLectivo} />
+          <BotonExportar ruta="/exportaciones/metricas" parametros={{ cicloLectivoId: metricas.cicloLectivo.id }} />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

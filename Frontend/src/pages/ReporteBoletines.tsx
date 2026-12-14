@@ -10,6 +10,7 @@ import CicloEnVista from '../components/elements/CicloEnVista';
 import Imprimible from '../components/elements/Imprimible';
 import SelectorEstudiante from '../components/elements/SelectorEstudiante';
 import BoletinDocumento from '../components/reportes/BoletinDocumento';
+import { BotonExportar } from '../components/elements/BotonExportar';
 import EnviarReporteModal from '../components/modals/EnviarReporteModal';
 import { useAuth } from '../hooks/useAuth';
 import { ACCESO } from '../constants/accesos';
@@ -64,6 +65,10 @@ function ReporteBoletines() {
               <span className="material-symbols-outlined text-[1.25rem]">print</span>
               Imprimir boletín
             </button>
+            <BotonExportar
+              ruta="/exportaciones/boletin"
+              parametros={{ dni: boletin.estudiante.dni, cicloLectivoId: boletin.cicloLectivo.id }}
+            />
             {tieneRol(...ACCESO.REPORTES) && (
               <button
                 onClick={() => setEnviando(true)}

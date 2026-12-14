@@ -10,6 +10,7 @@ import { PERMISOS } from '../constants/permisos';
 import type { Estudiante, EstudianteDetalle } from '../types/Estudiante';
 import type { Inscripcion } from '../types/Inscripcion';
 import { Buscador } from '../components/elements/Buscador';
+import { BotonExportar } from '../components/elements/BotonExportar';
 import EstadoBadge from '../components/elements/EstadoBadge';
 import FiltroEstadoActivo, { type ValorEstadoActivo } from '../components/elements/FiltroEstadoActivo';
 import EstudianteModal from '../components/modals/EstudianteModal';
@@ -195,15 +196,21 @@ function GestionEstudiantes() {
             Administrá el listado de estudiantes del sistema.
           </p>
         </div>
-        {puedeCrear && (
-          <button
-            onClick={abrirModalNuevo}
-            className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
-          >
-            <span className="material-symbols-outlined text-[1.25rem]">add</span>
-            Nuevo Estudiante
-          </button>
-        )}
+        <div className="flex gap-3 flex-wrap shrink-0">
+          <BotonExportar
+            ruta="/exportaciones/estudiantes"
+            parametros={{ q: busqueda, estado: filtroEstado, activo: filtroEstadoActivo }}
+          />
+          {puedeCrear && (
+            <button
+              onClick={abrirModalNuevo}
+              className="cursor-pointer flex items-center gap-sm px-4 py-2.5 bg-primary text-background font-label text-label-md rounded-xl hover:opacity-90 transition-all duration-200 shrink-0 shadow-sm"
+            >
+              <span className="material-symbols-outlined text-[1.25rem]">add</span>
+              Nuevo Estudiante
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Buscador y filtro de estado activo */}

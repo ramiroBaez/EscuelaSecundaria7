@@ -4,6 +4,7 @@ import { useMatriculadosDeCurso } from '../hooks/useMatriculadosDeCurso';
 import { useBusqueda } from '../hooks/useBusqueda';
 import { nombreCurso, type Curso } from '../types/Curso';
 import EstadoBadge from '../components/elements/EstadoBadge';
+import { BotonExportar } from '../components/elements/BotonExportar';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { formatFecha } from '../constants/fechas';
 import { normalizarBusqueda as norm } from '../constants/normalizarTexto';
@@ -74,6 +75,10 @@ function MatriculadosCurso() {
           <p className="font-body text-body-sm text-on-surface-variant mt-1">
             Estudiantes cuya matrícula actual corresponde a este curso.
           </p>
+        </div>
+
+        <div className="self-start">
+          <BotonExportar ruta="/exportaciones/matriculados" parametros={{ cursoId: curso.id, q: busquedaMatriculados }} />
         </div>
       </div>
 

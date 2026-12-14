@@ -13,6 +13,7 @@ import type { Personal } from '../types/Personal';
 import type { Estudiante } from '../types/Estudiante';
 import { cicloLectivoActual, type CicloLectivo } from '../types/CicloLectivo';
 import InscripcionMesaModal from '../components/modals/InscripcionMesaModal';
+import { BotonExportar } from '../components/elements/BotonExportar';
 import ConfirmEliminar from '../components/modals/ConfirmEliminar';
 import EstadoCarga from '../components/elements/EstadoCarga';
 import { TOAST } from '../constants/toastMessages';
@@ -186,6 +187,7 @@ function InscriptosMesaExamen() {
           </div>
           <div className="flex flex-col items-start sm:items-end gap-3 shrink-0">
             {cicloDeLaMesa && <CicloEnVista ciclo={cicloDeLaMesa} soloLectura={!esCicloActualEfectivo} />}
+            <BotonExportar ruta="/exportaciones/inscriptos-mesa" parametros={{ mesaId: mesa.id }} />
             {puedeCrear && (
               <button
                 onClick={abrirModalNuevo}
