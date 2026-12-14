@@ -26,6 +26,7 @@ import reportesRoutes from "./routes/reportes.routes";
 import rolRoutes from "./routes/rol.routes";
 import usuarioRoutes from "./routes/usuario.routes";
 import authRoutes from "./routes/auth.routes";
+import exportacionesRoutes from "./routes/exportaciones.routes";
 import mailWebhookRoutes from "./routes/mailWebhook.routes";
 import { errorHandler } from "./middlewares/error.middleware";
 import { authenticate } from "./middlewares/auth.middleware";
@@ -37,7 +38,8 @@ const origenesPermitidos = env.FRONTEND_URL.split(",").map((origen) =>
   origen.trim(),
 );
 
-app.use(cors({ origin: origenesPermitidos }));
+// `Content-Disposition` expuesto: el front toma de ahí el nombre de los archivos que descarga.
+app.use(cors({ origin: origenesPermitidos, exposedHeaders: ["Content-Disposition"] }));
 
 // Antes de `express.json()`: la firma de Resend necesita el cuerpo crudo.
 app.use("/webhooks/mail", mailWebhookRoutes);
@@ -82,6 +84,7 @@ app.use("/api/periodos-carga", periodoCargaRoutes);
 app.use("/api/permisos", permisoRoutes);
 app.use("/api/personal", personalRoutes);
 app.use("/api/reportes", reportesRoutes);
+app.use("/api/exportaciones", exportacionesRoutes);
 app.use("/api/roles", rolRoutes);
 app.use("/api/usuarios", usuarioRoutes);
 

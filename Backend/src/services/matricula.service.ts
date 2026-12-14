@@ -38,7 +38,7 @@ export type MatriculaDetalle = Prisma.MatriculaGetPayload<{
  * Una matrícula se ve si es de un curso del alcance, de un estudiante del alcance
  * y del ciclo lectivo actual (el Preceptor no consulta matrículas históricas).
  */
-function filtroMatricula(alcance: Alcance) {
+export function filtroMatricula(alcance: Alcance) {
   return alcance.cursosIds === null
     ? {}
     : { ...filtroCurso(alcance), ...filtroEstudianteDni(alcance), cicloLectivo: { actual: true } };
