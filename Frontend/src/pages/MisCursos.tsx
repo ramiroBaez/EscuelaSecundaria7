@@ -2,9 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { useApiFetch } from '../hooks/useApiFetch';
 import { useAuth } from '../hooks/useAuth';
 import { ROLES } from '../constants/roles';
-import { hoyISO } from '../constants/fechas';
-import type { PerfilPropio } from '../types/Personal';
-import type { Cursada } from '../types/Cursada';
+import { useCicloLectivo } from '../hooks/useCicloLectivo';
 import { nombreCurso, type Curso } from '../types/Curso';
 import { turnoLabel } from '../constants/cursoForm';
 import EstadoCarga from '../components/elements/EstadoCarga';
@@ -14,35 +12,16 @@ import TarjetaMobile from '../components/elements/TarjetaMobile';
 function MisCursos() {
   const navigate = useNavigate();
   const { tieneRol } = useAuth();
-  const { data: cursosData, loading: loadingCursos, error: errorCursos } = useApiFetch<Curso[]>('/cursos');
-  // El Administrador ve todos los cursos; el resto, solo los suyos (sus asignaciones vigentes).
   const veTodos = tieneRol(ROLES.ADMINISTRADOR);
-  const { data: perfil, loading: loadingPerfil, error: errorPerfil } = useApiFetch<PerfilPropio>(veTodos ? null : '/auth/yo/perfil');
-  const { data: cursadasData, loading: loadingCursadas, error: errorCursadas } = useApiFetch<Cursada[]>(veTodos ? null : '/cursadas');
-
-  // Cursos propios: los que supervisa como Preceptor y los de las cursadas cuyos bloques dicta
-  // como Profesor (las dos cosas salen de las asignaciones horarias vigentes).
-  const idsDeMisCursos = new Set<number>();
-  const hoy = hoyISO();
-  for (const asignacion of perfil?.asignaciones ?? []) {
-    if (asignacion.fechaFin !== null && asignacion.fechaFin < hoy) continue;
-    if (asignacion.tipoCargo === 'Preceptor') {
-      asignacion.cursos.forEach(c => idsDeMisCursos.add(c.id));
-    }
-    if (asignacion.tipoCargo === 'Profesor') {
-      for (const bloque of asignacion.bloquesHorarios) {
-        const cursada = (cursadasData ?? []).find(c => c.id === bloque.cursadaId);
-        if (cursada) idsDeMisCursos.add(cursada.cursoId);
-      }
-    }
-  }
-
-  const cursos = (cursosData ?? []).filter(c => c.activo && (veTodos || idsDeMisCursos.has(c.id)));
+  const { cicloLectivoActivoId } = useCicloLectivo();
+  // El backend resuelve cuáles son: los cursos que supervisa y los de las cursadas que dicta.
+  const { data: cursosData, loading, error } = useApiFetch<Curso[]>(
+    `/cursos/mios${cicloLectivoActivoId ? `?cicloLectivoId=${cicloLectivoActivoId}` : ''}`,
+  );
+  const cursos = cursosData ?? [];
 
   // ── Estados de carga ──────────────────────────────────────────────────────
 
-  const loading = loadingCursos || loadingPerfil || loadingCursadas;
-  const error = errorCursos || errorPerfil || errorCursadas;
   if (loading || error) return <EstadoCarga loading={loading} error={error} />;
 
   // ── Render ────────────────────────────────────────────────────────────────

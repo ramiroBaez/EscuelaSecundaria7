@@ -117,11 +117,9 @@ function CursadasCurso() {
         cursadaGuardada = { ...creada, curso, materia: materiaElegida, aula: aulaElegida, cicloLectivo: cicloActivo };
       }
 
-      // 2) Bloques horarios de la cursada: se borran los sacados del form, se actualizan los
-      // existentes y se crean los nuevos.
-      for (const idBloque of idsBloquesAEliminar) {
-        await apiFetch(`/bloques-horarios/${idBloque}`, { method: 'DELETE' });
-      }
+      // 2) Bloques horarios de la cursada: se actualizan los existentes, se crean los nuevos y
+      // recién después se borran los sacados del form. El orden importa: el profesor está
+      // vinculado a la cursada por sus bloques, y los nuevos heredan ese vínculo de los viejos.
       const bloquesGuardados: BloqueHorario[] = [];
       for (const b of formCursada.bloques) {
         if (b.id !== undefined) {
@@ -137,6 +135,9 @@ function CursadasCurso() {
           });
           bloquesGuardados.push({ ...creado, cursada: cursadaGuardada });
         }
+      }
+      for (const idBloque of idsBloquesAEliminar) {
+        await apiFetch(`/bloques-horarios/${idBloque}`, { method: 'DELETE' });
       }
 
       setBloques(prev => [
