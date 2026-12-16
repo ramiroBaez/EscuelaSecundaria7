@@ -80,6 +80,8 @@ export interface DatosCertificado {
   cicloActual: CicloLectivo | null;
   curso: { id: number; nivel: Nivel; nombre: string } | null;
   esRegular: boolean;
+  /** Egresado o matriculado en 6° año: lo calcula el back. */
+  puedeAnalitico: boolean;
   materiasAprobadas: { materia: string; nivel: number; cicloLectivo: string; notaFinal: number | null }[];
   materiasPendientes: number;
   /** Un egresado puede adeudar materias (RN-06): lo calcula el back. */

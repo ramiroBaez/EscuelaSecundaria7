@@ -86,7 +86,7 @@ describe("Envío de reportes a contactos de emergencia", () => {
   });
 
   it("un doble clic no duplica, ni en secuencia ni en paralelo", async () => {
-    const pedido = { estudianteDni: dni, tipo: "analitico", contactIds: [contactos.madre] };
+    const pedido = { estudianteDni: dni, tipo: "boletin", contactIds: [contactos.madre] };
 
     const [uno, dos] = await Promise.all([enviar(pedido), enviar(pedido)]);
     const tres = await enviar(pedido);

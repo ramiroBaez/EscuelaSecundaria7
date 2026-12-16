@@ -237,6 +237,7 @@ export async function boletin(dni: number, cicloLectivoId?: number) {
  * Datos para los certificados de un estudiante (alumno regular y analítico en trámite): su
  * situación actual, el curso donde está matriculado y las materias aprobadas con su ciclo.
  * "Regular" exige estar activo, con estado Regular y matriculado en el ciclo actual.
+ * El analítico en trámite es solo para egresados y matriculados activos en 6° año.
  */
 export async function certificado(dni: number) {
   const estudiante = await buscarEstudiante(dni);
@@ -263,6 +264,7 @@ export async function certificado(dni: number) {
     cicloActual,
     curso: matricula ? { id: matricula.curso.id, nivel: matricula.curso.nivel, nombre: matricula.curso.nombre } : null,
     esRegular: estudiante.activo && estudiante.estado === "Regular" && matricula !== null,
+    puedeAnalitico: estudiante.estado === "Egresado" || (estudiante.activo && matricula?.curso.nivel === 6),
     materiasAprobadas: aprobadas
       .map((inscripcion) => ({
         materia: inscripcion.cursada.materia.nombre,
