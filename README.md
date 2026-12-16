@@ -4,7 +4,7 @@
 
 El proyecto tiene como objetivo el desarrollo de un sistema de información destinado a centralizar la gestión de las trayectorias educativas de los estudiantes de la Escuela de Educación Secundaria N°7 de Berazategui, en el marco del régimen académico vigente a partir del año 2025.
 
-## Usuarios de prueba
+## Usuarios
 
 | Rol | Email | Contraseña |
 | :--- | :--- | :--- |
@@ -82,14 +82,15 @@ Organizado por responsabilidad (`pages`, `components/{cards,elements,layout,moda
 
 1. Copiar `Backend/.env.example` a `Backend/.env` y completar las credenciales y el `JWT_SECRET`.
 2. `docker compose up --build`. La API aplica sola las migraciones pendientes (`prisma migrate deploy`) y queda en `http://localhost:3000`.
-3. Cargar los datos de prueba (una vez, o cuando se quiera volver al estado inicial: el seed vacía la base antes de sembrar): `docker compose exec api npx prisma db seed`.
-4. Frontend: `cd Frontend && npm install && npm run dev` (Vite, `http://localhost:5173`).
+3. No hace falta cargar datos: si la base está vacía, al arrancar se carga sola la población de la escuela (`Backend/prisma/seed.ts`: unos 250 estudiantes, 30 personas de personal y los ciclos 2024 a 2026). Si la base ya tiene datos, no se toca. Todos los usuarios usan como contraseña la parte local del email seguida de `2026`.
+
+   Para reemplazar datos anteriores por esta población: `docker compose down -v` y de nuevo `docker compose up --build`. **`down -v` borra la base local**, con todo lo que se haya cargado.
 
 El código del Backend va dentro de la imagen: después de cambiarlo hay que volver a correr `docker compose up --build`. Para desarrollar con recarga automática, levantar solo la base (`docker compose up -d db`) y correr la API desde el host (`cd Backend && npm run dev`) con la `DATABASE_URL` apuntando a `localhost` (ver `.env.example`). La base solo escucha en `127.0.0.1`.
 
 Checks: `cd Backend && npm run typecheck` · `cd Frontend && npm run lint && npx tsc -p tsconfig.app.json`.
 
-Las credenciales del seed y ejemplos de todos los endpoints están en `Backend/api.http`.
+Hay ejemplos de todos los endpoints en `Backend/api.http`; sus ids y DNIs corresponden a los datos de `seed.pruebas.ts`.
 
 ## Testing
 
@@ -100,8 +101,16 @@ Se usa **Vitest** en Backend y Frontend, **supertest** para la integración de l
 | Qué | Comando | Qué hace falta levantar |
 |---|---|---|
 | Backend (sin DB) | `cd Backend && npm test` | Nada: Prisma está mockeado y los secretos son de prueba |
-| Backend (con DB) | `cd Backend && npm run test:db` | `docker compose up -d db` y la base con el seed (`npx prisma migrate deploy` + `npx prisma db seed`). Usa la `DATABASE_URL` de `Backend/.env`, cambiando el host `db` por `localhost` |
+| Backend (con DB) | `cd Backend && npm run test:db` | Una base aparte con los datos de `seed.pruebas.ts` (ver abajo) |
 | Frontend | `cd Frontend && npm test` | Nada |
+
+Los tests con DB modifican datos y `seed.pruebas.ts` **vacía la base antes de sembrar**: no usar la base de la escuela. Desde `Backend/`, con `docker compose up -d db` y reemplazando `<url>` por la `DATABASE_URL` con host `localhost` y base `ees7_pruebas`:
+
+```bash
+DATABASE_URL=<url> npx prisma migrate deploy
+DATABASE_URL=<url> npm run seed:pruebas
+DATABASE_URL=<url> npm run test:db
+```
 
 En ambos lados, `npm run test:watch` deja Vitest en modo observador para desarrollar.
 

@@ -1,4 +1,4 @@
-// ⚠️ REQUIERE BASE DE DATOS: `docker compose up -d db` + `npx prisma db seed`.
+// ⚠️ REQUIERE BASE DE DATOS: `docker compose up -d db` + `npm run seed:pruebas` en una base aparte.
 // Se corre con `npm run test:db`. NO forma parte de `npm test`.
 import { afterAll, describe, expect, it } from "vitest";
 import request from "supertest";
