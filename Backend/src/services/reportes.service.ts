@@ -307,12 +307,12 @@ export async function metricas(cicloLectivoId?: number) {
     matriculaPorCurso.set(curso.id, actual);
   }
 
-  const aprobacionPorMateria = new Map<number, { materiaId: number; materia: string; inscriptos: number; aprobados: number }>();
+  const aprobacionPorMateria = new Map<number, { materiaId: number; materia: string; nivel: number; inscriptos: number; aprobados: number }>();
   let totalInasistencias = 0;
 
   for (const inscripcion of inscripciones) {
     const { materia } = inscripcion.cursada;
-    const actual = aprobacionPorMateria.get(materia.id) ?? { materiaId: materia.id, materia: materia.nombre, inscriptos: 0, aprobados: 0 };
+    const actual = aprobacionPorMateria.get(materia.id) ?? { materiaId: materia.id, materia: materia.nombre, nivel: materia.nivel, inscriptos: 0, aprobados: 0 };
     actual.inscriptos += 1;
     if (inscripcion.estado === "Aprobada") actual.aprobados += 1;
     aprobacionPorMateria.set(materia.id, actual);
@@ -332,7 +332,7 @@ export async function metricas(cicloLectivoId?: number) {
         ...materia,
         porcentaje: materia.inscriptos === 0 ? 0 : Math.round((materia.aprobados / materia.inscriptos) * 100),
       }))
-      .sort((a, b) => a.materia.localeCompare(b.materia)),
+      .sort((a, b) => a.materia.localeCompare(b.materia) || a.nivel - b.nivel),
     libres,
     inscripciones: inscripciones.length,
     inasistenciasPromedio: inscripciones.length === 0 ? 0 : Math.round((totalInasistencias / inscripciones.length) * 10) / 10,

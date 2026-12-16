@@ -45,7 +45,7 @@ export const exportarMetricas: Exportador<{ cicloLectivoId?: number }> = async (
         { titulo: "% aprobación", tipo: "porcentaje", cociente: [2, 1] },
       ],
       filas: datos.aprobacionPorMateria.map((m) => [
-        m.materia,
+        `${m.materia} (${m.nivel}° año)`,
         m.inscriptos,
         m.aprobados,
         m.inscriptos === 0 ? 0 : m.aprobados / m.inscriptos,

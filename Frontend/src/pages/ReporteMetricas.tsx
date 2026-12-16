@@ -95,8 +95,8 @@ function ReporteMetricas() {
           <ul className="bg-background rounded-xl border border-outline-variant shadow-sm p-5 flex flex-col gap-4">
             {metricas.aprobacionPorMateria.map(materia => (
               <li key={materia.materiaId} className="grid grid-cols-1 sm:grid-cols-[12rem_1fr_9rem] items-center gap-3 font-body text-body-sm text-on-surface">
-                <span>{materia.materia}</span>
-                <Barra porcentaje={materia.porcentaje} etiqueta={`Aprobación de ${materia.materia}`} />
+                <span>{materia.materia} ({materia.nivel}° año)</span>
+                <Barra porcentaje={materia.porcentaje} etiqueta={`Aprobación de ${materia.materia} de ${materia.nivel}° año`} />
                 <span className="sm:text-right">
                   <strong>{materia.porcentaje}%</strong>{' '}
                   <span className="text-on-surface-variant">({materia.aprobados}/{materia.inscriptos})</span>

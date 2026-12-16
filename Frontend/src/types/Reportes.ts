@@ -94,7 +94,7 @@ export interface Metricas {
   cicloLectivo: CicloLectivo;
   matriculaPorCurso: { cursoId: number; nivel: number; nombre: string; matriculados: number }[];
   totalMatriculados: number;
-  aprobacionPorMateria: { materiaId: number; materia: string; inscriptos: number; aprobados: number; porcentaje: number }[];
+  aprobacionPorMateria: { materiaId: number; materia: string; nivel: number; inscriptos: number; aprobados: number; porcentaje: number }[];
   libres: number;
   inscripciones: number;
   inasistenciasPromedio: number;
