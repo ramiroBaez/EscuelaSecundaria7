@@ -13,7 +13,7 @@ export const horarioVacio: HorarioForm = {
   situacionRevista: '',
   fechaIni: '',
   fechaFin: '',
-  cursadaId: '',
+  cursadaIds: [],
   bloquesLibres: [{ ...bloqueLibreVacio }],
   cursoIds: [],
 };

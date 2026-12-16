@@ -242,8 +242,8 @@ function MiPerfil() {
       {/* Datos personales */}
       <SeccionInfo icono="person" titulo="Datos personales">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <CampoDetalle label="Apellido" value={personal.apellido} />
           <CampoDetalle label="Nombre" value={personal.nombre} />
+          <CampoDetalle label="Apellido" value={personal.apellido} />
           <CampoDetalle label="DNI" value={personal.dni} />
           <CampoDetalle label="CUIL" value={personal.cuil} />
           <CampoDetalle label="Fecha de ingreso" value={formatFecha(personal.fechaIngreso)} />

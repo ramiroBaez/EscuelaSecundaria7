@@ -14,7 +14,7 @@ function llenarPersonalBase(hook: ReturnType<typeof usePersonalModal>) {
 }
 
 describe('usePersonalModal', () => {
-  it('al cambiar tipoCargo reinicia selecciones previas (cursadaId, cursos, bloquesLibres)', () => {
+  it('al cambiar tipoCargo reinicia selecciones previas (cursadas, cursos, bloquesLibres)', () => {
     const { result } = renderHook(() => usePersonalModal());
 
     act(() => result.current.abrirModalNuevo());
@@ -48,7 +48,7 @@ describe('usePersonalModal', () => {
     let ok = true;
     act(() => { ok = result.current.validarForm([]); });
     expect(ok).toBe(false);
-    expect(result.current.erroresHorarios[0].cursadaId).toBe('Seleccioná una cursada');
+    expect(result.current.erroresHorarios[0].cursadaIds).toBe('Seleccioná al menos una cursada');
 
     // Cambiar a Preceptor sin cursos ni bloques válidos
     act(() => {
@@ -110,7 +110,11 @@ describe('usePersonalModal', () => {
         fechaFin: null,
         titularId: null,
         titular: null,
-        bloquesHorarios: [{ id: 10, cursadaId: 42, cursada: null, dia: 'Lunes', horaIni: '08:00', horaFin: '09:00' }],
+        bloquesHorarios: [
+          { id: 10, cursadaId: 42, cursada: null, dia: 'Lunes', horaIni: '08:00', horaFin: '09:00' },
+          { id: 12, cursadaId: 43, cursada: null, dia: 'Jueves', horaIni: '08:00', horaFin: '09:00' },
+          { id: 13, cursadaId: 42, cursada: null, dia: 'Viernes', horaIni: '08:00', horaFin: '09:00' },
+        ],
         cursos: [],
       },
       {
@@ -130,7 +134,11 @@ describe('usePersonalModal', () => {
 
     act(() => result.current.abrirModalEdicion(personal, asignaciones));
     expect(result.current.modoEdicion).toBe(true);
-    expect(result.current.form.horarios[0].cursadaId).toBe('42');
+    // Una designación con varias cursadas las conserva todas, sin repetir.
+    expect(result.current.form.horarios[0].cursadaIds).toEqual([42, 43]);
+
+    act(() => result.current.handleToggleCursadaHorario(0, 43));
+    expect(result.current.form.horarios[0].cursadaIds).toEqual([42]);
     expect(result.current.form.horarios[1].bloquesLibres[0]).toEqual({
       dias: ['Martes'],
       horaIni: '13:00',

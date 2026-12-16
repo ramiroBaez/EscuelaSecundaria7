@@ -25,3 +25,23 @@ export const cicloLectivoActual = (ciclos: CicloLectivo[]): CicloLectivo | undef
     ciclos.find(ciclo => ciclo.fechaIni <= hoy && hoy <= ciclo.fechaFin)
   );
 };
+
+/** Los ciclos que empiezan antes de `fechaIni` (todos si todavía no se cargó), del más nuevo al más viejo. */
+export const ciclosAnteriores = (ciclos: CicloLectivo[], fechaIni: string): CicloLectivo[] =>
+  ciclos
+    .filter(ciclo => !fechaIni || ciclo.fechaIni < fechaIni)
+    .sort((a, b) => b.fechaIni.localeCompare(a.fechaIni));
+
+/** El ciclo del que se copiarían las cursadas: el elegido, si sigue siendo anterior, o el más nuevo. */
+export const cicloOrigenElegido = (ciclos: CicloLectivo[], fechaIni: string, elegidoId: string) => {
+  const anteriores = ciclosAnteriores(ciclos, fechaIni);
+  return anteriores.find(ciclo => String(ciclo.id) === elegidoId) ?? anteriores[0];
+};
+
+/** Lo que informa el backend al crear un ciclo copiando las cursadas de otro. */
+export interface Clonacion {
+  cicloOrigenId: number;
+  cursadasCreadas: number;
+  horariosCreados: number;
+  omitidas: { curso: string; materia: string; motivo: string }[];
+}

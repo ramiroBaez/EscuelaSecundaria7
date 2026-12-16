@@ -1,8 +1,7 @@
 import { useCerrarConEscape } from '../../hooks/useCerrarConEscape';
 import { useAccionUnica } from '../../hooks/useAccionUnica';
 import { useCallback, useRef, useState } from 'react';
-import Desplegable, { Combobox, ListaFlotante } from '../elements/Desplegable';
-import { opcionesDeLabel } from '../elements/desplegableOpciones';
+import Desplegable, { ListaFlotante } from '../elements/Desplegable';
 import type { ErroresBloqueLibre, FormPersonal, ErroresPrincipalesPersonal, ErroresHorario, HorarioForm } from '../../types/formTypes/personalFormTypes';
 import type { OpcionConLabel } from '../../types/OpcionConLabel';
 import { TIPO_CARGO_OPCIONES } from '../../constants/cargoJerarquia';
@@ -28,7 +27,7 @@ interface PersonalModalProps {
   onHorarioChange: (idx: number, campo: CamposEscalaresHorario, valor: string) => void;
   onAgregarHorario: () => void;
   onEliminarHorario: (idx: number) => void;
-  onCursadaDeHorarioChange: (idx: number, valor: string) => void;
+  onToggleCursadaHorario: (idx: number, cursadaId: number) => void;
   onToggleCursoHorario: (idx: number, cursoId: number) => void;
   onBloqueLibreChange: (horarioIdx: number, bloqueIdx: number, campo: 'horaIni' | 'horaFin', valor: string) => void;
   onDiasBloqueLibreChange: (horarioIdx: number, bloqueIdx: number, dias: string[]) => void;
@@ -67,35 +66,6 @@ function DropdownCampo({ label, valor, opciones, placeholder, error, onSelect, r
   );
 }
 
-interface ComboBoxOpcionesProps {
-  label: string;
-  valor: string;
-  opciones: OpcionConLabel[];
-  placeholder: string;
-  sinResultadosTexto: string;
-  error?: string;
-  onSelect: (valor: string) => void;
-}
-
-// Combobox con búsqueda en tiempo real — mismo patrón que "Docente a cargo" en MesaExamenModal.
-function ComboBoxOpciones({ label, valor, opciones, placeholder, sinResultadosTexto, error, onSelect }: ComboBoxOpcionesProps) {
-  return (
-    <div className="flex flex-col gap-1.5 sm:col-span-2">
-      <label className="font-label text-label-md text-on-surface-variant">{label}</label>
-      <Combobox
-        opciones={opcionesDeLabel(opciones)}
-        valor={valor}
-        onChange={onSelect}
-        placeholder={placeholder}
-        sinOpcionesTexto={sinResultadosTexto}
-        error={Boolean(error)}
-        ariaLabel={label}
-      />
-      {error && <p className="font-body text-xs text-error">{error}</p>}
-    </div>
-  );
-}
-
 interface ComboBoxMultipleProps {
   label: string;
   valores: number[];
@@ -106,8 +76,7 @@ interface ComboBoxMultipleProps {
   onToggle: (id: number) => void;
 }
 
-// Combobox con búsqueda en tiempo real, variante multi-selección: mismo patrón que
-// ComboBoxOpciones, pero los elegidos se acumulan como chips en vez de reemplazar el texto.
+// Combobox con búsqueda en tiempo real y selección múltiple: los elegidos se acumulan como chips.
 function ComboBoxMultiple({ label, valores, opciones, placeholder, sinResultadosTexto, error, onToggle }: ComboBoxMultipleProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -255,7 +224,7 @@ function PersonalModal({
   onHorarioChange,
   onAgregarHorario,
   onEliminarHorario,
-  onCursadaDeHorarioChange,
+  onToggleCursadaHorario,
   onToggleCursoHorario,
   onBloqueLibreChange,
   onDiasBloqueLibreChange,
@@ -305,19 +274,6 @@ function PersonalModal({
           <div className="flex flex-col gap-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="flex flex-col gap-1.5">
-                <label className="font-label text-label-md text-on-surface-variant">Apellido</label>
-                <input
-                  type="text"
-                  value={form.apellido}
-                  onChange={e => onChange('apellido', e.target.value)}
-                  placeholder="Ej: Gómez"
-                  style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
-                  className={`w-full px-3 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${errores.apellido ? 'border-error' : 'border-outline-variant'}`}
-                />
-                {errores.apellido && <p className="font-body text-xs text-error">{errores.apellido}</p>}
-              </div>
-
-              <div className="flex flex-col gap-1.5">
                 <label className="font-label text-label-md text-on-surface-variant">Nombre</label>
                 <input
                   type="text"
@@ -328,6 +284,19 @@ function PersonalModal({
                   className={`w-full px-3 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${errores.nombre ? 'border-error' : 'border-outline-variant'}`}
                 />
                 {errores.nombre && <p className="font-body text-xs text-error">{errores.nombre}</p>}
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="font-label text-label-md text-on-surface-variant">Apellido</label>
+                <input
+                  type="text"
+                  value={form.apellido}
+                  onChange={e => onChange('apellido', e.target.value)}
+                  placeholder="Ej: Gómez"
+                  style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
+                  className={`w-full px-3 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${errores.apellido ? 'border-error' : 'border-outline-variant'}`}
+                />
+                {errores.apellido && <p className="font-body text-xs text-error">{errores.apellido}</p>}
               </div>
             </div>
 
@@ -519,14 +488,14 @@ function PersonalModal({
                       Seleccioná un tipo de cargo para configurar sus bloques horarios.
                     </p>
                   ) : horario.tipoCargo === 'Profesor' ? (
-                    <ComboBoxOpciones
-                      label="Cursada"
-                      valor={horario.cursadaId}
+                    <ComboBoxMultiple
+                      label="Cursadas"
+                      valores={horario.cursadaIds}
                       opciones={cursadaOpciones(horario)}
                       placeholder="Buscá por materia, curso o ciclo"
                       sinResultadosTexto="No se encontraron cursadas"
-                      error={erroresHorarios[idx]?.cursadaId}
-                      onSelect={v => onCursadaDeHorarioChange(idx, v)}
+                      error={erroresHorarios[idx]?.cursadaIds}
+                      onToggle={cursadaId => onToggleCursadaHorario(idx, cursadaId)}
                     />
                   ) : (
                     <>

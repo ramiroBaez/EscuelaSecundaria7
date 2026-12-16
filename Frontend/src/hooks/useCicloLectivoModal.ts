@@ -20,7 +20,7 @@ export function useCicloLectivoModal() {
   };
 
   const abrirModalEdicion = (ciclo: CicloLectivo) => {
-    setForm({ fechaIni: ciclo.fechaIni, fechaFin: ciclo.fechaFin });
+    setForm({ ...formVacioCicloLectivo, fechaIni: ciclo.fechaIni, fechaFin: ciclo.fechaFin });
     setErrores({});
     setModoEdicion(true);
     setIdEditando(ciclo.id);
@@ -40,6 +40,9 @@ export function useCicloLectivoModal() {
       setErrores(prev => ({ ...prev, [name]: undefined }));
     }
   };
+
+  const cambiarCopia = (copiarCursadas: boolean) => setForm(prev => ({ ...prev, copiarCursadas }));
+  const cambiarOrigen = (cicloOrigenId: string) => setForm(prev => ({ ...prev, cicloOrigenId }));
 
   // Dos ciclos lectivos no pueden coexistir en el tiempo.
   const validarForm = (ciclosExistentes: CicloLectivo[] = []): boolean => {
@@ -76,6 +79,8 @@ export function useCicloLectivoModal() {
     abrirModalEdicion,
     cerrarModal,
     handleChange,
+    cambiarCopia,
+    cambiarOrigen,
     validarForm,
   };
 }

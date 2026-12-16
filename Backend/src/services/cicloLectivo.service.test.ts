@@ -71,3 +71,23 @@ describe("cicloLectivo.service", () => {
     expect(remove).toHaveBeenCalledWith({ where: { id: 3 } });
   });
 });
+
+describe("cicloLectivo.service: copiar las cursadas", () => {
+  const dato = { fechaIni: "2027-03-01", fechaFin: "2027-12-15", actual: false, copiarCursadasAnteriores: true };
+
+  it("sin ciclo anterior no crea nada", async () => {
+    vi.mocked(prisma.cicloLectivo.findFirst).mockResolvedValueOnce(null);
+
+    await expect(service.create(dato)).rejects.toThrow("No hay un ciclo lectivo anterior");
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("no le pasa las opciones de copia a la base", async () => {
+    vi.mocked(prisma.cicloLectivo.findFirst).mockResolvedValueOnce({ id: 7 } as never);
+
+    const res = await service.create(dato);
+
+    expect(create).toHaveBeenCalledWith({ data: { fechaIni: "2027-03-01", fechaFin: "2027-12-15", actual: false } });
+    expect(res.clonacion).toEqual({ cicloOrigenId: 7, cursadasCreadas: 0, horariosCreados: 0, omitidas: [] });
+  });
+});

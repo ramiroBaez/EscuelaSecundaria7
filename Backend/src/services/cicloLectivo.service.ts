@@ -2,6 +2,7 @@ import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../config/prisma";
 import { ConflictoError, NoEncontradoError } from "../errors/app.error";
 import { CicloLectivo } from "../types/cicloLectivo.types";
+import { clonarCursadas, resolverCicloOrigen, type Clonacion } from "./clonarCursadas.service";
 import { recalcularEstadoDeTodos } from "./estadoEstudiante.service";
 
 /**
@@ -44,13 +45,32 @@ export async function getById(id: number): Promise<CicloLectivoDetalle> {
  * A lo sumo un ciclo lectivo es el actual: al marcar uno como actual, los
  * demás dejan de serlo en la misma transacción.
  */
-export async function create(datos: Omit<CicloLectivo, "id">): Promise<CicloLectivo> {
-  const creado = await prisma.$transaction(async (tx) => {
-    if (datos.actual) {
-      await tx.cicloLectivo.updateMany({ where: { actual: true }, data: { actual: false } });
-    }
-    return tx.cicloLectivo.create({ data: datos });
-  });
+/**
+ * Con `copiarCursadasAnteriores` se copian además las cursadas y horarios del ciclo
+ * de origen, en la misma transacción: si algo falla no queda ni el ciclo nuevo.
+ */
+export async function create(
+  datos: Omit<CicloLectivo, "id"> & { copiarCursadasAnteriores?: boolean; cicloOrigenId?: number },
+): Promise<CicloLectivo & { clonacion?: Clonacion }> {
+  const { copiarCursadasAnteriores, cicloOrigenId, ...campos } = datos;
+
+  const creado = await prisma.$transaction(
+    async (tx) => {
+      // El origen se resuelve antes de escribir nada.
+      const origenId = copiarCursadasAnteriores
+        ? await resolverCicloOrigen(campos.fechaIni, cicloOrigenId, tx)
+        : null;
+
+      if (campos.actual) {
+        await tx.cicloLectivo.updateMany({ where: { actual: true }, data: { actual: false } });
+      }
+      const ciclo = await tx.cicloLectivo.create({ data: campos });
+
+      if (origenId === null) return ciclo;
+      return { ...ciclo, clonacion: await clonarCursadas(origenId, ciclo.id, tx) };
+    },
+    { timeout: 30_000 },
+  );
   // Al cambiar el ciclo actual se cierra el anterior: egresan, desertan o vuelven a Regular (RN-15).
   if (datos.actual) await recalcularEstadoDeTodos();
   return creado;

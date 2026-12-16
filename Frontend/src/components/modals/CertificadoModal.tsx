@@ -104,7 +104,8 @@ function CertificadoModal({ tipo, estudiante, onClose }: CertificadoModalProps) 
 
   // El certificado de alumno regular solo se emite si lo es: sin matrícula en el ciclo actual, o
   // con estado Libre/Desertor/Egresado, no corresponde y se avisa en vez de imprimirlo.
-  const noCorresponde = tipo === 'regular' && datos !== null && !datos.esRegular;
+  // El analítico en trámite, solo a egresados y matriculados en 6° año.
+  const noCorresponde = datos !== null && !(tipo === 'regular' ? datos.esRegular : datos.puedeAnalitico);
   const puedeImprimir = datos !== null && !noCorresponde;
 
   const { tieneRol } = useAuth();
@@ -139,7 +140,13 @@ function CertificadoModal({ tipo, estudiante, onClose }: CertificadoModalProps) 
         <div className="p-8 overflow-y-auto scrollbar-custom">
           {loading && <p className="font-body text-body-sm text-on-surface-variant">Cargando…</p>}
           {error && <p className="font-body text-body-sm text-error" role="alert">{error}</p>}
-          {noCorresponde && (
+          {noCorresponde && tipo === 'analitico' && (
+            <p className="font-body text-body-sm text-error" role="alert">
+              No se puede emitir la constancia de analítico en trámite: es solo para egresados y
+              estudiantes matriculados en 6° año.
+            </p>
+          )}
+          {noCorresponde && tipo === 'regular' && (
             <p className="font-body text-body-sm text-error" role="alert">
               No se puede emitir el certificado de alumno regular: el estudiante figura como{' '}
               {datos.estudiante.estado}{datos.curso ? '' : ' y no está matriculado en el ciclo lectivo actual'}.

@@ -22,7 +22,18 @@ const fechasEnOrden = (datos: { fechaIni?: string; fechaFin?: string }, ctx: z.R
   }
 };
 
-export const cicloLectivoCreateSchema = cicloLectivoBaseSchema.superRefine(fechasEnOrden);
+export const cicloLectivoCreateSchema = cicloLectivoBaseSchema
+  .extend({
+    // Opcional: además de crear el ciclo, copiar las cursadas y horarios de uno anterior.
+    copiarCursadasAnteriores: z.boolean("El campo copiarCursadasAnteriores debe ser verdadero o falso").optional(),
+    // Sin indicarlo, se copia del ciclo inmediatamente anterior.
+    cicloOrigenId: z
+      .number("El cicloOrigenId debe ser un número")
+      .int("El cicloOrigenId debe ser un número entero")
+      .positive("El cicloOrigenId debe ser un número positivo")
+      .optional(),
+  })
+  .superRefine(fechasEnOrden);
 
 export const cicloLectivoUpdateSchema = cicloLectivoBaseSchema.partial().superRefine(fechasEnOrden);
 

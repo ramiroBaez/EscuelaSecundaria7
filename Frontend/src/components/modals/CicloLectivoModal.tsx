@@ -1,11 +1,16 @@
 import { useCerrarConEscape } from '../../hooks/useCerrarConEscape';
 import { useAccionUnica } from '../../hooks/useAccionUnica';
 import type { FormCicloLectivo, ErroresCicloLectivo } from '../../types/formTypes/cicloLectivoFormTypes';
+import { ciclosAnteriores, cicloOrigenElegido, nombreCicloLectivo, type CicloLectivo } from '../../types/CicloLectivo';
+import Desplegable from '../elements/Desplegable';
 
 interface CicloLectivoModalProps {
   modoEdicion: boolean;
   form: FormCicloLectivo;
   errores: ErroresCicloLectivo;
+  ciclos: CicloLectivo[];
+  onCambiarCopia: (copiar: boolean) => void;
+  onCambiarOrigen: (id: string) => void;
   onClose: () => void;
   onGuardar: () => void;
   onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
@@ -15,6 +20,9 @@ function CicloLectivoModal({
   modoEdicion,
   form,
   errores,
+  ciclos,
+  onCambiarCopia,
+  onCambiarOrigen,
   onClose,
   onGuardar,
   onChange,
@@ -26,6 +34,10 @@ function CicloLectivoModal({
   };
 
   useCerrarConEscape(handleCancelar);
+
+  const anteriores = ciclosAnteriores(ciclos, form.fechaIni);
+  const origen = cicloOrigenElegido(ciclos, form.fechaIni, form.cicloOrigenId);
+  const copiar = form.copiarCursadas && origen !== undefined;
 
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 cursor-not-allowed">
@@ -104,6 +116,40 @@ function CicloLectivoModal({
             )}
           </div>
 
+
+          {!modoEdicion && (
+            <div className="flex flex-col gap-3 border-t border-outline-variant pt-4">
+              <label className="flex items-start gap-2 font-body text-body-sm text-on-surface cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={copiar}
+                  disabled={anteriores.length === 0}
+                  onChange={e => onCambiarCopia(e.target.checked)}
+                  className="mt-1 cursor-pointer disabled:cursor-not-allowed"
+                />
+                Crear automáticamente las cursadas del ciclo anterior (mismo año, materia, curso y horarios)
+              </label>
+
+              {anteriores.length === 0 ? (
+                <p className="font-body text-xs text-on-surface-variant">
+                  Todavía no hay ningún ciclo lectivo anterior del que copiar.
+                </p>
+              ) : copiar && (
+                <div className="flex flex-col gap-1.5">
+                  <span className="font-label text-label-md text-on-surface-variant">Ciclo lectivo de origen</span>
+                  <Desplegable
+                    ariaLabel="Ciclo lectivo de origen"
+                    opciones={anteriores.map(c => ({ valor: String(c.id), etiqueta: nombreCicloLectivo(c) }))}
+                    valor={String(origen.id)}
+                    onChange={onCambiarOrigen}
+                  />
+                  <p className="font-body text-xs text-on-surface-variant">
+                    No se copian estudiantes, notas, asistencias ni profesores.
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Footer */}
@@ -114,7 +160,7 @@ function CicloLectivoModal({
             aria-busy={guardando}
             className="cursor-pointer px-4 py-2.5 rounded-xl bg-primary text-background font-label text-label-md hover:opacity-90 transition-all duration-200 shadow-sm"
           >
-            {modoEdicion ? 'Guardar cambios' : 'Agregar Ciclo Lectivo'}
+            {modoEdicion ? 'Guardar cambios' : guardando && copiar ? 'Copiando cursadas…' : 'Agregar Ciclo Lectivo'}
           </button>
         </div>
 

@@ -39,6 +39,11 @@ export async function generarReporte(
   if (tipo === "regular" && !datos.esRegular) {
     throw new ConflictoError("No corresponde el certificado: el estudiante no es alumno regular");
   }
+  if (tipo === "analitico" && !datos.puedeAnalitico) {
+    throw new ConflictoError(
+      "No corresponde la constancia de analítico: es solo para egresados y matriculados en 6° año",
+    );
+  }
   return {
     nombre: TITULOS[tipo],
     estudiante: datos.estudiante,
