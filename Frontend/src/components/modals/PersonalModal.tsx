@@ -274,19 +274,6 @@ function PersonalModal({
           <div className="flex flex-col gap-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="flex flex-col gap-1.5">
-                <label className="font-label text-label-md text-on-surface-variant">Apellido</label>
-                <input
-                  type="text"
-                  value={form.apellido}
-                  onChange={e => onChange('apellido', e.target.value)}
-                  placeholder="Ej: Gómez"
-                  style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
-                  className={`w-full px-3 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${errores.apellido ? 'border-error' : 'border-outline-variant'}`}
-                />
-                {errores.apellido && <p className="font-body text-xs text-error">{errores.apellido}</p>}
-              </div>
-
-              <div className="flex flex-col gap-1.5">
                 <label className="font-label text-label-md text-on-surface-variant">Nombre</label>
                 <input
                   type="text"
@@ -297,6 +284,19 @@ function PersonalModal({
                   className={`w-full px-3 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${errores.nombre ? 'border-error' : 'border-outline-variant'}`}
                 />
                 {errores.nombre && <p className="font-body text-xs text-error">{errores.nombre}</p>}
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="font-label text-label-md text-on-surface-variant">Apellido</label>
+                <input
+                  type="text"
+                  value={form.apellido}
+                  onChange={e => onChange('apellido', e.target.value)}
+                  placeholder="Ej: Gómez"
+                  style={{ color: 'var(--on-surface)', backgroundColor: 'var(--background)' }}
+                  className={`w-full px-3 py-2 rounded-lg border font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all duration-150 ${errores.apellido ? 'border-error' : 'border-outline-variant'}`}
+                />
+                {errores.apellido && <p className="font-body text-xs text-error">{errores.apellido}</p>}
               </div>
             </div>
 

@@ -16,8 +16,8 @@ export const CAMPOS_FORM: {
   type: string;
   placeholder: string;
 }[] = [
-  { label: 'Apellido',            name: 'apellido',         type: 'text',  placeholder: 'Ej: García'         },
   { label: 'Nombre',              name: 'nombre',           type: 'text',  placeholder: 'Ej: Lucía'          },
+  { label: 'Apellido',            name: 'apellido',         type: 'text',  placeholder: 'Ej: García'         },
   { label: 'DNI',                 name: 'dni',              type: 'text',  placeholder: 'Ej: 43935217'       },
   { label: 'CUIL',                name: 'cuil',             type: 'text',  placeholder: 'Ej: 27-43935217-4'  },
   { label: 'Email',               name: 'email',            type: 'email', placeholder: 'Ej: lucia@gmail.com' },

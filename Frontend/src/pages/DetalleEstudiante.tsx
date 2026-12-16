@@ -412,8 +412,8 @@ function DetalleEstudiante() {
       {/* Datos personales */}
       <SeccionInfo icono="person" titulo="Datos personales">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <CampoDetalle label="Apellido"            value={estudiante.apellido} />
           <CampoDetalle label="Nombre"              value={estudiante.nombre} />
+          <CampoDetalle label="Apellido"            value={estudiante.apellido} />
           <CampoDetalle label="DNI"                 value={estudiante.dni} />
           <CampoDetalle label="CUIL"                value={estudiante.cuil} />
           <CampoDetalle label="Email"               value={estudiante.email} />
